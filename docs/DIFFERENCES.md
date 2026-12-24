@@ -565,3 +565,9 @@ give it until the decision changes. Most of them have the tag `@undecided`.
   footer is `-` (none) for a zone whose last rules have a day form that the generator does not
   write (for example `Sun>=2` that is not a multiple of 7 plus 1). The reader of DL-08 must use the
   footer, or the last explicit type if there is none.
+
+## DL-05 adapter note
+
+- `calendar/calendar-positions`, "A zero weekday occurrence is rejected": the step of the scenario reads
+  `value` of the answer before it checks `completed`. The adapter therefore adds `"value": null` to a
+  rejected `nth-weekday` answer of `calendar.call`. The answer is still `completed: false` with its error code.
