@@ -571,3 +571,13 @@ give it until the decision changes. Most of them have the tag `@undecided`.
 - `calendar/calendar-positions`, "A zero weekday occurrence is rejected": the step of the scenario reads
   `value` of the answer before it checks `completed`. The adapter therefore adds `"value": null` to a
   rejected `nth-weekday` answer of `calendar.call`. The answer is still `completed: false` with its error code.
+
+## DL-09: order of zones for an abbreviation or an offset
+
+The scenarios of `zone-names` name the first zone for ambiguous requests (for example `CST`,
+`IST`, `+00:00:00`, `CST` with `+08:00`). The IANA data has no such order. The library uses this
+rule: the zones of `WELL_KNOWN` in `src/zone/names.rs` first (New York, Chicago, Lisbon, London,
+Kolkata, Taipei), then the zones with more periods of that abbreviation or offset and kind, then
+the name. An offset without a kind lists standard time before daylight time; with a civil date,
+daylight time comes first (the scenario with `2040-01-15` and `-05:00`). An alias in a request
+decides alone. `LMT` and abbreviations with digits or signs are not abbreviations.
