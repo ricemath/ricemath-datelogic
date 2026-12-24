@@ -1,0 +1,45 @@
+[package]
+name = "ricemath-datelogic"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Date logic in Rust: read dates written in many forms and languages, calculate with dates and intervals, list recurring dates, convert time zones, and count business days."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["date", "calendar", "recurrence", "timezone", "holiday"]
+categories = ["date-and-time", "parsing", "internationalization"]
+repository = "https://github.com/ricemath/ricemath-datelogic"
+include = [
+    "/src/**",
+    "/tests/**",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+    "/NOTICE",
+    "/CHANGELOG.md",
+    "/Cargo.toml",
+]
+# Guard: this line refuses `cargo publish`. The owner removes it for the first release.
+publish = false
+
+[lib]
+name = "ricemath_datelogic"
+
+# The program that answers the requests of the specification (spec/PROTOCOL.md).
+[[bin]]
+name = "datelogic-adapter"
+path = "src/bin/datelogic-adapter.rs"
+doc = false
+
+# The library has no dependencies.
+[dependencies]
+
+[workspace]
+resolver = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

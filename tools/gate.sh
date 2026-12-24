@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# The gate: every check of the repository except the specification run (spec/run.sh).
+# Run from anywhere: tools/gate.sh
+# Offline on purpose: nothing here may reach the network.
+set -euo pipefail
+export PATH="$HOME/.cargo/bin:$PATH"
+cd "$(dirname "$0")/.."
+export CARGO_NET_OFFLINE=true
+J="-j ${GATE_JOBS:-2}"
+
+step() { printf '\n== %s\n' "$*"; }
+
+step "cargo fmt --check"
+cargo fmt --all --check
+
+step "cargo clippy -D warnings"
+cargo clippy --offline $J --workspace --all-targets -- -D warnings
+
+step "cargo test"
+cargo test --offline $J --workspace
+
+step "cargo doc, warnings are errors"
+RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
+
+printf '\nGATE GREEN\n'

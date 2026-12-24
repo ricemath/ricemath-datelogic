@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to `ricemath-datelogic` are written here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the crate follows
+[Semantic Versioning](https://semver.org/). Until 1.0, a change of the minor number may change the
+API.
+
+## [0.1.0] - unreleased
+
+### Added
+
+- The executable specification (`spec/`): 5496 scenarios and the adapter protocol.
+- The structure of the crate and an adapter that answers `not-implemented` to each operation.

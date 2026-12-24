@@ -1,0 +1,11 @@
+# Cargo build output
+/target
+**/*.rs.bk
+# Python environments and caches (specification run, local only)
+/.venv
+__pycache__/
+*.pyc
+.pytest_cache/
+# Editor and OS files
+.DS_Store
+*.swp

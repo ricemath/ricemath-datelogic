@@ -1,0 +1,53 @@
+# ricemath-datelogic
+
+Date logic in Rust. The library reads dates that people write, and it does calculations with them.
+
+- **Read dates.** It reads ISO dates, dates with month names, and phrases such as `tomorrow` or
+  `last day of February 2040`. It reads them in 16 languages.
+- **Write dates.** It writes a date with a pattern, for example `%A %d %B %Y`.
+- **Calculate.** It adds an interval to a date, and it finds the interval between two dates.
+- **Repeat.** It lists dates that repeat, for example the fourth Thursday of each November.
+- **Time zones.** It converts a time from one zone to another. It knows the hours that a zone skips
+  or repeats.
+- **Business days.** It counts business days with your work week, your work hours and your holidays.
+
+The library has no dependencies and no unsafe code.
+
+## Status
+
+Version 0.1.0 is in preparation. **The functions are not available yet**, and the crate is not on
+crates.io. This page changes when the first functions are ready.
+
+## What you can expect
+
+The folder [`spec/`](spec/) describes the behaviour in examples. Each example has an input and the
+correct result:
+
+```text
+Scenario: Move a civil date by calendar days
+  2040-02-28 plus 2 days is 2040-03-01
+```
+
+There are 5496 examples. Known limits and open decisions are in
+[`docs/DIFFERENCES.md`](docs/DIFFERENCES.md).
+
+- Dates are in the Gregorian calendar, from year 0001 to year 9999.
+- The time zone rules come from the IANA time zone database.
+- A date that does not exist, such as February 30, is an error. The library does not change it to a
+  different date.
+
+## Run the examples
+
+You need Rust 1.85 or later, Python 3.10 or later, and [`uv`](https://docs.astral.sh/uv/).
+
+```sh
+cargo build
+spec/run.sh
+```
+
+The examples fail until the functions are available.
+
+## Licence
+
+You can use this library under the MIT licence ([LICENSE-MIT](LICENSE-MIT)) or the Apache License 2.0
+([LICENSE-APACHE](LICENSE-APACHE)). You choose.

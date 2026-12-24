@@ -1,0 +1,560 @@
+# Differences and open decisions
+
+The scenarios in `spec/features/` come from observations of the behaviour of an existing system.
+Some of that behaviour is a defect. This file lists each scenario where the expected result is not
+the observed result. It also lists the scenarios where the observed result is unusual and nobody
+has decided yet if it is correct.
+
+- "Observed" is the behaviour of the observed system.
+- "Expected" is the result in the scenario now. An implementation must give this result.
+
+## 1. Changed expectations
+
+193 cases have a new expected result.
+
+| Class | Cases |
+| --- | --- |
+| Invalid arguments are rejected | 121 |
+| Impossible dates are rejected | 30 |
+| One form of a valid value was refused | 1 |
+| The two instants of a repeated hour are different | 2 |
+| A local time that does not exist is rejected | 1 |
+| A failure must report a failure | 5 |
+| Text of a pattern is kept | 1 |
+| Short years have leading zeros | 3 |
+| A rejected pattern has no effect on the next pattern | 1 |
+| A correct weekday is accepted | 2 |
+| Fixed zones have the sign of the IANA database | 3 |
+| A reading follows the last parse | 14 |
+| An argument of the wrong type gives an error | 9 |
+| **Total** | **193** |
+
+### 1.1 Invalid arguments are rejected
+
+A value outside its range, a text that is not a number, or a missing or absent argument gave a result. Now the request is rejected.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `calendar-lengths/unusual-arguments` | CL-CAL-M0-2039-SCALAR | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-M0-2040-SCALAR | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-M-OMITTED | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-M-ABSENT | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-M-TEXT | number 32 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-M-NEGATIVE | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-M-HIGH | number 30 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-M-YEAR-OMITTED | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-M-YEAR-ABSENT | number 29 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-M-YEAR-TEXT | number 29 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-Y-OMITTED | number 366 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-Y-ABSENT | number 366 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-CAL-INVALID-Y-TEXT | number 366 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-M0-2039-SCALAR | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-M0-2040-SCALAR | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-M-OMITTED | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-M-ABSENT | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-M-TEXT | number 32 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-M-NEGATIVE | number 31 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-M-HIGH | number 30 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-M-YEAR-OMITTED | number 29 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-M-YEAR-ABSENT | number 29 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-M-YEAR-TEXT | number 29 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-Y-OMITTED | number 366 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-Y-ABSENT | number 366 | the request is rejected |
+| `calendar-lengths/unusual-arguments` | CL-TEXT-INVALID-Y-TEXT | number 366 | the request is rejected |
+| `calendar/calendar-positions` | A zero weekday occurrence is rejected | 2040-04-03 | the request is rejected |
+| `date-set/individual-fields` | DSET-FIELD-016-NONNUMERIC | accepted: 2040-02-nope 16:05:09 | status 1 with an error and no value |
+| `date-set/individual-fields` | DSET-FIELD-017-ABSENT | accepted: 2040-02-absent 16:05:09 | status 1 with an error and no value |
+| `day-ordinal/invalid-day` | DO-TEXT-ZERO | text "31st" | the request is rejected |
+| `day-ordinal/invalid-day` | DO-TEXT-NEGATIVE | text "30th" | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-OMITTED-BASE | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-OMITTED-TEXT | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-ABSENT-BASE | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-ABSENT-TEXT | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-EMPTY-BASE | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-EMPTY-TEXT | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-SPACE-BASE | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-SPACE-TEXT | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-NONNUMERIC4-BASE | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-NONNUMERIC4-TEXT | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-NONNUMERIC3-BASE | numeric flag 1 | the request is rejected |
+| `leap-years/invalid-and-outside` | LY-EDGE-NONNUMERIC3-TEXT | numeric flag 1 | the request is rejected |
+| `nth-weekdays/edge-occurrences` | NEGATIVE-ZERO | [2040, 4, 3] | the request is rejected |
+| `nth-weekdays/invalid-inputs` | NWD-P5-OCCURRENCE-ZERO | [2041, 5, 1] | the request is rejected |
+| `nth-weekdays/invalid-inputs` | NWD-P5-WEEKDAY-ZERO | [2041, 5, 5] | the request is rejected |
+| `nth-weekdays/invalid-inputs` | NWD-P5-WEEKDAY-EIGHT | [2041, 5, 6] | the request is rejected |
+| `nth-weekdays/invalid-inputs` | NWD-P5-MONTH-13 | [2041, 13, 7] | the request is rejected |
+| `nth-weekdays/invalid-inputs` | NWD-P5-ALL-OMITTED | [0, 1, 1] | the request is rejected |
+| `nth-weekdays/invalid-inputs` | NWD-P5-ALL-ABSENT | [0, 1, 1] | the request is rejected |
+| `nth-weekdays/invalid-inputs` | NWD-P5-ALL-NONNUMERIC | [0, 1, 1] | the request is rejected |
+| `week-count-edges/unusual-years` | WCE-OMITTED | 52 | the request is rejected |
+| `week-count-edges/unusual-years` | WCE-ABSENT | 52 | the request is rejected |
+| `week-count-edges/unusual-years` | WCE-EMPTY | 52 | the request is rejected |
+| `week-count-edges/unusual-years` | WCE-TEXT | 52 | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-INVERSE-WEEK-0 | [2040,1,2] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-INVERSE-WEEK-NEG1 | [2040,1,2] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-INVERSE-WEEK-54 | [2041,1,7] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-INVERSE-WEEK-ABSENT | [2040,1,2] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-INVERSE-WEEK-TEXT | [2040,1,2] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-INVERSE-YEAR-ABSENT | [null,1,2] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-INVERSE-YEAR-TEXT | ["year",1,2] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-EMPTY | [null,52] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-YEAR | [2040,52] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-YEAR-MONTH | [2039,52] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-MONTH-0 | [2041,1] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-MONTH-13 | [2041,1] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-DAY-0 | [2039,52] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-DAY-32 | [2040,5] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-FEB-30 | [2040,9] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-TEXT-YEAR | [-1,52] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-TEXT-MONTH | [2041,1] | the request is rejected |
+| `week-rules-edges/calendar-requests` | WRE-CAL-FORWARD-DATE-TEXT-DAY | [2039,52] | the request is rejected |
+| `week-year-starts/unusual-years` | WYS-OMITTED | {"year":{},"month":1,"day":2} | the request is rejected |
+| `week-year-starts/unusual-years` | WYS-ABSENT | {"year":{},"month":1,"day":2} | the request is rejected |
+| `week-year-starts/unusual-years` | WYS-EMPTY | {"year":{"value":""},"month":1,"day":2} | the request is rejected |
+| `week-year-starts/unusual-years` | WYS-TEXT | {"year":{"value":"year"},"month":1,"day":2} | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-MONTH-ZERO | weekday 4 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-MONTH-13 | weekday 2 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-MONTH-NEG1 | weekday 2 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-DAY-ZERO | weekday 6 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-DAY-NEG1 | weekday 5 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-DAY-32 | weekday 3 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-COMMON-FEB29 | weekday 5 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-LEAP-FEB30 | weekday 4 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-APRIL31 | weekday 2 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-YEAR-EMPTY | weekday 7 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-MONTH-EMPTY | weekday 4 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-DAY-EMPTY | weekday 6 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-YEAR-NONNUMERIC | weekday 7 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-MONTH-NONNUMERIC | weekday 4 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-DAY-NONNUMERIC | weekday 6 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-YEAR-ABSENT | weekday 7 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-MONTH-ABSENT | weekday 4 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-CAL-DAY-ABSENT | weekday 6 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-MONTH-ZERO | weekday 4 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-MONTH-13 | weekday 2 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-MONTH-NEG1 | weekday 2 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-DAY-ZERO | weekday 6 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-DAY-NEG1 | weekday 5 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-DAY-32 | weekday 3 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-COMMON-FEB29 | weekday 5 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-LEAP-FEB30 | weekday 4 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-APRIL31 | weekday 2 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-YEAR-EMPTY | weekday 7 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-MONTH-EMPTY | weekday 4 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-DAY-EMPTY | weekday 6 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-YEAR-NONNUMERIC | weekday 7 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-MONTH-NONNUMERIC | weekday 4 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-DAY-NONNUMERIC | weekday 6 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-YEAR-ABSENT | weekday 7 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-MONTH-ABSENT | weekday 4 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-FIELD-TEXT-DAY-ABSENT | weekday 6 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-MISSING-CAL-ALL | weekday 3 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-MISSING-CAL-AFTER-FIRST | weekday 3 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-MISSING-CAL-AFTER-SECOND | weekday 2 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-MISSING-TEXT-ALL | weekday 3 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-MISSING-TEXT-AFTER-FIRST | weekday 2 | the request is rejected |
+| `weekdays/invalid-and-short-years` | WD-P3-MISSING-TEXT-AFTER-SECOND | weekday 3 | the request is rejected |
+| `zones-business/holiday-lists` | A fractional year | a list with a date that does not exist | the request is rejected |
+| `zones-business/holiday-lists` | A text year | a list with a date that does not exist | the request is rejected |
+
+### 1.2 Impossible dates are rejected
+
+The result, or the stored value, was a date that does not exist, such as month 13 or day 0. Now the request is rejected.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `date-set/edge-cases` | DSE-MONTH-NEGATIVE | accepted: 2040--1-29 16:05:09 | status 1 with an error and no value |
+| `date-set/edge-cases` | DSE-MINUTE-NEGATIVE | accepted: 2040-02-29 16:-1:09 | status 1 with an error and no value |
+| `date-set/edge-cases` | DSE-SECOND-NEGATIVE | accepted: 2040-02-29 16:05:-30 | status 1 with an error and no value |
+| `date-set/edge-cases` | DSE-DEFAULTED-DATE-YEAR | accepted: 0001-02-29 00:00:00 | status 1 with an error and no value |
+| `date-set/edge-cases` | one-call replacement of "m" with 13 | 2040132916:05:09 | the request is rejected |
+| `date-set/edge-cases` | one-call replacement of "d" with 31 | 2040023116:05:09 | the request is rejected |
+| `date-set/individual-fields` | DSET-FIELD-008-MONTH-ZERO | accepted: 2040-00-29 16:05:09 | status 1 with an error and no value |
+| `date-set/individual-fields` | DSET-FIELD-009-DAY-ZERO | accepted: 2040-02-00 16:05:09 | status 1 with an error and no value |
+| `date-set/individual-fields` | DSET-FIELD-010-MONTH-13 | accepted: 2040-13-29 16:05:09 | status 1 with an error and no value |
+| `date-set/individual-fields` | DSET-FIELD-011-DAY-31-WIDE | accepted: 2040-02-31 16:05:09 | status 1 with an error and no value |
+| `date-set/individual-fields` | DSET-FIELD-012-DAY-32 | accepted: 2040-02-32 16:05:09 | status 1 with an error and no value |
+| `date-set/individual-fields` | DSET-FIELD-013-HOUR-24 | accepted: 2040-02-29 24:05:09 | status 1 with an error and no value |
+| `date-set/individual-fields` | DSET-FIELD-014-MINUTE-60 | accepted: 2040-02-29 16:60:09 | status 1 with an error and no value |
+| `date-set/individual-fields` | DSET-FIELD-015-SECOND-60 | accepted: 2040-02-29 16:05:60 | status 1 with an error and no value |
+| `date-set/individual-fields` | DSET-FIELD-034-NEGATIVE-DAY | accepted: 2040-02--1 16:05:09 | status 1 with an error and no value |
+| `epoch/epoch-edges` | AFTER-LAST-YEAR | [10000, 1, 1, 0, 0, 0] | the request is rejected |
+| `epoch/epoch-edges` | BEFORE-FIRST-YEAR | [1, 1, 1, 0, 0, -1] | the request is rejected |
+| `value-lifecycle/value-state-and-errors` | VAL-014 Replacing only the day with 31 in February is rejected | status 0 and the value 2040-02-31 16:05:09 | status 1 with an error and no value |
+| `value-serialization/unusual-requests` | VS-DATE-JOIN-UNCHECKED-FIELDS | text "2040134025:61:0x" | the request is rejected |
+| `year-day-conversions/unusual-inputs` | A leap day in a common year is rejected | 60 | the request is rejected |
+| `year-day-conversions/unusual-inputs` | YDC-EDGE-CAL-COMMON-366 | [2039,13,1] | the request is rejected |
+| `year-day-conversions/unusual-inputs` | YDC-EDGE-CAL-LEAP-367 | [2040,13,1] | the request is rejected |
+| `year-day-conversions/unusual-inputs` | YDC-EDGE-CAL-ZERO | [2040,1,0] | the request is rejected |
+| `year-day-conversions/unusual-inputs` | YDC-EDGE-CAL-NEGATIVE | [2040,1,-1] | the request is rejected |
+| `year-day-conversions/unusual-inputs` | YDC-EDGE-TEXT-COMMON-366 | [2039,13,1,0,0,0] | the request is rejected |
+| `year-day-conversions/edges` | OVERFLOW-CAL | [2100, 13, 1] | the request is rejected |
+| `year-day-conversions/edges` | OVERFLOW-TEXT | [2100, 13, 1, 0, 0, 0] | the request is rejected |
+| `year-day-conversions/edges` | HALF-CAL | [2040, 1, 0, 12, 0, 0] | the request is rejected |
+| `year-day-conversions/edges` | HALF-TEXT | [2040, 1, 0, 12, 0, 0] | the request is rejected |
+| `year-day-conversions/edges` | MINUS-HALF-CAL | [2040, 1, 0, -12, 0, 0] | the request is rejected |
+
+### 1.3 One form of a valid value was refused
+
+Now all written forms of the same value have the same result.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `calendar-checks/edge-validation` | END-OF-DAY-ZERO-TEXT | 0 | 1 |
+
+### 1.4 The two instants of a repeated hour are different
+
+A local time that occurs two times was read as one instant. Now the daylight-saving instant is before the standard instant.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `date-comparison/edge-cases` | Two instants in one repeated local hour are ordered | 0 (equal) | -1 (before) |
+| `zone-names/date-settings` | Daylight flag chooses the overlap occurrence (flags dst, dstonly) | CST -0600 | CDT -0500 |
+
+### 1.5 A local time that does not exist is rejected
+
+A pattern accepted a local time in the hour that the zone skips.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `scripted-cases/parsing-formats` | SCR-FMT-014 a local time that the zone skips | accepted as 2041-03-10 02:30:00 | the request is rejected (pattern/invalid-in-zone) |
+
+### 1.6 A failure must report a failure
+
+The operation reported success, but the value was lost and an error was stored. Now the operation reports a failure.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `navigation/value-edges` | NEXT-HOUR-25 | success, but the value is lost | the request fails with status 1 and an error |
+| `navigation/value-edges` | PREV-HOUR-25 | success, but the value is lost | the request fails with status 1 and an error |
+| `navigation/value-edges` | NEXT-PAST-LAST-YEAR | success, but the value is lost | the request fails with status 1 and an error |
+| `navigation/value-navigation` | NAV-VALUE-NEXT-DST-GAP | success, but the value is lost | the request fails with status 1 and an error |
+| `navigation/value-navigation` | NAV-VALUE-PREV-DST-GAP | success, but the value is lost | the request fails with status 1 and an error |
+
+### 1.7 Text of a pattern is kept
+
+A pattern lost its last character when that character was a zero.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `rendering/date-directive-edges` | A trailing zero character is kept | "", "2040", "16" | "0", "20400", "160" |
+
+### 1.8 Short years have leading zeros
+
+Years below 1000 gave a blank or the wrong two digits. Now the digits are those of the four-digit year.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `rendering/date-directive-edges` | A three-digit year in POSIX mode | %C "99", %g "0g" | %C "09", %g "99" |
+| `rendering/date-directive-edges` | The first supported year | %y " 1" | %y "01" |
+| `rendering/week-numbering` | Week numbering on 0001-01-02 in POSIX mode | %g "0g" | %g "01" |
+
+### 1.9 A rejected pattern has no effect on the next pattern
+
+The next correct pattern on the same value was also rejected.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `pattern-parsing/edges` | A rejected pattern does not affect a later pattern on the same value | rejected as year-twice | 2040-02-29 00:00:00 |
+
+### 1.10 A correct weekday is accepted
+
+A date with an ISO week and its correct weekday was rejected.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `scripted-cases/parsing-formats` | SCR-FMT-005 ISO week year with week and a later weekday name | rejected, wrong weekday | accepted |
+| `scripted-cases/parsing-formats` | SCR-FMT-006 ISO week year with week and weekday number | rejected, wrong weekday | accepted |
+
+### 1.11 Fixed zones have the sign of the IANA database
+
+`Etc/GMT+5` was five hours ahead of UTC. In the IANA database it is five hours behind UTC.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `fixed-offsets/edges` | FO-ETC-NAME | 2040022907:34:56; 2040-02-29 12:34:56 +0500 GMT+5; +05:00:00 | 2040022917:34:56; 2040-02-29 12:34:56 -0500 -05; -05:00:00 |
+| `zone-periods/fixed-zone-sign` | ZP-ALL-FIXED | 0001-01-02 00:00:00 UTC through 9999-12-31 00:00:00 UTC, +05:00:00, GMT+5, dst 0 | 0001-01-02 00:00:00 UTC through 9999-12-31 00:00:00 UTC, -05:00:00, -05, dst 0 |
+| `zone-periods/fixed-zone-sign` | ZP-DATE-WALL-FIXED | 0001-01-02 00:00:00 UTC through 9999-12-31 00:00:00 UTC, +05:00:00, GMT+5, dst 0 | 0001-01-02 00:00:00 UTC through 9999-12-31 00:00:00 UTC, -05:00:00, -05, dst 0 |
+
+### 1.12 A reading follows the last parse
+
+A reading in another zone gave the value from before a date-only or time-only parse.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `parse-cache/partial-parse-reset` | PC-DATE-PRE-LOCAL-SCALAR | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2040-02-29 07:08:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-DATE-PRE-GMT-SCALAR | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2040-02-29 07:08:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-TIME-PRE-LOCAL-SCALAR | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2039-12-31 16:05:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-TIME-PRE-GMT-SCALAR | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2039-12-31 16:05:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-DATE-PRE-LOCAL-LIST | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2040-02-29 07:08:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-DATE-PRE-GMT-LIST | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2040-02-29 07:08:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-TIME-PRE-LOCAL-LIST | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2039-12-31 16:05:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-TIME-PRE-GMT-LIST | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2039-12-31 16:05:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-DATE-PRE-BOTH | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2040-02-29 07:08:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-TIME-PRE-BOTH | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2039-12-31 16:05:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-DATE-FAIL-CLEAR-THEN-SUCCESS | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2040-03-01 07:08:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-TIME-FAIL-CLEAR-THEN-SUCCESS | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2039-12-31 16:05:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-DATE-RECOVER-WITH-PARSE | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2040-02-29 07:08:09 Etc/UTC |
+| `parse-cache/partial-parse-reset` | PC-TIME-RECOVER-WITH-PARSE | 2039-12-31 12:08:09 Etc/UTC (value before the change) | 2039-12-31 16:05:09 Etc/UTC |
+
+### 1.13 An argument of the wrong type gives an error
+
+The operation gave no answer. Now it gives status 1, an error, and no value.
+
+| Feature | Case | Observed | Expected |
+| --- | --- | --- | --- |
+| `date-set/date-and-time` | DSET-DATE-011-SCALAR | no answer | status 1 with an error and no value |
+| `date-set/date-and-time` | DSET-TIME-011-SCALAR | no answer | status 1 with an error and no value |
+| `date-set/zone-and-zoned-date` | DSET-ZONE-003-OFFSET-TEXT | no answer | status 1 with an error and no value |
+| `date-set/zone-and-zoned-date` | DSET-ZONE-004-OFFSET-LIST | no answer | status 1 with an error and no value |
+| `date-set/zone-and-zoned-date` | DSET-ZONE-009-INVALID-ZONE | no answer | status 1 with an error and no value |
+| `date-set/zone-and-zoned-date` | DSET-ZONE-020-TWO-AS-SINGLE-ARG | no answer | status 1 with an error and no value |
+| `date-set/zone-and-zoned-date` | DSET-ZDATE-003-OFFSET-LIST | no answer | status 1 with an error and no value |
+| `date-set/zone-and-zoned-date` | DSET-ZDATE-010-INVALID-ZONE | no answer | status 1 with an error and no value |
+| `date-set/zone-and-zoned-date` | DSET-ZDATE-015-OFFSET-TEXT | no answer | status 1 with an error and no value |
+
+## 2. Rejections that were interruptions
+
+In these cases the observed system stopped with an internal failure and gave no answer. The
+scenario now expects a normal rejection of the request. These cases are not in the table of
+section 1, because the request has no result before and after the change.
+
+| Feature | Cases | Request |
+| --- | --- | --- |
+| `arithmetic/arithmetic-calculation-modes` | ARITH-RANGE-PAST-DAY, ARITH-RANGE-PAST-HOUR, ARITH-RANGE-PAST-WEEK | a calculation with a result outside years 0001 to 9999 |
+| `recurrence/frequency-grammar` | RECUR-MAX-ATTEMPTS-REJECTED | a search that passes the attempt limit |
+| `recurrence/retrieval` | RECUR-NTH-CALENDAR-END | an event after year 9999 |
+| `replace-time/edge-cases` | RTE-CUR-ONE-DIGIT-MINUTE, RTE-CUR-EMPTY-TIME | a time text that is not a time |
+| `value-serialization/edge-cases` | VSR-UTC-AFTER-LAST, VSR-UTC-BEFORE-FIRST | a UTC reading outside years 0001 to 9999 |
+| `pattern-parsing/explicit-patterns` | PTN-59 | a pattern that is not a valid regular expression |
+| `parse-cache/full-parse-reset` | PC-PARSE-FAIL-LOCAL-READ, PC-PARSE-FAIL-GMT-READ | a reading in another zone after a failed parse whose error is cleared |
+| `arithmetic/arithmetic-dst-business-edges` | the moves of a date that is not readable | a business-day move without a date |
+| `week-rules-edges/calendar-requests` | the requests without a civil date or without a week | an incomplete week request |
+| `config-files/loading`, `config-files/text-loading` | the files with the line `not an assignment` | a configuration line without an equals sign |
+
+Messages for people are not part of the specification. Where the observed system wrote a message
+only, the scenario has no expectation for it. Where the message has a meaning, the scenario
+expects a diagnostic code (`spec/PROTOCOL.md`, section 4.7).
+
+## 3. Undecided behaviour
+
+An implementation must give the results that are in the scenarios. If you think that a result is
+wrong, do not change the scenario. Report it.
+
+### 3.1 Questions
+
+1. Calendar functions accept year 0, negative years and year 10000. Must they reject them?
+2. Some calendar functions accept a year, a month or a day with a fraction.
+3. Month 0 in a request for the Nth weekday is the same as "no month".
+4. The first day of week 53 of a year with 52 weeks is the first day of the next week-year. All
+   higher week numbers are rejected.
+5. An invalid first weekday in a week-number request has no error.
+6. The leap-year and length functions use the year text `00` as year 0, also when a short-year
+   setting selects a different century, for example 2100.
+7. An uppercase mode name in a calculation is accepted, but the difference is empty
+   (ARITH-UPPERCASE-MODE).
+8. A yearly recurrence with February 29 as its anchor has an event on February 28 after the
+   anchor, but no event in the year before the anchor (RECUR-LEAP-INTERVAL).
+9. Arguments of a recurrence are found by position. An absent modifier argument moves the others.
+10. An anchor that is not readable is accepted. The error occurs only when events are read.
+11. After a listing without events, `following` gives an event outside the range of the
+    recurrence (SCR-REC-012).
+12. After a change of the modifiers, a second listing of fixed dates is empty (SCR-REC-017).
+13. A recurrence with an interval of zero in all fields has no end. No scenario has this case.
+    Reject it.
+14. In the week date `-9-W02-3`, the year digit is not used (SCR-PAR-049).
+15. Some phrases of the languages give surprising results. For example, the Russian phrases for "3
+    days later" have the time 15:00, because a part of the word is also read as a time.
+16. The text `next week Sunday` is rejected when weeks start on Sunday.
+17. A time of 24:00:00 stays in a value as hour 24. It is the same instant as 00:00:00 of the next
+    day.
+18. Partial parsing uses one letter as a zone (`x 2040-02-29`), and it accepts a list that has a
+    number as a token.
+19. Date-only parsing has no effect from the options `skip-duration` and `skip-holidays`.
+20. Patterns have no anchors. Text before and after the match is ignored.
+21. In a pattern, an ISO week that occurs two times has the code `month-twice`.
+22. A pattern with a Sunday week and a weekday number is rejected (PTN-30, PTN-31). A pattern with
+    epoch seconds accepts text after the number (PTN-64, PTN-65), and rejects a zone name
+    (SCR-FMT-013).
+23. Zone discovery from an offset never finds a zone. Discovery stops at a `cmdfield` method whose
+    field does not exist.
+24. An offset of -14:00 selects a zone with the name `GMT-14`.
+25. Zone data starts at 0001-01-02 and ends at 9999-12-31. Instants outside this range have no
+    zone period.
+26. A move to the previous weekday that ends in the first days of year 1 gives an empty text
+    (PREV-INTO-FIRST-YEAR-DAY-TEXT).
+27. In a configuration file, a `#` after a value and quotation marks are parts of the value.
+28. Setting `BusinessWeekStart` to the same day as `BusinessWeekEnd` is rejected.
+29. An invalid `SerializedForm` is stored without a diagnostic.
+30. A copied zone service continues to share its calendar settings with the source. A copied
+    calendar service does not.
+31. To split or join a kind that does not exist gives an empty text, not a rejection.
+32. The number 0 as the clock argument (DSE-TIME-FALSE-ARGUMENT) is the same as no argument.
+33. A holiday list for year 0 or for an absent year uses the year of the date value.
+
+### 3.2 Scenarios with undecided results
+
+These 159 scenarios have 520 undecided cases. They keep the observed result, and an implementation must
+give it until the decision changes. Most of them have the tag `@undecided`.
+
+| Feature | Scenario | Cases |
+| --- | --- | --- |
+| `arithmetic/arithmetic-calculation-modes` | An uppercase mode name is accepted and gives an empty difference | 1 |
+| `arithmetic/arithmetic-calculation-modes` | A calendar result outside the year range does not complete for <case> | 3 |
+| `arithmetic/one-call-functions` | The text profile reads interval text for <case> | 8 |
+| `arithmetic/one-call-functions` | The text profile converts what it reads for <case> | 6 |
+| `arithmetic/one-call-functions` | Reading a word list leaves the words it could not use for <case> | 1 |
+| `arithmetic/one-call-functions` | Reading held text for <case> | 1 |
+| `arithmetic/one-call-functions` | The text profile selects a calculation mode for <case> | 14 |
+| `arithmetic/one-call-functions` | The text profile pairs dates and intervals for <case> | 3 |
+| `arithmetic/one-call-functions` | A numeric mode must agree with the mode of an interval for <case> | 11 |
+| `arithmetic/one-call-functions` | The text profile reports which operand it could not use for <case> | 4 |
+| `arithmetic/one-call-functions` | The text profile formats old-style range patterns for <case> | 10 |
+| `arithmetic/one-call-functions` | The text profile formats a business interval with range patterns | 1 |
+| `arithmetic/one-call-functions` | Optional type and precision arguments for <case> | 2 |
+| `arithmetic/one-call-functions` | A type word without precision takes the first pattern as precision | 1 |
+| `arithmetic/one-call-functions` | A pattern needs no type or precision | 1 |
+| `arithmetic/one-call-functions` | Formatting text that is no interval gives nothing | 1 |
+| `arithmetic/one-call-functions` | The text profile reports why it cannot calculate for <case> | 13 |
+| `calendar-checks/input-shapes` | Validate each unusual field list | 14 |
+| `calendar-lengths/unusual-arguments` | Answer each unusual request | 28 |
+| `calendar/calendar-positions` | A zero weekday occurrence is rejected | 1 |
+| `completeness/edges` | Completeness after <setup> of <input> | 25 |
+| `completeness/supplied-fields` | Read completeness flags without changing error state for <case> | 11 |
+| `config-files/text-loading` | An invalid line stops loading after earlier settings took effect [CF-MALFORMED-TEXT] | 1 |
+| `config-files/text-loading` | Trailing hash text is retained as part of a setting value [CF-INLINE-COMMENT-TEXT] | 1 |
+| `config-files/text-loading` | Quotation marks are retained in a setting value [CF-QUOTED-VALUE-TEXT] | 1 |
+| `config-files/loading` | An invalid line stops loading after earlier settings took effect [CF-MALFORMED-VALUE] | 1 |
+| `config-files/loading` | Trailing hash text is retained as part of a setting value [CF-INLINE-COMMENT-VALUE] | 1 |
+| `config-files/loading` | Quotation marks are retained in a setting value [CF-QUOTED-VALUE-VALUE] | 1 |
+| `config-files/sections` | Empty names and empty values are reported per line | 1 |
+| `configuration/settings` | Numeric date order is month first only for the exact value US | 5 |
+| `configuration/settings` | The deprecated January-first flag chooses a week-one rule | 2 |
+| `configuration/settings` | An unrecognised SerializedForm value is accepted and behaves as zero | 2 |
+| `configuration/settings` | Turning the 24-hour work day off keeps the widened limits | 1 |
+| `configuration/settings` | A capitalised recurrence range is accepted but supplies no limits | 1 |
+| `configuration/settings` | The older zone setting selects a zone | 1 |
+| `date-comparison/edge-cases` | Two instants in one repeated local hour are ordered | 1 |
+| `date-comparison/order` | Compare unusual date text for <case> | 12 |
+| `date-comparison/order` | Compare ordered six-field collections for <case> | 13 |
+| `day-ordinal/invalid-day` | Unusual numeric values have the stated outcome | 1 |
+| `epoch/epoch-edges` | Seconds outside the supported years and fractional seconds [<case>] | 2 |
+| `epoch/epoch-edges` | Replacing an instant with one after year 9999 fails and keeps the value | 1 |
+| `input-history/edges` | A date constructed from rejected text "<text>" keeps no source text | 2 |
+| `input-history/edges` | A date constructed with empty text keeps no source text | 1 |
+| `input-history/edges` | The remembered text is the accepted text "<text>" as given | 2 |
+| `input-history/edges` | A text rejected for <reason> is not remembered | 2 |
+| `input-history/edges` | An empty pattern text is not remembered | 1 |
+| `input-history/edges` | A rejected empty <part> replacement leaves the remembered text | 2 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-FRESH | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-CONSTRUCTOR | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-VALID | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-SPACING | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-EMPTY | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-ABSENT | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-INVALID | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-REPARSE | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-DATE-ONLY | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-TIME-ONLY | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-DATE-FAIL | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-TIME-FAIL | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-PATTERN | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-PATTERN-FAIL | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-SET | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-CONVERT | 1 |
+| `input-history/remembered-text` | Read remembered source text for INPUT-CLEAR-ERROR | 1 |
+| `leap-years/invalid-and-outside` | Answer an invalid or unusual request for <case> | 12 |
+| `leap-years/short-years` | Use the default short-year rule for <case> | 4 |
+| `leap-years/short-years` | Apply an explicit short-year setting for <case> | 12 |
+| `navigation/text-edges` | Requests at boundaries [<case>] | 8 |
+| `navigation/text-navigation` | Extra clock components in a text request [<case>] | 1 |
+| `navigation/value-navigation` | An extra argument is ignored | 1 |
+| `nth-weekdays/edge-occurrences` | Fractional and negative-zero occurrences [<case>] | 3 |
+| `value-lifecycle/calendar-and-zones` | A copied zone service keeps sharing its calendar settings | 1 |
+| `value-lifecycle/value-state-and-errors` | VAL-009 Date reading with selector empty text | 1 |
+| `value-lifecycle/value-state-and-errors` | VAL-009 Date reading with selector unrecognized text OTHER | 1 |
+| `value-lifecycle/value-state-and-errors` | VAL-014 Replacing the day with 1 | 1 |
+| `parse-cache/edges` | Pattern parsing refreshes previously read converted values | 1 |
+| `parse-cache/edges` | An empty complete parse discards earlier converted values | 1 |
+| `parse-cache/edges` | An empty date-only parse keeps earlier converted values behind its error | 1 |
+| `parse-cache/edges` | Repeated date-only parsing never refreshes the converted value read first | 1 |
+| `parse-cache/full-parse-reset` | Complete parsing refreshes all serialized values when none was read first | 1 |
+| `parse-cache/full-parse-reset` | Complete parsing refreshes a previously read converted representation for <case> | 2 |
+| `parse-cache/full-parse-reset` | Complete parsing refreshes values after both converted field records were read | 1 |
+| `parse-cache/full-parse-reset` | A failed complete parse leaves no parsed-zone value after error clearing | 1 |
+| `parse-cache/full-parse-reset` | A converted read after clearing a complete-parse error fails without a value for <case> | 2 |
+| `parse-cache/full-parse-reset` | A successful complete parse recovers directly from a prior complete-parse error | 1 |
+| `parse-cache/partial-parse-reset` | Partial parsing yields current representations when none was read first for <case> | 2 |
+| `parse-cache/partial-parse-reset` | A prior parsed-zone read leaves converted results current for <case> | 2 |
+| `parse-cache/partial-parse-reset` | A failed partial parse preserves the prior value behind its error for <case> | 2 |
+| `parse-cache/partial-parse-reset` | Retrying without clearing the error resets partial-parse defaults for <case> | 2 |
+| `parsing/date-text-truncated` | Interpret date text for <case> | 2 |
+| `parsing/date-text-truncated` | Reject date text for <case> | 2 |
+| `parsing/edges` | Acceptance of <text> in value | 4 |
+| `parsing/edges` | The single digit zero is treated as empty text | 1 |
+| `parsing/edges` | Other routes still read <text> with the option <option> | 3 |
+| `partial-parsing-edges/date-only-zones-and-gates` | A selected delta or holiday spelling is full-parser-only for <case> | 2 |
+| `partial-parsing-edges/leading-token-shapes` | An absent leading token can be consumed with a following date for <case> | 1 |
+| `partial-parsing-edges/more-edges` | A prefix of <tokens> is accepted by text | 2 |
+| `partial-parsing-edges/time-only-zones-and-fractions` | Time-only parsing of 24:00:00 resets the clock without advancing the date | 1 |
+| `partial-parsing/date-and-time-parts` | Special and relative gates do not prevent the tomorrow spelling | 1 |
+| `partial-parsing/leading-tokens` | Read an empty token collection for <case> | 1 |
+| `partial-parsing/leading-tokens` | A disabled ISO route can still consume a date accepted by another route | 1 |
+| `pattern-parsing/edges` | Reading of <text> with pattern <pattern> | 6 |
+| `pattern-parsing/edges` | A later completeness check hides the duplicate reported for <pattern> | 8 |
+| `pattern-parsing/edges` | The duplicate field <pattern> is reported under another field name | 4 |
+| `pattern-parsing/edges` | A rejected pattern does not affect a later pattern on the same value | 1 |
+| `pattern-parsing/edges` | An epoch with the zone text <zone> is rejected as an unknown zone | 3 |
+| `pattern-parsing/explicit-patterns` | Keep the rejected Sunday-week composition visible for <case> | 2 |
+| `pattern-parsing/explicit-patterns` | An invalid regular expression is rejected before a status is returned | 1 |
+| `pattern-parsing/explicit-patterns` | NumericDateOrder changes after the percent-x pattern is used | 1 |
+| `pattern-parsing/explicit-patterns` | Accept the numeric prefix of epoch text in <case> | 2 |
+| `recurrence/arguments-and-written-forms` | An unreadable date value as anchor is accepted and fails later | 1 |
+| `recurrence/one-call-functions` | Text recurrence requests keep their endpoint rule for <case> | 1 |
+| `recurrence/one-call-functions` | Text description mode preserves the normalized recurrence text for <case> | 1 |
+| `recurrence/one-call-functions` | The text function describes and lists a bounded recurrence | 1 |
+| `recurrence/one-call-functions` | The text function lists written weekdays | 1 |
+| `recurrence/one-call-functions` | The text function returns no description for <case> | 1 |
+| `recurrence/one-call-functions` | The text function returns one empty item for an unreadable anchor | 1 |
+| `recurrence/one-call-functions` | A yearly function call for <case> | 1 |
+| `recurrence/one-call-functions` | A serialized recurrence with modifiers lists differently for <case> | 1 |
+| `recurrence/one-call-functions` | A monthly function call honours its limits for <case> | 1 |
+| `recurrence/one-call-functions` | The text recurrence function accepts a modifier argument <case> | 3 |
+| `recurrence/frequency-grammar` | A one-attempt impossible February selection is rejected | 1 |
+| `recurrence/lifecycle` | Positional arguments after a skipped modifier are shifted for <case> | 3 |
+| `recurrence/lifecycle` | A textual first optional parse argument leaves a contradictory state | 1 |
+| `recurrence/modifiers` | Modifier shape and case can change the outcome | 1 |
+| `recurrence/modifiers` | Replacing modifiers after an anchor clears the requested anchor | 1 |
+| `recurrence/modifiers` | A rejected modifier update leaves an error until full recurrence replacement | 1 |
+| `recurrence/retrieval` | An event past year 9999 is rejected | 1 |
+| `recurrence/retrieval` | Leap-day years have no preceding clamped event | 1 |
+| `rendering/date-directive-edges` | A trailing zero character is kept | 1 |
+| `rendering/repeated-rendering` | A directive follows the mode that is set when it is rendered | 1 |
+| `rendering/week-numbering` | Week numbering on 2040-12-31 in POSIX mode | 1 |
+| `rendering/week-numbering` | Week numbering on 2041-01-01 in POSIX mode | 1 |
+| `rendering/week-numbering` | Week numbering on 2039-01-01 in POSIX mode | 1 |
+| `rendering/week-numbering` | Week numbering on 2038-12-31 in POSIX mode | 1 |
+| `rendering/week-numbering` | Week numbering on 2037-12-31 in POSIX mode | 1 |
+| `rendering/week-numbering` | Week numbering on 2036-12-29 in POSIX mode | 1 |
+| `rendering/week-numbering` | Week numbering on 2005-01-01 in POSIX mode | 1 |
+| `rendering/week-numbering` | Week numbering on 9999-12-30 in POSIX mode | 1 |
+| `replace-time/edge-cases` | Unreadable time text is rejected by the text profile: <case> | 2 |
+| `value-serialization/unusual-requests` | Short and unusual requests | 6 |
+| `value-serialization/unusual-requests` | Alternative spellings of a request | 5 |
+| `value-serialization/edge-cases` | A UTC reading beyond the supported years fails: <case> | 2 |
+| `week-count-edges/unusual-years` | Count the weeks of an unusual year | 5 |
+| `week-rules-edges/calendar-requests` | Answer a calendar week request | 24 |
+| `week-rules-edges/first-weekday-overrides` | Give a week number with a first-weekday argument | 64 |
+| `week-year-starts/unusual-years` | Find the week-year start for an unusual year | 4 |
+| `year-day-conversions/unusual-inputs` | Short-year interpretation for <case> | 1 |
+| `year-day-conversions/unusual-inputs` | A leap day in a common year is rejected | 1 |
+| `year-day-conversions/edges` | Out-of-range and fractional ordinals [<case>] | 1 |
+| `zone-names/unusual-requests` | Answer an unusual sequence | 12 |
+| `zone-names/discovery` | Environment variable giving seconds east of UTC | 1 |
+| `zone-names/discovery` | A variable holding an offset text | 1 |
+| `zone-names/discovery` | A missing command field is skipped | 1 |
+| `zone-names/discovery` | Offset of the process clock | 1 |
+| `zone-names/discovery` | Negative offset of the process clock | 1 |
+| `zone-names/discovery` | An unreadable local zone file is skipped | 1 |
+| `zone-names/resolution` | A civil date keeps zones whose periods contain it | 1 |
+| `zone-periods/edges` | Instants outside the stored data have no period for <case> | 3 |
