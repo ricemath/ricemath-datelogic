@@ -25,23 +25,21 @@ impl Outcome {
 
     /// The JSON form of the answer.
     pub fn into_json(self) -> Json {
-        if let Self::RejectedWithEmptyValue(code) = self {
-            return Json::Object(vec![
-                ("completed".to_owned(), Json::Bool(false)),
-                ("error".to_owned(), Json::Text(code)),
-                ("value".to_owned(), Json::Null),
-            ]);
-        }
+        let empty_value = matches!(self, Self::RejectedWithEmptyValue(_));
         let (completed, name, member) = match self {
-            Self::RejectedWithEmptyValue(_) => unreachable!(),
+            Self::RejectedWithEmptyValue(code) => (false, "error", Json::Text(code)),
             Self::Value(value) => (true, "value", value),
             Self::Rejected(code) => (false, "error", Json::Text(code)),
             Self::NotImplemented => (false, "error", Json::Text("not-implemented".to_owned())),
         };
-        Json::Object(vec![
+        let mut members = vec![
             ("completed".to_owned(), Json::Bool(completed)),
             (name.to_owned(), member),
-        ])
+        ];
+        if empty_value {
+            members.push(("value".to_owned(), Json::Null));
+        }
+        Json::Object(members)
     }
 }
 

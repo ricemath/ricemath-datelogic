@@ -297,12 +297,10 @@ fn run(
     match function {
         "day-number" => day_number(profile, args),
         "week-year-start" => {
-            let (y, m, d) = rules
-                .clone()?
-                .week_year_start(year(argument(args, 0)?)?)?;
+            let (y, m, d) = (*rules)?.week_year_start(year(argument(args, 0)?)?)?;
             Ok(Json::List(vec![int(y), int(m), int(d)]))
         }
-        "weeks-in-year" => Ok(int(rules.clone()?.weeks_in_year(year(argument(args, 0)?)?)?)),
+        "weeks-in-year" => Ok(int((*rules)?.weeks_in_year(year(argument(args, 0)?)?)?)),
         "leap-year" => Ok(int(calendar::is_leap_year(year(argument(args, 0)?)?))),
         "days-in-year" => Ok(int(calendar::days_in_year(year(argument(args, 0)?)?))),
         "days-in-month" => {
@@ -370,7 +368,14 @@ pub fn call(request: &Json) -> Outcome {
     ) {
         return Outcome::NotImplemented;
     }
-    done(run(function, profile, args, &week_rules(request)))
+    let result = run(function, profile, args, &week_rules(request));
+    if function == "nth-weekday" {
+        // The step of the family reads `value` of every answer, also of a rejection.
+        if let Err(error) = result {
+            return Outcome::RejectedWithEmptyValue(error.code().to_owned());
+        }
+    }
+    done(result)
 }
 
 /// The answer of the operation `calendar.is-leap-year`.
@@ -380,7 +385,12 @@ pub fn is_leap_year(request: &Json) -> Outcome {
         .and_then(Json::as_text)
         .unwrap_or("calendar");
     let value = request.get("year").cloned().unwrap_or(Json::Null);
-    done(run("leap-year", profile, &[value], &WeekRules::new(1, WeekOneRule::January(4))))
+    done(run(
+        "leap-year",
+        profile,
+        &[value],
+        &WeekRules::new(1, WeekOneRule::January(4)),
+    ))
 }
 
 #[cfg(test)]
@@ -390,7 +400,12 @@ mod tests {
     fn ask(function: &str, profile: &str, args: &str) -> String {
         let args = Json::parse(args).unwrap();
         let list = args.as_list().unwrap();
-        match run(function, profile, list, &WeekRules::new(1, WeekOneRule::January(4))) {
+        match run(
+            function,
+            profile,
+            list,
+            &WeekRules::new(1, WeekOneRule::January(4)),
+        ) {
             Ok(value) => value.to_string(),
             Err(error) => error.code().to_owned(),
         }
@@ -428,6 +443,43 @@ mod tests {
             ask("validate-time", "calendar", "[[\"24\",\"00\",\"00\"]]"),
             "1"
         );
+    }
+
+    #[test]
+    fn day_numbers_and_week_years_reject_bad_input_without_a_panic() {
+        assert_eq!(
+            ask("day-number", "calendar", "[[2039,2,29]]"),
+            "set/invalid-date"
+        );
+        assert_eq!(
+            ask("day-number", "calendar", "[1e300]"),
+            "set/invalid-arguments"
+        );
+        assert_eq!(
+            ask("day-number", "calendar", "[null]"),
+            "set/non-numeric-field"
+        );
+        assert_eq!(ask("day-number", "calendar", "[]"), "set/invalid-arguments");
+        assert_eq!(
+            ask("week-year-start", "calendar", "[]"),
+            "set/invalid-arguments"
+        );
+        assert_eq!(
+            ask("week-year-start", "calendar", "[\"x\"]"),
+            "set/non-numeric-field"
+        );
+        assert_eq!(
+            ask("weeks-in-year", "calendar", "[null]"),
+            "set/non-numeric-field"
+        );
+        assert!(ask("week-year-start", "calendar", "[99999999999]").starts_with("set/"));
+    }
+
+    #[test]
+    fn day_numbers_go_both_ways() {
+        assert_eq!(ask("day-number", "calendar", "[[1970,1,1]]"), "719163");
+        assert_eq!(ask("day-number", "calendar", "[719163]"), "[1970,1,1]");
+        assert_eq!(ask("day-number", "text", "[12,31,9999]"), "3652059");
     }
 
     #[test]
