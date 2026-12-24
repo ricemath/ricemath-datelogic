@@ -192,6 +192,100 @@ pub fn civil_from_epoch(seconds: i64) -> Result<[i64; 6]> {
     Ok([year, month, day, rest / 3600, rest % 3600 / 60, rest % 60])
 }
 
+/// Whether the fields are a valid civil date and time of the supported years 1 to 9999. Hour 24
+/// is valid with minute and second 0. No time zone is used.
+pub fn is_valid_date_time(
+    year: i64,
+    month: i64,
+    day: i64,
+    hour: i64,
+    minute: i64,
+    second: i64,
+) -> bool {
+    (1..=9999).contains(&year)
+        && days_in_month(year, month).is_ok_and(|length| (1..=i64::from(length)).contains(&day))
+        && is_valid_clock(hour, minute, second)
+}
+
+/// Whether the fields are a valid time of day. `24:00:00` is valid.
+pub fn is_valid_clock(hour: i64, minute: i64, second: i64) -> bool {
+    ((0..24).contains(&hour) && (0..60).contains(&minute) && (0..60).contains(&second))
+        || (hour == 24 && minute == 0 && second == 0)
+}
+
+/// Day of the year of a date: 1 is January 1.
+///
+/// # Errors
+/// [`Error::SetInvalidDate`] for a date that does not exist.
+pub fn day_of_year(year: i64, month: i64, day: i64) -> Result<u32> {
+    let number = day_number(year, month, day)? - day_number(year, 1, 1)? + 1;
+    u32::try_from(number).map_err(|_| Error::SetInvalidDate)
+}
+
+/// The month and day of ordinal `ordinal` (1 is January 1) in `year`.
+///
+/// # Errors
+/// [`Error::SetInvalidArguments`] when the ordinal is less than 1 or more than the days of the
+/// year, or the year is out of range.
+pub fn date_of_ordinal(year: i64, ordinal: i64) -> Result<(i64, i64)> {
+    if year.unsigned_abs() > YEAR_LIMIT as u64
+        || ordinal < 1
+        || ordinal > i64::from(days_in_year(year))
+    {
+        return Err(Error::SetInvalidArguments);
+    }
+    let mut left = ordinal;
+    for (index, length) in days_in_all_months(year).iter().enumerate() {
+        if left <= i64::from(*length) {
+            return Ok((index as i64 + 1, left));
+        }
+        left -= i64::from(*length);
+    }
+    Err(Error::SetInvalidArguments)
+}
+
+/// The date of the `n`th `weekday` (1 Monday to 7 Sunday) of a month, or of the year when
+/// `month` is `None`. A negative `n` counts from the end. The result is `None` when the
+/// period has no such day. The year must be 1 to 9999.
+///
+/// # Errors
+/// [`Error::SetInvalidArguments`] for `n` 0, a weekday outside 1 to 7, a month outside 1 to 12
+/// or a year outside 1 to 9999.
+pub fn nth_weekday(
+    year: i64,
+    n: i64,
+    weekday_number: i64,
+    month: Option<i64>,
+) -> Result<Option<(i64, i64, i64)>> {
+    if !(1..=9999).contains(&year) || n == 0 || !(1..=7).contains(&weekday_number) {
+        return Err(Error::SetInvalidArguments);
+    }
+    let (first_month, length) = match month {
+        Some(m) => (m, i64::from(days_in_month(year, m)?)),
+        None => (1, i64::from(days_in_year(year))),
+    };
+    if n.unsigned_abs() > 53 {
+        return Ok(None);
+    }
+    let first_weekday = i64::from(weekday(year, first_month, 1)?);
+    // Offset (0 to 6) of the first such weekday from the start of the period.
+    let first = (weekday_number - first_weekday).rem_euclid(7);
+    let offset = if n > 0 {
+        first + 7 * (n - 1)
+    } else {
+        let last = first + (length - 1 - first) / 7 * 7;
+        last + 7 * (n + 1)
+    };
+    if offset < 0 || offset >= length {
+        return Ok(None);
+    }
+    let (m, d) = match month {
+        Some(m) => (m, offset + 1),
+        None => date_of_ordinal(year, offset + 1)?,
+    };
+    Ok(Some((year, m, d)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -276,5 +370,58 @@ mod tests {
         assert_eq!(expand_short_year(40, 2040), Ok(2040));
         assert_eq!(expand_short_year(51, 2040), Ok(1951));
         assert_eq!(expand_short_year(50, 2040), Ok(2050));
+    }
+
+    #[test]
+    fn validation_of_dates_and_clocks() {
+        assert!(
+            is_valid_date_time(9999, 12, 31, 24, 0, 0) && is_valid_date_time(2040, 2, 29, 0, 0, 0)
+        );
+        assert!(!is_valid_date_time(0, 1, 1, 0, 0, 0) && !is_valid_date_time(2039, 2, 29, 0, 0, 0));
+        assert!(!is_valid_date_time(i64::MAX, i64::MIN, i64::MAX, 0, 0, 0));
+        assert!(is_valid_clock(24, 0, 0) && !is_valid_clock(24, 0, 1) && !is_valid_clock(-1, 0, 0));
+    }
+
+    #[test]
+    fn ordinals_go_both_ways_and_bad_ones_are_typed_errors() {
+        assert_eq!(day_of_year(2040, 3, 1), Ok(61));
+        assert_eq!(day_of_year(2039, 2, 29), Err(Error::SetInvalidDate));
+        assert_eq!(date_of_ordinal(2039, 365), Ok((12, 31)));
+        assert_eq!(date_of_ordinal(2040, 60), Ok((2, 29)));
+        for ordinal in [0, -1, 367, i64::MAX, i64::MIN] {
+            assert_eq!(
+                date_of_ordinal(2040, ordinal),
+                Err(Error::SetInvalidArguments)
+            );
+        }
+        assert!(date_of_ordinal(i64::MAX, 1).is_err());
+    }
+
+    #[test]
+    fn nth_weekdays_of_months_and_years() {
+        assert_eq!(nth_weekday(2040, 1, 3, Some(2)), Ok(Some((2040, 2, 1))));
+        assert_eq!(nth_weekday(2040, -1, 4, Some(2)), Ok(Some((2040, 2, 23))));
+        assert_eq!(nth_weekday(2040, 5, 4, Some(2)), Ok(None));
+        assert_eq!(nth_weekday(2041, 53, 2, None), Ok(Some((2041, 12, 31))));
+        assert_eq!(nth_weekday(2040, -53, 1, None), Ok(Some((2040, 1, 2))));
+        assert_eq!(nth_weekday(9999, -1, 5, None), Ok(Some((9999, 12, 31))));
+        assert_eq!(nth_weekday(2040, i64::MAX, 1, None), Ok(None));
+        assert_eq!(nth_weekday(2040, i64::MIN, 1, Some(1)), Ok(None));
+    }
+
+    #[test]
+    fn nth_weekday_bad_input_is_a_typed_error() {
+        for (y, n, w, m) in [
+            (2041, 0, 3, Some(5)),
+            (2041, 1, 0, Some(5)),
+            (2041, 1, 8, None),
+            (2041, 1, 2, Some(13)),
+            (2041, 1, 2, Some(0)),
+            (0, 1, 2, None),
+            (10_000, 1, 2, None),
+            (i64::MIN, i64::MIN, i64::MIN, Some(i64::MIN)),
+        ] {
+            assert_eq!(nth_weekday(y, n, w, m), Err(Error::SetInvalidArguments));
+        }
     }
 }
