@@ -72,23 +72,24 @@ def epoch_day(y, m, d):
 
 
 def resolve_day(year, month, spec):
-    """Day of the month for an ON field."""
+    """Epoch day (days since 1970-01-01) for an ON field. It can leave the month."""
+    base = epoch_day(year, month, 1)
     last = calendar.monthrange(year, month)[1]
     if spec.startswith("last"):
         wd = day_of(spec[4:])
-        d = last
-        while (epoch_day(year, month, d) + 4) % 7 != wd:
+        d = base + last - 1
+        while (d + 4) % 7 != wd:
             d -= 1
         return d
     if ">=" in spec or "<=" in spec:
         op = ">=" if ">=" in spec else "<="
         name, num = spec.split(op)
-        wd, d = day_of(name), int(num)
+        wd, d = day_of(name), base + int(num) - 1
         step = 1 if op == ">=" else -1
-        while (epoch_day(year, month, d) + 4) % 7 != wd:
+        while (d + 4) % 7 != wd:
             d += step
         return d
-    return int(spec)
+    return base + int(spec) - 1
 
 
 class Rule:
@@ -134,8 +135,7 @@ def events_of(ruleset):
     ev = []
     for r in ruleset:
         for y in range(r.first, r.last + 1):
-            d = resolve_day(y, r.month, r.on)
-            ev.append((epoch_day(y, r.month, d) * 86400 + r.at, r))
+            ev.append((resolve_day(y, r.month, r.on) * 86400 + r.at, r))
     ev.sort(key=lambda e: e[0])
     return ev
 
@@ -146,9 +146,9 @@ def until_local(f):
         return None
     y = int(f[0])
     m = month_of(f[1]) if len(f) > 1 else 1
-    d = resolve_day(y, m, f[2]) if len(f) > 2 else 1
+    d = resolve_day(y, m, f[2]) if len(f) > 2 else epoch_day(y, m, 1)
     secs, kind = split_kind(f[3]) if len(f) > 3 else (0, "w")
-    return epoch_day(y, m, d) * 86400 + secs, kind
+    return d * 86400 + secs, kind
 
 
 def numeric_abbr(off):
