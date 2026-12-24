@@ -3,8 +3,8 @@
 
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
-use ricemath_datelogic::zone::period::{self, Period};
 use ricemath_datelogic::Error;
+use ricemath_datelogic::zone::period::{self, Period};
 
 /// The operations of this family.
 pub const OPERATIONS: Operations = &[
@@ -17,7 +17,10 @@ pub const OPERATIONS: Operations = &[
 /// One period as a JSON record.
 pub fn record(p: &Period) -> Json {
     Json::Object(vec![
-        ("utc_start".to_owned(), Json::Text(period::shown(p.utc_start))),
+        (
+            "utc_start".to_owned(),
+            Json::Text(period::shown(p.utc_start)),
+        ),
         ("utc_end".to_owned(), Json::Text(period::shown(p.utc_end))),
         (
             "wall_start".to_owned(),
@@ -80,10 +83,8 @@ fn zone(request: &Json) -> Option<&str> {
 }
 
 fn for_date(request: &Json) -> Outcome {
-    let (Some(zone), Some(items)) = (
-        zone(request),
-        request.get("date").and_then(Json::as_list),
-    ) else {
+    let (Some(zone), Some(items)) = (zone(request), request.get("date").and_then(Json::as_list))
+    else {
         return Outcome::NotImplemented;
     };
     let mut fields = Vec::with_capacity(items.len());

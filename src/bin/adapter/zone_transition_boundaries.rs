@@ -3,8 +3,8 @@
 use super::zone_periods::{int, list_outcome, one_outcome, records};
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
-use ricemath_datelogic::zone::period;
 use ricemath_datelogic::Error;
+use ricemath_datelogic::zone::period;
 
 /// The operations of this family.
 pub const OPERATIONS: Operations = &[
@@ -74,7 +74,12 @@ fn convert_instant(request: &Json) -> Outcome {
         member("convert_error", Json::Text(String::new())),
         member(
             "fields",
-            Json::List(period::fields_of(local).iter().map(|&n| Json::Int(n)).collect()),
+            Json::List(
+                period::fields_of(local)
+                    .iter()
+                    .map(|&n| Json::Int(n))
+                    .collect(),
+            ),
         ),
         member("rendered", Json::Text(rendered)),
     ]))

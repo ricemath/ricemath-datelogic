@@ -15,7 +15,7 @@
 //! [`Error::DatesOutOfRange`]; a field list with an impossible date or clock is
 //! [`Error::ParseInvalidDate`]; an unknown zone is [`Error::ParseUnknownZone`].
 
-use super::data::{load_zone, ZoneData, ZoneType};
+use super::data::{ZoneData, ZoneType, load_zone};
 use crate::error::{Error, Result};
 
 /// The first UTC second of the first period: `0001-01-02 00:00:00`.
@@ -230,7 +230,9 @@ impl Cursor<'_> {
             while self.peek().is_some_and(|b| b != b'>') {
                 self.at += 1;
             }
-            let text = std::str::from_utf8(&self.bytes[from..self.at]).ok()?.to_owned();
+            let text = std::str::from_utf8(&self.bytes[from..self.at])
+                .ok()?
+                .to_owned();
             return self.eat(b'>').then_some(text);
         }
         while self.peek().is_some_and(|b| b.is_ascii_alphabetic()) {
@@ -480,7 +482,11 @@ pub fn period_at_wall(zone: &str, wall: i64, prefer_dst: bool) -> Result<Option<
 /// list starts with the first period. A start year after the end year gives an empty list.
 ///
 /// A year outside `1..=MAX_YEAR` gives `Error::DatesOutOfRange`.
-pub fn periods_beginning(zone: &str, start_year: Option<i64>, end_year: i64) -> Result<Vec<Period>> {
+pub fn periods_beginning(
+    zone: &str,
+    start_year: Option<i64>,
+    end_year: i64,
+) -> Result<Vec<Period>> {
     let data = load_zone(zone)?;
     year_check(end_year)?;
     if let Some(y) = start_year {
