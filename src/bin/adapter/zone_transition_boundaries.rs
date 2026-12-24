@@ -3,7 +3,6 @@
 use super::zone_periods::{int, list_outcome, one_outcome, records};
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
-use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::zone::period;
 use ricemath_datelogic::Error;
 
@@ -36,16 +35,16 @@ fn convert_instant(request: &Json) -> Outcome {
             member("convert_error", code(convert)),
         ]))
     };
-    let instant = match Instant::parse_shown_utc(utc) {
-        Ok(i) => i,
+    let seconds = match period::parse_shown(utc) {
+        Ok(s) => s,
         Err(e) => return failure(Some(e), None),
     };
-    let found = match period::period_at_utc(zone, instant.epoch_seconds()) {
+    let found = match period::period_at_utc(zone, seconds) {
         Ok(Some(p)) => p,
         Ok(None) => return failure(None, Some(Error::ConvertInvalidInZone)),
         Err(_) => return failure(None, Some(Error::ConvertUnknownZone)),
     };
-    let local = instant.epoch_seconds() + i64::from(found.utoff);
+    let local = seconds + i64::from(found.utoff);
     let offset = period::offset_text(found.utoff);
     let dst = Json::Int(i64::from(found.is_dst));
     let rendered = format!(
@@ -70,7 +69,7 @@ fn convert_instant(request: &Json) -> Outcome {
         ),
         member("parse_status", Json::Int(0)),
         member("parse_error", Json::Text(String::new())),
-        member("before", Json::Text(period::shown(instant.epoch_seconds()))),
+        member("before", Json::Text(period::shown(seconds))),
         member("convert_status", Json::Int(0)),
         member("convert_error", Json::Text(String::new())),
         member(
@@ -107,8 +106,8 @@ fn wall_period(request: &Json) -> Outcome {
     ) else {
         return Outcome::NotImplemented;
     };
-    let seconds = match Instant::parse_shown_utc(wall) {
-        Ok(i) => i.epoch_seconds(),
+    let seconds = match period::parse_shown(wall) {
+        Ok(s) => s,
         Err(e) => return Outcome::from_error(e),
     };
     one_outcome(period::period_at_wall(zone, seconds, selector == 1))

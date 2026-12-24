@@ -118,6 +118,28 @@ pub fn epoch_from_fields(fields: &[i64]) -> Result<i64> {
     Ok(days_from_civil(y, mo, d) * 86_400 + h * 3600 + mi * 60 + s)
 }
 
+/// Reads the text `YYYY-MM-DD HH:MM:SS` (four-digit year, no zone name) as seconds.
+///
+/// Another form gives `Error::ParseUnrecognized`; a date or clock that does not exist, or a year
+/// before 0001 or after 9999, gives `Error::ParseInvalidDate`.
+pub fn parse_shown(text: &str) -> Result<i64> {
+    let (date, clock) = text.split_once(' ').ok_or(Error::ParseUnrecognized)?;
+    let mut fields = Vec::with_capacity(6);
+    for part in date.split('-').chain(clock.split(':')) {
+        if part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()) || part.len() > 6 {
+            return Err(Error::ParseUnrecognized);
+        }
+        fields.push(part.parse::<i64>().map_err(|_| Error::ParseUnrecognized)?);
+    }
+    if fields.len() != 6 {
+        return Err(Error::ParseUnrecognized);
+    }
+    if !(1..=9999).contains(&fields[0]) {
+        return Err(Error::ParseInvalidDate);
+    }
+    epoch_from_fields(&fields)
+}
+
 /// The text `YYYY-MM-DD HH:MM:SS` of UTC seconds. The year has at least four digits.
 pub fn shown(seconds: i64) -> String {
     let days = floor_div(seconds, 86_400);
