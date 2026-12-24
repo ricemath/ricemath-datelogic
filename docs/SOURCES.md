@@ -107,3 +107,10 @@ further source with its licence.
   the stored file with a new result. Do not edit the file by hand.
 - `tools/gen_zone_fixtures.py` makes `tests/fixtures/zdump_zones.txt` with `zic` and `zdump` from the
   same files. The tests read the stored text.
+
+## DL-09: zone names
+
+* Zone names, links, abbreviations and offsets come from the IANA time zone database 2026c
+  (`data/tzdb-2026c/`), through the generated zone data.
+* The ISO 8601 designator `Z` for UTC names itself.
+* The order of zones for an ambiguous abbreviation or offset is documented in `docs/DIFFERENCES.md`.
