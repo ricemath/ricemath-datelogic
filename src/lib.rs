@@ -3,3 +3,17 @@
 //!
 //! This version is a skeleton. The behaviour of the library is described by the executable
 //! specification in the folder `spec/` of the repository.
+
+pub mod arithmetic;
+pub mod business;
+pub mod calendar;
+pub mod error;
+pub mod format;
+pub mod language;
+pub mod parse;
+pub mod recurrence;
+pub mod settings;
+pub mod value;
+pub mod zone;
+
+pub use error::{Error, Result};

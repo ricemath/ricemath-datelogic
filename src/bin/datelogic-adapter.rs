@@ -6,40 +6,21 @@
 #[path = "adapter/json.rs"]
 mod json;
 
+#[path = "adapter/outcome.rs"]
+mod outcome;
+#[path = "adapter/table.rs"]
+mod table;
+
 use json::Json;
+use outcome::Outcome;
 use std::io::{self, Read, Write};
 use std::process::ExitCode;
 
-/// The answer to one request.
-#[allow(dead_code)] // `Value` and `Rejected` are used as soon as the first operation exists.
-enum Outcome {
-    /// The request gave a value.
-    Value(Json),
-    /// The request is rejected. The text is a short error code.
-    Rejected(String),
-    /// This version does not have the operation.
-    NotImplemented,
-}
-
-impl Outcome {
-    fn into_json(self) -> Json {
-        let (completed, name, member) = match self {
-            Self::Value(value) => (true, "value", value),
-            Self::Rejected(code) => (false, "error", Json::Text(code)),
-            Self::NotImplemented => (false, "error", Json::Text("not-implemented".to_owned())),
-        };
-        Json::Object(vec![
-            ("completed".to_owned(), Json::Bool(completed)),
-            (name.to_owned(), member),
-        ])
-    }
-}
-
-/// Answers one request of a family. Each operation gets one arm here.
-fn answer(_family: &str, operation: &str, _request: &Json) -> Outcome {
-    #[allow(clippy::match_single_binding)] // The first operation adds the second arm.
-    match operation {
-        _ => Outcome::NotImplemented,
+/// Answers one request of a family: the table gives the handler of the operation.
+fn answer(family: &str, operation: &str, request: &Json) -> Outcome {
+    match table::lookup(family, operation) {
+        Some(handler) => handler(request),
+        None => Outcome::NotImplemented,
     }
 }
 
@@ -97,6 +78,33 @@ mod tests {
             run(input).unwrap().to_string(),
             r#"{"results":[{"completed":false,"error":"not-implemented"}]}"#
         );
+    }
+
+    #[test]
+    fn the_table_has_every_family_of_the_specification() {
+        let mut count = 0;
+        for entry in std::fs::read_dir("spec/features").unwrap() {
+            let name = entry.unwrap().file_name().into_string().unwrap();
+            assert!(table::has_family(&name), "family {name} is missing");
+            let input = format!(r#"{{"family": "{name}", "requests": [{{"op": "x"}}]}}"#);
+            assert_eq!(
+                run(&input).unwrap().to_string(),
+                r#"{"results":[{"completed":false,"error":"not-implemented"}]}"#
+            );
+            count += 1;
+        }
+        assert_eq!(count, table::FAMILIES.len());
+    }
+
+    #[test]
+    fn every_error_code_of_the_library_is_answered_with_its_code() {
+        for &error in ricemath_datelogic::Error::ALL {
+            let json = Outcome::from_error(error).into_json().to_string();
+            assert_eq!(
+                json,
+                format!(r#"{{"completed":false,"error":"{}"}}"#, error.code())
+            );
+        }
     }
 
     #[test]
