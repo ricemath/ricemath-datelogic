@@ -514,3 +514,13 @@ pub fn periods_intersecting(zone: &str, year: i64) -> Result<Vec<Period>> {
         year_start(year + 1) - 1,
     ))
 }
+
+/// The periods of a loaded zone that show one wall-clock time (local seconds counted as if they
+/// were UTC): none for a skipped time, two for a repeated time.
+pub fn periods_at_wall_in(data: &ZoneData, wall: i64) -> Vec<Period> {
+    let window = 2 * 86_400;
+    periods_overlapping(data, wall - window, wall + window)
+        .into_iter()
+        .filter(|p| p.wall_start() <= wall && wall <= p.wall_end())
+        .collect()
+}

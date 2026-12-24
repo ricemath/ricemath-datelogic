@@ -152,3 +152,12 @@ impl ZoneData {
         &self.types[idx]
     }
 }
+
+/// All canonical zones of the data (not the links), in order of the file. A damaged record is
+/// left out.
+pub fn all_zones() -> Vec<ZoneData> {
+    DATA.lines()
+        .filter(|l| l.starts_with("Z\t"))
+        .filter_map(decode)
+        .collect()
+}
