@@ -11,6 +11,9 @@ pub enum Outcome {
     Rejected(String),
     /// This version does not have the operation.
     NotImplemented,
+    /// A rejection that also carries an empty `value` member, for a step that reads the member
+    /// before it checks `completed`.
+    RejectedWithEmptyValue(String),
 }
 
 impl Outcome {
@@ -22,7 +25,15 @@ impl Outcome {
 
     /// The JSON form of the answer.
     pub fn into_json(self) -> Json {
+        if let Self::RejectedWithEmptyValue(code) = self {
+            return Json::Object(vec![
+                ("completed".to_owned(), Json::Bool(false)),
+                ("error".to_owned(), Json::Text(code)),
+                ("value".to_owned(), Json::Null),
+            ]);
+        }
         let (completed, name, member) = match self {
+            Self::RejectedWithEmptyValue(_) => unreachable!(),
             Self::Value(value) => (true, "value", value),
             Self::Rejected(code) => (false, "error", Json::Text(code)),
             Self::NotImplemented => (false, "error", Json::Text("not-implemented".to_owned())),

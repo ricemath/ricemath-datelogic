@@ -6,6 +6,7 @@
 
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
+use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use ricemath_datelogic::{Error, calendar};
 
 /// The year of the fixed clock of the protocol (`2040-02-28 10:20:30`).
@@ -251,8 +252,57 @@ fn nth_weekday(args: &[Json]) -> Result<Json, Error> {
     })
 }
 
-fn run(function: &str, profile: &str, args: &[Json]) -> Result<Json, Error> {
+/// The week rules of the optional members `first_weekday` and `week_one_rule` of a request.
+fn week_rules(request: &Json) -> Result<WeekRules, Error> {
+    let first = match request.get("first_weekday") {
+        None | Some(Json::Null) => 1,
+        Some(Json::Int(n @ 1..=7)) => *n,
+        Some(_) => return Err(Error::SetUnknownOption),
+    };
+    let rule = match request.get("week_one_rule") {
+        None | Some(Json::Null) => WeekOneRule::January(4),
+        Some(Json::Text(text)) => WeekOneRule::parse(text)?,
+        Some(_) => return Err(Error::SetUnknownOption),
+    };
+    WeekRules::new(first, rule)
+}
+
+/// The day number of a date, or the date of a day number.
+fn day_number(profile: &str, args: &[Json]) -> Result<Json, Error> {
+    if profile == "calendar" {
+        match argument(args, 0)? {
+            Json::List(_) => {
+                let [y, m, d] = civil_args(profile, args)?;
+                let (y, m, d) = date_fields(y, m, d)?;
+                Ok(int(calendar::day_number(y, m, d)?))
+            }
+            other => {
+                let (y, m, d) = calendar::date_of_day_number(number(other)?)?;
+                Ok(Json::List(vec![int(y), int(m), int(d)]))
+            }
+        }
+    } else {
+        let [y, m, d] = civil_args(profile, args)?;
+        let (y, m, d) = date_fields(y, m, d)?;
+        Ok(int(calendar::day_number(y, m, d)?))
+    }
+}
+
+fn run(
+    function: &str,
+    profile: &str,
+    args: &[Json],
+    rules: &Result<WeekRules, Error>,
+) -> Result<Json, Error> {
     match function {
+        "day-number" => day_number(profile, args),
+        "week-year-start" => {
+            let (y, m, d) = rules
+                .clone()?
+                .week_year_start(year(argument(args, 0)?)?)?;
+            Ok(Json::List(vec![int(y), int(m), int(d)]))
+        }
+        "weeks-in-year" => Ok(int(rules.clone()?.weeks_in_year(year(argument(args, 0)?)?)?)),
         "leap-year" => Ok(int(calendar::is_leap_year(year(argument(args, 0)?)?))),
         "days-in-year" => Ok(int(calendar::days_in_year(year(argument(args, 0)?)?))),
         "days-in-month" => {
@@ -314,10 +364,13 @@ pub fn call(request: &Json) -> Outcome {
             | "day-of-year"
             | "date-of-ordinal"
             | "nth-weekday"
+            | "day-number"
+            | "week-year-start"
+            | "weeks-in-year"
     ) {
         return Outcome::NotImplemented;
     }
-    done(run(function, profile, args))
+    done(run(function, profile, args, &week_rules(request)))
 }
 
 /// The answer of the operation `calendar.is-leap-year`.
@@ -327,7 +380,7 @@ pub fn is_leap_year(request: &Json) -> Outcome {
         .and_then(Json::as_text)
         .unwrap_or("calendar");
     let value = request.get("year").cloned().unwrap_or(Json::Null);
-    done(run("leap-year", profile, &[value]))
+    done(run("leap-year", profile, &[value], &WeekRules::new(1, WeekOneRule::January(4))))
 }
 
 #[cfg(test)]
@@ -337,7 +390,7 @@ mod tests {
     fn ask(function: &str, profile: &str, args: &str) -> String {
         let args = Json::parse(args).unwrap();
         let list = args.as_list().unwrap();
-        match run(function, profile, list) {
+        match run(function, profile, list, &WeekRules::new(1, WeekOneRule::January(4))) {
             Ok(value) => value.to_string(),
             Err(error) => error.code().to_owned(),
         }
