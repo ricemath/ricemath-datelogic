@@ -185,7 +185,7 @@ def to_utc(local, kind, std, save):
 
 def scan_line(ev, std, start, until, state):
     """Changes inside a zone line and its end (UTC)."""
-    save, letter = state
+    save = state[0]
     end = INF
     pending = []
     broke = False
@@ -198,7 +198,7 @@ def scan_line(ev, std, start, until, state):
                 break
         if u > start:
             pending.append((u, r.save, r.letter))
-        save, letter = r.save, r.letter
+        save = r.save
     if until is not None and not broke:
         end = to_utc(until[0], until[1], std, save)
     return pending, end
