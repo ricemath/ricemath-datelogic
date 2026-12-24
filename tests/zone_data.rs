@@ -142,10 +142,7 @@ fn a_wrong_name_gives_a_typed_error_and_no_panic() {
         long.as_str(),
     ] {
         assert_eq!(data::load_zone(name).unwrap_err(), Error::ParseUnknownZone);
-        assert_eq!(
-            data::link_target(name),
-            None.filter(|_: &&str| true).or(data::link_target(name))
-        );
+        assert_eq!(data::link_target(name), None);
     }
 }
 
