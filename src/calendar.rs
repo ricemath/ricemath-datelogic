@@ -99,8 +99,8 @@ pub fn day_number(year: i64, month: i64, day: i64) -> Result<i64> {
     let shifted_month = (month + 9) % 12;
     let day_of_year = (153 * shifted_month + 2) / 5 + day - 1;
     let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    // Day 0 of the algorithm is 0000-03-01; 0001-01-01 is 306 days later, and is day 1.
-    Ok(era * 146_097 + day_of_era - 306)
+    // Day 0 of the algorithm is 0000-03-01; 0001-01-01 is 306 days later, and is day 1, so subtract 305.
+    Ok(era * 146_097 + day_of_era - 305)
 }
 
 /// The date `(year, month, day)` of a day number. Day 1 is 0001-01-01.
@@ -111,7 +111,7 @@ pub fn date_of_day_number(number: i64) -> Result<(i64, i64, i64)> {
     if number.abs() > YEAR_LIMIT * 366 {
         return Err(Error::SetInvalidArguments);
     }
-    let z = number + 306;
+    let z = number + 305;
     let era = z.div_euclid(146_097);
     let day_of_era = z - era * 146_097;
     let year_of_era =
