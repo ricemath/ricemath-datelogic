@@ -1,7 +1,6 @@
-//! Operations of the family `calendar-lengths`. No operation has a handler yet.
+//! Operations of the family `calendar-lengths`. They are the shared calendar calls.
 
-#[allow(unused_imports)]
-use crate::outcome::{Handler, Operations};
+use crate::outcome::Operations;
 
 /// The operations of this family.
-pub const OPERATIONS: Operations = &[];
+pub const OPERATIONS: Operations = super::calendar::OPERATIONS;
