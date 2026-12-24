@@ -6,7 +6,7 @@
 
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
-use ricemath_datelogic::{calendar, Error};
+use ricemath_datelogic::{Error, calendar};
 
 /// The year of the fixed clock of the protocol (`2040-02-28 10:20:30`).
 const CLOCK_YEAR: i64 = 2040;
@@ -76,7 +76,9 @@ fn int(value: impl Into<i64>) -> Json {
 /// The date fields of a weekday or day-number request of either profile.
 fn civil_args<'a>(profile: &str, args: &'a [Json]) -> Result<[&'a Json; 3], Error> {
     if profile == "calendar" {
-        let list = argument(args, 0)?.as_list().ok_or(Error::SetInvalidArguments)?;
+        let list = argument(args, 0)?
+            .as_list()
+            .ok_or(Error::SetInvalidArguments)?;
         Ok([argument(list, 0)?, argument(list, 1)?, argument(list, 2)?])
     } else {
         Ok([argument(args, 2)?, argument(args, 0)?, argument(args, 1)?])
@@ -86,7 +88,9 @@ fn civil_args<'a>(profile: &str, args: &'a [Json]) -> Result<[&'a Json; 3], Erro
 /// Six epoch fields from a request: a list for the calendar profile, six values otherwise.
 fn clock_args(profile: &str, args: &[Json]) -> Result<[i64; 6], Error> {
     let list: &[Json] = if profile == "calendar" {
-        argument(args, 0)?.as_list().ok_or(Error::SetInvalidArguments)?
+        argument(args, 0)?
+            .as_list()
+            .ok_or(Error::SetInvalidArguments)?
     } else {
         args
     };
@@ -128,9 +132,16 @@ fn run(function: &str, profile: &str, args: &[Json]) -> Result<Json, Error> {
         "leap-year" => Ok(int(calendar::is_leap_year(year(argument(args, 0)?)?))),
         "days-in-year" => Ok(int(calendar::days_in_year(year(argument(args, 0)?)?))),
         "days-in-month" => {
-            let (y, m) = if profile == "calendar" { (0, 1) } else { (1, 0) };
+            let (y, m) = if profile == "calendar" {
+                (0, 1)
+            } else {
+                (1, 0)
+            };
             let y = year(argument(args, y)?)?;
-            Ok(int(calendar::days_in_month(y, number(argument(args, m)?)?)?))
+            Ok(int(calendar::days_in_month(
+                y,
+                number(argument(args, m)?)?,
+            )?))
         }
         "days-in-all-months" => {
             let lengths = calendar::days_in_all_months(year(argument(args, 0)?)?);
@@ -141,7 +152,9 @@ fn run(function: &str, profile: &str, args: &[Json]) -> Result<Json, Error> {
             let (y, m, d) = date_fields(y, m, d)?;
             Ok(int(calendar::weekday(y, m, d)?))
         }
-        "epoch-seconds" if profile == "calendar" && !matches!(args.first(), Some(Json::List(_))) => {
+        "epoch-seconds"
+            if profile == "calendar" && !matches!(args.first(), Some(Json::List(_))) =>
+        {
             fields_of_seconds(argument(args, 0)?)
         }
         "epoch-seconds" | "epoch-seconds-utc" => {
@@ -176,7 +189,10 @@ pub fn call(request: &Json) -> Outcome {
 
 /// The answer of the operation `calendar.is-leap-year`.
 pub fn is_leap_year(request: &Json) -> Outcome {
-    let profile = request.get("profile").and_then(Json::as_text).unwrap_or("calendar");
+    let profile = request
+        .get("profile")
+        .and_then(Json::as_text)
+        .unwrap_or("calendar");
     let value = request.get("year").cloned().unwrap_or(Json::Null);
     done(run("leap-year", profile, &[value]))
 }

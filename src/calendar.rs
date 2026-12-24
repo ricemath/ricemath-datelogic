@@ -34,11 +34,7 @@ pub fn is_leap_year(year: i64) -> bool {
 
 /// Number of days in `year`: 365 or 366.
 pub fn days_in_year(year: i64) -> u32 {
-    if is_leap_year(year) {
-        366
-    } else {
-        365
-    }
+    if is_leap_year(year) { 366 } else { 365 }
 }
 
 /// Number of days in `month` (1 to 12) of `year`.
@@ -69,7 +65,7 @@ pub fn days_in_all_months(year: i64) -> [u32; 12] {
 /// # Errors
 /// [`Error::SetInvalidArguments`] when `two_digits` is not 0 to 99.
 pub fn expand_short_year(two_digits: i64, current_year: i64) -> Result<i64> {
-    if !(0..=99).contains(&two_digits) || current_year.abs() > YEAR_LIMIT {
+    if !(0..=99).contains(&two_digits) || current_year.unsigned_abs() > YEAR_LIMIT as u64 {
         return Err(Error::SetInvalidArguments);
     }
     let start = current_year - SHORT_YEAR_WINDOW;
@@ -77,7 +73,7 @@ pub fn expand_short_year(two_digits: i64, current_year: i64) -> Result<i64> {
 }
 
 fn check_date(year: i64, month: i64, day: i64) -> Result<()> {
-    if year.abs() > YEAR_LIMIT {
+    if year.unsigned_abs() > YEAR_LIMIT as u64 {
         return Err(Error::SetInvalidDate);
     }
     let length = days_in_month(year, month).map_err(|_| Error::SetInvalidDate)?;
@@ -108,7 +104,7 @@ pub fn day_number(year: i64, month: i64, day: i64) -> Result<i64> {
 /// # Errors
 /// [`Error::SetInvalidArguments`] when the day number is outside the range of the arithmetic.
 pub fn date_of_day_number(number: i64) -> Result<(i64, i64, i64)> {
-    if number.abs() > YEAR_LIMIT * 366 {
+    if number.unsigned_abs() > (YEAR_LIMIT * 366) as u64 {
         return Err(Error::SetInvalidArguments);
     }
     let z = number + 305;
@@ -119,19 +115,36 @@ pub fn date_of_day_number(number: i64) -> Result<(i64, i64, i64)> {
     let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     let shifted_month = (5 * day_of_year + 2) / 153;
     let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
-    let month = if shifted_month < 10 { shifted_month + 3 } else { shifted_month - 9 };
+    let month = if shifted_month < 10 {
+        shifted_month + 3
+    } else {
+        shifted_month - 9
+    };
     let year = year_of_era + era * 400 + i64::from(month <= 2);
     Ok((year, month, day))
 }
 
 /// Weekday of a date: 1 is Monday and 7 is Sunday.
 ///
+/// For years 1 and later this is the proleptic Gregorian weekday. For year 0 and earlier the
+/// scenarios (`weekdays/invalid-and-short-years`, years 0 and -1) show a result one weekday
+/// after the proleptic one. The leap days before such a year are counted with a division that
+/// rounds toward zero, and this gives that result. Only these two years are given.
+///
 /// # Errors
 /// [`Error::SetInvalidDate`] for a date that does not exist.
 pub fn weekday(year: i64, month: i64, day: i64) -> Result<u32> {
     let number = day_number(year, month, day)?;
+    let shift = if year < 1 {
+        // Difference between the rounding toward zero and the floor of the leap-day count.
+        let before = year - 1;
+        (before / 4 - before.div_euclid(4)) - (before / 100 - before.div_euclid(100))
+            + (before / 400 - before.div_euclid(400))
+    } else {
+        0
+    };
     // 0001-01-01 is a Monday.
-    Ok(u32::try_from((number - 1).rem_euclid(7) + 1).unwrap_or(1))
+    Ok(u32::try_from((number - 1 + shift).rem_euclid(7) + 1).unwrap_or(1))
 }
 
 /// Epoch seconds of a civil date and time in UTC. Hour 24 is allowed with minute and second 0.
@@ -152,8 +165,9 @@ pub fn epoch_seconds(
         return Err(Error::SetInvalidDate);
     }
     let number = day_number(year, month, day)?;
-    let clock_ok = (0..24).contains(&hour) && (0..60).contains(&minute) && (0..60).contains(&second)
-        || (hour == 24 && minute == 0 && second == 0);
+    let clock_ok =
+        (0..24).contains(&hour) && (0..60).contains(&minute) && (0..60).contains(&second)
+            || (hour == 24 && minute == 0 && second == 0);
     if !clock_ok {
         return Err(Error::SetInvalidTimeArgument);
     }
@@ -207,7 +221,13 @@ mod tests {
 
     #[test]
     fn bad_dates_are_typed_errors_and_never_panic() {
-        for (y, m, d) in [(2041, 2, 29), (2040, 4, 31), (2040, 1, 0), (i64::MAX, 1, 1), (i64::MIN, 1, 1)] {
+        for (y, m, d) in [
+            (2041, 2, 29),
+            (2040, 4, 31),
+            (2040, 1, 0),
+            (i64::MAX, 1, 1),
+            (i64::MIN, 1, 1),
+        ] {
             assert_eq!(weekday(y, m, d), Err(Error::SetInvalidDate));
             assert_eq!(day_number(y, m, d), Err(Error::SetInvalidDate));
         }
@@ -234,6 +254,7 @@ mod tests {
         assert_eq!(weekday(1970, 1, 1), Ok(4));
         assert_eq!(weekday(2040, 2, 29), Ok(3));
         assert_eq!(weekday(0, 1, 1), Ok(7));
+        assert_eq!(weekday(-1, 1, 1), Ok(6));
     }
 
     #[test]
@@ -241,7 +262,10 @@ mod tests {
         assert_eq!(epoch_seconds(1970, 1, 1, 0, 0, 0), Ok(0));
         assert_eq!(epoch_seconds(2040, 2, 29, 12, 34, 56), Ok(2_214_131_696));
         assert_eq!(epoch_seconds(1, 1, 1, 0, 0, 0), Ok(MIN_EPOCH_SECONDS));
-        assert_eq!(epoch_seconds(9999, 12, 31, 23, 59, 59), Ok(MAX_EPOCH_SECONDS));
+        assert_eq!(
+            epoch_seconds(9999, 12, 31, 23, 59, 59),
+            Ok(MAX_EPOCH_SECONDS)
+        );
         assert_eq!(civil_from_epoch(-1), Ok([1969, 12, 31, 23, 59, 59]));
         assert_eq!(civil_from_epoch(MIN_EPOCH_SECONDS), Ok([1, 1, 1, 0, 0, 0]));
     }

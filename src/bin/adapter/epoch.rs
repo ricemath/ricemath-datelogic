@@ -26,9 +26,10 @@ fn stored(request: &Json) -> Outcome {
         let argument = items.get(1);
         let record = match name {
             "parse" => {
-                let parsed = argument
-                    .and_then(Json::as_text)
-                    .map_or_else(|| Err(ricemath_datelogic::Error::ParseEmpty), Instant::parse_shown_utc);
+                let parsed = argument.and_then(Json::as_text).map_or_else(
+                    || Err(ricemath_datelogic::Error::ParseEmpty),
+                    Instant::parse_shown_utc,
+                );
                 match parsed {
                     Ok(instant) => {
                         value = Some(instant);

@@ -84,8 +84,14 @@ mod tests {
     #[test]
     fn bad_text_and_bad_seconds_are_typed_errors() {
         assert_eq!(Instant::parse_shown_utc(""), Err(Error::ParseUnrecognized));
-        assert_eq!(Instant::parse_shown_utc("2041-02-29 00:00:00 Etc/UTC"), Err(Error::ParseInvalidDate));
-        assert_eq!(Instant::parse_shown_utc("2040-02-29 00:00:00 Mars/Base"), Err(Error::ParseUnrecognized));
+        assert_eq!(
+            Instant::parse_shown_utc("2041-02-29 00:00:00 Etc/UTC"),
+            Err(Error::ParseInvalidDate)
+        );
+        assert_eq!(
+            Instant::parse_shown_utc("2040-02-29 00:00:00 Mars/Base"),
+            Err(Error::ParseUnrecognized)
+        );
         assert!(Instant::from_epoch_seconds(253_402_300_800).is_err());
     }
 }
