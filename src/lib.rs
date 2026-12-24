@@ -14,6 +14,7 @@ pub mod parse;
 pub mod recurrence;
 pub mod settings;
 pub mod value;
+pub mod week;
 pub mod zone;
 
 pub use error::{Error, Result};
