@@ -40,6 +40,8 @@ def main():
                 m = LINE.match(raw)
                 if not m:
                     continue
+                if not 1800 <= int(m.group(7)) <= 2038:
+                    continue
                 mon = list(calendar.month_abbr).index(m.group(2))
                 t = datetime(int(m.group(7)), mon, int(m.group(3)), int(m.group(4)),
                              int(m.group(5)), int(m.group(6)))
