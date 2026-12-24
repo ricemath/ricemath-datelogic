@@ -98,3 +98,12 @@ further source with its licence.
 
 - CLDR: `data/cldr-49.1.0/tr/`.
 - Further sources: none.
+
+## Zone data (DL-07)
+
+- Source: the IANA time zone database, release 2026c, in `data/tzdb-2026c/` (public domain).
+- `tools/gen_zone_data.py` makes `src/zone/generated/zones.txt` from it. The file records the
+  release and the SHA-256 of the source files. `python3 -I tools/gen_zone_data.py --check` compares
+  the stored file with a new result. Do not edit the file by hand.
+- `tools/gen_zone_fixtures.py` makes `tests/fixtures/zdump_zones.txt` with `zic` and `zdump` from the
+  same files. The tests read the stored text.

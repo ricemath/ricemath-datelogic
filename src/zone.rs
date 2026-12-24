@@ -1,3 +1,5 @@
 //! Time zone data and zone periods.
 //!
-//! This module has no function yet. A later task fills it.
+//! The module `data` reads the generated zone data file. The zone periods follow in a later task.
+
+pub mod data;

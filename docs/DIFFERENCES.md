@@ -558,3 +558,10 @@ give it until the decision changes. Most of them have the tag `@undecided`.
 | `zone-names/discovery` | An unreadable local zone file is skipped | 1 |
 | `zone-names/resolution` | A civil date keeps zones whose periods contain it | 1 |
 | `zone-periods/edges` | Instants outside the stored data have no period for <case> | 3 |
+
+## DL-07: limits of the zone data file
+
+- The data file has explicit changes up to the year 2037, and a POSIX TZ footer for later times. The
+  footer is `-` (none) for a zone whose last rules have a day form that the generator does not
+  write (for example `Sun>=2` that is not a multiple of 7 plus 1). The reader of DL-08 must use the
+  footer, or the last explicit type if there is none.
