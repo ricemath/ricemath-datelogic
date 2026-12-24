@@ -8,15 +8,31 @@ fn t(s: &str) -> Arg {
     Arg::Text(s.to_owned())
 }
 
-fn first(service: &ZoneNames, args: &[Arg]) -> Result<Option<String>, ()> {
+fn first(service: &ZoneNames, args: &[Arg]) -> ricemath_datelogic::Result<Option<String>> {
     service.resolve_first(args)
 }
 
 #[test]
 fn offset_text_rejects_wrong_forms_without_panic() {
     for bad in [
-        "", "+", "-", "5", "+5", "+05:", "+05:6", "+99:00", "+24:00", "+05:60", "+05:45:60",
-        "05:45", "+0", "+05:45:00:00", "+é1:00", "+１２:00", "abc", "+05 45",
+        "",
+        "+",
+        "-",
+        "5",
+        "+5",
+        "+05:",
+        "+05:6",
+        "+99:00",
+        "+24:00",
+        "+05:60",
+        "+05:45:60",
+        "05:45",
+        "+0",
+        "+05:45:00:00",
+        "+é1:00",
+        "+１２:00",
+        "abc",
+        "+05 45",
     ] {
         assert_eq!(parse_offset_text(bad), None, "{bad}");
     }
@@ -63,19 +79,35 @@ fn preference_errors_have_codes_and_items() {
     let mut s = ZoneNames::new();
     assert_eq!(
         s.set_abbreviation_preference(&[]),
-        SetOutcome::Rejected { code: 1, reason: "unknown abbreviation", item: Item::None }
+        SetOutcome::Rejected {
+            code: 1,
+            reason: "unknown abbreviation",
+            item: Item::None
+        }
     );
     assert_eq!(
         s.set_abbreviation_preference(&[t("EDT"), Arg::Null]),
-        SetOutcome::Rejected { code: 2, reason: "unknown zone", item: Item::Null }
+        SetOutcome::Rejected {
+            code: 2,
+            reason: "unknown zone",
+            item: Item::Null
+        }
     );
     assert_eq!(
         s.set_offset_preference(&[Arg::Other, t("America/Chicago")]),
-        SetOutcome::Rejected { code: 9, reason: "invalid offset", item: Item::None }
+        SetOutcome::Rejected {
+            code: 9,
+            reason: "invalid offset",
+            item: Item::None
+        }
     );
     assert_eq!(
         s.set_offset_preference(&[]),
-        SetOutcome::Rejected { code: 9, reason: "invalid offset", item: Item::None }
+        SetOutcome::Rejected {
+            code: 9,
+            reason: "invalid offset",
+            item: Item::None
+        }
     );
 }
 
@@ -97,7 +129,10 @@ fn aliases_are_snapshots_and_reset_works() {
     assert!(!s.define_alias(&[t("c")]));
     assert!(!s.define_alias(&[Arg::Null, t("Europe/London")]));
     assert!(s.define_alias(&[t("RESET")]));
-    assert_eq!(first(&s, &[t("b")]), Err(()));
+    assert_eq!(
+        first(&s, &[t("b")]),
+        Err(ricemath_datelogic::Error::ParseUnrecognized)
+    );
 }
 
 #[test]

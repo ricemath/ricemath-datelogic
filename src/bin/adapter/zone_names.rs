@@ -32,7 +32,10 @@ fn arg_of(json: &Json) -> Arg {
 }
 
 fn kind_only(kind: &str, value: Json) -> Json {
-    Json::Object(vec![member("kind", Json::Text(kind.to_owned())), member("value", value)])
+    Json::Object(vec![
+        member("kind", Json::Text(kind.to_owned())),
+        member("value", value),
+    ])
 }
 
 fn resolution(all: bool, result: Resolution) -> Json {
@@ -40,7 +43,10 @@ fn resolution(all: bool, result: Resolution) -> Json {
         Resolution::Unrecognized => kind_only("unrecognized request", Json::Null),
         Resolution::Zones(zones) if all => Json::Object(vec![
             member("kind", Json::Text("matching zones".to_owned())),
-            member("values", Json::List(zones.into_iter().map(Json::Text).collect())),
+            member(
+                "values",
+                Json::List(zones.into_iter().map(Json::Text).collect()),
+            ),
         ]),
         Resolution::Zones(zones) => match zones.into_iter().next() {
             Some(zone) => kind_only("first matching zone", Json::Text(zone)),
@@ -76,7 +82,11 @@ fn set_outcome(result: SetOutcome) -> Json {
 }
 
 fn alias_outcome(accepted: bool) -> Json {
-    let (kind, status) = if accepted { ("accepted", 0) } else { ("rejected", 1) };
+    let (kind, status) = if accepted {
+        ("accepted", 0)
+    } else {
+        ("rejected", 1)
+    };
     Json::Object(vec![
         member("kind", Json::Text(kind.to_owned())),
         member("status", Json::Int(status)),

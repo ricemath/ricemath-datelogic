@@ -119,7 +119,10 @@ pub fn parse_offset_text(text: &str) -> Option<i32> {
     let digits: Vec<&str> = if rest.contains(':') {
         rest.split(':').collect()
     } else if rest.len() == 2 || rest.len() == 4 || rest.len() == 6 {
-        (0..rest.len()).step_by(2).map(|i| &rest[i..i + 2]).collect()
+        (0..rest.len())
+            .step_by(2)
+            .map(|i| &rest[i..i + 2])
+            .collect()
     } else {
         return None;
     };
@@ -209,16 +212,17 @@ impl ZoneNames {
         }
         for name in data::names() {
             if let Ok(z) = data::load_zone(name) {
-                by_lower
-                    .entry(name.to_ascii_lowercase())
-                    .or_insert(z.name);
+                by_lower.entry(name.to_ascii_lowercase()).or_insert(z.name);
             }
         }
         by_lower.insert("z".to_owned(), "Z".to_owned());
         let mut abbreviations = HashMap::new();
         for z in &zones {
             for t in &z.types {
-                if t.abbr != "LMT" && !t.abbr.is_empty() && t.abbr.bytes().all(|b| b.is_ascii_alphabetic()) {
+                if t.abbr != "LMT"
+                    && !t.abbr.is_empty()
+                    && t.abbr.bytes().all(|b| b.is_ascii_alphabetic())
+                {
                     abbreviations.insert(t.abbr.to_ascii_lowercase(), t.abbr.clone());
                 }
             }
@@ -456,7 +460,11 @@ impl ZoneNames {
         }
         if let Some(o) = offset {
             // An offset that no zone has used is not a request.
-            if !self.zones.iter().any(|z| type_sequence(z).any(|t| t.utoff == o)) {
+            if !self
+                .zones
+                .iter()
+                .any(|z| type_sequence(z).any(|t| t.utoff == o))
+            {
                 return Resolution::Unrecognized;
             }
         }
@@ -475,17 +483,24 @@ impl ZoneNames {
         };
         let found = candidates
             .into_iter()
-            .filter(|z| self.zone(z).is_some_and(|d| self.zone_matches(d, &abbrs, offset, kind, date)))
+            .filter(|z| {
+                self.zone(z)
+                    .is_some_and(|d| self.zone_matches(d, &abbrs, offset, kind, date))
+            })
             .collect();
         Resolution::Zones(found)
     }
 
     /// The first zone that matches, or `None` when no zone matches. An unaccepted request is
-    /// `Err(())`.
-    pub fn resolve_first(&self, args: &[Arg]) -> Result<Option<String>, ()> {
+    /// `Error::ParseUnrecognized`.
+    pub fn resolve_first(&self, args: &[Arg]) -> crate::Result<Option<String>> {
         match self.resolve_all(args) {
-            Resolution::Zones(mut z) => Ok(if z.is_empty() { None } else { Some(z.remove(0)) }),
-            Resolution::Unrecognized => Err(()),
+            Resolution::Zones(mut z) => Ok(if z.is_empty() {
+                None
+            } else {
+                Some(z.remove(0))
+            }),
+            Resolution::Unrecognized => Err(crate::Error::ParseUnrecognized),
         }
     }
 
