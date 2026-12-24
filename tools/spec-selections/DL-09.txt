@@ -1,0 +1,12 @@
+# scenarios: 51
+test_zone_names.py
+--only
+zone-names/abbreviations.feature
+--only
+zone-names/aliases.feature
+--only
+zone-names/offset-preferences.feature
+--only
+zone-names/resolution.feature
+--only
+zone-names/unusual-requests.feature

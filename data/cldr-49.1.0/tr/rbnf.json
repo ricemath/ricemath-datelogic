@@ -1,0 +1,12 @@
+{
+  "rbnf": {
+    "identity": {
+      "language": "tr"
+    },
+    "rbnf": {
+      "SpelloutRules": {
+        "_rbnfRulesFile": "tr-SpelloutRules.txt"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "rbnf": {
+    "identity": {
+      "language": "ca"
+    },
+    "rbnf": {
+      "OrdinalRules": {
+        "_rbnfRulesFile": "ca-OrdinalRules.txt"
+      },
+      "SpelloutRules": {
+        "_rbnfRulesFile": "ca-SpelloutRules.txt"
+      }
+    }
+  }
+}

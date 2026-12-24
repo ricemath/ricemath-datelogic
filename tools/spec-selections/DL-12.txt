@@ -1,0 +1,7 @@
+# scenarios: 222
+test_parsing.py
+test_replace_time.py
+--only
+parsing/edges.feature
+--only
+replace-time/*

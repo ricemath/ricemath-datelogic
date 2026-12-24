@@ -1,0 +1,4 @@
+# scenarios: 136
+test_calendar_checks.py
+test_nth_weekdays.py
+test_year_day_conversions.py

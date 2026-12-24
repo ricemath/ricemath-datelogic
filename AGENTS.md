@@ -11,13 +11,15 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
    that knowledge and do not write it in this repository.
 4. If you read such source code in this session or before, do not write code here. Tell the person
    who gave you the task.
-5. Time zone data comes only from the IANA time zone database (release 2026c, files of the release).
+5. Time zone data comes only from the IANA time zone database, release 2026c. The files are in
+   `data/tzdb-2026c/`. Do not use the zone files of the computer: they can have a different release.
    The file format is in RFC 9636, and the source format is in the `zic` manual of that release.
 6. Words of languages (months, weekdays, relative words, number words) come only from independent
    public sources, first the Unicode CLDR, and from the text of the scenarios. Record each source and
-   its licence in `NOTICE`.
+   its licence in `docs/SOURCES.md`. The CLDR files of the 16 languages are in `data/cldr-49.1.0/`.
 7. You can use public standards and algorithms from books and papers, for example ISO 8601, POSIX
    `strftime` and the known algorithms for the Gregorian calendar. Name them in a comment.
+8. Work without the network. The data that a task needs is in `data/`. Do not change `data/`.
 
 ## 2. Specification
 
@@ -44,7 +46,8 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
 | Command | Purpose |
 | --- | --- |
 | `tools/test.sh` | Rust tests, fast |
-| `tools/gate.sh` | Format, lints, tests and documentation. It must be green before you finish. |
+| `tools/gate.sh` | Format, lints, tests, documentation and the scenarios of all finished tasks. It must be green before you finish. |
+| `tools/spec_enabled.sh DL-24` | The scenarios of one task, finished or not |
 | `cargo build && spec/run.sh` | All scenarios with the adapter of this repository |
 | `spec/run.sh test_calendar.py` | One family |
 | `spec/run.sh --only 'parsing/edges.feature' -k holiday` | One feature file, and a part of it |
@@ -52,6 +55,16 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
 `BDD_JOBS` sets the number of parallel processes. `BDD_ADAPTER` selects a different adapter command.
 An operation without an implementation answers `not-implemented`, and its scenarios fail. Do not
 mark them as skipped.
+
+### Finished tasks
+
+The gate runs the scenarios of each task that has a file in `tools/spec-enabled/`. When all scenarios
+of your task pass, add the file of your task, for example `tools/spec-enabled/DL-24.txt`, with one
+line: the task number. Add only the file of your task, and do not remove or change the file of a
+different task. Do not change `tools/spec-selections/`, `tools/spec_enabled.sh` or `tools/gate.sh`.
+
+This repository has Python only for the specification run and for data generators in `tools/`. Do not
+write new Python tests or feature files. Your own tests are Rust tests.
 
 ## 5. Where things are
 
@@ -64,6 +77,10 @@ mark them as skipped.
 | `docs/DIFFERENCES.md` | Changed expectations and open decisions |
 | `src/` | The library |
 | `src/bin/datelogic-adapter.rs` | The adapter program |
+| `data/` | Zone data and language data from public sources |
+| `docs/SOURCES.md` | The sources and their licences |
+| `tools/spec-selections/` | The scenarios of each task (fixed) |
+| `tools/spec-enabled/` | One file for each finished task |
 | `tools/` | Checks |
 
 Do not publish the crate.

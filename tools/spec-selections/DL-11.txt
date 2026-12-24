@@ -1,0 +1,8 @@
+# scenarios: 110
+test_parsing.py
+--only
+parsing/date-text.feature
+--only
+parsing/date-text-truncated.feature
+-k
+not PARSE-ISO

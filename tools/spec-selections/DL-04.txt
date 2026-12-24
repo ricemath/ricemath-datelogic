@@ -1,0 +1,6 @@
+# scenarios: 428
+test_week_count_edges.py
+test_week_counts.py
+test_week_rules.py
+test_week_rules_edges.py
+test_week_year_starts.py

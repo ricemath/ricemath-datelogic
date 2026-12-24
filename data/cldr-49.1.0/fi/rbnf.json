@@ -1,0 +1,12 @@
+{
+  "rbnf": {
+    "identity": {
+      "language": "fi"
+    },
+    "rbnf": {
+      "SpelloutRules": {
+        "_rbnfRulesFile": "fi-SpelloutRules.txt"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "rbnf": {
+    "identity": {
+      "language": "pt"
+    },
+    "rbnf": {
+      "OrdinalRules": {
+        "_rbnfRulesFile": "pt-OrdinalRules.txt"
+      },
+      "SpelloutRules": {
+        "_rbnfRulesFile": "pt-SpelloutRules.txt"
+      }
+    }
+  }
+}

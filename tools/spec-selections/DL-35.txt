@@ -1,0 +1,4 @@
+# scenarios: 77
+test_arithmetic.py
+--only
+arithmetic/one-call-functions.feature

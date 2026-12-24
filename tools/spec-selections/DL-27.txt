@@ -1,0 +1,6 @@
+# scenarios: 89
+test_recurrence.py
+--only
+recurrence/retrieval.feature
+--only
+recurrence/mixed-ranges.feature

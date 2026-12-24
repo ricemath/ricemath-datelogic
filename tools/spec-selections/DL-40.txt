@@ -1,0 +1,17 @@
+# scenarios: 50
+test_day_ordinal.py
+test_languages.py
+test_parsing.py
+test_rendering.py
+--only
+day-ordinal/localized-day-ordinal.feature
+--only
+parsing/languages.feature
+--only
+languages/every-language.feature
+--only
+languages/phrases.feature
+--only
+rendering/language-rendering.feature
+-k
+english or hungarian

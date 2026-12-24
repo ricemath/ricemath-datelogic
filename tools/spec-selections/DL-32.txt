@@ -1,0 +1,6 @@
+# scenarios: 60
+test_zone_names.py
+--only
+zone-names/date-settings.feature
+--only
+zone-names/discovery.feature

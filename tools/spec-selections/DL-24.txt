@@ -1,0 +1,2 @@
+# scenarios: 127
+test_navigation.py

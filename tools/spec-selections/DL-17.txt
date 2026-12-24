@@ -1,0 +1,16 @@
+# scenarios: 76
+test_rendering.py
+--only
+rendering/basic-rendering.feature
+--only
+rendering/date-directive-edges.feature
+--only
+rendering/posix-rendering.feature
+--only
+rendering/repeated-rendering.feature
+--only
+rendering/text-rendering.feature
+--only
+rendering/week-numbering.feature
+--only
+rendering/zone-rendering.feature

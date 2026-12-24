@@ -1,0 +1,100 @@
+# Sources of the data
+
+## Time zones
+
+- `data/tzdb-2026c/`: files of the IANA time zone database, release 2026c. Not changed.
+- From `https://data.iana.org/time-zones/releases/tzdata2026c.tar.gz`, SHA-256
+  `e4a178a4477f3d0ea77cc31828ff72aa38feff8d61aa13e7e99e142e9d902be4`.
+- Licence: public domain (`data/tzdb-2026c/LICENSE`).
+
+## Languages
+
+- `data/cldr-49.1.0/`: files of the Unicode CLDR, JSON release 49.1.0. Not changed. Each language has
+  `ca-gregorian.json` (months, weekdays, day periods), `dateFields.json` (relative words and units) and
+  `rbnf.json` (number words and ordinals).
+- From `https://github.com/unicode-org/cldr-json`, tag `49.1.0`.
+- Licence: Unicode License V3 (`data/cldr-49.1.0/LICENSE`).
+- Words that are only in the scenarios come from `spec/features/`.
+
+Each language has a section below. A task writes only in the sections of its languages. It adds each
+further source with its licence.
+
+### Catalan
+
+- CLDR: `data/cldr-49.1.0/ca/`.
+- Further sources: none.
+
+### Danish
+
+- CLDR: `data/cldr-49.1.0/da/`.
+- Further sources: none.
+
+### Dutch
+
+- CLDR: `data/cldr-49.1.0/nl/`.
+- Further sources: none.
+
+### English
+
+- CLDR: `data/cldr-49.1.0/en/`.
+- Further sources: none.
+
+### Finnish
+
+- CLDR: `data/cldr-49.1.0/fi/`.
+- Further sources: none.
+
+### French
+
+- CLDR: `data/cldr-49.1.0/fr/`.
+- Further sources: none.
+
+### German
+
+- CLDR: `data/cldr-49.1.0/de/`.
+- Further sources: none.
+
+### Italian
+
+- CLDR: `data/cldr-49.1.0/it/`.
+- Further sources: none.
+
+### Norwegian
+
+- CLDR: `data/cldr-49.1.0/no/`.
+- Further sources: none.
+
+### Polish
+
+- CLDR: `data/cldr-49.1.0/pl/`.
+- Further sources: none.
+
+### Portuguese
+
+- CLDR: `data/cldr-49.1.0/pt/`.
+- Further sources: none.
+
+### Romanian
+
+- CLDR: `data/cldr-49.1.0/ro/`.
+- Further sources: none.
+
+### Russian
+
+- CLDR: `data/cldr-49.1.0/ru/`.
+- Further sources: none.
+
+### Spanish
+
+- CLDR: `data/cldr-49.1.0/es/`.
+- Further sources: none.
+
+### Swedish
+
+- CLDR: `data/cldr-49.1.0/sv/`.
+- Further sources: none.
+
+### Turkish
+
+- CLDR: `data/cldr-49.1.0/tr/`.
+- Further sources: none.

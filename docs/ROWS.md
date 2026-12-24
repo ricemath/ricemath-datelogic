@@ -14,6 +14,9 @@ Rules for each task:
   only translates between JSON and the public functions.
 - Small parts of a feature can use functions of a later task, for example one directive or one
   setting. Then implement the smallest part that the scenario needs.
+- `tools/spec_enabled.sh DL-24` runs the scenarios of one task. When they pass, add the file
+  `tools/spec-enabled/DL-24.txt` with one line, the task number. The gate then runs these scenarios
+  each time. Tasks with 0 scenarios have no such file.
 - Tasks without a dependency between them can run at the same time.
 
 A command starts the adapter of this repository, because `BDD_ADAPTER` is not set. `spec/run.sh`
@@ -146,7 +149,7 @@ Values, calendar functions, settings and zone data. Other tasks use these parts,
 
 - Needs: DL-01
 - Scenarios: 0
-- Work: A tool in `tools/` that makes a compact data file from the IANA release 2026c (rules, links, abbreviations), and a reader for it. The data file is generated: record the release and its checksum, and do not edit it. Unit tests compare some zones with the output of `zdump`.
+- Work: A tool in `tools/` that makes a compact data file from the IANA release 2026c in `data/tzdb-2026c/` (rules, links, abbreviations), and a reader for it. The data file is generated: record the release and its checksum, and do not edit it. Unit tests compare some zones with a small stored text that `zic` and `zdump` made from the same files.
 - Must pass:
 
   ```sh
@@ -563,7 +566,7 @@ Work week, work hours, holidays and events.
 
 ## Languages
 
-Each task adds data for a small number of languages. Use CLDR and other independent public word lists, and the words in the scenarios. Record each source in `NOTICE`.
+Each task adds data for a small number of languages. Use CLDR and other independent public word lists, and the words in the scenarios. The CLDR files are in `data/cldr-49.1.0/`. Record each other source in `docs/SOURCES.md`.
 
 ### DL-40: Language selection, encodings and English
 

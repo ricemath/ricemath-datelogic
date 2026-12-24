@@ -1,0 +1,7 @@
+# scenarios: 50
+test_day_ordinal.py
+test_languages.py
+--only
+languages/selectors.feature
+--only
+day-ordinal/invalid-day.feature

@@ -2,4 +2,6 @@ ricemath-datelogic
 
 This file lists the external data in this repository, with its source and its licence.
 
-No external data is in this version.
+The folder `data/` has data from the IANA time zone database (public domain) and from the Unicode
+CLDR (Unicode License V3). `docs/SOURCES.md` lists the files. The licence texts are in
+`data/tzdb-2026c/LICENSE` and `data/cldr-49.1.0/LICENSE`.

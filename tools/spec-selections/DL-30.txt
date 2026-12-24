@@ -1,0 +1,8 @@
+# scenarios: 102
+test_recurrence.py
+--only
+recurrence/arguments-and-written-forms.feature
+--only
+recurrence/lifecycle.feature
+--only
+recurrence/one-call-functions.feature

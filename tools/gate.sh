@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# The gate: every check of the repository except the specification run (spec/run.sh).
+# The gate: every check of the repository, with the scenarios of all finished tasks
+# (tools/spec_enabled.sh).
 # Run from anywhere: tools/gate.sh
-# Offline on purpose: nothing here may reach the network.
+# Offline on purpose: nothing here may reach the network. One exception: the first specification run
+# on a computer installs pytest (spec/run.sh).
 set -euo pipefail
-export PATH="$HOME/.cargo/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j ${GATE_JOBS:-2}"
@@ -21,5 +23,8 @@ cargo test --offline $J --workspace
 
 step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
+
+step "scenarios of the finished tasks"
+tools/spec_enabled.sh
 
 printf '\nGATE GREEN\n'

@@ -1,0 +1,4 @@
+# scenarios: 106
+test_arithmetic.py
+--only
+arithmetic/arithmetic-dst-business-edges.feature

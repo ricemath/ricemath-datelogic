@@ -1,0 +1,4 @@
+# scenarios: 113
+test_arithmetic.py
+--only
+arithmetic/arithmetic-calculation-modes.feature
