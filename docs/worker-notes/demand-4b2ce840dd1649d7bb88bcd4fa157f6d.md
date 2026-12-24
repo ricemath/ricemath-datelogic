@@ -1,0 +1,1 @@
+- Bloat finding (52 files over 50): not cut. Task needs one adapter file per spec/features folder (39); owner answer Option 1 allows up to 75 files and says do not cut or join files for a 50 limit.
