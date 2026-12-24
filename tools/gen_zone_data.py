@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Make the compact zone data file from the IANA release in data/tzdb-2026c/.
 
 Usage: python3 -I tools/gen_zone_data.py [--check]
@@ -19,9 +18,11 @@ footer:  POSIX TZ text for the time after the last change, or "-" if there is no
 """
 import calendar
 import hashlib
+import operator
 import os
 import sys
 from datetime import date
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "tzdb-2026c")
@@ -136,7 +137,7 @@ def events_of(ruleset):
     for r in ruleset:
         for y in range(r.first, r.last + 1):
             ev.append((resolve_day(y, r.month, r.on) * 86400 + r.at, r))
-    ev.sort(key=lambda e: e[0])
+    ev.sort(key=operator.itemgetter(0))
     return ev
 
 
@@ -155,7 +156,7 @@ def numeric_abbr(off):
     sign = "+" if off >= 0 else "-"
     off = abs(off)
     h, m, s = off // 3600, off // 60 % 60, off % 60
-    return sign + "%02d" % h + ("%02d" % m if m or s else "") + ("%02d" % s if s else "")
+    return sign + f"{h:02d}" + (f"{m:02d}" if m or s else "") + (f"{s:02d}" if s else "")
 
 
 def abbreviation(fmt, off, isdst, letter):
@@ -169,67 +170,82 @@ def abbreviation(fmt, off, isdst, letter):
     return fmt
 
 
+def line_rules(f, rules):
+    """Rule events of a zone line and the state before the first event."""
+    rname = f[1]
+    if rname == "-" or rname not in rules:
+        return [], (0 if rname == "-" else hms(rname)), ""
+    ev = events_of(rules[rname])
+    return ev, 0, next((r.letter for _, r in ev if r.save == 0), "")
+
+
+def to_utc(local, kind, std, save):
+    return local - (std if kind != "u" else 0) - (save if kind == "w" else 0)
+
+
+def scan_line(ev, std, start, until, state):
+    """Changes inside a zone line and its end (UTC)."""
+    save, letter = state
+    end = INF
+    pending = []
+    broke = False
+    for local, r in ev:
+        u = to_utc(local, r.kind, std, save)
+        if until is not None:
+            end = to_utc(until[0], until[1], std, save)
+            if u >= end:
+                broke = True
+                break
+        if u > start:
+            pending.append((u, r.save, r.letter))
+        save, letter = r.save, r.letter
+    if until is not None and not broke:
+        end = to_utc(until[0], until[1], std, save)
+    return pending, end
+
+
+def start_state(ev, std, start, state):
+    """Save and letter in force at the start of the line."""
+    s_save, s_letter = state
+    for local, r in ev:
+        if to_utc(local, r.kind, std, s_save) <= start:
+            s_save, s_letter = r.save, r.letter
+        else:
+            break
+    return s_save, s_letter
+
+
+def add_steps(changes, first, steps, std, fmt):
+    cur = changes[-1][1] if changes else first
+    for u, sv, lt in steps:
+        off = std + sv
+        typ = (off, sv != 0, abbreviation(fmt, off, sv != 0, lt))
+        if first is None:
+            first = cur = typ
+            continue
+        if u == -INF:
+            continue
+        if changes and changes[-1][0] == u:
+            changes.pop()
+            cur = changes[-1][1] if changes else first
+        if typ != cur:
+            changes.append((u, typ))
+            cur = typ
+    return first
+
+
 def compile_zone(lines, rules):
     changes = []  # (utc, type)
     first = None
-    cur = None
     start = -INF
     for f in lines:
         std = hms(f[0])
-        rname, fmt = f[1], f[2]
         until = until_local(f[3:])
-        if rname == "-" or rname not in rules:
-            save = 0 if rname == "-" else hms(rname)
-            ev = []
-            save0, letter0 = save, ""
-        else:
-            ev = events_of(rules[rname])
-            save0 = 0
-            letter0 = next((r.letter for _, r in ev if r.save == 0), "")
-        save, letter = save0, letter0
-        end = INF
-        pending = []
-        broke = False
-        for local, r in ev:
-            u = local - (std if r.kind != "u" else 0) - (save if r.kind == "w" else 0)
-            if until is not None:
-                ul, uk = until
-                end = ul - (std if uk != "u" else 0) - (save if uk == "w" else 0)
-                if u >= end:
-                    broke = True
-                    break
-            if u <= start:
-                save, letter = r.save, r.letter
-            else:
-                pending.append((u, r.save, r.letter))
-                save, letter = r.save, r.letter
-        if until is not None and not broke:
-            ul, uk = until
-            end = ul - (std if uk != "u" else 0) - (save if uk == "w" else 0)
-        # state at the start of the line
-        s_save, s_letter = save0, letter0
-        for local, r in ev:
-            u = local - (std if r.kind != "u" else 0) - (s_save if r.kind == "w" else 0)
-            if u <= start:
-                s_save, s_letter = r.save, r.letter
-            else:
-                break
+        ev, save0, letter0 = line_rules(f, rules)
+        pending, end = scan_line(ev, std, start, until, (save0, letter0))
+        s_save, s_letter = start_state(ev, std, start, (save0, letter0))
         steps = [(start, s_save, s_letter)] + pending
-        for u, sv, lt in steps:
-            off = std + sv
-            typ = (off, sv != 0, abbreviation(fmt, off, sv != 0, lt))
-            if first is None:
-                first = typ
-                cur = typ
-                continue
-            if u == -INF:
-                continue
-            if changes and changes[-1][0] == u:
-                changes.pop()
-                cur = changes[-1][1] if changes else first
-            if typ != cur:
-                changes.append((u, typ))
-                cur = typ
+        first = add_steps(changes, first, steps, std, f[2])
         if until is None:
             break
         start = end
@@ -244,34 +260,34 @@ def posix_off(off):
     off = -off
     sign = "-" if off < 0 else ""
     off = abs(off)
-    s = "%s%d" % (sign, off // 3600)
+    s = f"{sign}{off // 3600}"
     if off % 3600:
-        s += ":%02d" % (off // 60 % 60)
+        s += f":{off // 60 % 60:02d}"
         if off % 60:
-            s += ":%02d" % (off % 60)
+            s += f":{off % 60:02d}"
     return s
 
 
 def posix_time(secs):
     sign = "-" if secs < 0 else ""
     secs = abs(secs)
-    s = "%s%d" % (sign, secs // 3600)
+    s = f"{sign}{secs // 3600}"
     if secs % 3600:
-        s += ":%02d" % (secs // 60 % 60)
+        s += f":{secs // 60 % 60:02d}"
         if secs % 60:
-            s += ":%02d" % (secs % 60)
+            s += f":{secs % 60:02d}"
     return s
 
 
 def posix_day(r):
     on = r.on
     if on.startswith("last"):
-        return "M%d.5.%d" % (r.month, day_of(on[4:]))
+        return f"M{r.month}.5.{day_of(on[4:])}"
     if ">=" in on:
         name, num = on.split(">=")
         n = int(num)
         if n % 7 == 1:
-            return "M%d.%d.%d" % (r.month, (n - 1) // 7 + 1, day_of(name))
+            return f"M{r.month}.{(n - 1) // 7 + 1}.{day_of(name)}"
     return None
 
 
@@ -311,8 +327,9 @@ def footer_of(lines, rules, first, changes):
     text = posix_name(stdtype[2]) + posix_off(std) + posix_name(dsttype[2])
     if dst_off != std + 3600:
         text += posix_off(dst_off)
-    text += ",%s%s,%s%s" % (d1, "" if t1 == 7200 else "/" + posix_time(t1), d2,
-                            "" if t2 == 7200 else "/" + posix_time(t2))
+    x1 = "" if t1 == 7200 else "/" + posix_time(t1)
+    x2 = "" if t2 == 7200 else "/" + posix_time(t2)
+    text += f",{d1}{x1},{d2}{x2}"
     return text
 
 
@@ -329,18 +346,18 @@ def generate():
     out = ["# Generated by tools/gen_zone_data.py. Do not edit.", "V\t" + version,
            "S\t" + h.hexdigest()]
     for alias in sorted(links):
-        out.append("L\t%s\t%s" % (alias, links[alias]))
+        out.append(f"L\t{alias}\t{links[alias]}")
     for name in sorted(zones):
         first, changes = compile_zone(zones[name], rules)
+        assert first is not None
         types = [first]
         for _, t in changes:
             if t not in types:
                 types.append(t)
         foot = footer_of(zones[name], rules, first, changes)
-        out.append("Z\t%s\t%s\t%s\t%s" % (
-            name, foot,
-            ";".join("%d,%d,%s" % (t[0], 1 if t[1] else 0, t[2]) for t in types),
-            ";".join("%d,%d" % (u, types.index(t)) for u, t in changes)))
+        tt = ";".join(f"{t[0]},{1 if t[1] else 0},{t[2]}" for t in types)
+        cc = ";".join(f"{u},{types.index(t)}" for u, t in changes)
+        out.append(f"Z\t{name}\t{foot}\t{tt}\t{cc}")
     return "\n".join(out) + "\n"
 
 
@@ -357,7 +374,7 @@ def main():
             return 1
         print("zone data is current")
         return 0
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    Path(OUT).parent.mkdir(parents=True, exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
     return 0

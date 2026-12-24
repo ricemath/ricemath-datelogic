@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Make tests/fixtures/zdump_zones.txt with `zic` and `zdump` from data/tzdb-2026c/.
 
 Usage: python3 -I tools/gen_zone_fixtures.py
@@ -14,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 from datetime import datetime
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "tzdb-2026c")
@@ -32,7 +32,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["/usr/sbin/zic", "-b", "fat", "-d", tmp] + [os.path.join(DATA, s) for s in SOURCES],
                        check=True)
-        env = dict(os.environ, TZDIR=tmp)
+        env = os.environ | {"TZDIR": tmp}
         for zone in ZONES:
             out = subprocess.run(["zdump", "-v", "-c", "1800,2037", zone], env=env, check=True,
                                  capture_output=True, text=True).stdout
@@ -47,8 +47,8 @@ def main():
                              int(m.group(5)), int(m.group(6)))
                 epoch = calendar.timegm(t.timetuple())
                 abbr = raw.split(" = ")[1].split()[-3]
-                lines.append("%s\t%d\t%s\t%s\t%s" % (zone, epoch, m.group(9), m.group(8), abbr))
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+                lines.append(f"{zone}\t{epoch}\t{m.group(9)}\t{m.group(8)}\t{abbr}")
+    Path(OUT).parent.mkdir(parents=True, exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines) + "\n")
     return 0
