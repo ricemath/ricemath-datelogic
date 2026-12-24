@@ -167,10 +167,10 @@ impl WeekRules {
     /// The date of the first day of week `week` of the week-year `week_year`.
     ///
     /// # Errors
-    /// [`Error::SetInvalidArguments`] when the week is below 1 or above the weeks of that year,
+    /// [`Error::SetInvalidArguments`] when the week is not 1 to 53 (week 53 can fall in the next year),
     /// and [`Error::SetInvalidDate`] when the year is outside the range of the calendar.
     pub fn week_start(&self, week_year: i64, week: i64) -> Result<(i64, i64, i64)> {
-        if week < 1 || week > self.weeks_in_year(week_year)? {
+        if !(1..=53).contains(&week) {
             return Err(Error::SetInvalidArguments);
         }
         date_of_day_number(self.week_year_start_number(week_year)? + (week - 1) * 7)
@@ -213,7 +213,16 @@ mod tests {
     fn rule_names_are_strict() {
         assert_eq!(WeekOneRule::parse("JAN4"), Ok(WeekOneRule::January(4)));
         assert_eq!(WeekOneRule::parse("dow7"), Ok(WeekOneRule::Weekday(7)));
-        for bad in ["", "jan0", "jan8", "dow0", "dow8", "jan10", "first-day", "jan"] {
+        for bad in [
+            "",
+            "jan0",
+            "jan8",
+            "dow0",
+            "dow8",
+            "jan10",
+            "first-day",
+            "jan",
+        ] {
             assert_eq!(WeekOneRule::parse(bad), Err(Error::SetUnknownOption));
         }
         assert!(WeekRules::new(0, WeekOneRule::FirstWeekday).is_err());
@@ -233,6 +242,6 @@ mod tests {
         for week in [i64::MIN, -1, 0, 54, i64::MAX] {
             assert!(rules.week_start(2040, week).is_err());
         }
-        assert!(rules.week_start(2039, 53).is_err());
+        assert!(rules.week_start(2039, 54).is_err());
     }
 }

@@ -6,8 +6,8 @@
 
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
-use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use ricemath_datelogic::Error;
+use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 
 /// The operations of this family.
 pub const OPERATIONS: Operations = &[
@@ -186,10 +186,9 @@ fn apply_setting(rules: &WeekRules, setting: &[Json]) -> Result<WeekRules, Error
     match name.as_str() {
         "firstweekday" => rules.with_first_weekday(weekday_setting(value)?),
         "weekonerule" => match value {
-            Json::Text(text) => WeekRules::new(
-                i64::from(rules.first_weekday()),
-                WeekOneRule::parse(text)?,
-            ),
+            Json::Text(text) => {
+                WeekRules::new(i64::from(rules.first_weekday()), WeekOneRule::parse(text)?)
+            }
             _ => Err(Error::SetUnknownOption),
         },
         _ => Err(Error::SetUnknownOption),
@@ -197,13 +196,13 @@ fn apply_setting(rules: &WeekRules, setting: &[Json]) -> Result<WeekRules, Error
 }
 
 /// The year of a step argument, and the year field of the answer: a number with a fraction is
-/// given back as it is.
-fn step_year(arguments: &[Json]) -> Result<(i64, Json), Error> {
+/// given back as it is (`Some`).
+fn step_year(arguments: &[Json]) -> Result<(i64, Option<Json>), Error> {
     let value = arguments.first().ok_or(Error::SetInvalidArguments)?;
     let year = super::calendar::year(value)?;
     match value {
-        Json::Float(_) => Ok((year, value.clone())),
-        _ => Ok((year, int(year))),
+        Json::Float(_) => Ok((year, Some(value.clone()))),
+        _ => Ok((year, None)),
     }
 }
 
@@ -212,8 +211,11 @@ fn step_answer(rules: &WeekRules, kind: &str, arguments: &[Json]) -> Result<Json
     match kind {
         "count" => Ok(object("count", int(rules.weeks_in_year(year)?))),
         _ => {
-            let (_, m, d) = rules.week_year_start(year)?;
-            Ok(object("fields", Json::List(vec![year_field, int(m), int(d)])))
+            let (y, m, d) = rules.week_year_start(year)?;
+            Ok(object(
+                "fields",
+                Json::List(vec![year_field.unwrap_or_else(|| int(y)), int(m), int(d)]),
+            ))
         }
     }
 }
@@ -229,18 +231,16 @@ pub fn sequence(request: &Json) -> Outcome {
                 .and_then(Json::as_text)
                 .ok_or(Error::SetInvalidArguments)?;
             let record = if kind == "configure" {
-                let setting = step
-                    .get("setting")
-                    .and_then(Json::as_list)
-                    .unwrap_or(&[]);
+                let setting = step.get("setting").and_then(Json::as_list).unwrap_or(&[]);
                 let accepted = apply_setting(&rules, setting).map(|next| rules = next);
-                let outcome = if accepted.is_ok() { "accepted" } else { "rejected" };
+                let outcome = if accepted.is_ok() {
+                    "accepted"
+                } else {
+                    "rejected"
+                };
                 object("outcome", Json::Text(outcome.to_owned()))
             } else {
-                let arguments = step
-                    .get("arguments")
-                    .and_then(Json::as_list)
-                    .unwrap_or(&[]);
+                let arguments = step.get("arguments").and_then(Json::as_list).unwrap_or(&[]);
                 step_answer(&rules, kind, arguments).unwrap_or_else(|_| rejected())
             };
             records.push(record);
@@ -271,7 +271,10 @@ fn inverse(rules: &WeekRules, week_year: &Json, week: &Json) -> Result<Json, Err
 /// `calendar.week-edge`: forward and inverse requests with the default rules.
 pub fn week_edge(request: &Json) -> Outcome {
     let rules = WeekRules::default();
-    let arguments = request.get("arguments").and_then(Json::as_list).unwrap_or(&[]);
+    let arguments = request
+        .get("arguments")
+        .and_then(Json::as_list)
+        .unwrap_or(&[]);
     let shape = request.get("shape").and_then(Json::as_text).unwrap_or("");
     value_of(match shape {
         "forward" => request
@@ -296,7 +299,10 @@ pub fn week_setting(request: &Json) -> Outcome {
     let mut rules = WeekRules::default();
     let mut rule_text = "jan4".to_owned();
     let name = request.get("setting").and_then(Json::as_text).unwrap_or("");
-    let shape = request.get("value_shape").and_then(Json::as_text).unwrap_or("value");
+    let shape = request
+        .get("value_shape")
+        .and_then(Json::as_text)
+        .unwrap_or("value");
     if let (Some(value), "value") = (request.get("value"), shape) {
         let setting = [Json::Text(name.to_owned()), value.clone()];
         if let Ok(next) = apply_setting(&rules, &setting) {
@@ -312,7 +318,10 @@ pub fn week_setting(request: &Json) -> Outcome {
             (
                 "after".to_owned(),
                 Json::Object(vec![
-                    ("first_day".to_owned(), int(i64::from(rules.first_weekday()))),
+                    (
+                        "first_day".to_owned(),
+                        int(i64::from(rules.first_weekday())),
+                    ),
                     ("week_one_rule".to_owned(), Json::Text(rule_text)),
                 ]),
             ),
@@ -334,7 +343,9 @@ pub fn week_number_override(request: &Json) -> Outcome {
             .ok_or(Error::SetUnknownOption)
             .and_then(weekday_setting)?;
         let override_value = match request.get("override_shape").and_then(Json::as_text) {
-            Some("value") => request.get("first_weekday").and_then(|v| weekday_setting(v).ok()),
+            Some("value") => request
+                .get("first_weekday")
+                .and_then(|v| weekday_setting(v).ok()),
             _ => None,
         };
         let rules = WeekRules::new(override_value.unwrap_or(configured), rule)?;
