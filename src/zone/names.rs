@@ -454,6 +454,12 @@ impl ZoneNames {
                 return Resolution::Unrecognized;
             }
         }
+        if let Some(o) = offset {
+            // An offset that no zone has used is not a request.
+            if !self.zones.iter().any(|z| type_sequence(z).any(|t| t.utoff == o)) {
+                return Resolution::Unrecognized;
+            }
+        }
         if let Some((zone, true)) = name {
             return Resolution::Zones(vec![zone]);
         }
