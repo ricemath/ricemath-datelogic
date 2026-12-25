@@ -406,14 +406,14 @@ impl Render<'_> {
             return None;
         }
         let n: i64 = number.parse().ok()?;
-        // A number has no more digits than the largest value of its selector. Only the month
+        // A number has no more digits than the largest value of its selector. Only the month and ordinal
         // selectors accept a leading zero, as in the two-digit month.
         let max_digits = match name {
             "B" | "b" | "E" => 2,
             _ => 1,
         };
         let leading_zero = number.len() > 1 && number.starts_with('0');
-        if number.len() > max_digits || (leading_zero && !matches!(name, "B" | "b")) {
+        if number.len() > max_digits || (leading_zero && !matches!(name, "B" | "b" | "E")) {
             return None;
         }
         let in_range = |max: i64| (1..=max).contains(&n).then_some(n);
