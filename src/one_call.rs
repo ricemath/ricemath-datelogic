@@ -16,7 +16,22 @@ use crate::{Error, Result};
 /// A parse error when the text is no interval, and [`Error::SetInvalidArguments`] for an unknown
 /// type name.
 pub fn read_interval(text: &str, convert: Option<&str>, schedule: &Schedule) -> Result<Interval> {
-    let value = Interval::parse(text, &ParseOptions::default(), schedule)?;
+    convert_named(
+        Interval::parse(text, &ParseOptions::default(), schedule)?,
+        convert,
+        schedule,
+    )
+}
+
+/// Converts an interval to the type of a name, as [`read_interval`] does.
+///
+/// # Errors
+/// [`Error::SetInvalidArguments`] for an unknown type name.
+pub fn convert_named(
+    value: Interval,
+    convert: Option<&str>,
+    schedule: &Schedule,
+) -> Result<Interval> {
     let kind = match convert {
         None => return Ok(value),
         Some("") => Kind::Approx,
@@ -54,8 +69,9 @@ pub fn date_mode(argument: Option<&str>) -> Result<CalcMode> {
         Some("1") => Ok(CalcMode::Approx),
         Some("2") => Ok(CalcMode::BusinessApprox),
         Some("3") => Ok(CalcMode::Business),
-        Some(name) => CalcMode::from_name(&name.to_ascii_lowercase())
-            .ok_or(Error::CalculateUnusableOperand),
+        Some(name) => {
+            CalcMode::from_name(&name.to_ascii_lowercase()).ok_or(Error::CalculateUnusableOperand)
+        }
     }
 }
 

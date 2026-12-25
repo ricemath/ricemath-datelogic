@@ -14,6 +14,10 @@ use ricemath_datelogic::business_arith::{add_business_in, invert_business_in};
 use ricemath_datelogic::format::Moment;
 use ricemath_datelogic::interval::{Calc, Entry, Interval, Kind, Mode, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
+use ricemath_datelogic::one_call::{
+    check_interval_mode, check_operand, convert_named, date_mode, read_interval,
+    read_interval_words,
+};
 use ricemath_datelogic::parse::parse_date_text;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::recurrence::Env;
@@ -43,6 +47,12 @@ struct DateSlot {
     error: Option<Error>,
     /// The zone in which the date is shown and calculated.
     zone: String,
+}
+
+/// One text of a one-call function: a date with its zone, or an interval.
+enum Operand {
+    Date(Instant, String),
+    Interval(Interval),
 }
 
 enum Slot {
@@ -399,29 +409,40 @@ impl Session {
         let args = action.get("args").and_then(Json::as_list)?;
         match action.get("function").and_then(Json::as_text)? {
             "calculate" => {
-                let (a, b) = (args.first()?.as_text()?, args.get(1)?.as_text()?);
-                let mode = args.get(2).and_then(Json::as_text).unwrap_or("exact");
-                let (a, b) = (self.parse_date(a).value, self.parse_date(b).value);
-                let shown = match (a, b, mode) {
-                    (Some(a), Some(b), "exact" | "semi") => {
-                        let kind = if mode == "exact" {
-                            Kind::Exact
-                        } else {
-                            Kind::Semi
-                        };
-                        let seconds = b.epoch_seconds().checked_sub(a.epoch_seconds())?;
-                        let (h, m, s) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
-                        Interval::new([0, 0, 0, 0, h, m, s], Mode::Standard, Kind::Exact)
-                            .map(|v| v.convert(kind, &self.schedule).field_text())
-                            .unwrap_or_default()
-                    }
-                    _ => String::new(),
+                let want = action
+                    .get("want_status")
+                    .is_some_and(|w| !matches!(w, Json::Bool(false) | Json::Null));
+                let (status, shown) = match self.text_calculate(args) {
+                    Ok(shown) => (0, shown),
+                    Err(status) => (status, String::new()),
                 };
-                Some(Json::Object(vec![member("value", Json::Text(shown))]))
+                let mut members = vec![member("value", Json::Text(shown))];
+                if want {
+                    members.push(member("status", Json::Text(status.to_string())));
+                }
+                Some(Json::Object(members))
+            }
+            "parse interval" => {
+                let text = args.first()?.as_text()?;
+                let convert = args.get(1).and_then(Json::as_text);
+                let mut members = Vec::new();
+                let read = if action.get("shape").and_then(Json::as_text) == Some("word list") {
+                    let words: Vec<&str> = text.split_whitespace().collect();
+                    read_interval_words(&words, &self.schedule).and_then(|(value, rest)| {
+                        members.push(member("rest", Json::Text(rest)));
+                        convert_named(value, convert, &self.schedule)
+                    })
+                } else {
+                    read_interval(text, convert, &self.schedule)
+                };
+                let shown = read.map(|v| v.field_text()).unwrap_or_default();
+                members.insert(0, member("value", Json::Text(shown)));
+                Some(Json::Object(members))
             }
             "format interval" => {
                 let mut rest = args.get(1..)?;
                 let mut calc = Calc::Exact;
+                let mut decimals = 0;
                 if let Some(found) = rest
                     .first()
                     .and_then(Json::as_text)
@@ -429,15 +450,23 @@ impl Session {
                 {
                     calc = found;
                     rest = &rest[1..];
-                }
-                let mut decimals = 0;
-                match rest.first() {
-                    Some(Json::Null) => rest = &rest[1..],
-                    Some(Json::Int(n)) => {
+                    // A type word always takes the next argument as the precision, also when
+                    // that argument is a pattern.
+                    if let Some(Json::Int(n)) = rest.first() {
                         decimals = usize::try_from(*n).unwrap_or(0).min(100);
+                    }
+                    if !rest.is_empty() {
                         rest = &rest[1..];
                     }
-                    _ => {}
+                } else {
+                    match rest.first() {
+                        Some(Json::Null) => rest = &rest[1..],
+                        Some(Json::Int(n)) => {
+                            decimals = usize::try_from(*n).unwrap_or(0).min(100);
+                            rest = &rest[1..];
+                        }
+                        _ => {}
+                    }
                 }
                 let value = Interval::parse(
                     args.first()?.as_text()?,
@@ -462,6 +491,78 @@ impl Session {
             }
             _ => None,
         }
+    }
+
+    /// The text profile `calculate`: two texts, each a date or an interval, and an optional mode.
+    /// The error is the status of the function: 1 the first text cannot be used, 2 the second
+    /// text cannot be used, 3 the mode or the combination cannot be used.
+    fn text_calculate(&self, args: &[Json]) -> Result<String, u8> {
+        let first = self
+            .operand(args.first().and_then(Json::as_text))
+            .ok_or(1_u8)?;
+        let second = self
+            .operand(args.get(1).and_then(Json::as_text))
+            .ok_or(2_u8)?;
+        for (operand, status) in [(&first, 1_u8), (&second, 2_u8)] {
+            if let Operand::Interval(v) = operand {
+                check_operand(v).map_err(|_| status)?;
+            }
+        }
+        let mode: Option<String> = match args.get(2..).unwrap_or_default() {
+            [] => None,
+            [Json::Int(n)] => Some(n.to_string()),
+            [Json::Text(t)] => Some(t.clone()),
+            _ => return Err(3),
+        };
+        let mode = mode.as_deref();
+        let zone_error = |_: Error| 3_u8;
+        match (first, second) {
+            (Operand::Date(a, za), Operand::Date(b, zb)) => {
+                let name = match date_mode(mode).map_err(zone_error)? {
+                    CalcMode::Exact => "exact",
+                    CalcMode::Semi => "semi",
+                    CalcMode::Approx => "approx",
+                    CalcMode::Business => "business",
+                    CalcMode::BusinessSemi => "bsemi",
+                    CalcMode::BusinessApprox => "bapprox",
+                };
+                self.date_difference(a, b, (&za, &zb), &[Json::Text(name.to_owned())])
+                    .map(|v| v.field_text())
+                    .map_err(zone_error)
+            }
+            (Operand::Date(date, zone), Operand::Interval(i))
+            | (Operand::Interval(i), Operand::Date(date, zone)) => {
+                check_interval_mode(mode, &[i.mode()]).map_err(zone_error)?;
+                check_size(&i).map_err(zone_error)?;
+                let moved = if i.mode() == Mode::Business {
+                    self.calculate_business(&zone, date, &i, 0)
+                } else {
+                    add_interval_in_zone(&zone, date, &i, false)
+                }
+                .map_err(zone_error)?;
+                let shown = wall_of(&zone, moved).map_err(zone_error)?;
+                let [y, mo, d, h, mi, s] = shown.utc_fields();
+                Ok(format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}"))
+            }
+            (Operand::Interval(a), Operand::Interval(b)) => {
+                check_interval_mode(mode, &[a.mode(), b.mode()]).map_err(zone_error)?;
+                a.combine(&b, false, true, &self.schedule)
+                    .map(|v| v.field_text())
+                    .map_err(zone_error)
+            }
+        }
+    }
+
+    /// A text of the one-call functions as a date or as an interval.
+    fn operand(&self, text: Option<&str>) -> Option<Operand> {
+        let text = text?;
+        let date = self.parse_date(text);
+        if let Some(value) = date.value {
+            return Some(Operand::Date(value, date.zone));
+        }
+        Interval::parse(text, &ParseOptions::default(), &self.schedule)
+            .ok()
+            .map(Operand::Interval)
     }
 
     fn zone_of(&self, name: &str) -> &str {
