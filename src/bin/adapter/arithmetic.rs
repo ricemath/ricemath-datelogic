@@ -38,6 +38,8 @@ struct IntervalSlot {
 struct DateSlot {
     value: Option<Instant>,
     error: Option<Error>,
+    /// The zone in which the date is shown and calculated.
+    zone: String,
 }
 
 enum Slot {

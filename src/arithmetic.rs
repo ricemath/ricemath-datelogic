@@ -7,6 +7,7 @@ use crate::calendar;
 use crate::error::{Error, Result};
 use crate::interval::{Interval, Kind, Mode, Schedule};
 use crate::value::Instant;
+use crate::zone::period::{period_at_utc, period_at_wall};
 
 /// Adds an interval to an instant, or subtracts it. Years and months move the calendar month and
 /// keep the day of the month, or the last day of a shorter month; then weeks, days and the clock
@@ -641,5 +642,95 @@ mod mode_tests {
             .is_ok()
         );
         assert_eq!(CalcMode::from_name("EXACT"), None);
+    }
+}
+
+/// The local wall-clock time of an instant in a zone, as seconds counted as if the wall clock
+/// were UTC.
+///
+/// # Errors
+/// [`Error::ParseUnknownZone`] for an unknown zone; [`Error::DatesOutOfRange`] outside the data.
+pub fn wall_of(zone: &str, instant: Instant) -> Result<Instant> {
+    let period = period_at_utc(zone, instant.epoch_seconds())?.ok_or(Error::DatesOutOfRange)?;
+    Instant::from_epoch_seconds(instant.epoch_seconds() + i64::from(period.utoff))
+}
+
+/// The instant of a wall-clock time in a zone. A time shown twice is the later one (standard
+/// time). A time that the zone skips is moved with the offset before the change when `later` is
+/// true, and with the offset after the change otherwise; with `strict` it is an error.
+///
+/// # Errors
+/// [`Error::CalculateUnusableOperand`] for a skipped time with `strict`; zone errors.
+pub fn instant_of_wall(zone: &str, wall: Instant, later: bool, strict: bool) -> Result<Instant> {
+    let seconds = wall.epoch_seconds();
+    let utc = if let Some(period) = period_at_wall(zone, seconds, false)? {
+        seconds - i64::from(period.utoff)
+    } else if strict {
+        return Err(Error::CalculateUnusableOperand);
+    } else {
+        let probe = if later { seconds - 86_400 } else { seconds + 86_400 };
+        let period = period_at_utc(zone, probe)?.ok_or(Error::DatesOutOfRange)?;
+        seconds - i64::from(period.utoff)
+    };
+    Instant::from_epoch_seconds(utc)
+}
+
+fn elapsed_seconds(fields: [i64; 7]) -> Result<i64> {
+    fields[4]
+        .checked_mul(3600)
+        .and_then(|h| h.checked_add(fields[5].checked_mul(60)?))
+        .and_then(|v| v.checked_add(fields[6]))
+        .ok_or(Error::SetInvalidArguments)
+}
+
+fn shift_utc(instant: Instant, seconds: i64, subtract: bool) -> Result<Instant> {
+    let moved = if subtract {
+        instant.epoch_seconds().checked_sub(seconds)
+    } else {
+        instant.epoch_seconds().checked_add(seconds)
+    };
+    Instant::from_epoch_seconds(moved.ok_or(Error::SetInvalidArguments)?)
+}
+
+/// Adds a standard interval to an instant in a zone, or subtracts it. Years, months, weeks and
+/// days move the wall clock; a result that the zone skips moves forward when adding and back when
+/// subtracting. Hours, minutes and seconds are elapsed time.
+///
+/// # Errors
+/// As [`add_interval`]; zone errors.
+pub fn add_interval_in_zone(
+    zone: &str,
+    instant: Instant,
+    interval: &Interval,
+    subtract: bool,
+) -> Result<Instant> {
+    if interval.mode() != Mode::Standard {
+        return Err(Error::CalculateUnusableOperand);
+    }
+    let f = interval.fields();
+    let wall = add_fields(wall_of(zone, instant)?, [f[0], f[1], f[2], f[3], 0, 0, 0], subtract)?;
+    let moved = instant_of_wall(zone, wall, !subtract, false)?;
+    shift_utc(moved, elapsed_seconds(f)?, subtract)
+}
+
+/// The instant that gives `date` when the standard interval is added in the zone, if there is
+/// one: a wall-clock time that the zone skips has no answer.
+///
+/// # Errors
+/// [`Error::CalculateUnusableOperand`] when no instant gives `date`; zone errors.
+pub fn invert_interval_in_zone(zone: &str, date: Instant, interval: &Interval) -> Result<Instant> {
+    if interval.mode() != Mode::Standard {
+        return Err(Error::CalculateUnusableOperand);
+    }
+    let f = interval.fields();
+    let early = shift_utc(date, elapsed_seconds(f)?, true)?;
+    let wall = wall_of(zone, early)?;
+    let wall = add_fields(wall, [0, 0, f[2], f[3], 0, 0, 0], true)?;
+    let wall = add_fields(wall, [f[0], f[1], 0, 0, 0, 0, 0], true)?;
+    let found = instant_of_wall(zone, wall, false, true)?;
+    if add_interval_in_zone(zone, found, interval, false)? == date {
+        Ok(found)
+    } else {
+        Err(Error::CalculateUnusableOperand)
     }
 }
