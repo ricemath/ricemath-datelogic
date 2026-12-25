@@ -2,7 +2,7 @@
 
 use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::error::Error;
-use ricemath_datelogic::events;
+use ricemath_datelogic::zone_events as events;
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::recurrence::Env;
 use ricemath_datelogic::settings::{Context, RepeatRange};
