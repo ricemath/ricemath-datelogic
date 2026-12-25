@@ -825,6 +825,18 @@ fn evaluate(caps: &Caps, ctx: &Context) -> Result<PatternValue, Error> {
     } else {
         now[0]
     };
+    // A Sunday-week date with one weekday names that day of the week. An ISO week date keeps
+    // its strict rule: the weekday must be the first day of the week.
+    let in_week = |start: (i64, i64, i64), first: i64| -> Result<(i64, i64, i64), Error> {
+        let mask = caps[WEEKDAY].n;
+        if !caps[WEEKDAY].set || mask.count_ones() != 1 {
+            return Ok(start);
+        }
+        let weekday = i64::from(mask.trailing_zeros());
+        let number = calendar::day_number(start.0, start.1, start.2).map_err(invalid_date)?;
+        let shifted = number + (weekday - first).rem_euclid(7);
+        calendar::date_of_day_number(shifted).map_err(invalid_date)
+    };
     let date = if caps[ISO_YEAR].set {
         let start = week_date(&week_rules(ctx, 1)?, caps[ISO_YEAR].n, caps[ISO_WEEK].n)?;
         // A single weekday names a day inside the ISO week (ISO 8601 week date). With a time in the
@@ -839,7 +851,10 @@ fn evaluate(caps: &Caps, ctx: &Context) -> Result<PatternValue, Error> {
             start
         }
     } else if caps[SUN_YEAR].set {
-        week_date(&week_rules(ctx, 7)?, caps[SUN_YEAR].n, caps[SUN_WEEK].n)?
+        in_week(
+            week_date(&week_rules(ctx, 7)?, caps[SUN_YEAR].n, caps[SUN_WEEK].n)?,
+            7,
+        )?
     } else if caps[YDAY].set {
         let length = if calendar::is_leap_year(year) {
             366
@@ -942,12 +957,18 @@ pub fn parse_with_pattern(
     for start in 0..=matcher.text.len() {
         let mut caps: Caps = vec![Cap::default(); SLOTS];
         let mut found = None;
-        let matched = matcher.sequence(nodes, start, &mut caps, &mut |_, c| {
+        let mut end = start;
+        let matched = matcher.sequence(nodes, start, &mut caps, &mut |p, c| {
             found = Some(c.clone());
+            end = p;
             true
         });
         if matched {
             let caps = found.unwrap_or(caps);
+            // Text after epoch seconds is bad input: it is refused and not dropped.
+            if caps[EPOCH].set && end < matcher.text.len() {
+                return Err(Failure::Error(Error::PatternUnrecognized));
+            }
             // An epoch count with a zone text that was read: the zone is not known.
             if compiled.letters.contains(&'s') && compiled.letters.contains(&'Z') && caps[ZONE].set
             {
@@ -1014,6 +1035,22 @@ mod tests {
         assert_eq!(
             read("%G-W%W-%w %H:%M", "2040-W09-3 16:05"),
             Err(Failure::Error(Error::PatternWrongWeekday))
+        );
+    }
+
+    #[test]
+    fn a_sunday_week_and_its_weekday_name_the_day() {
+        let monday = read("%L-%U-%w", "2040-09-1").unwrap();
+        let sunday = read("%L-%U-%w", "2040-09-0").unwrap();
+        assert_eq!(monday.utc - sunday.utc, 86400);
+    }
+
+    #[test]
+    fn text_after_epoch_seconds_is_refused() {
+        assert!(read("%s", "221").is_ok());
+        assert_eq!(
+            read("%s", "221?"),
+            Err(Failure::Error(Error::PatternUnrecognized))
         );
     }
 }

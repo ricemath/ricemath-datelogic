@@ -24,6 +24,13 @@ API.
   number below 1 is an error.
 - Calculation: an uppercase mode name is rejected. Recurrence: a negative index of an interval recurrence clamps a missing day instead of answering absent (DL-67).
 
+### Changed
+
+- Rendering: `%%0` keeps the zero; POSIX `%W` and `%U` show the week count of the calendar year
+  (week 00 before the first week, 53 stays 53); `%L` and `%U` use the Sunday-first week rule.
+- Patterns: a Sunday week with a weekday gives that day; text after epoch seconds is refused with
+  `pattern/unrecognized`.
+
 ## Unreleased
 
 - C library, part 1: `capi/` crate with the shared base and the functions that need no handle,

@@ -29,9 +29,9 @@ Feature: Render week-based years and week numbers at year boundaries
       | "%g" | "41" |
       | "%V" | "01" |
       | "%G" | "2041" |
-      | "%W" | "01" |
+      | "%W" | "53" |
       | "%L" | "2041" |
-      | "%U" | "01" |
+      | "%U" | "53" |
       | "%J" | "2041-W01-1" |
       | "%u" | "1" |
 
@@ -59,9 +59,9 @@ Feature: Render week-based years and week numbers at year boundaries
       | "%g" | "41" |
       | "%V" | "01" |
       | "%G" | "2041" |
-      | "%W" | "52" |
+      | "%W" | "00" |
       | "%L" | "2041" |
-      | "%U" | "52" |
+      | "%U" | "00" |
       | "%J" | "2041-W01-2" |
       | "%u" | "2" |
 
@@ -89,9 +89,9 @@ Feature: Render week-based years and week numbers at year boundaries
       | "%g" | "38" |
       | "%V" | "52" |
       | "%G" | "2038" |
-      | "%W" | "52" |
+      | "%W" | "00" |
       | "%L" | "2038" |
-      | "%U" | "52" |
+      | "%U" | "00" |
       | "%J" | "2038-W52-6" |
       | "%u" | "6" |
 
@@ -162,8 +162,8 @@ Feature: Render week-based years and week numbers at year boundaries
       | pattern | text |
       | "%G" | "2037" |
       | "%W" | "01" |
-      | "%L" | "2037" |
-      | "%U" | "01" |
+      | "%L" | "2036" |
+      | "%U" | "53" |
       | "%J" | "2037-W01-1" |
       | "%w" | "1" |
       | "%a" | "Mon" |
@@ -180,7 +180,7 @@ Feature: Render week-based years and week numbers at year boundaries
       | "%V" | "01" |
       | "%G" | "2037" |
       | "%W" | "52" |
-      | "%L" | "2037" |
+      | "%L" | "2036" |
       | "%U" | "52" |
       | "%J" | "2037-W01-1" |
       | "%u" | "1" |
@@ -193,7 +193,7 @@ Feature: Render week-based years and week numbers at year boundaries
       | "%G" | "2004" |
       | "%W" | "53" |
       | "%L" | "2004" |
-      | "%U" | "53" |
+      | "%U" | "52" |
       | "%J" | "2004-W53-6" |
       | "%w" | "6" |
       | "%a" | "Sat" |
@@ -209,9 +209,9 @@ Feature: Render week-based years and week numbers at year boundaries
       | "%g" | "04" |
       | "%V" | "53" |
       | "%G" | "2004" |
-      | "%W" | "53" |
+      | "%W" | "00" |
       | "%L" | "2004" |
-      | "%U" | "53" |
+      | "%U" | "00" |
       | "%J" | "2004-W53-6" |
       | "%u" | "6" |
 

@@ -67,7 +67,7 @@ Feature: Render extended selectors and POSIX-mode forms
       | "%u" | "7" |
       | "%G" | "2039" |
       | "%g" | "39" |
-      | "%W" | "52" |
+      | "%W" | "00" |
       | "%V" | "52" |
       | "%L" | "2040" |
       | "%U" | "01" |

@@ -72,12 +72,10 @@ Feature: Parse date and time text with an explicit pattern
       | PTN-52 | %Y%+%m%+%d %H:%M  | 2040+02+29 16:05              | 2040-02-29 16:05:00 UTC |
 
   @PTN-30 @PTN-31 @undecided
-  Scenario Outline: Keep the rejected Sunday-week composition visible for <case>
+  Scenario Outline: A Sunday week with its weekday gives the day for <case>
     When I parse text "2040-09-1" with explicit pattern "%L-%U-%w"
-    Then the value status is the no-result status 1
-    And the value error is "pattern/wrong-weekday"
-    And no value date-time is read after the failed request
-    And the text result is empty text
+    Then the value request succeeds with local date-time "2040-02-27 00:00:00 UTC"
+    And the text request returns local date-time "2040-02-27 00:00:00 UTC"
 
     Examples:
       | case   |
@@ -126,10 +124,12 @@ Feature: Parse date and time text with an explicit pattern
     And the text request returns local date-time "2040-02-29 00:00:00 UTC"
 
   @PTN-64 @PTN-65 @undecided
-  Scenario Outline: Accept the numeric prefix of epoch text in <case>
+  Scenario Outline: Text after epoch seconds is rejected in <case>
     When I parse text "221?" with explicit pattern "<pattern>"
-    Then the value request succeeds with local date-time "1970-01-01 00:03:41 UTC"
-    And the text request returns local date-time "1970-01-01 00:03:41 UTC"
+    Then the value status is the no-result status 1
+    And the value error is "pattern/unrecognized"
+    And no value date-time is read after the failed request
+    And the text result is empty text
 
     Examples:
       | case   | pattern |

@@ -359,7 +359,7 @@ Feature: Every configuration setting on one reused context
     Examples:
       | value | text                                                                                              |
       | 0     | Sun, 01 Jan 2040 00:00:00 UTC/40/Sun Jan  1 00:00:00 UTC 2040/01/52/Jan  1 00:00/2040010100:00:00 |
-      | 1     | 39/40/20/01/52/12/am                                                                              |
+      | 1     | 39/40/20/01/00/12/am                                                                              |
 
   Scenario Outline: Choosing which neighbour wins when both are equally near
     When I set "BusinessWeekEnd" to "4"
