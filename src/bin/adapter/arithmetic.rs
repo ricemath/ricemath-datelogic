@@ -7,7 +7,7 @@ use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
 use ricemath_datelogic::arithmetic::{add_business, add_interval, civil};
 use ricemath_datelogic::format::Moment;
-use ricemath_datelogic::interval::{Entry, Interval, Kind, Mode, ParseOptions, Schedule};
+use ricemath_datelogic::interval::{Calc, Entry, Interval, Kind, Mode, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse::parse_date_text;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
@@ -324,6 +324,7 @@ impl Session {
                 ]))
             }
             "calculate" => self.calculate(action, name, args),
+            "function" => self.function(action),
             "civil" => {
                 let function = action.get("function").and_then(Json::as_text)?;
                 let operands = action.get("operands").and_then(Json::as_list)?;
@@ -332,6 +333,70 @@ impl Session {
                 let subtract = action.get("subtract").and_then(Json::as_text) == Some("yes");
                 let shown = civil(function, left, right, subtract).unwrap_or_default();
                 Some(Json::Object(vec![member("value", Json::Text(shown))]))
+            }
+            _ => None,
+        }
+    }
+
+    /// The one-call functions of the text profile: `calculate` of two dates (the exact length
+    /// from the first to the second) and `format interval`.
+    fn function(&self, action: &Json) -> Option<Json> {
+        let args = action.get("args").and_then(Json::as_list)?;
+        match action.get("function").and_then(Json::as_text)? {
+            "calculate" => {
+                let (a, b) = (args.first()?.as_text()?, args.get(1)?.as_text()?);
+                let mode = args.get(2).and_then(Json::as_text).unwrap_or("exact");
+                let (a, b) = (self.parse_date(a).value, self.parse_date(b).value);
+                let shown = match (a, b, mode) {
+                    (Some(a), Some(b), "exact" | "semi") => {
+                        let kind = if mode == "exact" { Kind::Exact } else { Kind::Semi };
+                        let seconds = b.epoch_seconds().checked_sub(a.epoch_seconds())?;
+                        let (h, m, s) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
+                        Interval::new([0, 0, 0, 0, h, m, s], Mode::Standard, Kind::Exact)
+                            .map(|v| v.convert(kind, &self.schedule).field_text())
+                            .unwrap_or_default()
+                    }
+                    _ => String::new(),
+                };
+                Some(Json::Object(vec![member("value", Json::Text(shown))]))
+            }
+            "format interval" => {
+                let mut rest = args.get(1..)?;
+                let mut calc = Calc::Exact;
+                if let Some(found) = rest.first().and_then(Json::as_text).and_then(Calc::from_name)
+                {
+                    calc = found;
+                    rest = &rest[1..];
+                }
+                let mut decimals = 0;
+                match rest.first() {
+                    Some(Json::Null) => rest = &rest[1..],
+                    Some(Json::Int(n)) => {
+                        decimals = usize::try_from(*n).unwrap_or(0).min(100);
+                        rest = &rest[1..];
+                    }
+                    _ => {}
+                }
+                let value = Interval::parse(
+                    args.first()?.as_text()?,
+                    &ParseOptions::default(),
+                    &self.schedule,
+                )
+                .ok();
+                let list: Vec<Json> = match value {
+                    Some(v) => rest
+                        .iter()
+                        .filter_map(Json::as_text)
+                        .map(|p| Json::Text(v.render_with(p, &self.schedule, calc, decimals)))
+                        .collect(),
+                    None => Vec::new(),
+                };
+                let joined: Vec<&str> = list.iter().filter_map(Json::as_text).collect();
+                let joined = joined.join(" ");
+                Some(Json::Object(vec![
+                    member("list", Json::List(list)),
+                    member("joined", Json::Text(joined)),
+                ]))
             }
             _ => None,
         }
