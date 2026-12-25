@@ -9,6 +9,7 @@ pub mod calendar;
 pub mod compare;
 pub mod date_set;
 pub mod error;
+pub mod events;
 pub mod format;
 pub mod interval;
 pub mod language;
