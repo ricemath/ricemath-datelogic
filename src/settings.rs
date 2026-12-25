@@ -374,7 +374,17 @@ fn clock_setting(v: &str) -> Result<ClockSetting> {
 }
 
 fn running_clock(v: &str) -> Result<Clock> {
-    let parts: Vec<&str> = v.split(',').collect();
+    let mut parts: Vec<&str> = v.split(',').collect();
+    // `now,std,Zone` and `zone,dst,Zone`: the preference does not change a running clock.
+    if parts.len() == 3
+        && matches!(
+            parts[0].trim().to_ascii_lowercase().as_str(),
+            "now" | "zone"
+        )
+        && matches!(parts[1].trim().to_ascii_lowercase().as_str(), "std" | "dst")
+    {
+        parts.remove(1);
+    }
     if parts.len() == 2 && parts[0].trim().eq_ignore_ascii_case("now") {
         return Ok(Clock::RunningNow(zone_text(parts[1])?));
     }

@@ -314,7 +314,7 @@ impl Config {
                 let ok = match next.clock() {
                     Clock::Fixed(c) | Clock::Running(c) => self.check_clock(c),
                     Clock::RunningNow(z) => zone_known(z),
-                    Clock::RunningZones(a, b) => zone_known(a) && zone_known(b),
+                    Clock::RunningZones(a, b) => (a == "zone" || zone_known(a)) && zone_known(b),
                     Clock::System => true,
                 };
                 if ok {
