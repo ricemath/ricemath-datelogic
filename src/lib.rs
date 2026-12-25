@@ -7,6 +7,7 @@
 pub mod arithmetic;
 pub mod business;
 pub mod calendar;
+pub mod compare;
 pub mod error;
 pub mod format;
 pub mod interval;
