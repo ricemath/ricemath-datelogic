@@ -396,6 +396,20 @@ impl Interval {
     /// The fields as text, as `set` and the readers show them: the sign of the first field that
     /// is not zero stands on that field only, and a later field with the same sign has no sign.
     pub fn text(&self) -> String {
+        let first = self.fields.iter().find(|f| **f != 0).copied().unwrap_or(0);
+        let mut shown = Vec::with_capacity(7);
+        let mut seen = false;
+        for f in self.fields {
+            let same = f != 0 && (f < 0) == (first < 0);
+            shown.push(if seen && same { f.abs() } else { f }.to_string());
+            seen |= f != 0;
+        }
+        shown.join(":")
+    }
+
+    /// The fields as text of a calculation: a sign stands on a field when it differs from the
+    /// sign of the field before (zero fields keep the sign), and a change to plus is shown.
+    pub fn text_carry(&self) -> String {
         let mut negative = false;
         let mut shown = Vec::with_capacity(7);
         for f in self.fields {

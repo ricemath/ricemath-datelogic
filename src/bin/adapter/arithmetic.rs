@@ -26,6 +26,8 @@ struct IntervalSlot {
     value: Option<Interval>,
     error: Option<Error>,
     input: String,
+    /// The value is the result of a calculation and shows the sign of each change.
+    carry: bool,
 }
 
 /// A named date.
@@ -95,7 +97,14 @@ fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
     let ok = error.is_none() && slot.value.is_some();
     let interval = slot.value.unwrap_or_else(Interval::zero);
     let (shown, spoken) = if slot.value.is_some() && ok {
-        (interval.field_text(), interval.text())
+        (
+            interval.field_text(),
+            if slot.carry {
+                interval.text_carry()
+            } else {
+                interval.text()
+            },
+        )
     } else {
         (String::new(), String::new())
     };
@@ -199,11 +208,13 @@ impl Session {
                 value: Some(value),
                 error: None,
                 input: input.to_owned(),
+                carry: false,
             },
             Err(error) => IntervalSlot {
                 value: None,
                 error: Some(error),
                 input: input.to_owned(),
+                carry: false,
             },
         }
     }
