@@ -73,10 +73,7 @@ impl WordTable {
                 ago = true;
             } else if token.chars().any(|c| c.is_ascii_digit()) || token == "am" || token == "pm" {
                 out.push(originals[i].to_owned());
-            } else if let Some(word) = after_number
-                .then(|| lookup(vocab.units, bare))
-                .flatten()
-            {
+            } else if let Some(word) = after_number.then(|| lookup(vocab.units, bare)).flatten() {
                 out.push(word.to_owned());
             } else if let Some(month) = after_number.then(|| self.month_of(bare)).flatten() {
                 out.push(name_of(&english, month, true)?);
@@ -166,7 +163,9 @@ mod tests {
     fn romanian_luni_is_a_month_after_a_number_and_monday_elsewhere() {
         let table = WordTable::selected("Romanian");
         assert_eq!(
-            table.translate("1 an 6 luni", PhraseKind::Duration).as_deref(),
+            table
+                .translate("1 an 6 luni", PhraseKind::Duration)
+                .as_deref(),
             Some("1 year 6 months")
         );
         assert_eq!(

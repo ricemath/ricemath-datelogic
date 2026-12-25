@@ -48,7 +48,9 @@ fn a_phrase_with_an_unknown_word_is_not_translated() {
 fn phrases_become_english_words() {
     let romanian = WordTable::selected("Romanian");
     assert_eq!(
-        romanian.translate("3 zile în urmă", PhraseKind::Date).as_deref(),
+        romanian
+            .translate("3 zile în urmă", PhraseKind::Date)
+            .as_deref(),
         Some("3 days ago")
     );
     assert_eq!(
@@ -59,8 +61,13 @@ fn phrases_become_english_words() {
     );
     let portuguese = WordTable::selected("Portuguese");
     assert_eq!(
-        portuguese.translate("à 2 semanas", PhraseKind::Date).as_deref(),
+        portuguese
+            .translate("à 2 semanas", PhraseKind::Date)
+            .as_deref(),
         Some("2 weeks ago")
     );
-    assert_eq!(portuguese.translate("segundo terça de junho 2040", PhraseKind::Date), None);
+    assert_eq!(
+        portuguese.translate("segundo terça de junho 2040", PhraseKind::Date),
+        None
+    );
 }
