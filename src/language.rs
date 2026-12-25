@@ -56,6 +56,8 @@ pub struct Extra {
     pub hour_mark: &'static str,
     /// The word before a clock time, as in `kl 16:30`.
     pub clock_prefix: &'static str,
+    /// A day number can end with a period, as in `1. März`.
+    pub ordinal_dot: bool,
 }
 
 impl WordTable {
@@ -238,12 +240,14 @@ impl WordTable {
                 noon: "midi",
                 hour_mark: "h",
                 clock_prefix: "",
+                ordinal_dot: false,
             },
             "german" => Extra {
                 yesterday: "gestern",
                 today: "heute",
                 tomorrow: "morgen",
                 noon: "mittag",
+                ordinal_dot: true,
                 ..Extra::default()
             },
             "dutch" => Extra {

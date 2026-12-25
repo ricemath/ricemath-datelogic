@@ -196,7 +196,10 @@ pub fn parse_date_only(
     let state = state_for(ctx, words, &forced).map_err(unrecognized)?;
     let mut chunks: Vec<String> = normalize(text)
         .split_whitespace()
-        .map(str::to_owned)
+        .map(|c| match c.strip_suffix('.') {
+            Some(day) if words.extra.ordinal_dot && digits(day) && day.len() <= 2 => day.to_owned(),
+            _ => c.to_owned(),
+        })
         .collect();
     if chunks.is_empty() {
         return Err(Error::DateOnlyUnrecognized);

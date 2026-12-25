@@ -674,13 +674,14 @@ zone name or a bare abbreviation takes the standard reading.
 - The option `mode` of a split or join of a `delta` is ignored; only the kind `business` selects
   business units.
 
-## DL-14 open points
+## DL-14 notes
 
-- Eight scenarios of date-only and time-only parsing in French, German, Swedish and Dutch need the
-  word data of those languages. The word table has only English; a later language task adds them.
-- The scenario `["x", "2040-02-29"]` reads one letter as a zone with the offset +11:00. The
-  scenarios do not give the rule for the other letters, so this version does not read a letter as
-  a zone.
+- The word tables of French, German, Swedish and Dutch (CLDR 49.1.0) give months, weekdays, the
+  words for yesterday, today and tomorrow, and the clock forms of the scenarios (`midi`, `mittag`,
+  `16h30`, `16u30`, `kl 16:30`). A German day number can end with a period (`1. März`).
+- The scenario `["x", "2040-02-29"]` reads a first token of one letter as a military zone
+  letter with the table of the pattern parser (`x` is +11:00). This is only in the leading-token
+  read.
 
 ## DL-24: navigation
 
