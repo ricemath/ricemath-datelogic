@@ -1087,6 +1087,11 @@ impl State<'_> {
             };
             let found = parse_date_text_with(date, self.today(), self.ctx, self.words, true)?;
             let mut day = found.date;
+            // A holiday that is defined for one year is not found in another year.
+            let fixed_year = date.split(|c: char| !c.is_ascii_digit()).any(|p| p.len() == 4);
+            if fixed_year && year.is_some_and(|y| y != day[0]) {
+                continue;
+            }
             if let Some(y) = year {
                 day[0] = y;
                 let length = calendar::days_in_month(y, day[1]).map_err(invalid)?;
