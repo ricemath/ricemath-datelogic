@@ -35,6 +35,10 @@ pub struct Env {
     pub zone: Option<String>,
     /// The working days, Monday first.
     pub work_week: [bool; 7],
+    /// The setting `tomorrow first`: of two equally near working days, the later one wins.
+    pub tomorrow_first: bool,
+    /// The holidays: a day with a holiday is no working day.
+    pub holidays: Option<std::rc::Rc<crate::business::Calendar>>,
 }
 
 impl Env {
@@ -56,7 +60,18 @@ impl Env {
     }
 }
 
-/// A filter on the events of a recurrence.
+/// Which day wins when two working days are equally near.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Tie {
+    /// The setting `tomorrow first`.
+    Setting,
+    /// The later day.
+    Later,
+    /// The earlier day.
+    Earlier,
+}
+
+/// A modifier of a recurrence: a filter or a move of each event.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Modifier {
     /// `ibd`: a working day.
@@ -65,18 +80,76 @@ enum Modifier {
     NonBusiness,
     /// `iw1` to `iw7`: Monday to Sunday.
     Weekday(i64),
+    /// `nw1` to `nw7`: any day but this weekday.
+    NotWeekday(i64),
+    /// `pd1` to `pd7`: the weekday before the event.
+    PreviousDay(i64),
+    /// `pt1` to `pt7`: the weekday before the event, or the event.
+    PreviousOrThis(i64),
+    /// `nd1` to `nd7`: the weekday after the event.
+    NextDay(i64),
+    /// `nt1` to `nt7`: the weekday after the event, or the event.
+    NextOrThis(i64),
+    /// `wd1` to `wd7`: the weekday in the week of the event.
+    WeekDay(i64),
+    /// `fdN`: N days forward.
+    Forward(i64),
+    /// `bdN`: N days back.
+    Backward(i64),
+    /// `fwN`: N working days forward.
+    ForwardWork(i64),
+    /// `bwN`: N working days back.
+    BackwardWork(i64),
+    /// `cwd`, `cwn`, `cwp`: the closest other working day.
+    Closest(Tie),
+    /// `dwd`: the closest working day, the event itself when it works.
+    NearestWork,
+    /// `nwd`: the event or the next working day.
+    NextWork,
+    /// `pwd`: the event or the previous working day.
+    PreviousWork,
+    /// `easter`: Easter Sunday of the year of the event.
+    Easter,
 }
+
+const MAX_DAYS: i64 = 1_000_000;
+const MAX_WORK_DAYS: i64 = 100_000;
+const WORK_SEARCH: i64 = 4_000;
 
 impl Modifier {
     fn parse(token: &str) -> Result<Self> {
+        let unknown = Error::ModifiersUnknownModifier;
         match token {
-            "ibd" => Ok(Self::Business),
-            "nbd" => Ok(Self::NonBusiness),
-            "iw1" | "iw2" | "iw3" | "iw4" | "iw5" | "iw6" | "iw7" => token[2..]
-                .parse()
-                .map(Self::Weekday)
-                .map_err(|_| Error::ModifiersUnknownModifier),
-            _ => Err(Error::ModifiersUnknownModifier),
+            "ibd" => return Ok(Self::Business),
+            "nbd" => return Ok(Self::NonBusiness),
+            "cwd" => return Ok(Self::Closest(Tie::Setting)),
+            "cwn" => return Ok(Self::Closest(Tie::Later)),
+            "cwp" => return Ok(Self::Closest(Tie::Earlier)),
+            "dwd" => return Ok(Self::NearestWork),
+            "nwd" => return Ok(Self::NextWork),
+            "pwd" => return Ok(Self::PreviousWork),
+            "easter" => return Ok(Self::Easter),
+            _ => {}
+        }
+        let (name, digits) = token.split_at_checked(2).ok_or(unknown)?;
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(unknown);
+        }
+        let n: i64 = digits.parse().map_err(|_| unknown)?;
+        let weekday = (1..=7).contains(&n);
+        match name {
+            "iw" if weekday => Ok(Self::Weekday(n)),
+            "nw" if weekday => Ok(Self::NotWeekday(n)),
+            "pd" if weekday => Ok(Self::PreviousDay(n)),
+            "pt" if weekday => Ok(Self::PreviousOrThis(n)),
+            "nd" if weekday => Ok(Self::NextDay(n)),
+            "nt" if weekday => Ok(Self::NextOrThis(n)),
+            "wd" if weekday => Ok(Self::WeekDay(n)),
+            "fd" if n <= MAX_DAYS => Ok(Self::Forward(n)),
+            "bd" if n <= MAX_DAYS => Ok(Self::Backward(n)),
+            "fw" if n <= MAX_WORK_DAYS => Ok(Self::ForwardWork(n)),
+            "bw" if n <= MAX_WORK_DAYS => Ok(Self::BackwardWork(n)),
+            _ => Err(unknown),
         }
     }
 
@@ -85,24 +158,179 @@ impl Modifier {
             Self::Business => "ibd".to_owned(),
             Self::NonBusiness => "nbd".to_owned(),
             Self::Weekday(d) => format!("iw{d}"),
+            Self::NotWeekday(d) => format!("nw{d}"),
+            Self::PreviousDay(d) => format!("pd{d}"),
+            Self::PreviousOrThis(d) => format!("pt{d}"),
+            Self::NextDay(d) => format!("nd{d}"),
+            Self::NextOrThis(d) => format!("nt{d}"),
+            Self::WeekDay(d) => format!("wd{d}"),
+            Self::Forward(n) => format!("fd{n}"),
+            Self::Backward(n) => format!("bd{n}"),
+            Self::ForwardWork(n) => format!("fw{n}"),
+            Self::BackwardWork(n) => format!("bw{n}"),
+            Self::Closest(Tie::Setting) => "cwd".to_owned(),
+            Self::Closest(Tie::Later) => "cwn".to_owned(),
+            Self::Closest(Tie::Earlier) => "cwp".to_owned(),
+            Self::NearestWork => "dwd".to_owned(),
+            Self::NextWork => "nwd".to_owned(),
+            Self::PreviousWork => "pwd".to_owned(),
+            Self::Easter => "easter".to_owned(),
+        }
+    }
+
+    /// An upper bound, in days, of how far this modifier moves an event.
+    fn reach(self) -> i64 {
+        match self {
+            Self::Business | Self::NonBusiness | Self::Weekday(_) | Self::NotWeekday(_) => 0,
+            Self::PreviousDay(_)
+            | Self::PreviousOrThis(_)
+            | Self::NextDay(_)
+            | Self::NextOrThis(_)
+            | Self::WeekDay(_) => 7,
+            Self::Forward(n) | Self::Backward(n) => n,
+            Self::ForwardWork(n) | Self::BackwardWork(n) => n.saturating_mul(7).saturating_add(60),
+            Self::Closest(_) | Self::NearestWork | Self::NextWork | Self::PreviousWork => 60,
+            Self::Easter => 400,
+        }
+    }
+
+    /// The event after this modifier, or `None` when the modifier refuses it.
+    fn apply(self, c: &Civil, env: &Env) -> Option<Civil> {
+        let day = day_of(c)?;
+        let weekday = weekday_of_day(day);
+        let at = |d: i64| civil_of_day(d, c[3], c[4], c[5]);
+        let working_here = working(day, env);
+        match self {
+            Self::Business => working_here.then_some(*c),
+            Self::NonBusiness => (!working_here).then_some(*c),
+            Self::Weekday(d) => (weekday == d).then_some(*c),
+            Self::NotWeekday(d) => (weekday != d).then_some(*c),
+            Self::PreviousDay(n) => {
+                let back = (weekday - n).rem_euclid(7);
+                at(day - if back == 0 { 7 } else { back })
+            }
+            Self::PreviousOrThis(n) => at(day - (weekday - n).rem_euclid(7)),
+            Self::NextDay(n) => {
+                let ahead = (n - weekday).rem_euclid(7);
+                at(day + if ahead == 0 { 7 } else { ahead })
+            }
+            Self::NextOrThis(n) => at(day + (n - weekday).rem_euclid(7)),
+            Self::WeekDay(n) => {
+                let start = week_start(day, env);
+                at(start + (n - weekday_of_day(start)).rem_euclid(7))
+            }
+            Self::Forward(n) => at(day.checked_add(n)?),
+            Self::Backward(n) => at(day.checked_sub(n)?),
+            Self::ForwardWork(n) => {
+                let mut d = if working_here {
+                    day
+                } else {
+                    working_from(day, 1, env)?
+                };
+                for _ in 0..n {
+                    d = working_from(d, 1, env)?;
+                }
+                at(d)
+            }
+            Self::BackwardWork(n) => {
+                let mut d = day;
+                for _ in 0..n {
+                    d = working_from(d, -1, env)?;
+                }
+                at(d)
+            }
+            Self::Closest(tie) => at(closest(day, tie, env)?),
+            Self::NearestWork => at(if working_here {
+                day
+            } else {
+                closest(day, Tie::Setting, env)?
+            }),
+            Self::NextWork => at(if working_here {
+                day
+            } else {
+                working_from(day, 1, env)?
+            }),
+            Self::PreviousWork => at(if working_here {
+                day
+            } else {
+                working_from(day, -1, env)?
+            }),
+            Self::Easter => {
+                let (month, date) = easter_month_day(c[0])?;
+                Some([c[0], month, date, c[3], c[4], c[5]])
+            }
         }
     }
 }
 
-fn passes(modifiers: &[Modifier], c: &Civil, env: &Env) -> bool {
-    let Some(day) = day_of(c) else {
-        return modifiers.is_empty();
-    };
-    let weekday = weekday_of_day(day);
-    let working = usize::try_from(weekday - 1)
+/// Whether a day number is a working day: a day of the work week that is no holiday.
+fn working(day: i64, env: &Env) -> bool {
+    let works = usize::try_from(weekday_of_day(day) - 1)
         .ok()
         .and_then(|i| env.work_week.get(i).copied())
         .unwrap_or(false);
-    modifiers.iter().all(|m| match m {
-        Modifier::Business => working,
-        Modifier::NonBusiness => !working,
-        Modifier::Weekday(d) => weekday == *d,
-    })
+    if !works {
+        return false;
+    }
+    let Some(calendar) = &env.holidays else {
+        return true;
+    };
+    match calendar::date_of_day_number(day) {
+        Ok((y, m, d)) => calendar.labels_on([y, m, d]).is_empty(),
+        Err(_) => false,
+    }
+}
+
+/// The first working day after (`dir` 1) or before (`dir` -1) a day, searching a limited span.
+fn working_from(day: i64, dir: i64, env: &Env) -> Option<i64> {
+    (1..=WORK_SEARCH)
+        .map(|k| day + dir * k)
+        .find(|d| working(*d, env))
+}
+
+/// The closest working day that is not the day itself.
+fn closest(day: i64, tie: Tie, env: &Env) -> Option<i64> {
+    for k in 1..=WORK_SEARCH {
+        let (before, after) = (working(day - k, env), working(day + k, env));
+        let later = match tie {
+            Tie::Setting => env.tomorrow_first,
+            Tie::Later => true,
+            Tie::Earlier => false,
+        };
+        match (before, after) {
+            (true, true) => return Some(if later { day + k } else { day - k }),
+            (true, false) => return Some(day - k),
+            (false, true) => return Some(day + k),
+            (false, false) => {}
+        }
+    }
+    None
+}
+
+/// Easter Sunday of a year of the Gregorian calendar (the anonymous Gregorian algorithm of
+/// Meeus, Jones and Butcher), as month and day. `None` for a year below 1.
+fn easter_month_day(year: i64) -> Option<(i64, i64)> {
+    if year < 1 {
+        return None;
+    }
+    let (a, b, c) = (year % 19, year / 100, year % 100);
+    let (d, e) = (b / 4, b % 4);
+    let f = (b + 8) / 25;
+    let g = (b - f + 1) / 3;
+    let h = (19 * a + b - d - g + 15) % 30;
+    let (i, k) = (c / 4, c % 4);
+    let l = (32 + 2 * e + 2 * i - h - k) % 7;
+    let m = (a + 11 * h + 22 * l) / 451;
+    let month = (h + l - 7 * m + 114) / 31;
+    let day = (h + l - 7 * m + 114) % 31 + 1;
+    Some((month, day))
+}
+
+/// Applies the modifiers in order. `None` when one of them refuses the event.
+fn modified(modifiers: &[Modifier], c: &Civil, env: &Env) -> Option<Civil> {
+    modifiers
+        .iter()
+        .try_fold(*c, |event, m| m.apply(&event, env))
 }
 
 fn shifted(c: Civil, seconds: i64) -> Option<Civil> {
@@ -778,17 +1006,18 @@ impl Frequency {
         anchor: &Civil,
         forward: bool,
         env: &Env,
-        pass: &dyn Fn(&Civil) -> bool,
-    ) -> Result<Option<Civil>> {
+        pass: &dyn Fn(&Civil) -> Option<Civil>,
+    ) -> Result<Option<(Civil, Civil)>> {
         if self.impossible() {
             return Err(Error::DatesSearchLimit);
         }
         let Some(level) = self.level() else {
             let list = self.fixed_events(anchor[0], env);
+            let pick = |e: Civil| pass(&e).map(|m| (e, m));
             return Ok(if forward {
-                list.into_iter().find(|e| e > cursor && pass(e))
+                list.into_iter().filter(|e| e > cursor).find_map(pick)
             } else {
-                list.into_iter().rev().find(|e| e < cursor && pass(e))
+                list.into_iter().rev().filter(|e| e < cursor).find_map(pick)
             });
         };
         let (Some(base), Some(here)) = (
@@ -812,7 +1041,8 @@ impl Frequency {
             let mut found = events
                 .into_iter()
                 .flatten()
-                .filter(|e| (if forward { e > cursor } else { e < cursor }) && pass(e));
+                .filter(|e| if forward { e > cursor } else { e < cursor })
+                .filter_map(|e| pass(&e).map(|m| (e, m)));
             let hit = if forward {
                 found.next()
             } else {
@@ -832,7 +1062,7 @@ impl Frequency {
         anchor: &Civil,
         env: &Env,
         before_modifiers: bool,
-        pass: &dyn Fn(&Civil) -> bool,
+        pass: &dyn Fn(&Civil) -> Option<Civil>,
     ) -> Result<Vec<Civil>> {
         if self.impossible() {
             return Err(Error::DatesSearchLimit);
@@ -843,7 +1073,8 @@ impl Frequency {
                 return Ok(self
                     .fixed_events(anchor[0], env)
                     .into_iter()
-                    .filter(|e| inside(e) && pass(e))
+                    .filter(|e| inside(e))
+                    .filter_map(|e| pass(&e))
                     .collect());
             }
             return self.enumerate_interval(low, high, anchor, env, pass);
@@ -870,14 +1101,15 @@ impl Frequency {
                 let mut events: Vec<Civil> = events.into_iter().flatten().collect();
                 events.sort_unstable();
                 if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
-                    out.extend(events.into_iter().filter(|e| pass(e)));
+                    out.extend(events.iter().filter_map(pass));
                 }
             } else {
                 out.extend(
                     events
                         .into_iter()
                         .flatten()
-                        .filter(|e| inside(e) && pass(e)),
+                        .filter(|e| inside(e))
+                        .filter_map(|e| pass(&e)),
                 );
             }
         }
@@ -890,7 +1122,7 @@ impl Frequency {
         high: &Civil,
         anchor: &Civil,
         env: &Env,
-        pass: &dyn Fn(&Civil) -> bool,
+        pass: &dyn Fn(&Civil) -> Option<Civil>,
     ) -> Result<Vec<Civil>> {
         let (Some(a), Some(l)) = (seconds_of(anchor), seconds_of(low)) else {
             return Err(Error::DatesOutOfRange);
@@ -924,8 +1156,8 @@ impl Frequency {
             if &e > high {
                 break;
             }
-            if &e >= low && pass(&e) {
-                out.push(e);
+            if &e >= low {
+                out.extend(pass(&e));
             }
             n += 1;
         }
@@ -1118,6 +1350,9 @@ pub struct Recurrence {
     upper: Option<Civil>,
     error: Option<Error>,
     modifiers: Vec<Modifier>,
+    /// The bounds `[lower, upper]` that the first move compares with the events before the
+    /// modifiers change them.
+    unmodified: [bool; 2],
     index: Option<i64>,
     cursor: Option<Civil>,
 }
@@ -1208,6 +1443,11 @@ impl Recurrence {
     /// # Errors
     /// The error of the value.
     pub fn set_field(&mut self, field: Field, value: Result<Civil>) -> Result<()> {
+        match field {
+            Field::Lower => self.unmodified[0] = false,
+            Field::Upper => self.unmodified[1] = false,
+            Field::Anchor => {}
+        }
         let slot = match field {
             Field::Anchor => &mut self.anchor,
             Field::Lower => &mut self.lower,
@@ -1228,44 +1468,88 @@ impl Recurrence {
         }
     }
 
-    /// The normalised modifiers, joined with commas.
-    pub fn modifier_text(&self) -> String {
-        let texts: Vec<String> = self.modifiers.iter().map(|m| m.text()).collect();
-        texts.join(",")
-    }
-
-    /// Sets the modifiers. A first value `+` appends to the stored ones. Each value can hold
-    /// several names, separated by commas. Only the filters `ibd`, `nbd` and `iw1` to `iw7`
-    /// are known; any other name is refused and stores the error.
+    /// Like [`Recurrence::set_field`] for a bound; the first move compares the bound with the
+    /// events before the modifiers change them. The anchor has no such mode.
     ///
     /// # Errors
-    /// [`Error::ModifiersUnknownModifier`] for an unknown name.
+    /// The error of the value.
+    pub fn set_limit_before_modifiers(&mut self, field: Field, value: Result<Civil>) -> Result<()> {
+        let result = self.set_field(field, value);
+        match field {
+            Field::Lower => self.unmodified[0] = true,
+            Field::Upper => self.unmodified[1] = true,
+            Field::Anchor => {}
+        }
+        result
+    }
+
+    /// The normalised modifiers, in lower case, joined with a comma and a space.
+    pub fn modifier_text(&self) -> String {
+        let texts: Vec<String> = self.modifiers.iter().map(|m| m.text()).collect();
+        texts.join(", ")
+    }
+
+    /// Sets the modifiers. A first value `+`, or a first name `+` in a single comma list,
+    /// appends to the stored ones. An empty text clears the list. Names are not case
+    /// sensitive.
+    ///
+    /// Decisions where the scenarios are silent: several values without a leading `+` are
+    /// refused, clear the list and store the error; no value is refused and keeps the list; an
+    /// unknown name, an empty name in a list, or a count out of range is refused, keeps the
+    /// list and stores the error. A change that succeeds clears the anchor, so the next lookup
+    /// needs a new anchor.
+    ///
+    /// # Errors
+    /// [`Error::ModifiersUnknownModifier`] for a name or a form that is not a modifier.
     pub fn set_modifiers(&mut self, values: &[String]) -> Result<()> {
-        let (append, names) = match values.split_first() {
-            Some((first, rest)) if first == "+" => (true, rest),
-            _ => (false, values),
+        let refuse = |this: &mut Self| {
+            this.error = Some(Error::ModifiersUnknownModifier);
+            Err(Error::ModifiersUnknownModifier)
         };
+        let Some((first, rest)) = values.split_first() else {
+            return refuse(self);
+        };
+        let mut tokens: Vec<&str> = Vec::new();
+        let mut parts = first.split(',').map(str::trim);
+        let append = parts.clone().next() == Some("+");
+        if append {
+            parts.next();
+        } else if !rest.is_empty() {
+            self.modifiers.clear();
+            return refuse(self);
+        }
+        if !first.trim().is_empty() {
+            tokens.extend(parts);
+        }
+        for value in rest {
+            tokens.extend(value.split(',').map(str::trim));
+        }
         let mut list = if append {
             self.modifiers.clone()
         } else {
             Vec::new()
         };
-        for name in names {
-            for token in name.split(',') {
-                let token = token.trim().to_lowercase();
-                match Modifier::parse(&token) {
-                    Ok(m) => list.push(m),
-                    Err(error) => {
-                        self.error = Some(error);
-                        return Err(error);
-                    }
+        for token in tokens {
+            match Modifier::parse(&token.to_lowercase()) {
+                Ok(m) => list.push(m),
+                Err(error) => {
+                    self.error = Some(error);
+                    return Err(error);
                 }
             }
         }
         self.modifiers = list;
+        self.anchor = None;
         self.index = None;
         self.cursor = None;
         Ok(())
+    }
+
+    /// The most that the modifiers move an event, in days.
+    fn reach(&self) -> i64 {
+        self.modifiers
+            .iter()
+            .fold(0_i64, |sum, m| sum.saturating_add(m.reach()))
     }
 
     /// The state when a lookup can answer: `Ok(None)` for a recurrence without a frequency.
@@ -1308,7 +1592,7 @@ impl Recurrence {
         };
         let anchor = self.fixed_anchor(anchor, env);
         let event = frequency.nth(n, &anchor, env)?;
-        Ok(event.filter(|e| passes(&self.modifiers, e, env)))
+        Ok(event.and_then(|e| modified(&self.modifiers, &e, env)))
     }
 
     /// Moves to the next (or previous) event. The first move starts at the lower bound (next),
@@ -1324,10 +1608,22 @@ impl Recurrence {
         };
         let anchor = self.fixed_anchor(anchor, env);
         let modifiers = self.modifiers.clone();
-        let pass = |c: &Civil| passes(&modifiers, c, env);
+        let pass = |c: &Civil| modified(&modifiers, c, env);
         let bound = if forward { self.lower } else { self.upper };
+        let before = self.unmodified[usize::from(!forward)];
         let inside =
             |e: &Civil| self.lower.is_none_or(|l| *e >= l) && self.upper.is_none_or(|u| *e <= u);
+        let inside_first = |candidate: &Civil, moved: &Civil| {
+            if before {
+                if forward {
+                    self.lower.is_none_or(|l| *candidate >= l)
+                } else {
+                    self.upper.is_none_or(|u| *candidate <= u)
+                }
+            } else {
+                inside(moved)
+            }
+        };
         let dir = if forward { 1 } else { -1 };
         if frequency.level().is_none() && !frequency.is_fixed_date() {
             let first = self.index.is_none();
@@ -1339,14 +1635,16 @@ impl Recurrence {
             };
             for _ in 0..SCAN_LIMIT {
                 match frequency.interval_event(n, &anchor, env) {
-                    Ok(Some(e)) if pass(&e) => {
-                        if first && bound.is_some() && !inside(&e) {
-                            return Err(Error::DatesOutOfRange);
+                    Ok(Some(e)) => {
+                        if let Some(moved) = pass(&e) {
+                            if first && bound.is_some() && !inside_first(&e, &moved) {
+                                return Err(Error::DatesOutOfRange);
+                            }
+                            self.index = Some(n);
+                            return Ok(Some(moved));
                         }
-                        self.index = Some(n);
-                        return Ok(Some(e));
                     }
-                    Ok(_) => {}
+                    Ok(None) => {}
                     Err(_) => break,
                 }
                 n += dir;
@@ -1369,15 +1667,15 @@ impl Recurrence {
             return Ok(None);
         };
         let event = frequency.neighbour(&cursor, &anchor, forward, env, &pass)?;
-        if let Some(e) = event {
-            if first && bound.is_some() && !inside(&e) {
+        if let Some((candidate, moved)) = event {
+            if first && bound.is_some() && !inside_first(&candidate, &moved) {
                 return Err(Error::DatesOutOfRange);
             }
-            self.cursor = Some(e);
+            self.cursor = Some(candidate);
         } else if first && bound.is_some() {
             return Err(Error::DatesOutOfRange);
         }
-        Ok(event)
+        Ok(event.map(|(_, moved)| moved))
     }
 
     /// The events between two limits; a missing limit is the stored bound. Without an anchor
@@ -1413,8 +1711,38 @@ impl Recurrence {
         }
         let anchor = self.fixed_anchor(anchor, env);
         let modifiers = self.modifiers.clone();
-        let pass = |c: &Civil| passes(&modifiers, c, env);
-        let result = frequency.enumerate(&low, &high, &anchor, env, before_modifiers, &pass);
+        let pass = |c: &Civil| modified(&modifiers, c, env);
+        // The limits bound the events after the modifiers move them, so the search looks at
+        // candidates over a wider window and keeps the moved events that are inside the limits.
+        let (search_low, search_high) = match self.reach() {
+            0 => (low, high),
+            _ if before_modifiers => (low, high),
+            reach => {
+                let span = reach.saturating_mul(86_400);
+                (
+                    shifted(low, span.saturating_neg()).unwrap_or(low),
+                    shifted(high, span).unwrap_or(high),
+                )
+            }
+        };
+        let result = frequency
+            .enumerate(
+                &search_low,
+                &search_high,
+                &anchor,
+                env,
+                before_modifiers,
+                &pass,
+            )
+            .map(|mut events| {
+                if !before_modifiers {
+                    events.retain(|e| *e >= low && *e <= high);
+                }
+                if !modifiers.is_empty() {
+                    events.sort();
+                }
+                events
+            });
         if let Err(error) = result {
             self.error = Some(error);
         }
@@ -1452,6 +1780,8 @@ mod tests {
             range: RepeatRange::None,
             zone: None,
             work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
         }
     }
 
@@ -1613,5 +1943,124 @@ mod tests {
         );
         assert_eq!(r.nth(0, &env()), Ok(None));
         assert_eq!(r.step(true, &env()), Ok(Some([2040, 4, 16, 0, 0, 0])));
+    }
+
+    fn texts(values: &[&str]) -> Vec<String> {
+        values.iter().map(|v| (*v).to_owned()).collect()
+    }
+
+    fn event(modifiers: &[&str], anchor: Civil) -> Option<Civil> {
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &env()), Ok(()));
+        assert_eq!(r.set_modifiers(&texts(modifiers)), Ok(()));
+        assert_eq!(r.set_field(Field::Anchor, Ok(anchor)), Ok(()));
+        r.nth(0, &env()).unwrap()
+    }
+
+    #[test]
+    fn modifier_counts_out_of_range_are_typed_errors_and_never_panic() {
+        for bad in [
+            "pd0",
+            "pd8",
+            "iw0",
+            "iw8",
+            "fd",
+            "wd8",
+            "xx",
+            "fd-1",
+            "fd+1",
+            "fd1.5",
+            "fd99999999999999999999",
+            "fd1000001",
+            "fw100001",
+            "é",
+            "p",
+            "easter1",
+            "cwd1",
+            "",
+        ] {
+            let mut r = Recurrence::new();
+            let result = r.set_modifiers(&texts(&[bad]));
+            if bad.is_empty() {
+                assert_eq!(result, Ok(()));
+            } else {
+                assert_eq!(result, Err(Error::ModifiersUnknownModifier), "{bad}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_far_forward_move_beyond_the_calendar_gives_no_event() {
+        assert_eq!(event(&["fd1000000"], [9000, 4, 13, 1, 2, 3]), None);
+        assert_eq!(event(&["bd1000000"], [1000, 4, 13, 1, 2, 3]), None);
+        assert_eq!(event(&["fw100000"], [9990, 4, 13, 1, 2, 3]), None);
+    }
+
+    #[test]
+    fn weekday_moves_keep_the_time_of_day() {
+        assert_eq!(
+            event(&["pd1"], [2040, 4, 13, 12, 34, 56]),
+            Some([2040, 4, 9, 12, 34, 56])
+        );
+        assert_eq!(
+            event(&["nt5"], [2040, 4, 14, 12, 34, 56]),
+            Some([2040, 4, 20, 12, 34, 56])
+        );
+        assert_eq!(
+            event(&["wd7"], [2040, 4, 13, 12, 34, 56]),
+            Some([2040, 4, 15, 12, 34, 56])
+        );
+    }
+
+    #[test]
+    fn easter_follows_the_gregorian_rule_and_never_panics() {
+        assert_eq!(easter_month_day(2040), Some((4, 1)));
+        assert_eq!(easter_month_day(1583), Some((4, 10)));
+        assert_eq!(easter_month_day(9999), Some((3, 28)));
+        assert_eq!(easter_month_day(0), None);
+        assert_eq!(easter_month_day(-5), None);
+        assert_eq!(
+            easter_month_day(i64::MAX / 1000),
+            easter_month_day(i64::MAX / 1000)
+        );
+    }
+
+    #[test]
+    fn modifier_lists_append_replace_and_clear() {
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_modifiers(&texts(&["FD1,ND2"])), Ok(()));
+        assert_eq!(r.modifier_text(), "fd1, nd2");
+        assert_eq!(r.set_modifiers(&texts(&["+", "bd2"])), Ok(()));
+        assert_eq!(r.modifier_text(), "fd1, nd2, bd2");
+        assert_eq!(r.set_modifiers(&texts(&["+,ibd"])), Ok(()));
+        assert_eq!(r.modifier_text(), "fd1, nd2, bd2, ibd");
+        assert_eq!(r.set_modifiers(&[]), Err(Error::ModifiersUnknownModifier));
+        assert_eq!(r.modifier_text(), "fd1, nd2, bd2, ibd");
+        assert_eq!(
+            r.set_modifiers(&texts(&["fd1", "nd2"])),
+            Err(Error::ModifiersUnknownModifier)
+        );
+        assert_eq!(r.modifier_text(), "");
+        assert_eq!(r.set_modifiers(&texts(&[""])), Ok(()));
+        assert_eq!(r.modifier_text(), "");
+    }
+
+    #[test]
+    fn a_working_day_move_skips_holidays_of_the_calendar() {
+        use crate::business::Calendar;
+        use crate::language::WordTable;
+        use crate::settings::Context;
+        let rows = [("2040-04-16".to_owned(), "Off".to_owned())];
+        let mut with = env();
+        let calendar = Calendar::new(&rows, &Context::fixed(), &WordTable::english(), env());
+        with.holidays = Some(std::rc::Rc::new(calendar));
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &with), Ok(()));
+        assert_eq!(r.set_modifiers(&texts(&["fw1"])), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([2040, 4, 13, 0, 0, 0])),
+            Ok(())
+        );
+        assert_eq!(r.nth(0, &with), Ok(Some([2040, 4, 17, 0, 0, 0])));
     }
 }

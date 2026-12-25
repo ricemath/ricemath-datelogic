@@ -5,6 +5,7 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
+use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::date_set::DateValue;
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
@@ -12,6 +13,7 @@ use ricemath_datelogic::recurrence::{Civil, Env, Field, Recurrence, shown};
 use ricemath_datelogic::settings::{Context, RepeatRange};
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use std::collections::HashMap;
+use std::rc::Rc;
 
 /// The operations of this family.
 pub const OPERATIONS: Operations = &[("recurrence.session", session as Handler)];
@@ -74,13 +76,47 @@ fn read_work_week(value: &str) -> Option<[bool; 7]> {
     Some(week)
 }
 
-fn settings(config: Option<&Json>) -> Option<Settings> {
+/// The holiday definitions of the request: a list of [definition, name].
+fn holiday_pairs(request: &Json) -> Vec<(String, String)> {
+    let rows = request
+        .get("holidays")
+        .and_then(Json::as_list)
+        .unwrap_or(&[]);
+    rows.iter()
+        .filter_map(|row| match row.as_list()? {
+            [definition, label] => Some((
+                definition.as_text()?.to_owned(),
+                label.as_text()?.to_owned(),
+            )),
+            _ => None,
+        })
+        .collect()
+}
+
+fn settings(request: &Json) -> Option<Settings> {
+    let mut settings = settings_of(request.get("config"))?;
+    let pairs = holiday_pairs(request);
+    if !pairs.is_empty() {
+        let calendar = Calendar::new(
+            &pairs,
+            &settings.context,
+            &WordTable::english(),
+            settings.env.clone(),
+        );
+        settings.env.holidays = Some(Rc::new(calendar));
+    }
+    Some(settings)
+}
+
+fn settings_of(config: Option<&Json>) -> Option<Settings> {
     let mut env = Env {
         rules: WeekRules::default(),
         now: [2040, 2, 28, 10, 20, 30],
         range: RepeatRange::None,
         zone: None,
         work_week: Env::MONDAY_TO_FRIDAY,
+        tomorrow_first: true,
+        holidays: None,
     };
     let mut context = Context::fixed();
     let mut limit = 100;
@@ -114,6 +150,7 @@ fn settings(config: Option<&Json>) -> Option<Settings> {
                 }
                 "zone" => env.zone = Some(value.to_owned()),
                 "work week" => env.work_week = read_work_week(value)?,
+                "tomorrow first" => env.tomorrow_first = value == "yes",
                 "maximum attempts" => limit = value.parse().ok()?,
                 _ => {}
             }
@@ -217,7 +254,11 @@ fn act(
                 Some("unusable value") => Err(Error::ParseUnrecognized),
                 _ => read_date(settings, argument("value").unwrap_or("")),
             };
-            let status = recurrence.set_field(field, value);
+            let status = if matches!(action.get("unmodified"), Some(Json::Int(1))) {
+                recurrence.set_limit_before_modifiers(field, value)
+            } else {
+                recurrence.set_field(field, value)
+            };
             state_record(recurrence, Some(i64::from(status.is_err())))
         }
         "read" => state_record(recurrence, None),
@@ -289,7 +330,7 @@ fn act(
 
 /// One session.
 fn session(request: &Json) -> Outcome {
-    let Some(settings) = settings(request.get("config")) else {
+    let Some(settings) = settings(request) else {
         return Outcome::NotImplemented;
     };
     let Some(actions) = request.get("actions").and_then(Json::as_list) else {

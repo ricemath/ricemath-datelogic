@@ -63,6 +63,7 @@ pub struct HolidayDay {
 pub struct Calendar {
     items: Vec<Item>,
     env: Env,
+    cache: std::cell::RefCell<Vec<(i64, Vec<HolidayDay>)>>,
     /// Start and end of the working day, in seconds of the day.
     hours: (i64, i64),
     nearest_later: bool,
@@ -134,6 +135,8 @@ fn probe_env() -> Env {
         range: crate::settings::RepeatRange::None,
         zone: None,
         work_week: Env::MONDAY_TO_FRIDAY,
+        tomorrow_first: true,
+        holidays: None,
     }
 }
 
@@ -197,6 +200,7 @@ impl Calendar {
         Self {
             items,
             env,
+            cache: std::cell::RefCell::new(Vec::new()),
             hours,
             nearest_later: ctx.nearest_prefers_later(),
         }
@@ -325,6 +329,19 @@ impl Calendar {
     /// # Errors
     /// [`Error::DatesOutOfRange`] for a year outside 1 to 9999. Year 1 has no holiday.
     pub fn list(&self, year: i64) -> Result<Vec<HolidayDay>> {
+        if let Some((_, days)) = self.cache.borrow().iter().find(|(y, _)| *y == year) {
+            return Ok(days.clone());
+        }
+        let days = self.compute_list(year)?;
+        let mut cache = self.cache.borrow_mut();
+        if cache.len() > 64 {
+            cache.clear();
+        }
+        cache.push((year, days.clone()));
+        Ok(days)
+    }
+
+    fn compute_list(&self, year: i64) -> Result<Vec<HolidayDay>> {
         if !(1..=9999).contains(&year) {
             return Err(Error::DatesOutOfRange);
         }

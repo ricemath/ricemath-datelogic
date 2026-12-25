@@ -724,6 +724,16 @@ zone name or a bare abbreviation takes the standard reading.
 - A holiday name stands for its date in a parse, also with the year before the name (`2042 Launch Day`).
 - The action `working` with a time check is not implemented yet (DL-33).
 
+## DL-29 decisions
+
+- Modifiers run in list order on each candidate event; a filter that refuses ends the event. The time of day is kept by every move, also by `easter`.
+- `pdN`, `ndN`: the weekday N (1 Monday to 7 Sunday) before or after the event, never the event itself; `ptN`, `ntN` also accept the event. `wdN`: the weekday N in the week of the event (first weekday of the settings). `fdN`, `bdN`: N days. `fwN`, `bwN`: N working days; `fwN` from a non-working day starts at the next working day, `bwN` counts back from the day itself. `iwN`, `nwN` filter by weekday.
+- `cwd`, `cwn`, `cwp`: the closest working day other than the event itself. Ties go to the later day for `cwn`, to the earlier day for `cwp`, and by the setting `tomorrow first` for `cwd` and `dwd`. `dwd` keeps a working event. `nwd`, `pwd` keep a working event and else move to the next or previous working day. A working day is a day of the work week without a holiday; `ibd` and `nbd` use the same rule.
+- Counts: `pd`, `pt`, `nd`, `nt`, `wd`, `iw`, `nw` take 1 to 7; `fd`, `bd` take 0 to 1000000; `fw`, `bw` take 0 to 100000. A move out of the years 1 to 9999 gives no event.
+- `easter` uses the Gregorian rule for every year from 1.
+- A change of the modifiers that succeeds clears the anchor (`@undecided` scenario). A rejected change keeps the list and stores the error; several values without a leading `+` clear the list and store the error; no value keeps the list and stores the error.
+- A listing with limits applied after the modifiers looks at candidates in a wider window and keeps the moved events inside the limits. With limits applied before the modifiers, or a stored bound set that way, the candidates are compared with the limits.
+
 ## DL-31: conversions, working time and events
 
 - `offset-preference` of the session answers `[0]` for a stored preference (the scenario step
