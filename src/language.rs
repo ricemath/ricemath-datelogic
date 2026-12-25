@@ -372,16 +372,29 @@ mod extra_tests {
 ///
 /// # Errors
 /// [`crate::Error::SetInvalidArguments`] for a day outside 1 to 31.
-pub fn day_ordinal(_language: &str, day: i64) -> crate::Result<String> {
+pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
     if !(1..=31).contains(&day) {
         return Err(crate::Error::SetInvalidArguments);
     }
-    let suffix = match (day % 100, day % 10) {
-        (11..=13, _) => "th",
-        (_, 1) => "st",
-        (_, 2) => "nd",
-        (_, 3) => "rd",
-        _ => "th",
+    let suffix = match language.to_lowercase().as_str() {
+        // German and Finnish write a number with a period (scenarios `DO-TEXT-GERMAN-DAYS`,
+        // `DO-TEXT-FINNISH-DAYS`).
+        "german" | "finnish" => ".",
+        // Dutch: `ste` for 1, 8 and from 20; `de` for the others (scenarios `DO-TEXT-DUTCH-DAYS`).
+        "dutch" => {
+            if day == 1 || day == 8 || day >= 20 {
+                "ste"
+            } else {
+                "de"
+            }
+        }
+        _ => match (day % 100, day % 10) {
+            (11..=13, _) => "th",
+            (_, 1) => "st",
+            (_, 2) => "nd",
+            (_, 3) => "rd",
+            _ => "th",
+        },
     };
     Ok(format!("{day}{suffix}"))
 }
