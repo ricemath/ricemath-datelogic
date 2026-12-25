@@ -14,6 +14,8 @@ mod calendar_lengths;
 mod completeness;
 #[path = "config_files.rs"]
 mod config_files;
+#[path = "config_session.rs"]
+mod config_session;
 #[path = "configuration.rs"]
 mod configuration;
 #[path = "date_comparison.rs"]

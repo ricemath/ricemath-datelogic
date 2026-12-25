@@ -78,6 +78,8 @@ pub struct Config {
     limit_text: String,
     range_text: String,
     all_hours_text: Option<String>,
+    explicit: Vec<String>,
+    zone_service: bool,
 }
 
 impl Default for Config {
@@ -137,8 +139,28 @@ impl Config {
             limit_text: get("repeatsearchlimit"),
             range_text: get("repeatrange"),
             all_hours_text: None,
+            explicit: Vec::new(),
+            zone_service: true,
             ctx,
         }
+    }
+
+    /// Say whether the configuration has a zone service. Without one, the settings `FixedClock`,
+    /// `RunningClock` and `TZ` give the diagnostic `needs-zone-service` and change nothing.
+    pub fn set_zone_service(&mut self, available: bool) {
+        self.zone_service = available;
+    }
+
+    /// The names of all settings, sorted.
+    pub fn names() -> Vec<&'static str> {
+        // `Encoding` and `SettingsFile` are not in the list of names that a context reports.
+        let mut names: Vec<&'static str> = crate::settings::SETTING_NAMES
+            .iter()
+            .copied()
+            .filter(|n| !matches!(*n, "encoding" | "settingsfile"))
+            .collect();
+        names.sort_unstable();
+        names
     }
 
     /// The context with the settings.
@@ -186,10 +208,16 @@ impl Config {
     ) {
         let key = name.trim().to_ascii_lowercase();
         let invalid = |r: &mut Report| r.diagnostics.push("invalid-setting");
+        if !self.zone_service && matches!(key.as_str(), "fixedclock" | "runningclock" | "tz") {
+            report.diagnostics.push("needs-zone-service");
+            return;
+        }
         match key.as_str() {
             "ignore" => {}
             "restoredefaults" => {
+                let zone_service = self.zone_service;
                 *self = Config::new(Context::new());
+                self.zone_service = zone_service;
                 self.language_text = "english".to_string();
             }
             "settingsfile" => {
@@ -308,6 +336,7 @@ impl Config {
                     return invalid(report);
                 }
                 self.ctx = next;
+                self.explicit.push(key);
             }
             "businessdaystart" | "businessdayend" => {
                 let Some(t) = parse_time(value) else {
@@ -335,7 +364,9 @@ impl Config {
                 self.all_hours_text = Some(value.trim().to_string());
             }
             _ => match self.ctx.set(&key, value) {
-                Ok(Outcome::Stored | Outcome::Deprecated | Outcome::FileRequested(_)) => {}
+                Ok(Outcome::Stored | Outcome::Deprecated | Outcome::FileRequested(_)) => {
+                    self.explicit.push(key);
+                }
                 Err(Error::SetUnknownOption) => report.diagnostics.push("unknown-setting"),
                 Err(_) => invalid(report),
             },
@@ -437,7 +468,9 @@ impl Config {
         let key = name.trim().to_ascii_lowercase();
         match key.as_str() {
             "fixedclock" | "runningclock" => Ok(Value::Number(self.flag_of(&key))),
-            "firstweekday" | "businessweekstart" | "businessweekend" => {
+            "firstweekday" | "businessweekstart" | "businessweekend"
+                if !self.explicit.contains(&key) =>
+            {
                 Ok(Value::Number(self.get_text(&key)?.parse().unwrap_or(0)))
             }
             "businessdayallhours" if self.all_hours_text.is_none() => {
