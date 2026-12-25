@@ -36,10 +36,6 @@ struct Slot {
 }
 
 /// The context of a session. The settings `language` and `encoding` are kept only for English.
-fn context(config: Option<&Json>) -> Option<Context> {
-    context_and_words(config).map(|(context, _)| context)
-}
-
 /// The context and the word table of the language setting.
 fn context_and_words(config: Option<&Json>) -> Option<(Context, WordTable)> {
     let mut words = WordTable::english();
@@ -129,14 +125,12 @@ fn run(
             &options,
         )),
         "parse-date" => {
-            let base = if slot.error.is_empty() { slot.value.as_ref() } else { None };
-            let result = parse_date_only(
-                text_of(action),
-                base,
-                context,
-                words,
-                &options,
-            );
+            let base = if slot.error.is_empty() {
+                slot.value.as_ref()
+            } else {
+                None
+            };
+            let result = parse_date_only(text_of(action), base, context, words, &options);
             let flags = text_of(action).map(date_text_flags);
             let ok = keep(slot, result);
             if ok {
@@ -147,14 +141,12 @@ fn run(
             status(ok)
         }
         "parse-time" => {
-            let base = if slot.error.is_empty() { slot.value.as_ref() } else { None };
-            let result = parse_time_only(
-                text_of(action),
-                base,
-                context,
-                words,
-                &options,
-            );
+            let base = if slot.error.is_empty() {
+                slot.value.as_ref()
+            } else {
+                None
+            };
+            let result = parse_time_only(text_of(action), base, context, words, &options);
             let flags = text_of(action).map(time_text_flags);
             let ok = keep(slot, result);
             if ok {
@@ -363,14 +355,20 @@ fn fields_text(f: [i64; 6]) -> String {
 fn read(slot: &mut Slot, action: &Json, context: &Context) -> Option<Json> {
     let Some(value) = &slot.value else {
         if slot.invalid_date {
-            let zone = action.get("zone").and_then(Json::as_text).unwrap_or("parsed");
+            let zone = action
+                .get("zone")
+                .and_then(Json::as_text)
+                .unwrap_or("parsed");
             if !slot.error.is_empty() {
                 return Some(Json::Text(String::new()));
             }
             if zone == "parsed" {
                 return Some(Json::Null);
             }
-            return Some(Json::Object(vec![("rejected".to_owned(), Json::Bool(true))]));
+            return Some(Json::Object(vec![(
+                "rejected".to_owned(),
+                Json::Bool(true),
+            )]));
         }
         slot.error = Error::ValueNoValue.code().to_owned();
         return Some(Json::Text(String::new()));

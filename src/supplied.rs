@@ -25,8 +25,8 @@ pub fn date_text_flags(text: &str) -> [bool; 2] {
     if t.starts_with("---") {
         return [true, true];
     }
-    if t.starts_with("--") {
-        return if t[2..].contains('-') {
+    if let Some(rest) = t.strip_prefix("--") {
+        return if rest.contains('-') {
             [true, true]
         } else {
             [true, false]
