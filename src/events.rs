@@ -142,6 +142,26 @@ fn clock_length(text: &str) -> Option<i64> {
     (seconds > 0).then_some(seconds)
 }
 
+/// A length as `+Y:M:W:D:H:M:S` (years and months must be zero).
+fn field_length(text: &str) -> Option<i64> {
+    let fields: Vec<&str> = text.trim().strip_prefix('+')?.split(':').collect();
+    if fields.len() != 7 || !fields.iter().all(|f| !f.is_empty() && f.len() < 10) {
+        return None;
+    }
+    let mut n = [0i64; 7];
+    for (slot, field) in n.iter_mut().zip(&fields) {
+        if !field.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        *slot = field.parse().ok()?;
+    }
+    if n[0] != 0 || n[1] != 0 {
+        return None;
+    }
+    let seconds = n[2] * 7 * DAY + n[3] * DAY + n[4] * HOUR + n[5] * 60 + n[6];
+    (seconds > 0).then_some(seconds)
+}
+
 fn word_length(text: &str) -> Option<i64> {
     if !text.chars().any(char::is_alphabetic) {
         return None;
@@ -198,7 +218,7 @@ fn read_shape(definition: &str, ctx: &Context, words: &WordTable) -> Option<Shap
         Some(text) => match point_of(text, ctx, words) {
             Some(end) if end.year.is_some() == start.year.is_some() => End::Point(end),
             Some(_) => return None,
-            None => End::Length(word_length(text)?),
+            None => End::Length(field_length(text).or_else(|| word_length(text))?),
         },
     };
     Some(Shape::Dated(start, end))

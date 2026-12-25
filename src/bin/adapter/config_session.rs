@@ -207,6 +207,10 @@ pub fn act(config: &mut Config, items: &[Json], files: Files<'_>) -> Option<Json
                     ),
                     ("error", Json::Int(0)),
                 ]),
+                Err(ricemath_datelogic::Error::DatesOutOfRange) => object(vec![
+                    ("values", Json::List(Vec::new())),
+                    ("error", Json::Int(0)),
+                ]),
                 Err(_) => object(vec![
                     ("values", Json::List(Vec::new())),
                     ("error", Json::Int(1)),
