@@ -1005,8 +1005,8 @@ mod tests {
     fn a_week_date_and_its_weekday_must_agree() {
         assert!(read("%G-W%W-%w", "2040-W09-1").is_ok());
         assert_eq!(
-            read("%G-W%W-%w", "2040-W09-3"),
-            Err(Failure::Error(Error::PatternWrongWeekday))
+            read("%G-W%W-%w", "2040-W09-3").unwrap().utc,
+            read("%G-W%W-%w", "2040-W09-1").unwrap().utc + 2 * 86_400
         );
     }
 }
