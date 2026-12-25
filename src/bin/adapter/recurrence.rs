@@ -233,29 +233,29 @@ fn function(settings: &Settings, action: &Json) -> Option<Json> {
     let env = &settings.env;
     let reader = |value: &str| read_date(settings, value);
     Some({
-            if action.get("profile").and_then(Json::as_text) != Some("text") {
-                return None;
-            }
-            let args: Vec<&str> = action
-                .get("args")
-                .and_then(Json::as_list)?
-                .iter()
-                .map(Json::as_text)
-                .collect::<Option<_>>()?;
-            let list = matches!(action.get("list"), Some(Json::Bool(true)));
-            let made = Recurrence::from_function_arguments(&args, env, &reader);
-            if list {
-                let events = made.and_then(|mut r| r.dates(None, None, false, env));
-                let items = match events {
-                    Ok(events) => events.iter().map(|e| text(&shown(e))).collect(),
-                    Err(_) => vec![text("")],
-                };
-                Json::Object(vec![member("events", Json::List(items))])
-            } else {
-                let described = made.map(|r| r.describe()).unwrap_or_default();
-                Json::Object(vec![member("value", text(&described))])
-            }
-        })
+        if action.get("profile").and_then(Json::as_text) != Some("text") {
+            return None;
+        }
+        let args: Vec<&str> = action
+            .get("args")
+            .and_then(Json::as_list)?
+            .iter()
+            .map(Json::as_text)
+            .collect::<Option<_>>()?;
+        let list = matches!(action.get("list"), Some(Json::Bool(true)));
+        let made = Recurrence::from_function_arguments(&args, env, &reader);
+        if list {
+            let events = made.and_then(|mut r| r.dates(None, None, false, env));
+            let items = match events {
+                Ok(events) => events.iter().map(|e| text(&shown(e))).collect(),
+                Err(_) => vec![text("")],
+            };
+            Json::Object(vec![member("events", Json::List(items))])
+        } else {
+            let described = made.map(|r| r.describe()).unwrap_or_default();
+            Json::Object(vec![member("value", text(&described))])
+        }
+    })
 }
 
 fn act(
@@ -285,7 +285,8 @@ fn act(
     if kind == "derive" {
         let source = read_date(settings, action.get("date").and_then(Json::as_text)?);
         let mut recurrence = Recurrence::new();
-        let _ = recurrence.parse_serialized(action.get("text").and_then(Json::as_text)?, env, &reader);
+        let _ =
+            recurrence.parse_serialized(action.get("text").and_then(Json::as_text)?, env, &reader);
         let mut record = state_record(&recurrence, None);
         if let Json::Object(members) = &mut record {
             members.push(member("source", date_json(source.ok())));

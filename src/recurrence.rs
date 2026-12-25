@@ -1248,7 +1248,7 @@ fn year_word(token: &str, now_year: i64) -> Result<i64> {
 fn year_tail(rest: &[&str], now_year: i64) -> Result<Option<i64>> {
     match rest {
         [] => Ok(None),
-        ["in", year] => Ok(Some(year_word(year, now_year)?)),
+        ["in", year] | [year] => Ok(Some(year_word(year, now_year)?)),
         _ => Err(Error::ParseInvalidFrequency),
     }
 }
@@ -1267,14 +1267,18 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
     let daily = |n: i64| format!("0:0:0:{n}*0:0:0");
     let (numeric, year) = match t.as_slice() {
         ["each", "day"] => (daily(1), None),
-        ["every", ord, "day", "of", "every" | "each", "month", rest @ ..]
-            if ordinal_word(ord).is_some() =>
-        {
-            (
-                format!("0:1*0:{}:0:0:0", ordinal_word(ord).ok_or(bad)?),
-                year_tail(rest, now_year)?,
-            )
-        }
+        [
+            "every",
+            ord,
+            "day",
+            "of",
+            "every" | "each",
+            "month",
+            rest @ ..,
+        ] if ordinal_word(ord).is_some() => (
+            format!("0:1*0:{}:0:0:0", ordinal_word(ord).ok_or(bad)?),
+            year_tail(rest, now_year)?,
+        ),
         ["every", "day", "of", "every", "month", rest @ ..] => {
             (daily(1), year_tail(rest, now_year)?)
         }
@@ -1488,7 +1492,10 @@ impl Recurrence {
     /// The error of the first part that is refused.
     pub fn parse_serialized(&mut self, text: &str, env: &Env, read: Reader<'_>) -> Result<()> {
         let parts: Vec<&str> = text.split('*').map(str::trim).collect();
-        let numeric = |p: &str| p.bytes().all(|b| b.is_ascii_digit() || b == b':' || b == b',');
+        let numeric = |p: &str| {
+            p.bytes()
+                .all(|b| b.is_ascii_digit() || b == b':' || b == b',')
+        };
         let first = parts.first().copied().unwrap_or("");
         let (frequency, used) = if first.is_empty() {
             (format!("*{}", parts.get(1).copied().unwrap_or("")), 2)
@@ -1580,7 +1587,10 @@ impl Recurrence {
                 };
             }
         }
-        for (field, arg) in [Field::Anchor, Field::Lower, Field::Upper].into_iter().zip(dates) {
+        for (field, arg) in [Field::Anchor, Field::Lower, Field::Upper]
+            .into_iter()
+            .zip(dates)
+        {
             match arg {
                 Arg::Skipped => {}
                 Arg::Text(t) => self.set_field(field, read(&t))?,
@@ -1604,7 +1614,10 @@ impl Recurrence {
         }
         let compact = |d: Option<Civil>| {
             d.map_or_else(String::new, |c| {
-                format!("{:04}{:02}{:02}{:02}:{:02}:{:02}", c[0], c[1], c[2], c[3], c[4], c[5])
+                format!(
+                    "{:04}{:02}{:02}{:02}:{:02}:{:02}",
+                    c[0], c[1], c[2], c[3], c[4], c[5]
+                )
             })
         };
         format!(
