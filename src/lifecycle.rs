@@ -311,11 +311,12 @@ impl Item {
         }
     }
 
-    /// Whether the item offers a calendar service and a zone service.
+    /// Whether the item offers a calendar service and a zone service. A calendar service offers
+    /// neither, a zone service offers the calendar service, a value offers both.
     pub fn services(&self) -> [bool; 2] {
         match self {
             Item::Value(_) => [true, true],
-            Item::Service(s) => [false, s.zones],
+            Item::Service(s) => [s.zones, false],
         }
     }
 
@@ -332,10 +333,25 @@ impl Item {
     /// # Errors
     /// The error of the configuration for an unknown name.
     pub fn setting(&self, name: &str) -> Result<Setting> {
-        config_of(self)
+        const NUMBERS: &[&str] = &[
+            "serializedform",
+            "periodtimeseparator",
+            "repeatsearchlimit",
+            "posixdirectives",
+            "nearestpreferslater",
+            "januaryfirstrule",
+        ];
+        let value = config_of(self)
             .try_borrow()
             .map_err(|_| Error::SetInvalidArguments)?
-            .get_typed(name)
+            .get_typed(name)?;
+        let key = name.trim().to_ascii_lowercase();
+        Ok(match value {
+            Setting::Text(t) if NUMBERS.contains(&key.as_str()) => {
+                t.parse().map_or(Setting::Text(t), Setting::Number)
+            }
+            other => other,
+        })
     }
 
     /// The names of all settings.
