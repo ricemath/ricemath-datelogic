@@ -504,6 +504,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn phrases_become_english_words_and_bad_input_never_panics() {
+        let words = |t: &str| t.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
+        let polish = WordTable::selected("Polish");
+        assert_eq!(polish.to_english(&words("za 3 dni"), Phrase::Date), words("in 3 days"));
+        let russian = WordTable::selected("Russian");
+        assert_eq!(
+            russian.to_english(&words("назад на 5 дней"), Phrase::Duration),
+            words("5 days ago")
+        );
+        assert_eq!(
+            russian.to_english(&words("вперед на 3 дня"), Phrase::Date),
+            words("in 3 days 3 pm")
+        );
+        let turkish = WordTable::selected("Turkish");
+        assert_eq!(
+            turkish.to_english(&words("gelecek 2 hafta"), Phrase::Date),
+            words("in 2 week")
+        );
+        assert!(turkish.to_english(&[], Phrase::Frequency).is_empty());
+        let odd = words("ago ago . .. 99999 дня на");
+        for table in [polish, russian, turkish, WordTable::english()] {
+            for phrase in [Phrase::Date, Phrase::Duration, Phrase::Frequency] {
+                let _ = table.to_english(&odd, phrase);
+            }
+        }
+    }
+
+    #[test]
     fn english_words_give_numbers() {
         let table = WordTable::english();
         assert_eq!(table.month_of("feb"), Some(2));
