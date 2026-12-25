@@ -3,3 +3,4 @@
 - Found: release-ci.yml calls ricemath/ uses; tests have no Command::new (only src/zone/context.rs, not in scope); no /usr/share in tests.
 - 2026-12-25T13:32:51Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: .github/workflows/release-ci.yml, docs/worker-notes/demand-37dbfb6b9aae47f3aa65daf2690e0692.md, tests/ci_workflows.rs.
 - 2026-12-25T13:33:52Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: .github/workflows/release-ci.yml, docs/worker-notes/demand-37dbfb6b9aae47f3aa65daf2690e0692.md, tests/ci_workflows.rs.
+- 2026-12-25T13:34:53Z launcher: no commit for 60 s; 242 s elapsed. Files changed so far: .github/workflows/release-ci.yml, docs/worker-notes/demand-37dbfb6b9aae47f3aa65daf2690e0692.md, tests/ci_workflows.rs.
