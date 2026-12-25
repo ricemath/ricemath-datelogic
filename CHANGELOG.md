@@ -12,3 +12,5 @@ API.
 - The executable specification (`spec/`): 5496 scenarios and the adapter protocol.
 - The zone data (IANA release 2026c) and the language data (Unicode CLDR 49.1.0) in `data/`.
 - The structure of the crate and an adapter that answers `not-implemented` to each operation.
+
+- Calculation: an uppercase mode name is rejected. Recurrence: a negative index of an interval recurrence clamps a missing day instead of answering absent (DL-67).
