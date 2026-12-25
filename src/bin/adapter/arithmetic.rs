@@ -207,11 +207,14 @@ impl Session {
 
     fn parse_date(&self, input: &str) -> DateSlot {
         let words = WordTable::english();
-        let with_clock = input.contains(':')
-            && parse_instant(input, &self.context, &words, &Options::default())
+        let with_clock = if input.contains(':') {
+            parse_instant(input, &self.context, &words, &Options::default())
                 .ok()
                 .and_then(|p| Moment::from_parsed(&p).ok().map(|_| p))
-                .and_then(|p| Instant::from_epoch_seconds(p.utc).ok());
+                .and_then(|p| Instant::from_epoch_seconds(p.utc).ok())
+        } else {
+            None
+        };
         if let Some(value) = with_clock {
             return DateSlot {
                 value: Some(value),
