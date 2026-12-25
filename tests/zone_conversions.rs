@@ -2,7 +2,6 @@
 
 use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::error::Error;
-use ricemath_datelogic::zone_events as events;
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::recurrence::Env;
 use ricemath_datelogic::settings::{Context, RepeatRange};
@@ -11,6 +10,7 @@ use ricemath_datelogic::working::{self, Hours};
 use ricemath_datelogic::zone::convert::{self, Failure, Place};
 use ricemath_datelogic::zone::names::ZoneNames;
 use ricemath_datelogic::zone::period::{parse_shown, shown};
+use ricemath_datelogic::zone_events as events;
 
 fn calendar(rows: &[(&str, &str)]) -> Calendar {
     let env = Env {

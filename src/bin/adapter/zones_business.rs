@@ -7,7 +7,6 @@ use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::calendar;
 use ricemath_datelogic::date_set::DateValue;
 use ricemath_datelogic::events::{EventSet, State};
-use ricemath_datelogic::zone_events;
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::recurrence::{Env, shown};
@@ -18,6 +17,7 @@ use ricemath_datelogic::zone::context::{UNIVERSAL_ZONE, ZoneContext};
 use ricemath_datelogic::zone::convert::{self, Place};
 use ricemath_datelogic::zone::names::{Arg, Item, SetOutcome};
 use ricemath_datelogic::zone::period;
+use ricemath_datelogic::zone_events;
 
 /// The operations of this family.
 pub const OPERATIONS: Operations = &[("calendar.session", session as Handler)];
