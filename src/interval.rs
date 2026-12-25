@@ -581,7 +581,14 @@ impl Interval {
         schedule: &Schedule,
     ) -> Result<[i64; 7]> {
         let day_hours = f64::from(i32::try_from(schedule.day_hours(mode)).unwrap_or(24));
-        let ratio = [12.0, 30.436_875, 7.0, day_hours, 60.0, 60.0, 1.0];
+        let (month_days, week_days) = match mode {
+            Mode::Standard => (30.436_875, 7.0),
+            Mode::Business => {
+                let wd = schedule.week_days as f64;
+                (365.2425 * wd / 7.0 / 12.0, wd)
+            }
+        };
+        let ratio = [12.0, month_days, week_days, day_hours, 60.0, 60.0, 1.0];
         let target = [1, 3, 3, 4, 5, 6, 6];
         for i in 0..7 {
             let f = frac[i];
@@ -848,13 +855,15 @@ impl Interval {
                     f[4..].copy_from_slice(&clock(total % day));
                 }
             },
-            Kind::Semi => {
+            Kind::Approx if self.kind != Kind::Estimated => {
+                return Self { kind, ..*self }.normalized(schedule).unwrap_or(*self);
+            }
+            Kind::Semi | Kind::Approx => {
                 let days = total / day;
                 f[2] = days / week_days;
                 f[3] = days % week_days;
                 f[4..].copy_from_slice(&clock(total % day));
             }
-            Kind::Approx => return Self { kind, ..*self }.normalized(schedule).unwrap_or(*self),
             Kind::Estimated => return self.estimated(schedule),
         }
         let mut fields = [0_i64; 7];
