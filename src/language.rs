@@ -74,7 +74,7 @@ impl WordTable {
                 month("June", "Jun"),
                 month("July", "Jul"),
                 month("August", "Aug"),
-                month("September", "Sep"),
+                Names::new("September", &["Sep", "Sept"]),
                 month("October", "Oct"),
                 month("November", "Nov"),
                 month("December", "Dec"),

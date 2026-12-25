@@ -400,7 +400,7 @@ impl State<'_> {
             || self.words.weekday_of(w).is_some()
             || matches!(
                 w.to_lowercase().as_str(),
-                "am" | "pm" | "at" | "in" | "ago" | "now"
+                "am" | "pm" | "at" | "in" | "ago" | "now" | "from"
             )
     }
 
@@ -820,6 +820,7 @@ impl State<'_> {
         match low {
             ["in", n, unit @ ..] if count_word(n).is_some() => unit_of(unit),
             [n, unit @ .., "ago"] if count_word(n).is_some() => unit_of(unit),
+            [n, unit @ .., "from", "now"] if count_word(n).is_some() => unit_of(unit),
             _ => None,
         }
     }
@@ -844,13 +845,15 @@ impl State<'_> {
                 limit(self.opts.special)?;
                 return Ok(Part::Abs(number(n)));
             }
-            ["today" | "tomorrow" | "yesterday", rest @ ..]
+            ["today" | "tomorrow" | "yesterday" | "overmorrow" | "ereyesterday", rest @ ..]
                 if rest.is_empty() || rest == ["week"] =>
             {
                 limit(self.opts.other)?;
                 let mut days = match low[0] {
                     "tomorrow" => 1,
+                    "overmorrow" => 2,
                     "yesterday" => -1,
+                    "ereyesterday" => -2,
                     _ => 0,
                 };
                 if !rest.is_empty() {
@@ -995,6 +998,7 @@ impl State<'_> {
         let (n, unit, sign) = match low {
             ["in", n, unit @ ..] => (count_word(n), unit_of(unit), 1),
             [n, unit @ .., "ago"] => (count_word(n), unit_of(unit), -1),
+            [n, unit @ .., "from", "now"] => (count_word(n), unit_of(unit), 1),
             _ => (None, None, 1),
         };
         let (Some(n), Some(unit)) = (n, unit) else {

@@ -62,19 +62,7 @@ fn parse_time(context: &Context, input: &str) -> Json {
 
 fn duration(input: &str) -> Json {
     match Interval::parse(input, &ParseOptions::default(), &Schedule::standard_week()) {
-        Ok(value) => {
-            let fields = value.fields();
-            let field_text = if fields.iter().any(|f| *f < 0) && fields.iter().all(|f| *f <= 0) {
-                let parts: Vec<String> = fields
-                    .iter()
-                    .map(|f| f.unsigned_abs().to_string())
-                    .collect();
-                format!("-{}", parts.join(":"))
-            } else {
-                value.field_text()
-            };
-            object(vec![("value", text(&field_text))])
-        }
+        Ok(value) => object(vec![("value", text(&value.field_text()))]),
         Err(_) => rejected(),
     }
 }
