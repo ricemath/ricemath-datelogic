@@ -8,17 +8,25 @@ use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse_text::partial::{
     Stored, parse_date_only, parse_prefix, parse_time_only,
 };
+use ricemath_datelogic::parse_text::supplied::{date_text_flags, parse_pattern, time_text_flags};
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::settings::Context;
 
 /// The operations of this family.
 pub const OPERATIONS: Operations = &[("session", session as Handler)];
 
+/// The flags of month, day, hour, minute and second that the last parse supplied.
+type Flags = [bool; 5];
+
 /// One stored value: the date, and the stored error text.
 #[derive(Default)]
 struct Slot {
     value: Option<Stored>,
     error: String,
+    /// The text of the last successful complete or pattern parse; empty after another change.
+    source: String,
+    /// What the text supplied (`complete`).
+    supplied: Option<Flags>,
 }
 
 /// The context of a session. The settings `language` and `encoding` are kept only for English.
@@ -115,7 +123,14 @@ fn run(
                 words,
                 &options,
             );
-            status(keep(slot, result))
+            let flags = text_of(action).map(date_text_flags);
+            let ok = keep(slot, result);
+            if ok {
+                let [h, mn, sec] = slot.supplied.map_or([true; 3], |f| [f[2], f[3], f[4]]);
+                let [m, d] = flags.unwrap_or([true; 2]);
+                slot.supplied = Some([m, d, h, mn, sec]);
+            }
+            status(ok)
         }
         "parse-time" => {
             let result = parse_time_only(
@@ -125,8 +140,48 @@ fn run(
                 words,
                 &options,
             );
-            status(keep(slot, result))
+            let flags = text_of(action).map(time_text_flags);
+            let ok = keep(slot, result);
+            if ok {
+                let [m, d] = slot.supplied.map_or([true; 2], |f| [f[0], f[1]]);
+                let [h, mn, sec] = flags.unwrap_or([true; 3]);
+                slot.supplied = Some([m, d, h, mn, sec]);
+            }
+            status(ok)
         }
+        "parse-pattern" => pattern(slot, action, context, words, &options)?,
+        "set-field" => {
+            let field = action.get("field").and_then(Json::as_text)?;
+            let Some(Json::Int(number)) = action.get("value") else {
+                return None;
+            };
+            let number = *number;
+            let result = slot
+                .value
+                .as_ref()
+                .map_or(Err(Error::ValueNoValue), |v| v.with_field(field, number));
+            changed(slot, result)
+        }
+        "convert" => {
+            let zone = action.get("zone").and_then(Json::as_text)?;
+            let result = slot
+                .value
+                .as_ref()
+                .map_or(Err(Error::ValueNoValue), |v| v.converted(zone));
+            changed(slot, result)
+        }
+        "source" => {
+            if action.get("form").and_then(Json::as_text) == Some("list") {
+                Json::List(if slot.source.is_empty() {
+                    Vec::new()
+                } else {
+                    vec![Json::Text(slot.source.clone())]
+                })
+            } else {
+                Json::Text(slot.source.clone())
+            }
+        }
+        "complete" => complete(slot, action),
         "read" => read(slot, action, context)?,
         "error" => Json::Text(slot.error.clone()),
         "clear-error" => {
@@ -163,15 +218,93 @@ fn full(
     match parse_instant(text, context, words, options) {
         Ok(parsed) => {
             slot.value = Some(Stored::from_parsed(&parsed));
+            slot.supplied = Some(parsed.supplied);
+            slot.source = text.to_owned();
             slot.error.clear();
             true
         }
         Err(e) => {
             slot.value = None;
+            slot.supplied = None;
+            slot.source.clear();
             slot.error = e.code().to_owned();
             false
         }
     }
+}
+
+/// A pattern parse. A failure clears the value; only an empty text leaves an error.
+fn pattern(
+    slot: &mut Slot,
+    action: &Json,
+    context: &Context,
+    words: &WordTable,
+    options: &Options,
+) -> Option<Json> {
+    let pattern = action.get("pattern").and_then(Json::as_text)?;
+    let text = text_of(action).unwrap_or("");
+    match parse_pattern(pattern, text, context, words, options) {
+        Ok(parsed) => {
+            slot.value = Some(Stored::from_parsed(&parsed));
+            slot.supplied = Some(parsed.supplied);
+            slot.source = text.to_owned();
+            slot.error.clear();
+            Some(status(true))
+        }
+        Err(e) => {
+            slot.value = None;
+            slot.supplied = None;
+            slot.source.clear();
+            slot.error = if e == Error::PatternEmpty {
+                e.code().to_owned()
+            } else {
+                String::new()
+            };
+            Some(status(false))
+        }
+    }
+}
+
+/// A change of the stored value (`set-field`, `convert`). It forgets the remembered text.
+fn changed(slot: &mut Slot, result: Result<Stored, Error>) -> Json {
+    match result {
+        Ok(value) => {
+            slot.value = Some(value);
+            slot.source.clear();
+            slot.error.clear();
+            status(true)
+        }
+        Err(e) => {
+            slot.error = e.code().to_owned();
+            status(false)
+        }
+    }
+}
+
+/// A completeness query. It never changes the error.
+fn complete(slot: &Slot, action: &Json) -> Json {
+    let Some(flags) = slot.supplied.filter(|_| slot.value.is_some()) else {
+        return Json::Null;
+    };
+    let index = match action.get("selector") {
+        None | Some(Json::Null) => None,
+        Some(Json::Text(t)) => match t.as_str() {
+            "" => None,
+            "m" => Some(0),
+            "d" => Some(1),
+            "h" => Some(2),
+            "mn" => Some(3),
+            "s" => Some(4),
+            _ => return Json::Int(0),
+        },
+        Some(Json::Int(0)) => None,
+        Some(_) => return Json::Int(0),
+    };
+    let on = match index {
+        Some(i) => flags[i],
+        None => flags.iter().all(|f| *f),
+    };
+    Json::Int(i64::from(on))
 }
 
 /// A partial parse. A failure keeps the value.
@@ -179,6 +312,7 @@ fn keep(slot: &mut Slot, result: Result<Stored, Error>) -> bool {
     match result {
         Ok(value) => {
             slot.value = Some(value);
+            slot.source.clear();
             slot.error.clear();
             true
         }
