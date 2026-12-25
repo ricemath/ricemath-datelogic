@@ -38,7 +38,7 @@ fn shown_fields([y, m, d, h, mi, s]: [i64; 6]) -> String {
 
 /// The phrase as English words when the table is not the English one.
 fn english_of(words: &WordTable, input: &str) -> String {
-    if *words == WordTable::english() {
+    if words == &WordTable::english() {
         input.to_owned()
     } else {
         words.to_english(input)
@@ -49,7 +49,7 @@ fn parse(context: &Context, input: &str) -> Json {
     let words = words_of(context);
     let native = parse_instant(input, context, &words, &Options::default());
     let result = match native {
-        Err(_) if *words != WordTable::english() => parse_instant(
+        Err(_) if words != WordTable::english() => parse_instant(
             &english_of(&words, input),
             context,
             &WordTable::english(),
