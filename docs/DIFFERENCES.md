@@ -608,3 +608,13 @@ current week, `---DD` (two digits) is a day of the current month.
 - `now` and `epoch N` ignore a zone suffix; all other forms read their wall time in the zone of the suffix.
 - `Sunday 15th` and `22nd Sunday` are the Nth such weekday of the year. ISO week 53 is always accepted and rolls into the next year.
 - A repeated local time is read as daylight time first.
+
+## DL-13: offsets in date text
+
+The module `src/offset_text.rs` reads `YYYY-MM-DD HH:MM:SS` and one zone part. The scenarios do not
+say how the label of a bare numeric offset is chosen. The rule: take the first zone of the offset
+preference list that has the offset at that instant. Use its abbreviation when a preference exists
+for the offset, or when every zone that shows the abbreviation at that instant has the same offset.
+Else use the numeric form. An offset that no zone has used, and that is a multiple of 15 minutes
+within 14 hours, is supported and labelled `GMT` and the signed hours. A repeated local hour in a
+zone name or a bare abbreviation takes the standard reading.
