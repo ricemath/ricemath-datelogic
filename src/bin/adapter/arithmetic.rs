@@ -5,7 +5,7 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
-use ricemath_datelogic::arithmetic::add_interval;
+use ricemath_datelogic::arithmetic::{add_interval, civil};
 use ricemath_datelogic::interval::{Entry, Interval, Kind, Mode, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse::parse_date_text;
@@ -275,6 +275,15 @@ impl Session {
                 ]))
             }
             "calculate" => self.calculate(action, name, args),
+            "civil" => {
+                let function = action.get("function").and_then(Json::as_text)?;
+                let operands = action.get("operands").and_then(Json::as_list)?;
+                let left = operands.first().and_then(Json::as_text)?;
+                let right = operands.get(1).and_then(Json::as_text)?;
+                let subtract = action.get("subtract").and_then(Json::as_text) == Some("yes");
+                let shown = civil(function, left, right, subtract).unwrap_or_default();
+                Some(Json::Object(vec![member("value", Json::Text(shown))]))
+            }
             _ => None,
         }
     }
