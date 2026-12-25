@@ -7,8 +7,9 @@ use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
 use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::arithmetic::{
-    CalcMode, add_business, add_interval, check_size, civil, difference, invert_business,
-    invert_interval, range_interrupts,
+    CalcMode, add_business, add_interval, add_interval_in_zone, check_size, civil, difference,
+    instant_of_wall, invert_business, invert_interval, invert_interval_in_zone, range_interrupts,
+    wall_of,
 };
 use ricemath_datelogic::format::Moment;
 use ricemath_datelogic::interval::{Calc, Entry, Interval, Kind, Mode, ParseOptions, Schedule};
@@ -33,6 +34,8 @@ struct IntervalSlot {
     /// The value is the result of a calculation and shows the sign of each change.
     carry: bool,
 }
+
+const UTC: &str = "Etc/UTC";
 
 /// A named date.
 struct DateSlot {
@@ -141,7 +144,8 @@ fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
 
 fn date_record(slot: &DateSlot) -> Json {
     let value = slot.value.map(|i| {
-        let [y, mo, d, h, mi, s] = i.utc_fields();
+        let shown = wall_of(&slot.zone, i).unwrap_or(i);
+        let [y, mo, d, h, mi, s] = shown.utc_fields();
         format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}")
     });
     let ok = value.is_some();
@@ -232,14 +236,26 @@ impl Session {
             parse_instant(input, &self.context, &words, &Options::default())
                 .ok()
                 .and_then(|p| Moment::from_parsed(&p).ok().map(|_| p))
-                .and_then(|p| Instant::from_epoch_seconds(p.utc).ok())
         } else {
             None
         };
-        if let Some(value) = with_clock {
-            return DateSlot {
-                value: Some(value),
-                error: None,
+        if let Some(parsed) = with_clock {
+            let zone = parsed.source_zone.clone().unwrap_or(parsed.zone.clone());
+            let value = Instant::from_epoch_seconds(parsed.utc).ok();
+            // A wall-clock time that the zone skips is not a date.
+            let shown = value.and_then(|v| wall_of(&zone, v).ok());
+            let skipped = shown.is_some_and(|w| w.utc_fields() != parsed.fields);
+            return match (value, skipped) {
+                (Some(value), false) => DateSlot {
+                    value: Some(value),
+                    error: None,
+                    zone,
+                },
+                _ => DateSlot {
+                    value: None,
+                    error: Some(Error::ParseInvalidInZone),
+                    zone,
+                },
             };
         }
         let found = parse_date_text(input, [2040, 2, 28], &self.context, &WordTable::english())
@@ -258,10 +274,12 @@ impl Session {
             Ok(value) => DateSlot {
                 value: Some(value),
                 error: None,
+                zone: UTC.to_owned(),
             },
             Err(error) => DateSlot {
                 value: None,
                 error: Some(error),
+                zone: UTC.to_owned(),
             },
         }
     }
@@ -434,6 +452,13 @@ impl Session {
         }
     }
 
+    fn zone_of(&self, name: &str) -> &str {
+        match self.slots.get(name) {
+            Some(Slot::Date(slot)) => &slot.zone,
+            _ => UTC,
+        }
+    }
+
     fn business_calendar(&self) -> Calendar {
         let env = Env {
             rules: WeekRules::default(),
@@ -454,7 +479,12 @@ impl Session {
                 ..
             })) => self
                 .business_calendar()
-                .is_working_moment(instant.utc_fields(), check_time)
+                .is_working_moment(
+                    wall_of(self.zone_of(name), *instant)
+                        .unwrap_or(*instant)
+                        .utc_fields(),
+                    check_time,
+                )
                 .ok()
                 .map(|w| Json::Text(if w { "yes" } else { "no" }.to_owned())),
             _ => None,
@@ -470,8 +500,9 @@ impl Session {
             Some(Slot::Date(slot)) => slot.value,
             _ => None,
         };
+        let zone = self.zone_of(name).to_owned();
         let moved = current.and_then(|instant| {
-            let fields = instant.utc_fields();
+            let fields = wall_of(&zone, instant).ok()?.utc_fields();
             let calendar = self.business_calendar();
             let flag = |index: usize| match args.get(index) {
                 Some(Json::Int(n)) => Some(*n != 0),
@@ -488,10 +519,11 @@ impl Session {
                 _ => return None,
             };
             let [y, mo, d, h, mi, s] = result.ok()?;
-            Instant::from_epoch_seconds(
+            let wall = Instant::from_epoch_seconds(
                 ricemath_datelogic::calendar::epoch_seconds(y, mo, d, h, mi, s).ok()?,
             )
-            .ok()
+            .ok()?;
+            instant_of_wall(&zone, wall, true, false).ok()
         });
         let slot = DateSlot {
             value: moved.or(current),
@@ -500,6 +532,7 @@ impl Session {
             } else {
                 Some(Error::CalculateUnusableOperand)
             },
+            zone,
         };
         let mut record = date_record(&slot);
         if let Json::Object(members) = &mut record {
@@ -656,10 +689,12 @@ impl Session {
             Ok(value) => DateSlot {
                 value: Some(value),
                 error: None,
+                zone: UTC.to_owned(),
             },
             Err(error) => DateSlot {
                 value: None,
                 error: Some(error),
+                zone: UTC.to_owned(),
             },
         };
         let record = date_record(&slot);
