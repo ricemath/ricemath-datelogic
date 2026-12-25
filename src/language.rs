@@ -58,7 +58,163 @@ pub struct Extra {
     pub clock_prefix: &'static str,
     /// A day number can end with a period, as in `1. März`.
     pub ordinal_dot: bool,
+    /// Words and phrases of the language with their English meaning, lowercase. A phrase of
+    /// up to three words is read as a whole. The value `in|of` stands for a word that means
+    /// `in` before a number and `of` before another word. See [`WordTable::to_english`].
+    pub lexicon: &'static [(&'static str, &'static str)],
+    /// The word that makes `last <weekday>` mean the weekday of the second last week of the
+    /// year (the scenarios of Danish and Norwegian show this). Empty for no such word.
+    pub last_word: &'static str,
+    /// The form of the day ordinal (`%E`).
+    pub ordinal: OrdinalStyle,
+    /// The text for the morning and the afternoon (`%p`). Empty texts mean `AM` and `PM`.
+    pub am_pm: [&'static str; 2],
+    /// `%v` is the shortest start of the weekday name that no other weekday name has.
+    pub prefix_letters: bool,
 }
+
+/// The form of a day-of-month ordinal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum OrdinalStyle {
+    /// `1st`, `2nd`.
+    #[default]
+    English,
+    /// The number and a period: `2.`.
+    Dot,
+    /// Words: `første`, `andre`.
+    NorwegianWords,
+    /// The number, a colon and a letter: `1:a`, `3:e`.
+    SwedishColon,
+}
+
+impl OrdinalStyle {
+    /// The text of a day ordinal. A number outside 1 to 31 has no word form and gives the
+    /// number with a period.
+    pub fn text(self, day: i64) -> String {
+        const NORWEGIAN: [&str; 31] = [
+            "første",
+            "andre",
+            "tredje",
+            "fjerde",
+            "femte",
+            "sjette",
+            "syvende",
+            "åttende",
+            "niende",
+            "tiende",
+            "ellevte",
+            "tolvte",
+            "trettende",
+            "fjortende",
+            "femtende",
+            "sekstende",
+            "syttende",
+            "attende",
+            "nittende",
+            "tjuende",
+            "tjueførste",
+            "tjueandre",
+            "tjuetredje",
+            "tjuefjerde",
+            "tjuefemte",
+            "tjuesjette",
+            "tjuesyvende",
+            "tjueåttende",
+            "tjueniende",
+            "trettiende",
+            "trettiførste",
+        ];
+        match self {
+            Self::English => {
+                let suffix = match (day % 100, day % 10) {
+                    (11..=13, _) => "th",
+                    (_, 1) => "st",
+                    (_, 2) => "nd",
+                    (_, 3) => "rd",
+                    _ => "th",
+                };
+                format!("{day}{suffix}")
+            }
+            Self::Dot => format!("{day}."),
+            Self::NorwegianWords => usize::try_from(day - 1)
+                .ok()
+                .and_then(|i| NORWEGIAN.get(i))
+                .map_or_else(|| format!("{day}."), |w| (*w).to_owned()),
+            Self::SwedishColon => {
+                let letter = if matches!(day % 10, 1 | 2) && !matches!(day, 11 | 12) {
+                    'a'
+                } else {
+                    'e'
+                };
+                format!("{day}:{letter}")
+            }
+        }
+    }
+}
+
+/// The data of a language that has its own file: lowercase full names and CLDR abbreviations
+/// (Unicode CLDR 49.1.0, `ca-gregorian.json`, formatting names, without the final period).
+struct Spec {
+    months: [&'static str; 12],
+    month_abbreviations: [&'static str; 12],
+    /// Monday first.
+    days: [&'static str; 7],
+    day_abbreviations: [&'static str; 7],
+    day_short: [&'static str; 7],
+    /// The first letter of each name is a capital letter (decision of the scenarios).
+    capital: bool,
+    extra: Extra,
+}
+
+fn capitalize(word: &str, capital: bool) -> String {
+    let mut chars = word.chars();
+    match (capital, chars.next()) {
+        (true, Some(first)) => first.to_uppercase().chain(chars).collect(),
+        _ => word.to_owned(),
+    }
+}
+
+impl Spec {
+    fn names(full: &str, others: &[&str], capital: bool) -> Names {
+        let mut short: Vec<String> = Vec::new();
+        let first_three: String = full.chars().take(3).collect();
+        for word in std::iter::once(first_three.as_str()).chain(others.iter().copied()) {
+            let word = capitalize(word.trim_end_matches('.'), capital);
+            if !word.is_empty() && !short.contains(&word) {
+                short.push(word);
+            }
+        }
+        Names {
+            full: capitalize(full, capital),
+            short,
+        }
+    }
+
+    fn into_table(self) -> Option<WordTable> {
+        let c = self.capital;
+        let months: Vec<Names> = (0..12)
+            .map(|i| Self::names(self.months[i], &[self.month_abbreviations[i]], c))
+            .collect();
+        let weekdays: Vec<Names> = (0..7)
+            .map(|i| {
+                Self::names(
+                    self.days[i],
+                    &[self.day_abbreviations[i], self.day_short[i]],
+                    c,
+                )
+            })
+            .collect();
+        Some(WordTable {
+            months: months.try_into().ok()?,
+            weekdays: weekdays.try_into().ok()?,
+            extra: self.extra,
+        })
+    }
+}
+
+mod danish;
+mod norwegian;
+mod swedish;
 
 impl WordTable {
     /// The English table.
@@ -106,6 +262,9 @@ impl WordTable {
         type Pairs<'a> = &'a [(&'a str, &'a str)];
         let (months, weekdays): (Pairs, Pairs) = match name.to_lowercase().as_str() {
             "english" | "en" | "en_us" | "en-us" => return Some(Self::english()),
+            "danish" | "da" => return danish::table(),
+            "norwegian" | "no" | "nb" => return norwegian::table(),
+            "swedish" | "sv" => return swedish::table(),
             "french" => (
                 &[
                     ("janvier", "janv"),
@@ -206,31 +365,6 @@ impl WordTable {
                     ("zondag", "zo"),
                 ],
             ),
-            "swedish" => (
-                &[
-                    ("januari", "jan"),
-                    ("februari", "feb"),
-                    ("mars", "mars"),
-                    ("april", "apr"),
-                    ("maj", "maj"),
-                    ("juni", "juni"),
-                    ("juli", "juli"),
-                    ("augusti", "aug"),
-                    ("september", "sep"),
-                    ("oktober", "okt"),
-                    ("november", "nov"),
-                    ("december", "dec"),
-                ],
-                &[
-                    ("måndag", "mån"),
-                    ("tisdag", "tis"),
-                    ("onsdag", "ons"),
-                    ("torsdag", "tors"),
-                    ("fredag", "fre"),
-                    ("lördag", "lör"),
-                    ("söndag", "sön"),
-                ],
-            ),
             _ => return None,
         };
         let names = |list: &[(&str, &str)]| -> Vec<Names> {
@@ -261,10 +395,6 @@ impl WordTable {
                 today: "vandaag",
                 tomorrow: "morgen",
                 hour_mark: "u",
-                ..Extra::default()
-            },
-            "swedish" => Extra {
-                clock_prefix: "kl",
                 ..Extra::default()
             },
             _ => Extra::default(),
@@ -367,23 +497,17 @@ mod extra_tests {
 }
 
 /// The text of a day of the month with its ordinal suffix, for example `22nd`, in the selected
-/// language. Only English has ordinal text in this version; a language that is not available
-/// keeps the English text.
+/// language. English, Danish, Norwegian and Swedish have their own ordinal text; another language keeps
+/// the English text.
 ///
 /// # Errors
 /// [`crate::Error::SetInvalidArguments`] for a day outside 1 to 31.
-pub fn day_ordinal(_language: &str, day: i64) -> crate::Result<String> {
+pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
     if !(1..=31).contains(&day) {
         return Err(crate::Error::SetInvalidArguments);
     }
-    let suffix = match (day % 100, day % 10) {
-        (11..=13, _) => "th",
-        (_, 1) => "st",
-        (_, 2) => "nd",
-        (_, 3) => "rd",
-        _ => "th",
-    };
-    Ok(format!("{day}{suffix}"))
+    let style = WordTable::for_language(language).map_or(OrdinalStyle::English, |t| t.extra.ordinal);
+    Ok(style.text(day))
 }
 
 #[cfg(test)]
