@@ -9,6 +9,7 @@ pub mod business;
 pub mod calendar;
 pub mod error;
 pub mod format;
+pub mod interval;
 pub mod language;
 pub mod offset_text;
 pub mod parse;
