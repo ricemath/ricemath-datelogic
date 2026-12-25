@@ -10,3 +10,4 @@ Added src/language/{dutch,german,finnish}.rs, to_english, %v/%p/%E in format.rs.
 143/156 pass after adapter to_english. Fixing the 13 rest.
 150/156. Remaining: nl rendering, dates/relative (de nl fi), de times, fi repeating.
 155/156; only test_names_in_dutch left.
+156/156 pass, tests/language_nl_de_fi.rs added, docs done. Running gate.

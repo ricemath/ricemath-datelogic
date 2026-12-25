@@ -4,8 +4,8 @@ use super::parsing::words_of;
 use super::rendering::{moment_of, texts};
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
-use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::interval::{Interval, ParseOptions, Schedule};
+use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::recurrence::{Env, Recurrence, shown};
 use ricemath_datelogic::settings::{Context, RepeatRange};
@@ -75,14 +75,23 @@ fn parse(context: &Context, input: &str) -> Json {
 fn parse_time(context: &Context, input: &str) -> Json {
     let words = words_of(context);
     let english = english_of(&words, input);
-    match parse_instant(&english, context, &WordTable::english(), &Options::default()) {
+    match parse_instant(
+        &english,
+        context,
+        &WordTable::english(),
+        &Options::default(),
+    ) {
         Ok(found) => object(vec![("value", text(&shown_fields(found.fields)))]),
         Err(_) => rejected(),
     }
 }
 
 fn duration(words: &WordTable, input: &str) -> Json {
-    match Interval::parse(&english_of(words, input), &ParseOptions::default(), &Schedule::standard_week()) {
+    match Interval::parse(
+        &english_of(words, input),
+        &ParseOptions::default(),
+        &Schedule::standard_week(),
+    ) {
         Ok(value) => object(vec![("value", text(&value.field_text()))]),
         Err(_) => rejected(),
     }

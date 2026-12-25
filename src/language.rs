@@ -316,7 +316,8 @@ impl WordTable {
         let is_weekday = |w: &str| english.weekday_of(w).is_some();
         let mut i = 1;
         while i + 1 < out.len() {
-            if is_weekday(&out[i]) && (english.month_of(&out[i + 1]).is_some() || out[i + 1] == "every")
+            if is_weekday(&out[i])
+                && (english.month_of(&out[i + 1]).is_some() || out[i + 1] == "every")
             {
                 out.insert(i + 1, "of".to_owned());
                 i += 1;
@@ -341,7 +342,10 @@ impl WordTable {
             return day.to_owned();
         }
         if let Some(n) = self.month_of(trimmed) {
-            if let Some(names) = usize::try_from(n - 1).ok().and_then(|i| english.months.get(i)) {
+            if let Some(names) = usize::try_from(n - 1)
+                .ok()
+                .and_then(|i| english.months.get(i))
+            {
                 return names.full.to_lowercase();
             }
         }
@@ -451,7 +455,8 @@ pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
     if !(1..=31).contains(&day) {
         return Err(crate::Error::SetInvalidArguments);
     }
-    let style = WordTable::for_language(language).map_or(OrdinalStyle::English, |t| t.extra.ordinal);
+    let style =
+        WordTable::for_language(language).map_or(OrdinalStyle::English, |t| t.extra.ordinal);
     Ok(style.text(day))
 }
 
