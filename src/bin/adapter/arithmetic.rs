@@ -527,7 +527,7 @@ impl Session {
                     CalcMode::BusinessApprox => "bapprox",
                 };
                 self.date_difference(a, b, (&za, &zb), &[Json::Text(name.to_owned())])
-                    .map(|v| v.field_text())
+                    .map(|v| v.text_carry())
                     .map_err(zone_error)
             }
             (Operand::Date(date, zone), Operand::Interval(i))
