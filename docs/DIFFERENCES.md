@@ -757,7 +757,6 @@ zone name or a bare abbreviation takes the standard reading.
   clock time and no length is one hour. Event totals (`total`) are not read: the action is rejected.
 - A wrapper with the date as text (`as_text`) answers code 4.
 
-<<<<<<< HEAD
 ## DL-45: Polish, Russian, Turkish
 
 - The word tables are in `src/language/polish.rs`, `russian.rs` and `turkish.rs`. The set is not
@@ -769,7 +768,7 @@ zone name or a bare abbreviation takes the standard reading.
   with accents are matched without the accent (`sroda` finds `środa`, `carsamba` finds `çarşamba`).
 - The English day words (`tomorrow`) are not words of a language that has its own day words.
 - Polish February is `luty` in all names; `lutego` is accepted as a short form in a parse.
-=======
+
 ## DL-44: Portuguese, Romanian, Spanish
 
 - The weekday letters (`%v`) for the days that no scenario shows are a guess in the style of the
@@ -782,7 +781,6 @@ zone name or a bare abbreviation takes the standard reading.
   (`a 5 dias`); `à` means `ago` in both.
 - Romanian `luni` is the unit months after a number and Monday elsewhere.
 - A language with a phrase table does not accept the English day words (`tomorrow`).
->>>>>>> origin/dev-001
 
 ## DL-42 decisions
 
