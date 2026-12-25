@@ -194,7 +194,9 @@ pub fn navigate(
     };
     let (day, secs) = if let Some(target) = weekday {
         let mut found = None;
-        for offset in 0..=7 {
+        // A strict search for a weekday never keeps the present day.
+        let first_offset = i64::from(mode == 0);
+        for offset in first_offset..=7 {
             let d = now_day + sign * offset;
             if weekday_of_day(d) == target && accepted(direction, mode, true, d * DAY + secs, now) {
                 found = Some((d, secs));

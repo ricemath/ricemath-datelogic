@@ -1081,3 +1081,10 @@ The short-year setting 0 is a window that starts 0 years before this year, so `0
 not a leap year. The expected flag of `LY-SHORT-0-BASE` and `LY-SHORT-0-TEXT` in
 `spec/features/leap-years/short-years.feature` is 0, and `tools/spec-changes/DL-64.patch` has the
 same change. No other expectation changed.
+
+### DL-58: scenario conflict found
+
+Scenarios that read `Then the request is "refused"` (for example `CAL-SET-001` to `CAL-SET-016` in
+`edge-calendar/field-updates.feature` and `CAL-END-146` in `edge-calendar/month-ends.feature`) need the
+reply `{"value": "refused"}`, but `Then the request is refused` in other scenarios needs
+`{"rejected": ...}` for the same kind of action. One reply cannot do both. The 17 scenarios are open.
