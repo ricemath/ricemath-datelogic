@@ -1,1 +1,2 @@
 Plan: build, run tools/spec_enabled.sh DL-39, fix diffs, README/CHANGELOG, add DL-39.txt
+- 2026-12-25T11:57:21Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/DIFFERENCES.md, docs/SOURCES.md, docs/worker-notes/demand-84b1fd5f089a448a8f1d9484fdfefd2a.md, src/bin/adapter/arithmetic.rs, src/bin/adapter/languages.rs, src/format.rs, src/language.rs, src/language/dutch.rs, src/language/finnish.rs, src/language/german.rs, src/parse_text.rs, tests/language_nl_de_fi.rs.
