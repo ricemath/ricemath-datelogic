@@ -34,6 +34,7 @@ fn calendar(holidays: &[&str]) -> Calendar {
         work_week: Env::MONDAY_TO_FRIDAY,
         tomorrow_first: true,
         holidays: None,
+        search_limit: 100,
     };
     let list: Vec<(String, String)> = holidays
         .iter()
