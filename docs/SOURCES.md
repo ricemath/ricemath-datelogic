@@ -32,6 +32,7 @@ further source with its licence.
 ### Dutch
 
 - CLDR: `data/cldr-49.1.0/nl/`.
+- Table: `src/language/dutch.rs`. Words that are only in the scenarios (`spec/features/languages/phrases.feature`, `spec/features/rendering/language-rendering.feature`) come from the scenarios.
 - Further sources: none.
 
 ### English
@@ -42,6 +43,7 @@ further source with its licence.
 ### Finnish
 
 - CLDR: `data/cldr-49.1.0/fi/`.
+- Table: `src/language/finnish.rs`. Words that are only in the scenarios (`spec/features/languages/phrases.feature`, `spec/features/rendering/language-rendering.feature`) come from the scenarios.
 - Further sources: none.
 
 ### French
@@ -52,6 +54,7 @@ further source with its licence.
 ### German
 
 - CLDR: `data/cldr-49.1.0/de/`.
+- Table: `src/language/german.rs`. Words that are only in the scenarios (`spec/features/languages/phrases.feature`, `spec/features/rendering/language-rendering.feature`) come from the scenarios.
 - Further sources: none.
 
 ### Italian
