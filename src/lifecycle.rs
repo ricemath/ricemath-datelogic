@@ -774,7 +774,8 @@ impl ValueItem {
         before_modifiers: bool,
     ) -> Result<Vec<Civil>> {
         let env = env_of(&self.config);
-        self.recurrence_mut()?.dates(low, high, before_modifiers, &env)
+        self.recurrence_mut()?
+            .dates(low, high, before_modifiers, &env)
     }
 
     /// The event with an index (see [`Recurrence::nth`]).

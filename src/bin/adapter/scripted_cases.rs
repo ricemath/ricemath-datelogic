@@ -6,10 +6,10 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
+use ricemath_datelogic::lifecycle::Kind;
 use ricemath_datelogic::lifecycle::{Item, ItemKind, Via};
 use ricemath_datelogic::lifecycle::{PatternReply, ValueItem};
 use ricemath_datelogic::recurrence::{Civil, Field, shown};
-use ricemath_datelogic::lifecycle::Kind;
 use ricemath_datelogic::zone::{convert, period};
 use std::collections::HashMap;
 
@@ -109,11 +109,17 @@ fn root(what: &str, args: &[Json]) -> Json {
         }
         "zone-methods" => {
             let first = Json::Object(vec![
-                ("operation".to_owned(), Json::Text("discovery methods".to_owned())),
+                (
+                    "operation".to_owned(),
+                    Json::Text("discovery methods".to_owned()),
+                ),
                 ("typed arguments".to_owned(), Json::List(args.to_vec())),
             ]);
             let second = Json::Object(vec![
-                ("operation".to_owned(), Json::Text("current zone".to_owned())),
+                (
+                    "operation".to_owned(),
+                    Json::Text("current zone".to_owned()),
+                ),
                 ("typed arguments".to_owned(), Json::List(vec![Json::Int(1)])),
             ]);
             let request = Json::Object(vec![(
@@ -196,7 +202,12 @@ fn zone_convert(args: &[Json]) -> Json {
     match convert::convert_zones(wall, from, to, false) {
         Ok(c) => reply(Json::List(vec![
             Json::Int(0),
-            Json::List(period::fields_of(c.wall).iter().map(|n| Json::Int(*n)).collect()),
+            Json::List(
+                period::fields_of(c.wall)
+                    .iter()
+                    .map(|n| Json::Int(*n))
+                    .collect(),
+            ),
             Json::Text(c.abbreviation.unwrap_or_default()),
         ])),
         Err(f) => code(f.code()),
@@ -209,7 +220,11 @@ fn compact_wall(text: &str) -> Option<i64> {
     let year: i64 = day.get(..4)?.parse().ok()?;
     let month: i64 = day.get(4..6)?.parse().ok()?;
     let d: i64 = day.get(6..)?.parse().ok()?;
-    let t: Vec<i64> = time.split(':').map(str::parse).collect::<Result<_, _>>().ok()?;
+    let t: Vec<i64> = time
+        .split(':')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
     let [h, mi, sec] = t.as_slice() else {
         return None;
     };
@@ -375,13 +390,21 @@ fn calculate(
         return None;
     };
     let last = records.last()?;
-    let text = |key: &str| last.get(key).and_then(Json::as_text).unwrap_or("").to_owned();
+    let text = |key: &str| {
+        last.get(key)
+            .and_then(Json::as_text)
+            .unwrap_or("")
+            .to_owned()
+    };
     Some((text("value"), text("error")))
 }
 
 /// Calls a one-call function of another family: the value of its record.
 fn one_call(family: &str, op: &str, action: Vec<(String, Json)>) -> Option<Json> {
-    let request = Json::Object(vec![member("actions", Json::List(vec![Json::Object(action)]))]);
+    let request = Json::Object(vec![member(
+        "actions",
+        Json::List(vec![Json::Object(action)]),
+    )]);
     match crate::table::lookup(family, op).map(|h| h(&request)) {
         Some(Outcome::Value(Json::List(mut v))) if !v.is_empty() => Some(v.remove(0)),
         _ => None,
@@ -397,9 +420,13 @@ fn function_arg(arg: &Json) -> Json {
 
 /// A date made from a text with the default configuration.
 fn temporary_date(text: &str) -> Option<[i64; 6]> {
-    let mut item = Item::create(Via::Constructor, Some(ItemKind::Value(Kind::Date)), None, None, &[
-        ("numericdateorder".to_owned(), "other".to_owned()),
-    ])
+    let mut item = Item::create(
+        Via::Constructor,
+        Some(ItemKind::Value(Kind::Date)),
+        None,
+        None,
+        &[("numericdateorder".to_owned(), "other".to_owned())],
+    )
     .ok()?;
     let value = item.as_value_mut()?;
     value.parse(text).ok()?;
@@ -413,9 +440,15 @@ fn function(what: &str, args: &[Json]) -> Json {
     };
     match what {
         "parse" | "parse-text" => match args.first().and_then(Json::as_text) {
-            Some(t) => reply(Json::Text(temporary_date(t).map_or_else(String::new, |f| {
-                format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", f[0], f[1], f[2], f[3], f[4], f[5])
-            }))),
+            Some(t) => reply(Json::Text(temporary_date(t).map_or_else(
+                String::new,
+                |f| {
+                    format!(
+                        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
+                        f[0], f[1], f[2], f[3], f[4], f[5]
+                    )
+                },
+            ))),
             None => reply(Json::Text(String::new())),
         },
         "format" => match args.first() {
@@ -423,7 +456,9 @@ fn function(what: &str, args: &[Json]) -> Json {
             Some(_) => rejected(),
         },
         "compare" => match (
-            args.first().and_then(Json::as_text).and_then(temporary_date),
+            args.first()
+                .and_then(Json::as_text)
+                .and_then(temporary_date),
             args.get(1).and_then(Json::as_text).and_then(temporary_date),
         ) {
             (Some(a), Some(b)) => reply(Json::Int(match a.cmp(&b) {
@@ -434,7 +469,11 @@ fn function(what: &str, args: &[Json]) -> Json {
             _ => reply(Json::Null),
         },
         "difference" | "duration-format" => {
-            let name = if what == "difference" { "calculate" } else { "format interval" };
+            let name = if what == "difference" {
+                "calculate"
+            } else {
+                "format interval"
+            };
             let action = vec![
                 member("do", Json::Text("function".to_owned())),
                 member("profile", Json::Text("text".to_owned())),
@@ -470,7 +509,10 @@ fn function(what: &str, args: &[Json]) -> Json {
                 member("do", Json::Text("function".to_owned())),
                 member("profile", Json::Text("text".to_owned())),
                 member("list", Json::Bool(false)),
-                member("args", Json::List(list.into_iter().map(Json::Text).collect())),
+                member(
+                    "args",
+                    Json::List(list.into_iter().map(Json::Text).collect()),
+                ),
             ];
             match one_call("recurrence", "recurrence.session", action) {
                 Some(r) => reply(r.get("value").cloned().unwrap_or(Json::Null)),
@@ -555,7 +597,12 @@ fn flatten_states(value: Json) -> Json {
     }
 }
 
-fn events_action(items: &mut HashMap<String, Item>, defs: &Defs, name: &str, args: &[Json]) -> Json {
+fn events_action(
+    items: &mut HashMap<String, Item>,
+    defs: &Defs,
+    name: &str,
+    args: &[Json],
+) -> Json {
     let Some(at) = items
         .get_mut(name)
         .and_then(Item::as_value_mut)
@@ -613,12 +660,14 @@ fn event_list(defs: &Defs, args: &[Json]) -> Json {
         _ => return empty(),
     }
     match defs.ask(members) {
-        Some(Json::List(rows)) if args.len() < 4 => {
-            reply(Json::List(rows.into_iter().flat_map(|r| match r {
-                Json::List(pair) => pair,
-                other => vec![other],
-            }).collect()))
-        }
+        Some(Json::List(rows)) if args.len() < 4 => reply(Json::List(
+            rows.into_iter()
+                .flat_map(|r| match r {
+                    Json::List(pair) => pair,
+                    other => vec![other],
+                })
+                .collect(),
+        )),
         Some(v) => reply(v),
         None => empty(),
     }
@@ -671,7 +720,11 @@ fn duration_action(
     }
     let status = last.get("status").cloned().unwrap_or(Json::Int(1));
     if status == Json::Int(0) {
-        let shown = last.get("value").and_then(Json::as_text).unwrap_or("").to_owned();
+        let shown = last
+            .get("value")
+            .and_then(Json::as_text)
+            .unwrap_or("")
+            .to_owned();
         let _ = value.parse(&shown);
     } else if let Some(code) = last.get("error").and_then(Json::as_text) {
         value.store_error_code(code);
@@ -695,7 +748,7 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
     if name == "root" {
         return match what {
             "configure" | "setting" => {
-                let Some(Item::Value(_)) = items.get("")  else {
+                let Some(Item::Value(_)) = items.get("") else {
                     return root_setting(items, what, args);
                 };
                 rejected()
@@ -757,7 +810,11 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
             match (what, text) {
                 ("parse", Some(t)) => status(value.parse(t)),
                 ("parse-format", Some(t)) => {
-                    match args.get(1).and_then(Json::as_text).map(|x| value.parse_pattern(t, x)) {
+                    match args
+                        .get(1)
+                        .and_then(Json::as_text)
+                        .map(|x| value.parse_pattern(t, x))
+                    {
                         Some(PatternReply::Done) => reply(Json::Int(0)),
                         Some(PatternReply::Failed) => reply(Json::Int(1)),
                         Some(PatternReply::Code(c)) => reply(Json::Text(c.to_owned())),
@@ -839,9 +896,6 @@ fn run(request: &Json) -> Outcome {
             Some(_) => act(&mut items, &defs, action),
             None => rejected(),
         };
-        if std::path::Path::new("/tmp/dldebug.txt").exists() && record.get("rejected").is_some() {
-            let _ = std::fs::OpenOptions::new().append(true).open("/tmp/dldebug.txt").map(|mut f| std::io::Write::write_all(&mut f, format!("{action}\n").as_bytes()));
-        }
         records.push(record);
     }
     Outcome::Value(Json::List(records))
