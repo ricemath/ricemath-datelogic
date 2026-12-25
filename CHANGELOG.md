@@ -13,3 +13,8 @@ API.
 - The zone data (IANA release 2026c) and the language data (Unicode CLDR 49.1.0) in `data/`.
 - The structure of the crate and an adapter that answers `not-implemented` to each operation.
 - DL-39: the actions of the mixed scripts for dates, durations, recurrences, zones, events and the one-call functions (`ValueItem::parse_pattern`, `occurrences`, `occurrence`, `occurrence_step`, `set_date_value`, `civil`, `read_civil`, `store_error_code`). 177 of 178 scenarios pass; SCR-ARI-007 is undecided. `tools/spec-enabled/DL-39.txt` is added.
+- The 16 languages: Catalan, Danish, Dutch, English, Finnish, French, German, Italian, Norwegian,
+  Polish, Portuguese, Romanian, Russian, Spanish, Swedish and Turkish. Each has month and weekday
+  names, and is selected by its English name, its own name or a code such as `de` or `de_de`.
+- Ordinal text for a number that is not a day: a fraction is cut, 32 and above give no text, and a
+  number below 1 is an error.

@@ -363,23 +363,24 @@ impl WordTable {
     /// (formatting names, wide and abbreviated, without the final period). `None` for another
     /// language.
     pub fn for_language(name: &str) -> Option<Self> {
-        match name.to_lowercase().as_str() {
-            "english" | "en" | "en_us" | "en-us" => Some(Self::english()),
-            "danish" | "da" => danish::table(),
-            "norwegian" | "no" | "nb" => norwegian::table(),
-            "swedish" | "sv" => swedish::table(),
-            "polish" => Some(polish::table()),
-            "russian" => Some(russian::table()),
-            "turkish" => Some(turkish::table()),
-            "spanish" => Some(spanish::table()),
-            "portuguese" => Some(portuguese::table()),
-            "romanian" => Some(romanian::table()),
-            "dutch" => Some(dutch::table()),
-            "german" => Some(german::table()),
-            "finnish" => Some(finnish::table()),
-            "french" => Some(french::table()),
-            "catalan" => Some(catalan::table()),
-            "italian" => Some(italian::table()),
+        let key = name.to_lowercase().replace('-', "_");
+        match key.as_str() {
+            "english" | "en" | "en_us" | "en_gb" => Some(Self::english()),
+            "danish" | "dansk" | "da" | "da_dk" => danish::table(),
+            "norwegian" | "norsk" | "no" | "nb" | "nb_no" | "no_no" => norwegian::table(),
+            "swedish" | "svenska" | "sv" | "sv_se" => swedish::table(),
+            "polish" | "polski" | "pl" | "pl_pl" => Some(polish::table()),
+            "russian" | "ru" | "ru_ru" => Some(russian::table()),
+            "turkish" | "tr" | "tr_tr" => Some(turkish::table()),
+            "spanish" | "es" | "es_es" => Some(spanish::table()),
+            "portuguese" | "pt" | "pt_pt" | "pt_br" => Some(portuguese::table()),
+            "romanian" | "ro" | "ro_ro" => Some(romanian::table()),
+            "dutch" | "nederlands" | "nl" | "nl_nl" => Some(dutch::table()),
+            "german" | "deutsch" | "de" | "de_de" => Some(german::table()),
+            "finnish" | "suomi" | "fi" | "fi_fi" => Some(finnish::table()),
+            "french" | "fr" | "fr_fr" => Some(french::table()),
+            "catalan" | "ca" | "ca_es" => Some(catalan::table()),
+            "italian" | "it" | "it_it" => Some(italian::table()),
             _ => None,
         }
     }
@@ -1025,6 +1026,23 @@ pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
     Ok(WordTable::selected(language).ordinal(day))
 }
 
+/// The ordinal text of a number that can be a fraction or outside the days of a month, in the
+/// selected language. A fraction is cut to its whole part (`1.5` gives `1st`). A number from 32
+/// up has no ordinal text: the result is `Ok(None)`.
+///
+/// # Errors
+/// [`crate::Error::SetInvalidArguments`] for a number below 1, and for a number that is not
+/// finite.
+pub fn day_ordinal_of(language: &str, value: f64) -> crate::Result<Option<String>> {
+    if !value.is_finite() || value < 1.0 {
+        return Err(crate::Error::SetInvalidArguments);
+    }
+    if value >= 32.0 {
+        return Ok(None);
+    }
+    day_ordinal(language, value.trunc() as i64).map(Some)
+}
+
 /// The English day number with its suffix.
 pub fn english_ordinal(day: i64) -> String {
     let suffix = match (day % 100, day % 10) {
@@ -1046,6 +1064,16 @@ mod selection_tests {
         assert_eq!(WordTable::selected("Hungarian"), WordTable::english());
         assert_eq!(WordTable::selected("en_us"), WordTable::english());
         assert_eq!(WordTable::selected(""), WordTable::english());
+    }
+
+    #[test]
+    fn numbers_that_are_not_days_have_no_ordinal_or_an_error() {
+        assert_eq!(day_ordinal_of("English", 32.0), Ok(None));
+        assert_eq!(day_ordinal_of("English", 1e300), Ok(None));
+        assert_eq!(day_ordinal_of("English", 1.5), Ok(Some("1st".to_string())));
+        assert!(day_ordinal_of("English", 0.0).is_err());
+        assert!(day_ordinal_of("English", -1.0).is_err());
+        assert!(day_ordinal_of("English", f64::NAN).is_err());
     }
 
     #[test]
