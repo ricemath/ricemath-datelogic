@@ -37,7 +37,7 @@ Feature: Leap-year requests with short years
       | LY-SHORT-c20-TEXT   | text     | C20     | 1    |
       | LY-SHORT-c2000-BASE | calendar | C2000   | 1    |
       | LY-SHORT-c2000-TEXT | text     | C2000   | 1    |
-      | LY-SHORT-0-BASE     | calendar | 0       | 1    |
-      | LY-SHORT-0-TEXT     | text     | 0       | 1    |
+      | LY-SHORT-0-BASE     | calendar | 0       | 0    |
+      | LY-SHORT-0-TEXT     | text     | 0       | 0    |
       | LY-SHORT-99-BASE    | calendar | 99      | 1    |
       | LY-SHORT-99-TEXT    | text     | 99      | 1    |
