@@ -180,7 +180,6 @@ struct Render<'a> {
     ctx: &'a Context,
     words: &'a WordTable,
     posix: bool,
-    rules: WeekRules,
     weekday: i64,
     week: (i64, i64),
     sunday_week: (i64, i64),
@@ -437,7 +436,6 @@ pub fn render(pattern: &str, moment: &Moment, ctx: &Context, words: &WordTable) 
         weekday,
         week: week_of(&rules, &moment.fields),
         sunday_week: sunday_week_of(&rules, &moment.fields),
-        rules,
     };
     let chars: Vec<char> = pattern.chars().collect();
     let mut out = String::new();

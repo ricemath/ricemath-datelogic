@@ -633,8 +633,8 @@ no case is stored.
 | Directive | Rule |
 | --- | --- |
 | `%o` | The instant plus the offset of the period without its daylight saving hour. Outside daylight saving time, a zone that uses daylight saving time today (its POSIX footer has a daylight saving part) gives its standard offset of today; any other zone gives the offset of the period. |
-| `%L`, `%U` | Without POSIX mode: the week count of the calendar year with Sunday as first day. At a year boundary the week-year of the ISO rule decides; a Sunday belongs to the week that starts the next day when weeks start on Monday. |
-| `%W`, `%U` | With POSIX mode: days before the first first-day of the week are week 0, and week 0 shows the number of weeks of the year before; a week 53 of the next week-year shows 01. |
+| `%L`, `%U` | Without POSIX mode: the week-year and week number of the week rule of the settings with Sunday as first day of the week (a week-year of 52 or 53 weeks). |
+| `%W`, `%U` | With POSIX mode: the count of weeks of the calendar year. Days before the first first-day of the week are week 00 (year 1, which has no year before it, shows 52). Week 53 stays 53. |
 | `%l` | A date from six calendar months before the clock up to, not including, six months after it shows the time; any other date shows the year. |
 | Pattern `%%0` at the end | The zero after `%%` at the end of the pattern is dropped (scenario `Unfinished, empty and unknown directives`). |
 | Unknown selector | A well-formed selector `%<X=N>` outside its domain stays as written. |
