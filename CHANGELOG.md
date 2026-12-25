@@ -7,6 +7,10 @@ API.
 
 ## [0.1.0] - unreleased
 
+### Changed
+
+- Language phrases: `avui` is the start of the day, `sidste mandag`, `siste mandag` and `lundi dernier` are the weekday before today, and Russian `3 дня позже` keeps the time of day.
+
 ### Added
 
 - The executable specification (`spec/`): 5496 scenarios and the adapter protocol.

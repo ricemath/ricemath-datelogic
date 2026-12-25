@@ -87,9 +87,6 @@ pub struct Extra {
     /// up to three words is read as a whole. The value `in|of` stands for a word that means
     /// `in` before a number and `of` before another word. See [`WordTable::to_english`].
     pub lexicon: &'static [(&'static str, &'static str)],
-    /// The word that makes `last <weekday>` mean the weekday of the second last week of the
-    /// year (the scenarios of Danish and Norwegian show this). Empty for no such word.
-    pub last_word: &'static str,
     /// `%v` is the shortest start of the weekday name that no other weekday name has.
     pub prefix_letters: bool,
     /// The letter forms of the weekdays, Monday first (`%v`). `None`: use `letters`.
@@ -479,13 +476,6 @@ impl WordTable {
             });
         }
         let tokens: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
-        if !self.extra.last_word.is_empty() && !names {
-            if let [first, second] = tokens.as_slice() {
-                if first == self.extra.last_word && self.weekday_of(second).is_some() {
-                    return Ok(format!("last-year-week {second}"));
-                }
-            }
-        }
         let mut out: Vec<String> = Vec::new();
         let mut i = 0;
         while i < tokens.len() {
@@ -651,9 +641,12 @@ impl WordTable {
                     let end = i + parts.len();
                     if end <= tokens.len() && folded[i..end] == parts[..] {
                         let hour = out.last().filter(|p| is_number(p)).cloned();
+                        // A number is an hour only after `at`: `3 дня позже` is a duration.
+                        let after_at = out.len() >= 2 && out[out.len() - 2] == "at";
                         if phrase == Phrase::Date
                             && !e.pm_unit.is_empty()
                             && fold(e.pm_unit) == parts.join(" ")
+                            && after_at
                         {
                             afternoon = hour
                                 .filter(|h| h.parse::<i64>().is_ok_and(|n| (1..=12).contains(&n)));
@@ -865,7 +858,7 @@ mod tests {
         );
         assert_eq!(
             russian.words_to_english(&words("вперед на 3 дня"), Phrase::Date),
-            words("in 3 days 3 pm")
+            words("in 3 days")
         );
         let turkish = WordTable::selected("Turkish");
         assert_eq!(

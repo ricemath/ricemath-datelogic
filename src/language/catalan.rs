@@ -52,7 +52,7 @@ const PHRASES: &[(&str, &str)] = &[
     ("abans d'ahir", "ereyesterday"),
     ("ahir", "yesterday"),
     ("dema", "tomorrow"),
-    ("avui", "now"),
+    ("avui", "today"),
     ("a les", "at"),
     ("de la tarda", "pm"),
     ("de la nit", "pm"),
