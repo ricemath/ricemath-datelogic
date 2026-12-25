@@ -360,7 +360,7 @@ pub fn split_fields(
 
 fn whole_of(field: &Field) -> Option<i64> {
     match field {
-        Field::Int(v) if v.abs() <= MAX_WHOLE => Some(*v),
+        Field::Int(v) if v.unsigned_abs() <= MAX_WHOLE as u64 => Some(*v),
         Field::Missing => Some(0),
         _ => None,
     }
