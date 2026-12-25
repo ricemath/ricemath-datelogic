@@ -813,8 +813,20 @@ impl State<'_> {
         let joined = original.join(" ");
         let single_digits = original.len() == 1 && digits(&original[0]);
         let mut first_error: Option<Error> = None;
+        // A week above 53 and the day 000 of a year are no dates of any form: not recognized.
+        let no_form = joined.find('W').is_some_and(|at| {
+            joined
+                .get(at + 1..at + 3)
+                .is_some_and(|w| digits(w) && (number(w) == 0 || number(w) > 53))
+        }) || (joined.len() >= 7
+            && digits(&joined.replace('-', ""))
+            && joined.ends_with("000"));
         let mut note = |e: Error| {
-            if first_error.is_none() && e != Error::ParseUnrecognized && e != Error::ParseEmpty {
+            if first_error.is_none()
+                && !no_form
+                && e != Error::ParseUnrecognized
+                && e != Error::ParseEmpty
+            {
                 first_error = Some(e);
             }
         };

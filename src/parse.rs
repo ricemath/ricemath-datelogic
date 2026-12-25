@@ -138,7 +138,7 @@ fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 
     let iso = WeekRules::new(1, WeekOneRule::January(4)).map_err(invalid)?;
     let week_start = |week_year: i64, week: i64| -> Result<[i64; 3]> {
         if !(1..=53).contains(&week) {
-            return Err(Error::ParseUnrecognized);
+            return Err(Error::ParseInvalidDate);
         }
         let (y, m, d) = iso.week_start(week_year, week).map_err(invalid)?;
         Ok([y, m, d])
@@ -152,10 +152,7 @@ fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 
         Ok([y, m, d])
     };
     if let Some(ordinal) = parts.ordinal {
-        if ordinal < 1 {
-            return Err(Error::ParseUnrecognized);
-        }
-        if ordinal > i64::from(calendar::days_in_year(year)) {
+        if ordinal < 1 || ordinal > i64::from(calendar::days_in_year(year)) {
             return Err(Error::ParseInvalidDate);
         }
         let (month, day) = calendar::date_of_ordinal(year, ordinal).map_err(invalid)?;
@@ -482,7 +479,7 @@ mod tests {
         assert_eq!(read("2041-02-29"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2041-366"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2041-W53-1"), Ok([2041, 12, 30]));
-        assert_eq!(read("2041-W54-1"), Err(Error::ParseUnrecognized));
+        assert_eq!(read("2041-W54-1"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2040-W09-8"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2040-13-01"), Err(Error::ParseInvalidDate));
     }
@@ -523,11 +520,19 @@ mod tests {
     }
 
     #[test]
+    fn month_name_with_blank_forms() {
+        let day = |r: Result<DateText>| r.map(|d| d.date);
+        assert_eq!(day(text("Feb 29", "", true)), Ok([2040, 2, 29]));
+        assert_eq!(day(text("29 Feb 2040", "", true)), Ok([2040, 2, 29]));
+        assert_eq!(day(text("2040 Dec 1", "", true)), Ok([2040, 12, 1]));
+        assert_eq!(text("Mar 2040 1", "", true), Err(Error::ParseUnrecognized));
+    }
+
+    #[test]
     fn bad_date_text_is_a_typed_error_and_never_a_panic() {
         assert_eq!(text("", "", true), Err(Error::ParseEmpty));
         for bad in [
             "Feb",
-            "Feb 29",
             "Feb//29",
             " ",
             "/",
