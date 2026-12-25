@@ -38,12 +38,7 @@ fn shown_fields([y, m, d, h, mi, s]: [i64; 6]) -> String {
 
 /// The phrase as English words when the table is not the English one: by the phrase words of
 /// the language when it has them (`None` when a word is not known), else by `to_english`.
-fn english_of(
-    words: &WordTable,
-    input: &str,
-    kind: PhraseKind,
-    names: bool,
-) -> Option<String> {
+fn english_of(words: &WordTable, input: &str, kind: PhraseKind, names: bool) -> Option<String> {
     if words.extra.vocab.is_some() {
         words.translate(input, kind)
     } else if words == &WordTable::english() {
