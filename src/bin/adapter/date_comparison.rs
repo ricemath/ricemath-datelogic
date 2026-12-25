@@ -38,11 +38,14 @@ fn values(request: &Json) -> Outcome {
         Some(text) => parse_instant(&text, &context, &words, &options).map(|p| p.fields),
         None => Err(Error::ParseEmpty),
     };
+    let unset = |name: &str| request.get(name).is_none();
     let (a, b) = (read("left"), read("right"));
-    let status = |r: &Result<[i64; 6], Error>| Json::Int(i64::from(r.is_err()));
-    let code = |r: &Result<[i64; 6], Error>| match r {
-        Ok(_) => Json::Text(String::new()),
-        Err(e) => Json::Text(e.code().to_owned()),
+    // A member that is not in the request is an unset value: no parse, no error.
+    let status =
+        |r: &Result<[i64; 6], Error>, name: &str| Json::Int(i64::from(r.is_err() && !unset(name)));
+    let code = |r: &Result<[i64; 6], Error>, name: &str| match r {
+        Err(e) if !unset(name) => Json::Text(e.code().to_owned()),
+        _ => Json::Text(String::new()),
     };
     let result = if request.get("other").is_some() {
         Json::Null
@@ -52,9 +55,12 @@ fn values(request: &Json) -> Outcome {
             _ => Json::Null,
         }
     };
-    let errors = Json::List(vec![code(&a), code(&b)]);
+    let errors = Json::List(vec![code(&a, "left"), code(&b, "right")]);
     Outcome::Value(Json::Object(vec![
-        ("status".to_owned(), Json::List(vec![status(&a), status(&b)])),
+        (
+            "status".to_owned(),
+            Json::List(vec![status(&a, "left"), status(&b, "right")]),
+        ),
         ("errors".to_owned(), errors.clone()),
         ("errors_after".to_owned(), errors),
         ("result".to_owned(), result),
@@ -68,7 +74,10 @@ fn texts(request: &Json) -> Outcome {
     let Some(context) = context(None) else {
         return Outcome::NotImplemented;
     };
-    let result = match (text_or_empty(request, "left"), text_or_empty(request, "right")) {
+    let result = match (
+        text_or_empty(request, "left"),
+        text_or_empty(request, "right"),
+    ) {
         (Some(l), Some(r)) => compare_texts(&l, &r, &context, &WordTable::english()),
         _ => Err(Error::ParseEmpty),
     };
@@ -117,7 +126,10 @@ fn durations(request: &Json) -> Outcome {
         _ => Json::Null,
     };
     Outcome::Value(Json::Object(vec![
-        ("status".to_owned(), Json::List(vec![status(&a), status(&b)])),
+        (
+            "status".to_owned(),
+            Json::List(vec![status(&a), status(&b)]),
+        ),
         ("result".to_owned(), result),
     ]))
 }

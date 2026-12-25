@@ -57,14 +57,23 @@ mod tests {
 
     #[test]
     fn fields_are_ordered_from_the_first_field() {
-        assert_eq!(compare_fields(&[2040, 2, 29, 12, 34, 56], &[2039, 9, 9, 9, 9, 9]), Ok(1));
-        assert_eq!(compare_fields(&[1, 1, 1, 0, 0, 0], &[1, 1, 1, 0, 0, 1]), Ok(-1));
+        assert_eq!(
+            compare_fields(&[2040, 2, 29, 12, 34, 56], &[2039, 9, 9, 9, 9, 9]),
+            Ok(1)
+        );
+        assert_eq!(
+            compare_fields(&[1, 1, 1, 0, 0, 0], &[1, 1, 1, 0, 0, 1]),
+            Ok(-1)
+        );
         assert_eq!(compare_fields(&[1; 6], &[1; 6]), Ok(0));
     }
 
     #[test]
     fn a_wrong_number_of_fields_is_a_typed_error() {
-        assert_eq!(compare_fields(&[1, 2], &[1; 6]), Err(Error::SetInvalidArguments));
+        assert_eq!(
+            compare_fields(&[1, 2], &[1; 6]),
+            Err(Error::SetInvalidArguments)
+        );
         assert_eq!(compare_fields(&[], &[]), Err(Error::SetInvalidArguments));
     }
 
@@ -72,7 +81,10 @@ mod tests {
     fn bad_text_is_a_typed_error() {
         let context = Context::fixed();
         let words = WordTable::english();
-        assert_eq!(compare_texts("", "2040-02-29 12:00:00", &context, &words), Err(Error::ParseEmpty));
+        assert_eq!(
+            compare_texts("", "2040-02-29 12:00:00", &context, &words),
+            Err(Error::ParseEmpty)
+        );
         assert!(compare_texts("not a date", "x", &context, &words).is_err());
     }
 }
