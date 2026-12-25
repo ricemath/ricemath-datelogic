@@ -75,10 +75,10 @@ fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
     let error = status.or(slot.error);
     let ok = error.is_none() && slot.value.is_some();
     let interval = slot.value.unwrap_or_else(Interval::zero);
-    let shown = if slot.value.is_some() && ok {
-        interval.field_text()
+    let (shown, spoken) = if slot.value.is_some() && ok {
+        (interval.field_text(), interval.text())
     } else {
-        String::new()
+        (String::new(), String::new())
     };
     let flag = |kind: Kind| Json::Bool(ok && interval.kind() == kind);
     let mode = |m: Mode| Json::Bool(ok && interval.mode() == m);
@@ -95,7 +95,7 @@ fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
         member("ok", Json::Bool(ok)),
         member("status", Json::Int(i64::from(!ok))),
         member("error", text(error.map_or("", Error::code))),
-        member("value", text(&shown)),
+        member("value", text(&spoken)),
         member("fields", text(&shown)),
         member("input", text(&slot.input)),
         member("type", text(interval.kind().name())),
@@ -131,17 +131,33 @@ fn entry(json: &Json) -> Entry {
     }
 }
 
-/// The parse options of positional arguments: a mode word and a flag.
+/// The parse options of positional arguments (a mode word or a business flag, then a flag that
+/// keeps the fields as written) or of one option record (`type`, `nonorm`, `mode`).
 fn parse_options(args: &[Json]) -> Result<ParseOptions, Error> {
     if args.len() > 2 {
         return Err(Error::ParseInvalidDuration);
     }
     let mut options = ParseOptions::default();
+    if let [Json::Object(members)] = args {
+        for (key, value) in members {
+            match (key.to_ascii_lowercase().as_str(), value) {
+                ("type", Json::Text(word)) => {
+                    options.kind = Some(Kind::from_name(word).ok_or(Error::ParseInvalidDuration)?);
+                }
+                ("nonorm" | "nonormalize", Json::Int(flag)) => options.no_normalize = *flag != 0,
+                ("mode", Json::Text(word)) => options.mode_word = Some(word.clone()),
+                _ => return Err(Error::ParseInvalidDuration),
+            }
+        }
+        return Ok(options);
+    }
     for (index, arg) in args.iter().enumerate() {
-        match arg {
-            Json::Text(word) if index == 0 => options.mode_word = Some(word.clone()),
-            Json::Int(flag) => options.no_normalize |= *flag == 1,
-            Json::Null => {}
+        match (index, arg) {
+            (0, Json::Text(word)) => options.mode_word = Some(word.clone()),
+            (0, Json::Int(0)) => options.mode_word = Some("standard".to_owned()),
+            (0, Json::Int(1)) => options.mode_word = Some("business".to_owned()),
+            (1, Json::Int(flag @ (0 | 1))) => options.no_normalize = *flag == 1,
+            (_, Json::Null) => {}
             _ => return Err(Error::ParseInvalidDuration),
         }
     }

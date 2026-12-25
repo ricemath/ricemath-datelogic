@@ -388,6 +388,20 @@ impl Interval {
         )
     }
 
+    /// The fields as text, as `set` and the readers show them: the sign of the first field that
+    /// is not zero stands on that field only, and a later field with the same sign has no sign.
+    pub fn text(&self) -> String {
+        let first = self.fields.iter().find(|f| **f != 0).copied().unwrap_or(0);
+        let mut shown = Vec::with_capacity(7);
+        let mut seen = false;
+        for f in self.fields {
+            let same = f != 0 && (f < 0) == (first < 0);
+            shown.push(if seen && same { f.abs() } else { f }.to_string());
+            seen |= f != 0;
+        }
+        shown.join(":")
+    }
+
     /// Reads interval text. Forms: colon fields (`1:2:3` is hours, minutes, seconds, filled from
     /// the right, an empty field is zero, a sign carries to the later fields), and words (`1 year
     /// 2 days`, `two hours`, `1.5 days`, `2 days ago`, `in 3 hours`, `1 minute 30`) with the word
@@ -600,30 +614,28 @@ impl Interval {
         f[0] = months / 12;
         f[1] = months % 12;
         let clock = f[4] * 3600 + f[5] * 60 + f[6];
-        let exact_standard = self.mode == Mode::Standard && self.kind == Kind::Exact;
-        if exact_standard {
-            f[4] = clock / 3600;
-        } else if self.mode == Mode::Standard {
-            let total = (f[2] * 7 + f[3]) * 86_400 + clock;
-            f[2] = total / (7 * 86_400);
-            f[3] = total % (7 * 86_400) / 86_400;
-            f[4] = total % 86_400 / 3600;
-        } else {
-            let day = i128::from(schedule.day_seconds()).max(1);
-            let total = f[3] * day + clock;
-            f[3] = total / day;
-            f[4] = total % day / 3600;
+        // The part below the weeks is one signed total of seconds, so that mixed signs merge.
+        // An exact standard interval keeps its days and weeks and has no carry from hours.
+        let (day, week, total) = match (self.mode, self.kind) {
+            (Mode::Standard, Kind::Exact) => (0, 0, clock),
+            (Mode::Standard, _) => (86_400, 7 * 86_400, (f[2] * 7 + f[3]) * 86_400 + clock),
+            (Mode::Business, _) => {
+                let day = i128::from(schedule.day_seconds()).max(1);
+                (day, 0, f[3] * day + clock)
+            }
+        };
+        let mut rest = total;
+        if week > 0 {
+            f[2] = rest / week;
+            rest %= week;
         }
-        f[5] = clock.abs() % 3600 / 60 * if exact_standard { clock.signum() } else { 1 };
-        f[6] = clock.abs() % 60 * if exact_standard { clock.signum() } else { 1 };
-        if !exact_standard {
-            let rest = if self.mode == Mode::Standard {
-                (f[2] * 7 + f[3]) * 86_400 + f[4] * 3600
-            } else {
-                f[3] * i128::from(schedule.day_seconds()).max(1) + f[4] * 3600
-            };
-            let _ = rest;
+        if day > 0 {
+            f[3] = rest / day;
+            rest %= day;
         }
+        f[4] = rest / 3600;
+        f[5] = rest % 3600 / 60;
+        f[6] = rest % 60;
         let mut fields = [0_i64; 7];
         for (slot, value) in fields.iter_mut().zip(f) {
             *slot = to_i64(value)?;
@@ -699,6 +711,7 @@ impl Interval {
         let mut field_named = false;
         let mut skip_normalize = no_normalize;
         let mut changed_list = false;
+        let mut frac = [0.0_f64; 7];
         for (name, (_, entry)) in names.iter().zip(entries) {
             match name.as_str() {
                 "delta" | "normal" | "business" | "standard" => {
@@ -753,6 +766,10 @@ impl Interval {
                     field_named = true;
                     fields[index] = match entry {
                         Entry::Int(v) => *v,
+                        Entry::Float(v) if v.is_finite() && v.abs() < 1e15 => {
+                            frac[index] = v.fract();
+                            v.trunc() as i64
+                        }
                         _ => return Err(Error::SetNonNumericField),
                     };
                 }
@@ -769,10 +786,15 @@ impl Interval {
             };
         }
         within(&fields)?;
+        let fractional = frac.iter().any(|f| *f != 0.0);
+        if fractional {
+            fields = Self::spread_fractions(fields, frac, mode, schedule)?;
+            within(&fields)?;
+        }
         let mut result = Self {
             fields,
             mode,
-            kind: self.kind,
+            kind: if fractional { Kind::Estimated } else { self.kind },
         };
         if changed_list {
             result.kind = default_kind(&fields, mode);
@@ -789,6 +811,14 @@ impl Interval {
         }
         if matches!(result.kind, Kind::Exact | Kind::Semi)
             && (result.fields[0] != 0 || result.fields[1] != 0)
+        {
+            return Err(Error::SetInvalidArguments);
+        }
+        // A standard exact interval has a clock only; weeks and days are calendar units.
+        if kind.is_some()
+            && result.kind == Kind::Exact
+            && result.mode == Mode::Standard
+            && (result.fields[2] != 0 || result.fields[3] != 0)
         {
             return Err(Error::SetInvalidArguments);
         }
