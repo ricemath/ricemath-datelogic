@@ -201,8 +201,12 @@ fn run(
         }
         _ => return None,
     };
+    let first = match ret {
+        Json::Object(_) if operation == "read" => ("rejected".to_owned(), Json::Bool(true)),
+        ret => ("ret".to_owned(), ret),
+    };
     Some(Json::Object(vec![
-        ("ret".to_owned(), ret),
+        first,
         ("error_before".to_owned(), Json::Text(before)),
         ("error_after".to_owned(), Json::Text(slot.error.clone())),
     ]))
@@ -347,7 +351,7 @@ fn read(slot: &mut Slot, action: &Json, context: &Context) -> Option<Json> {
             if zone == "parsed" {
                 return Some(Json::Null);
             }
-            return None;
+            return Some(Json::Object(vec![("rejected".to_owned(), Json::Bool(true))]));
         }
         slot.error = Error::ValueNoValue.code().to_owned();
         return Some(Json::Text(String::new()));
