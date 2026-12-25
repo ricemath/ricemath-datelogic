@@ -222,6 +222,7 @@ impl Render<'_> {
     }
 
     fn am_pm(&self) -> &'static str {
+<<<<<<< HEAD
         self.half_day(self.m.fields[3] >= 12)
     }
 
@@ -235,6 +236,18 @@ impl Render<'_> {
             (false, _) => own,
             (true, true) => "PM",
             (true, false) => "AM",
+=======
+        self.am_pm_text(self.m.fields[3] >= 12)
+    }
+
+    fn am_pm_text(&self, pm: bool) -> &'static str {
+        let extra = &self.words.extra;
+        match (pm, extra.am.is_empty(), extra.pm.is_empty()) {
+            (false, true, _) => "AM",
+            (false, false, _) => extra.am,
+            (true, _, true) => "PM",
+            (true, _, false) => extra.pm,
+>>>>>>> origin/dev-001
         }
     }
 
@@ -259,15 +272,20 @@ impl Render<'_> {
     fn weekday_letter(&self, n: i64) -> String {
         let own = usize::try_from(n - 1)
             .ok()
+<<<<<<< HEAD
             .and_then(|i| self.words.extra.weekday_letters.get(i))
             .filter(|t| !t.is_empty());
         if let Some(letter) = own {
             return (*letter).to_owned();
         }
+=======
+            .and_then(|i| self.words.extra.letters.get(i))
+            .filter(|t| !t.is_empty());
+>>>>>>> origin/dev-001
         usize::try_from(n - 1)
             .ok()
             .and_then(|i| WEEKDAY_LETTERS.get(i))
-            .map_or_else(String::new, |t| (*t).to_owned())
+            .map_or_else(String::new, |t| own.unwrap_or(t).to_string())
     }
 
     fn month_name(&self, n: i64, short: bool) -> String {
@@ -322,7 +340,11 @@ impl Render<'_> {
             'a' => self.weekday_name(self.weekday, true),
             'A' => self.weekday_name(self.weekday, false),
             'w' => self.weekday.to_string(),
+<<<<<<< HEAD
             'E' => self.words.ordinal(d),
+=======
+            'E' => self.words.extra.ordinal.text(d),
+>>>>>>> origin/dev-001
             'H' => format!("{h:02}"),
             'k' => format!("{h:2}"),
             'i' => format!("{:2}", self.hour12()),
@@ -430,8 +452,13 @@ impl Render<'_> {
                 Some(alone.map_or_else(|| self.month_name(n, false), |t| (*t).to_owned()))
             }
             "b" => Some(self.month_name(in_range(12)?, true)),
+<<<<<<< HEAD
             "p" => Some(self.half_day(in_range(2)? != 1).to_owned()),
             "E" => Some(self.words.ordinal(in_range(53)?)),
+=======
+            "p" => Some(self.am_pm_text(in_range(2)? == 2).to_owned()),
+            "E" => Some(self.words.extra.ordinal.text(in_range(53)?)),
+>>>>>>> origin/dev-001
             _ => None,
         }
     }
