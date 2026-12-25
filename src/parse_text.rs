@@ -444,6 +444,11 @@ impl State<'_> {
     }
 
     fn parse(&self, text: &str) -> Result<Parsed> {
+        let english = self
+            .words
+            .phrases_to_english(text)
+            .ok_or(Error::ParseUnrecognized)?;
+        let text = english.as_str();
         let mut chunks: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
         if chunks.is_empty() {
             return Err(Error::ParseUnrecognized);
@@ -942,7 +947,9 @@ impl State<'_> {
         }
         let mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
         // A language with its own day words does not accept the English day words.
+        // A language with word orders is rewritten before, and rejects English words there.
         if !self.words.extra.tomorrow.is_empty()
+            && !self.words.extra.rewrite
             && low.iter().zip(&mapped).any(|(own, english)| {
                 own == english
                     && matches!(
