@@ -1,3 +1,4 @@
 Start: read AGENTS.md, run tools/spec_enabled.sh DL-39, fix diffs.
 Adapter scripted_cases.rs exists; 134 fail with rejected; study it
 - 2026-12-25T12:07:42Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: docs/worker-notes/demand-2c121c16695a4ccabd40ded7e21b24c0.md, src/bin/adapter/scripted_cases.rs, src/lifecycle.rs.
+Added recurrence actions (occurrences, base, range-*, following..), lifecycle methods; now going through mismatches with debug harness
