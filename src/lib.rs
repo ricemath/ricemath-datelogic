@@ -13,6 +13,7 @@ pub mod interval;
 pub mod language;
 pub mod parse;
 pub mod parse_text;
+pub mod pattern;
 pub mod recurrence;
 pub mod settings;
 pub mod value;

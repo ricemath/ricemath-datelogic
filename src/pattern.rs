@@ -335,12 +335,7 @@ impl Compiler {
             },
             _ => return Ok(atom),
         };
-        if self.peek() != Some('}') || self.chars[..self.at].contains(&'{') && max != usize::MAX {
-            // fallthrough: the quantifier sign is still at `self.at` for `* + ?`
-        }
-        if matches!(self.peek(), Some('*' | '+' | '?')) {
-            self.at += 1;
-        }
+        self.at += 1;
         let lazy = self.peek() == Some('?');
         if lazy {
             self.at += 1;
