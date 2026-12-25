@@ -413,6 +413,16 @@ impl State<'_> {
         }
         // A short month or weekday name can end with a period (`Sept.`).
         for chunk in &mut chunks {
+            if let Some(day) = chunk.strip_suffix('.') {
+                // A day number can end with a period (`29. Feb.`) in some languages.
+                if self.words.extra.ordinal_dot
+                    && (1..=2).contains(&day.len())
+                    && day.bytes().all(|b| b.is_ascii_digit())
+                {
+                    *chunk = day.to_owned();
+                    continue;
+                }
+            }
             if let Some(word) = chunk.strip_suffix('.') {
                 if word.chars().all(char::is_alphabetic)
                     && (self.words.month_of(word).is_some()
