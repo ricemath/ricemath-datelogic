@@ -790,9 +790,7 @@ impl State<'_> {
                     let d = self.weekday_from(today, wd, true)?;
                     return Ok(Part::Date(self.shift_days(d, 7)?, false));
                 }
-                ["week", n, y] | ["week", n, "in", y]
-                    if digits(n) && digits(y) && y.len() == 4 =>
-                {
+                ["week", n, y] | ["week", n, "in", y] if digits(n) && digits(y) && y.len() == 4 => {
                     return self.week_date(number(n), number(y), wd);
                 }
                 [o] if ordinal_suffix(o).is_some() => {
@@ -1019,7 +1017,12 @@ impl State<'_> {
             }
         };
         if !self.opts.iso {
-            match parse_iso_date_with(&joined, today, self.ctx.short_year_rule(), &self.week_rules()) {
+            match parse_iso_date_with(
+                &joined,
+                today,
+                self.ctx.short_year_rule(),
+                &self.week_rules(),
+            ) {
                 Ok(date) => return Ok(Part::Iso(date)),
                 Err(e) => note(e),
             }

@@ -1885,7 +1885,10 @@ impl Recurrence {
         let anchor = self.fixed_anchor(anchor, env);
         let modifiers = self.modifiers.clone();
         let pass = |c: &Civil| modified(&modifiers, c, env);
-        let ignore_bounds = self.listed_empty && frequency.is_fixed_date() && self.cursor.is_none() && self.index.is_none();
+        let ignore_bounds = self.listed_empty
+            && frequency.is_fixed_date()
+            && self.cursor.is_none()
+            && self.index.is_none();
         let bound = if ignore_bounds {
             None
         } else if forward {
