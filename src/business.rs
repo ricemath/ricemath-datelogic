@@ -78,7 +78,10 @@ fn civil_of(text: &str, ctx: &Context, words: &WordTable) -> Option<Civil> {
 }
 
 fn is_modifier(name: &str) -> bool {
-    matches!(name, "ibd" | "nbd" | "dwd" | "iw1" | "iw2" | "iw3" | "iw4" | "iw5" | "iw6" | "iw7")
+    matches!(
+        name,
+        "ibd" | "nbd" | "dwd" | "iw1" | "iw2" | "iw3" | "iw4" | "iw5" | "iw6" | "iw7"
+    )
 }
 
 fn read_recurrence(text: &str, ctx: &Context, words: &WordTable) -> Option<Kind> {
@@ -135,12 +138,7 @@ fn year_end(year: i64) -> Civil {
 impl Calendar {
     /// Builds a calendar from definitions and names. A definition that no form reads is skipped.
     /// `env` gives the work week and the settings of the recurrences.
-    pub fn new(
-        holidays: &[(String, String)],
-        ctx: &Context,
-        words: &WordTable,
-        env: Env,
-    ) -> Self {
+    pub fn new(holidays: &[(String, String)], ctx: &Context, words: &WordTable, env: Env) -> Self {
         let mut items = Vec::new();
         for (definition, name) in holidays {
             let text = definition.trim();
@@ -186,13 +184,17 @@ impl Calendar {
         for item in &self.items {
             match &item.kind {
                 Kind::Dated(d) if d[0] == year => days.push(*d),
-                Kind::Yearly(m, d) if calendar::days_in_month(year, *m).is_ok_and(|n| i64::from(n) >= *d) => {
+                Kind::Yearly(m, d)
+                    if calendar::days_in_month(year, *m).is_ok_and(|n| i64::from(n) >= *d) =>
+                {
                     days.push([year, *m, *d]);
                 }
-                Kind::Recurring {
-                    modifiers, ..
-                } if modifiers.is_empty() => {
-                    days.extend(self.events(item, year).into_iter().map(|c| [c[0], c[1], c[2]]));
+                Kind::Recurring { modifiers, .. } if modifiers.is_empty() => {
+                    days.extend(
+                        self.events(item, year)
+                            .into_iter()
+                            .map(|c| [c[0], c[1], c[2]]),
+                    );
                 }
                 _ => {}
             }
