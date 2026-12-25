@@ -1,7 +1,0 @@
-DL-29: recurrence modifiers
-
-All modifiers (weekday moves, day and working-day moves, closest working day,
-easter, filters) with holidays and the tomorrow-first setting. Adds
-tools/spec-enabled/DL-29.txt; the gate is green with 147 scenarios of DL-29.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
