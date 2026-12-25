@@ -89,9 +89,12 @@ fn parse(context: &Context, input: &str) -> Json {
 /// A time of day on the date of the clock.
 fn parse_time(context: &Context, input: &str) -> Json {
     let words = words_of(context);
-<<<<<<< HEAD
-    // A table with a lexicon (Danish, Norwegian, Swedish) is translated inside `parse_instant`.
-    let result = if words.extra.lexicon.is_empty() {
+    // A table with a lexicon (Danish, Norwegian, Swedish) or with word orders (French, Catalan,
+    // Italian) is read by `parse_instant` itself, with its own clock words.
+    let own = words.extra.rewrite || !words.extra.lexicon.is_empty();
+    let result = if own {
+        parse_instant(input, context, &words, &Options::default())
+    } else {
         let Some(english) = english_of(&words, input, PhraseKind::Date, false) else {
             return rejected();
         };
@@ -101,23 +104,8 @@ fn parse_time(context: &Context, input: &str) -> Json {
             &WordTable::english(),
             &Options::default(),
         )
-    } else {
-        parse_instant(input, context, &words, &Options::default())
     };
     match result {
-=======
-    // A language with word orders is read by the parser itself, with its own clock words.
-    let own = words.extra.rewrite;
-    let Some(english) = (if own {
-        Some(input.to_owned())
-    } else {
-        english_of(&words, input, PhraseKind::Date)
-    }) else {
-        return rejected();
-    };
-    let table = if own { &words } else { &WordTable::english() };
-    match parse_instant(&english, context, table, &Options::default()) {
->>>>>>> origin/dev-001
         Ok(found) => object(vec![("value", text(&shown_fields(found.fields)))]),
         Err(_) => rejected(),
     }

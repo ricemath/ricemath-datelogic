@@ -95,16 +95,12 @@ pub struct Extra {
     pub letters: [&'static str; 7],
     /// The form of the day ordinal (`%E`).
     pub ordinal: OrdinalStyle,
-<<<<<<< HEAD
-    /// Word pairs (own word, English word) for phrases, see [`WordTable::to_english_phrase`].
-=======
     /// The phrases are rewritten as English by [`WordTable::phrases_to_english`].
     pub rewrite: bool,
     /// Word orders that differ from English, on the English words (`$1`: one word). A language
     /// with orders is rewritten by [`WordTable::phrases_to_english`].
     pub orders: &'static [(&'static str, &'static str)],
-    /// Word pairs (own word, English word) for phrases, see [`WordTable::to_english`].
->>>>>>> origin/dev-001
+    /// Word pairs (own word, English word) for phrases, see [`WordTable::to_english_phrase`].
     pub phrases: &'static [(&'static str, &'static str)],
     /// The own word before a number that makes a time in the past (German `vor`).
     pub ago_before: &'static str,
@@ -116,21 +112,18 @@ pub enum OrdinalStyle {
     /// `1st`, `2nd`.
     #[default]
     English,
-<<<<<<< HEAD
     /// The number and a period: `2.`.
     Dot,
     /// Words: `første`, `andre`.
     NorwegianWords,
     /// The number, a colon and a letter: `1:a`, `3:e`.
     SwedishColon,
-=======
     /// `1er`, `2e`.
     French,
     /// `1o`.
     Italian,
     /// `1er`, `2n`, `3r`, `4t`, `5è`.
     Catalan,
->>>>>>> origin/dev-001
     /// The number and a period: `1.`.
     Period,
     /// `1ste`, `2de`, `8ste`, `20ste`.
@@ -140,7 +133,6 @@ pub enum OrdinalStyle {
 }
 
 impl OrdinalStyle {
-<<<<<<< HEAD
     /// The text of a day ordinal. A number outside 1 to 31 has no word form and gives the
     /// number with a period.
     pub fn text(self, day: i64) -> String {
@@ -190,28 +182,18 @@ impl OrdinalStyle {
                 format!("{day}{suffix}")
             }
             Self::Dot | Self::Period => format!("{day}."),
-=======
-    /// The ordinal text of a number.
-    pub fn text(self, n: i64) -> String {
-        let suffix = match self {
-            Self::Marks(before, after) => return format!("{before}{n}{after}"),
-            Self::Period => ".",
-            Self::French => {
-                if n == 1 {
-                    "er"
-                } else {
-                    "e"
+            Self::French => format!("{day}{}", if day == 1 { "er" } else { "e" }),
+            Self::Italian => format!("{day}o"),
+            Self::Catalan => format!(
+                "{day}{}",
+                match day {
+                    1 => "er",
+                    2 => "n",
+                    3 => "r",
+                    4 => "t",
+                    _ => "è",
                 }
-            }
-            Self::Italian => "o",
-            Self::Catalan => match n {
-                1 => "er",
-                2 => "n",
-                3 => "r",
-                4 => "t",
-                _ => "è",
-            },
->>>>>>> origin/dev-001
+            ),
             Self::Dutch => {
                 let suffix = if day == 1 || day == 8 || day >= 20 {
                     "ste"
@@ -343,102 +325,22 @@ impl WordTable {
     /// (formatting names, wide and abbreviated, without the final period). `None` for another
     /// language.
     pub fn for_language(name: &str) -> Option<Self> {
-        type Pairs<'a> = &'a [(&'a str, &'a str)];
-        let (months, weekdays): (Pairs, Pairs) = match name.to_lowercase().as_str() {
-            "english" | "en" | "en_us" | "en-us" => return Some(Self::english()),
-            "danish" | "da" => return danish::table(),
-            "norwegian" | "no" | "nb" => return norwegian::table(),
-            "swedish" | "sv" => return swedish::table(),
-            "spanish" => return Some(spanish::table()),
-            "portuguese" => return Some(portuguese::table()),
-            "romanian" => return Some(romanian::table()),
-            "dutch" => return Some(dutch::table()),
-            "german" => return Some(german::table()),
-            "finnish" => return Some(finnish::table()),
-<<<<<<< HEAD
-            "french" => (
-                &[
-                    ("janvier", "janv"),
-                    ("février", "févr"),
-                    ("mars", "mars"),
-                    ("avril", "avr"),
-                    ("mai", "mai"),
-                    ("juin", "juin"),
-                    ("juillet", "juil"),
-                    ("août", "août"),
-                    ("septembre", "sept"),
-                    ("octobre", "oct"),
-                    ("novembre", "nov"),
-                    ("décembre", "déc"),
-                ],
-                &[
-                    ("lundi", "lun"),
-                    ("mardi", "mar"),
-                    ("mercredi", "mer"),
-                    ("jeudi", "jeu"),
-                    ("vendredi", "ven"),
-                    ("samedi", "sam"),
-                    ("dimanche", "dim"),
-=======
-            "french" => return Some(french::table()),
-            "catalan" => return Some(catalan::table()),
-            "italian" => return Some(italian::table()),
-            "swedish" => (
-                &[
-                    ("januari", "jan"),
-                    ("februari", "feb"),
-                    ("mars", "mars"),
-                    ("april", "apr"),
-                    ("maj", "maj"),
-                    ("juni", "juni"),
-                    ("juli", "juli"),
-                    ("augusti", "aug"),
-                    ("september", "sep"),
-                    ("oktober", "okt"),
-                    ("november", "nov"),
-                    ("december", "dec"),
-                ],
-                &[
-                    ("måndag", "mån"),
-                    ("tisdag", "tis"),
-                    ("onsdag", "ons"),
-                    ("torsdag", "tors"),
-                    ("fredag", "fre"),
-                    ("lördag", "lör"),
-                    ("söndag", "sön"),
->>>>>>> origin/dev-001
-                ],
-            ),
-            _ => return None,
-        };
-        let names = |list: &[(&str, &str)]| -> Vec<Names> {
-            list.iter()
-                .map(|(full, short)| Names::new(full, &[short]))
-                .collect()
-        };
-        let extra = match name.to_lowercase().as_str() {
-<<<<<<< HEAD
-            "french" => Extra {
-                yesterday: "hier",
-                today: "aujourd’hui",
-                tomorrow: "demain",
-                noon: "midi",
-                hour_mark: "h",
-                clock_prefix: "",
-                ordinal_dot: false,
-=======
-            "swedish" => Extra {
-                clock_prefix: "kl",
->>>>>>> origin/dev-001
-                ..Extra::default()
-            },
-            _ => Extra::default(),
-        };
-        Some(Self {
-            months: names(months).try_into().ok()?,
-            weekdays: names(weekdays).try_into().ok()?,
-            extra,
-        })
+        match name.to_lowercase().as_str() {
+            "english" | "en" | "en_us" | "en-us" => Some(Self::english()),
+            "danish" | "da" => danish::table(),
+            "norwegian" | "no" | "nb" => norwegian::table(),
+            "swedish" | "sv" => swedish::table(),
+            "spanish" => Some(spanish::table()),
+            "portuguese" => Some(portuguese::table()),
+            "romanian" => Some(romanian::table()),
+            "dutch" => Some(dutch::table()),
+            "german" => Some(german::table()),
+            "finnish" => Some(finnish::table()),
+            "french" => Some(french::table()),
+            "catalan" => Some(catalan::table()),
+            "italian" => Some(italian::table()),
+            _ => None,
+        }
     }
 
     /// The French table (see [`Self::for_language`]).
@@ -471,7 +373,6 @@ impl WordTable {
         word
     }
 
-<<<<<<< HEAD
     /// Translates a phrase of this language to English words for the English phrase grammar:
     /// `3 dage siden` gives `3 days ago`. A table without a lexicon translates by [`Self::to_english_phrase`]; the English table gives the text unchanged.
     /// With `names` the month and weekday names become English too (for the grammars of
@@ -505,6 +406,16 @@ impl WordTable {
             "saturday",
             "sunday",
         ];
+        if self.extra.rewrite {
+            let english = self
+                .phrases_to_english(text)
+                .ok_or(crate::Error::ParseUnrecognized)?;
+            return Ok(if names {
+                self.english_names(&english)
+            } else {
+                english
+            });
+        }
         let lexicon = self.extra.lexicon;
         if lexicon.is_empty() {
             return Ok(if self == &Self::english() {
@@ -601,7 +512,8 @@ impl WordTable {
             }
         }
         Ok(out.join(" "))
-=======
+    }
+
     /// The text rewritten with English words, for a language that has phrase words. A language
     /// without them gives the text itself. A language without orders gives the text itself. `None`: the text has an English key word that this
     /// language does not have.
@@ -657,7 +569,6 @@ impl WordTable {
             })
             .collect::<Vec<_>>()
             .join(" ")
->>>>>>> origin/dev-001
     }
 
     /// A phrase of this language written as English words, ready for the English parsers.
@@ -665,16 +576,12 @@ impl WordTable {
     /// English ones. A word that this table does not know stays as it is, so that the English
     /// parser rejects the phrase. A phrase with the own word `ago_before` first (German `vor 3
     /// Tagen`) gets the word `ago` at the end.
-<<<<<<< HEAD
     pub fn to_english_phrase(&self, phrase: &str) -> String {
-=======
-    pub fn to_english(&self, phrase: &str) -> String {
         if self.extra.rewrite {
             return self
                 .phrases_to_english(phrase)
                 .map_or_else(|| "?".to_owned(), |english| self.english_names(&english));
         }
->>>>>>> origin/dev-001
         let english = Self::english();
         let mut out: Vec<String> = Vec::new();
         let mut ago = false;
