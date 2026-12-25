@@ -33,6 +33,8 @@ pub fn context(config: Option<&Json>) -> Option<Context> {
             ),
             "default_time" => ("omittedtime", text),
             "two_digit_year" => ("shortyearrule", text),
+            "language" => ("language", text),
+            "encoding" => ("encoding", text),
             "period_time_separator" => ("periodtimeseparator", text),
             "month_year" if text == "default" => continue,
             "month_year" => ("monthyearorder", text),
@@ -41,6 +43,11 @@ pub fn context(config: Option<&Json>) -> Option<Context> {
         context.set(setting, text).ok()?;
     }
     Some(context)
+}
+
+/// The words of the language that the context selects.
+pub fn words_of(context: &Context) -> WordTable {
+    WordTable::selected(&context.get("language").unwrap_or_default())
 }
 
 /// One session (`spec/PROTOCOL.md`, section 3).
@@ -74,7 +81,7 @@ fn date_from_text(context: &Context, action: &Json) -> Option<Json> {
         }
     }
     let result = match action.get("text") {
-        Some(Json::Text(text)) => parse_instant(text, context, &WordTable::english(), &options),
+        Some(Json::Text(text)) => parse_instant(text, context, &words_of(context), &options),
         _ => Err(ricemath_datelogic::Error::ParseEmpty),
     };
     let (value, zone, error) = match result {
