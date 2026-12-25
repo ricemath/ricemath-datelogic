@@ -1,1 +1,2 @@
 Start: existing capi work found; run gate, fix failures, check not-built list.
+- 2026-12-25T23:37:31Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: CHANGELOG.md, docs/DIFFERENCES.md, docs/language-surface.md, docs/worker-notes/demand-e6f2178f67c94927aaec4c2afa0b0eca.md, spec/steps/edge_cz_common.py, src/bin/adapter/edge_session.rs, src/bin/adapter/table.rs, src/edge_calendar.rs, src/lib.rs, src/navigation.rs, tests/edge_calendar_questions.rs, tools/spec-enabled/DL-58.txt.
