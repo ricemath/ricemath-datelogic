@@ -9,7 +9,7 @@ use ricemath_datelogic::Error;
 use ricemath_datelogic::lifecycle::{Item, ItemKind, Via};
 use ricemath_datelogic::lifecycle::ValueItem;
 use ricemath_datelogic::recurrence::{Civil, Field, shown};
-use ricemath_datelogic::value::Kind;
+use ricemath_datelogic::lifecycle::Kind;
 use ricemath_datelogic::zone::period;
 use std::collections::HashMap;
 
