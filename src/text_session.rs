@@ -277,6 +277,22 @@ impl TextSession {
             .collect()
     }
 
+    /// The business schedule of the settings: the working day and the working days of a week.
+    fn schedule(&self) -> Schedule {
+        let ctx = self.config.context();
+        let (start, end) = ctx.business_day();
+        let clock = |t: crate::settings::TimeOfDay| {
+            i64::from(t.hour) * 3600 + i64::from(t.minute) * 60 + i64::from(t.second)
+        };
+        let mut seconds = clock(end) - clock(start);
+        if ctx.all_hours() {
+            seconds = 86_400;
+        }
+        let (first, last) = ctx.business_week();
+        let days = i64::from(last) - i64::from(first) + 1;
+        Schedule::new(seconds, days).unwrap_or_else(|_| Schedule::standard_week())
+    }
+
     /// Read a duration: its field text and kind name.
     pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
         let mut parse = ParseOptions::default();
@@ -287,13 +303,13 @@ impl TextSession {
                 parse.mode_word = Some((*name).to_owned());
             }
         }
-        let value = Interval::parse(text, &parse, &Schedule::standard_week()).ok()?;
+        let value = Interval::parse(text, &parse, &self.schedule()).ok()?;
         Some((value.field_text(), value.kind().name()))
     }
 
     /// Write a duration with each pattern; empty texts when the duration is not valid.
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
-        let schedule = Schedule::standard_week();
+        let schedule = self.schedule();
         let value = Interval::parse(text, &ParseOptions::default(), &schedule).ok();
         patterns
             .iter()
