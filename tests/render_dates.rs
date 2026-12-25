@@ -13,6 +13,7 @@ fn parsed(fields: [i64; 6], zone: &str) -> Parsed {
         source_zone: None,
         source: None,
         utc: 0,
+        supplied: [true; 5],
     }
 }
 
