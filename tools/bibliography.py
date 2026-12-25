@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Register of sources and methods for the public functions of the crate.
 
 Run as `python3 -I tools/bibliography.py --check` or `--write` (optional `--root DIR`).
@@ -102,8 +101,7 @@ def load_gaps(path, errors):
 
 def slug(heading):
     text = heading.strip().lower()
-    text = re.sub(r"[^\w\- ]", "", text)
-    return text.replace(" ", "-")
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
 
 
 def headings(path):
@@ -143,17 +141,7 @@ def covered(name, entries):
     return None
 
 
-def validate(root, errors):
-    """Fill `errors`; return (public, entries, works, gaps)."""
-    public = public_functions(root)
-    works = load_toml(root / "docs/bibliography/works.toml")
-    entries = load_toml(root / "docs/bibliography/functions.toml")
-    gaps = load_gaps(root / "docs/missing-citations.txt", errors)
-    first_path = root / "docs/bibliography/first-gaps.txt"
-    first = set()
-    if first_path.exists():
-        first = {x.strip() for x in first_path.read_text().split("\n") if x.strip()}
-
+def check_works(works, errors):
     for key, work in works.items():
         if work.get("kind") not in WORK_KINDS:
             errors.append(f"works.toml [{key}]: kind must be one of {sorted(WORK_KINDS)}")
@@ -161,45 +149,57 @@ def validate(root, errors):
             if need not in work:
                 errors.append(f"works.toml [{key}]: write `{need}`")
 
-    for name, entry in entries.items():
-        if name.endswith("::*"):
-            if not any(p.startswith(name[:-1]) for p in public):
-                errors.append(f"{name}: no such type in src/; remove the entry")
-        elif name not in public:
-            errors.append(f"{name}: not found in src/; remove the entry or fix the name")
-        kind = entry.get("kind")
-        if kind not in KINDS:
-            errors.append(f"{name}: kind must be one of {sorted(KINDS)}")
-            continue
-        if kind == "same-as":
-            if entry.get("of") not in entries and entry.get("of") not in public:
-                errors.append(f"{name}: `of` must name the plain function")
-            if entry.get("refs"):
-                errors.append(f"{name}: a same-as entry has no refs")
-            continue
-        method = entry.get("method", "")
-        m = re.match(r"^(docs/methods/[\w\-]+\.md)#(.+)$", method)
-        if not m:
-            errors.append(f'{name}: write method = "docs/methods/<module>.md#<heading>"')
-        else:
-            found = headings(root / m.group(1))
-            if found is None:
-                errors.append(f"{name}: file {m.group(1)} is missing; write its section")
-            elif m.group(2) not in found:
-                errors.append(f"{name}: heading #{m.group(2)} is missing in {m.group(1)}")
-        for ref in entry.get("refs", []):
-            work = ref.get("work")
-            if work not in works:
-                errors.append(f"{name}: ref names work `{work}` that is not in works.toml")
-            if ref.get("read") not in READS:
-                errors.append(f"{name}: ref `{work}`: read must be direct, via or none")
-            if ref.get("role") not in ROLES:
-                errors.append(f"{name}: ref `{work}`: role must be one of {sorted(ROLES)}")
-            if ref.get("read") == "via" and ref.get("via") not in works:
-                errors.append(f"{name}: ref `{work}`: write `via` = the key of the work that was read")
-            if ref.get("read") in ("direct", "via") and ref.get("locator", "") in ("", "missing"):
-                errors.append(f"{name}: ref `{work}`: a {ref.get('read')} ref needs a locator")
 
+def check_method(root, name, entry, errors):
+    method = entry.get("method", "")
+    m = re.match(r"^(docs/methods/[\w\-]+\.md)#(.+)$", method)
+    if not m:
+        errors.append(f'{name}: write method = "docs/methods/<module>.md#<heading>"')
+        return
+    found = headings(root / m.group(1))
+    if found is None:
+        errors.append(f"{name}: file {m.group(1)} is missing; write its section")
+    elif m.group(2) not in found:
+        errors.append(f"{name}: heading #{m.group(2)} is missing in {m.group(1)}")
+
+
+def check_ref(name, ref, works, errors):
+    work = ref.get("work")
+    read = ref.get("read")
+    if work not in works:
+        errors.append(f"{name}: ref names work `{work}` that is not in works.toml")
+    if read not in READS:
+        errors.append(f"{name}: ref `{work}`: read must be direct, via or none")
+    if ref.get("role") not in ROLES:
+        errors.append(f"{name}: ref `{work}`: role must be one of {sorted(ROLES)}")
+    if read == "via" and ref.get("via") not in works:
+        errors.append(f"{name}: ref `{work}`: write `via` = the key of the work that was read")
+    if read in ("direct", "via") and ref.get("locator", "") in ("", "missing"):
+        errors.append(f"{name}: ref `{work}`: a {read} ref needs a locator")
+
+
+def check_entry(root, name, entry, public, entries, works, errors):
+    if name.endswith("::*"):
+        if not any(p.startswith(name[:-1]) for p in public):
+            errors.append(f"{name}: no such type in src/; remove the entry")
+    elif name not in public:
+        errors.append(f"{name}: not found in src/; remove the entry or fix the name")
+    kind = entry.get("kind")
+    if kind not in KINDS:
+        errors.append(f"{name}: kind must be one of {sorted(KINDS)}")
+        return
+    if kind == "same-as":
+        if entry.get("of") not in entries and entry.get("of") not in public:
+            errors.append(f"{name}: `of` must name the plain function")
+        if entry.get("refs"):
+            errors.append(f"{name}: a same-as entry has no refs")
+        return
+    check_method(root, name, entry, errors)
+    for ref in entry.get("refs", []):
+        check_ref(name, ref, works, errors)
+
+
+def check_gaps(public, entries, gaps, first, errors):
     for name in public:
         if covered(name, entries) is None and name not in gaps:
             errors.append(
@@ -221,6 +221,22 @@ def validate(root, errors):
             errors.append(f"{name}: is a gap but not in docs/bibliography/first-gaps.txt (it only gets shorter)")
         if name not in public:
             errors.append(f"{name}: gap name does not exist in src/")
+
+
+def validate(root, errors):
+    """Fill `errors`; return (public, entries, works, gaps)."""
+    public = public_functions(root)
+    works = load_toml(root / "docs/bibliography/works.toml")
+    entries = load_toml(root / "docs/bibliography/functions.toml")
+    gaps = load_gaps(root / "docs/missing-citations.txt", errors)
+    first_path = root / "docs/bibliography/first-gaps.txt"
+    first = set()
+    if first_path.exists():
+        first = {x.strip() for x in first_path.read_text().split("\n") if x.strip()}
+    check_works(works, errors)
+    for name, entry in entries.items():
+        check_entry(root, name, entry, public, entries, works, errors)
+    check_gaps(public, entries, gaps, first, errors)
     return public, entries, works, gaps
 
 
@@ -267,7 +283,7 @@ def citation(w):
     if w.get("doi"):
         parts.append(f"DOI {w['doi']}.")
     if w.get("url"):
-        parts.append(f"{w['url']}")
+        parts.append(str(w["url"]))
     return " ".join(parts)
 
 
@@ -305,9 +321,7 @@ def counts(entries, gaps, public):
     complete = 0
     for name in public:
         key = covered(name, entries)
-        if key and key in entries and key.endswith("::*"):
-            complete += 1
-        elif key and is_complete(key, entries):
+        if key and ((key in entries and key.endswith("::*")) or is_complete(key, entries)):
             complete += 1
     return len(public), complete
 
@@ -407,7 +421,7 @@ def generate(root, public, entries, works, gaps):
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--write", action="store_true")
