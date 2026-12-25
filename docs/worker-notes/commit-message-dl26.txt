@@ -1,0 +1,7 @@
+DATELOGIC-DL-26-FREQUENCY-GRAMMAR: frequency grammar, written forms and the recurrence session
+
+Adds the frequency grammar, the English phrases, ranges and the search limit in src/recurrence.rs, the
+recurrence.session adapter, tools/spec-enabled/DL-26.txt and the sources note.
+tools/gate.sh is GATE GREEN; tools/spec_enabled.sh DL-26 passes 136 scenarios.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
