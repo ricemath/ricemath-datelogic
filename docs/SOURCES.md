@@ -21,8 +21,9 @@ further source with its licence.
 
 ### Catalan
 
-- CLDR: `data/cldr-49.1.0/ca/`.
-- Further sources: none.
+- CLDR: `data/cldr-49.1.0/ca/` (`ca-gregorian.json`: names of months and weekdays).
+- Table: `src/language/catalan.rs`.
+- Further sources: none. The capital letters, the short forms for output (`%a`, `%b`), the weekday letters (`%v`), the ordinal endings, the day periods and the phrase words come from the scenarios in `spec/features/`. Short forms for Friday and Saturday in Catalan are not in a scenario: they are the first three letters.
 
 ### Danish
 
@@ -46,8 +47,9 @@ further source with its licence.
 
 ### French
 
-- CLDR: `data/cldr-49.1.0/fr/`.
-- Further sources: none.
+- CLDR: `data/cldr-49.1.0/fr/` (`ca-gregorian.json`: names of months and weekdays).
+- Table: `src/language/french.rs`.
+- Further sources: none. The capital letters, the short forms for output (`%a`, `%b`), the weekday letters (`%v`), the ordinal endings, the day periods and the phrase words come from the scenarios in `spec/features/`. Short forms for Friday and Saturday in Catalan are not in a scenario: they are the first three letters.
 
 ### German
 
@@ -56,8 +58,9 @@ further source with its licence.
 
 ### Italian
 
-- CLDR: `data/cldr-49.1.0/it/`.
-- Further sources: none.
+- CLDR: `data/cldr-49.1.0/it/` (`ca-gregorian.json`: names of months and weekdays).
+- Table: `src/language/italian.rs`.
+- Further sources: none. The capital letters, the short forms for output (`%a`, `%b`), the weekday letters (`%v`), the ordinal endings, the day periods and the phrase words come from the scenarios in `spec/features/`. Short forms for Friday and Saturday in Catalan are not in a scenario: they are the first three letters.
 
 ### Norwegian
 
