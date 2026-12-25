@@ -608,3 +608,11 @@ current week, `---DD` (two digits) is a day of the current month.
 - `now` and `epoch N` ignore a zone suffix; all other forms read their wall time in the zone of the suffix.
 - `Sunday 15th` and `22nd Sunday` are the Nth such weekday of the year. ISO week 53 is always accepted and rolls into the next year.
 - A repeated local time is read as daylight time first.
+
+## DL-14 open points
+
+- Eight scenarios of date-only and time-only parsing in French, German, Swedish and Dutch need the
+  word data of those languages. The word table has only English; a later language task adds them.
+- The scenario `["x", "2040-02-29"]` reads one letter as a zone with the offset +11:00. The
+  scenarios do not give the rule for the other letters, so this version does not read a letter as
+  a zone.
