@@ -241,7 +241,11 @@ impl Session {
         };
         if let Some(parsed) = with_clock {
             let zone = parsed.source_zone.clone().unwrap_or(parsed.zone.clone());
-            let value = Instant::from_epoch_seconds(parsed.utc).ok();
+            // A wall-clock time that the zone shows twice is the later one.
+            let value = Instant::from_epoch_seconds(parsed.utc)
+                .ok()
+                .and_then(|v| wall_of(&zone, v).ok())
+                .and_then(|w| instant_of_wall(&zone, w, true, false).ok());
             // A wall-clock time that the zone skips is not a date.
             let shown = value.and_then(|v| wall_of(&zone, v).ok());
             let mut local = self.context.clone();
@@ -329,7 +333,10 @@ impl Session {
                 let slot = self.parse_interval(input, &args[1..]);
                 Some(self.store_interval(name, slot))
             }
-            "read_value" => Some(interval_record(self.interval(name)?, None)),
+            "read_value" => match self.slots.get(name)? {
+                Slot::Interval(slot) => Some(interval_record(slot, None)),
+                Slot::Date(slot) => Some(date_record(slot)),
+            },
             "reconfigure" => {
                 let slot = self.interval(name)?;
                 let key = args.first().and_then(Json::as_text)?;
