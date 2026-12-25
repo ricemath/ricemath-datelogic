@@ -38,7 +38,7 @@ fn every_action_is_pinned_to_a_full_commit_id() {
             continue;
         };
         count += 1;
-        let reference = rest.trim().split_whitespace().next().unwrap_or("");
+        let reference = rest.split_whitespace().next().unwrap_or("");
         let (_, commit) = reference
             .rsplit_once('@')
             .unwrap_or_else(|| panic!("action without @ ref: {reference}"));
@@ -74,17 +74,19 @@ fn all_twelve_platforms_are_present() {
         "riscv64gc-unknown-linux-gnu",
         "powerpc64le-unknown-linux-gnu",
     ];
-    // The musl job also runs on ubuntu-24.04-arm; that entry is already in the native list.
-    let mut missing = Vec::new();
-    for platform in required {
-        if !entries.contains(&platform) {
-            missing.push(platform);
-        }
-    }
-    assert!(missing.is_empty(), "platforms missing from workflow: {missing:?}");
+    let missing: Vec<&str> = required
+        .iter()
+        .copied()
+        .filter(|platform| !entries.contains(platform))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "platforms missing from workflow: {missing:?}"
+    );
+    // 5 native + 2 musl (ubuntu-24.04 and ubuntu-24.04-arm) + 5 emulated targets = 12 entries.
+    let listed = entries.iter().filter(|e| required.contains(e)).count();
     assert_eq!(
-        required.len() + 1,
-        12,
-        "the 12 platform entries: 11 names plus ubuntu-24.04-arm counted in both jobs"
+        listed, 12,
+        "each platform entry of the native, musl and emulated jobs"
     );
 }
