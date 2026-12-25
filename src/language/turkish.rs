@@ -36,6 +36,7 @@ pub fn table() -> WordTable {
             today: "bugün",
             tomorrow: "yarın",
             noon: "öğlen",
+            ordinal_dot: true,
             ..Extra::default()
         },
     }

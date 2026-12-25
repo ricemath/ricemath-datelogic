@@ -37,6 +37,7 @@ pub fn table() -> WordTable {
             tomorrow: "завтра",
             noon: "полдень",
             hour_mark: "ч",
+            year_mark: "г",
             ..Extra::default()
         },
     }

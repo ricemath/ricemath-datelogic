@@ -409,6 +409,24 @@ impl State<'_> {
         if chunks.is_empty() {
             return Err(Error::ParseUnrecognized);
         }
+        // A weekday word in parentheses, as in `(среда)`, is the weekday word.
+        for chunk in &mut chunks {
+            let inner = chunk.strip_prefix('(').and_then(|c| c.strip_suffix(')'));
+            if let Some(word) = inner {
+                if self.words.weekday_of(word).is_some() {
+                    *chunk = word.to_owned();
+                }
+            }
+        }
+        // The year mark of the language can follow the year, as in `2040 г.`.
+        let mark = self.words.extra.year_mark;
+        if !mark.is_empty() && chunks.len() > 1 {
+            let last = chunks[chunks.len() - 1].to_lowercase();
+            let year_before = chunks[chunks.len() - 2].chars().all(|c| c.is_ascii_digit());
+            if year_before && last.trim_end_matches('.') == mark {
+                chunks.pop();
+            }
+        }
         // A short month or weekday name can end with a period (`Sept.`).
         for chunk in &mut chunks {
             if let Some(word) = chunk.strip_suffix('.') {

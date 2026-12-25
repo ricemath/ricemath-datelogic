@@ -9,6 +9,28 @@ mod polish;
 mod russian;
 mod turkish;
 
+/// The lower-case text without the accents and special letters that an ASCII text cannot
+/// carry, so that `sroda` finds `środa` (the scenarios for the ASCII encoding).
+fn fold(text: &str) -> String {
+    text.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'ś' | 'ş' => 's',
+            'ç' | 'ć' | 'č' => 'c',
+            'ı' | 'î' | 'í' | 'ì' => 'i',
+            'ğ' => 'g',
+            'ö' | 'ó' | 'ô' | 'ò' => 'o',
+            'ü' | 'ú' | 'û' | 'ù' => 'u',
+            'ł' => 'l',
+            'ż' | 'ź' | 'ž' => 'z',
+            'ą' | 'ä' | 'á' | 'à' | 'â' => 'a',
+            'ę' | 'é' | 'è' | 'ê' | 'ë' => 'e',
+            'ń' | 'ñ' => 'n',
+            other => other,
+        })
+        .collect()
+}
+
 /// The names of one month or one weekday.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Names {
@@ -27,7 +49,8 @@ impl Names {
     }
 
     fn matches(&self, word: &str) -> bool {
-        self.full.to_lowercase() == word || self.short.iter().any(|s| s.to_lowercase() == word)
+        let word = fold(word);
+        fold(&self.full) == word || self.short.iter().any(|s| fold(s) == word)
     }
 }
 
@@ -62,6 +85,8 @@ pub struct Extra {
     pub clock_prefix: &'static str,
     /// A day number can end with a period, as in `1. März`.
     pub ordinal_dot: bool,
+    /// A letter that can follow the year, as in `2040 г.`. Empty: none.
+    pub year_mark: &'static str,
 }
 
 impl WordTable {
@@ -254,6 +279,7 @@ impl WordTable {
                 hour_mark: "h",
                 clock_prefix: "",
                 ordinal_dot: false,
+                year_mark: "",
             },
             "german" => Extra {
                 yesterday: "gestern",
@@ -292,14 +318,24 @@ impl WordTable {
     /// word itself.
     pub fn relative_day<'a>(&self, word: &'a str) -> &'a str {
         let e = &self.extra;
-        let lower = word.to_lowercase();
+        let lower = fold(word);
+        let has_own = !e.tomorrow.is_empty();
+        if has_own
+            && matches!(
+                lower.as_str(),
+                "yesterday" | "today" | "tomorrow" | "overmorrow" | "ereyesterday"
+            )
+        {
+            // The English day words are not words of this language.
+            return "";
+        }
         let pairs = [
             (e.yesterday, "yesterday"),
             (e.today, "today"),
             (e.tomorrow, "tomorrow"),
         ];
         for (own, english) in pairs {
-            if !own.is_empty() && lower == own {
+            if !own.is_empty() && lower == fold(own) {
                 return english;
             }
         }
