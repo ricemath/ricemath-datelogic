@@ -402,7 +402,7 @@ fn short_year_rule(request: &Json) -> Result<ShortYearRule, Error> {
         Some(_) => return Err(Error::SetUnknownOption),
     };
     let mut context = Context::new();
-    context.set("shortyear", &text)?;
+    context.set("shortyearrule", &text)?;
     Ok(context.short_year_rule())
 }
 
