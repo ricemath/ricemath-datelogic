@@ -61,7 +61,11 @@ fn root(what: &str, args: &[Json]) -> Json {
             if let Some(flag) = args.get(2) {
                 members.push(("bare_flag".to_owned(), flag.clone()));
             }
-            let op = if what == "split" { "value.split-fields" } else { "value.join-fields" };
+            let op = if what == "split" {
+                "value.split-fields"
+            } else {
+                "value.join-fields"
+            };
             delegate("value-serialization", op, members)
         }
         "year-periods" => {
@@ -171,7 +175,12 @@ fn run(request: &Json) -> Outcome {
                 let made = action
                     .get("on")
                     .and_then(Json::as_text)
-                    .zip(action.get("kind").and_then(Json::as_text).and_then(ItemKind::from_name))
+                    .zip(
+                        action
+                            .get("kind")
+                            .and_then(Json::as_text)
+                            .and_then(ItemKind::from_name),
+                    )
                     .and_then(|(n, k)| {
                         Item::create(Via::Constructor, Some(k), None, None, &[])
                             .ok()
