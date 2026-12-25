@@ -549,3 +549,97 @@ mod tests {
         assert!(civil("nothing", "", "", false).is_err());
     }
 }
+
+#[cfg(test)]
+mod mode_tests {
+    use super::*;
+    use crate::interval::ParseOptions;
+
+    fn at(text: &str) -> Instant {
+        Instant::parse_shown_utc(&format!("{text} Etc/UTC")).unwrap()
+    }
+
+    fn diff(a: &str, b: &str, mode: CalcMode) -> Interval {
+        difference(at(a), at(b), mode, &Schedule::standard_week(), 32_400).unwrap()
+    }
+
+    #[test]
+    fn each_mode_counts_a_long_difference_in_its_own_units() {
+        let (a, b) = ("2040-01-31 10:00:00", "2041-03-15 11:30:45");
+        assert_eq!(
+            diff(a, b, CalcMode::Exact).field_text(),
+            "0:0:0:0:9817:30:45"
+        );
+        assert_eq!(diff(a, b, CalcMode::Semi).field_text(), "0:0:58:3:1:30:45");
+        assert_eq!(
+            diff(a, b, CalcMode::Approx).field_text(),
+            "1:2:-2:-1:-22:-29:-15"
+        );
+        assert_eq!(
+            diff(a, b, CalcMode::Business).field_text(),
+            "0:0:0:293:1:30:45"
+        );
+        assert_eq!(
+            diff(b, a, CalcMode::Approx).field_text(),
+            "-1:-2:2:1:22:29:15"
+        );
+    }
+
+    #[test]
+    fn business_difference_stops_at_the_end_of_the_work_week() {
+        let (a, b) = ("2040-03-01 10:00:00", "2040-03-04 10:00:00");
+        assert_eq!(diff(a, b, CalcMode::Business).field_text(), "0:0:0:1:7:0:0");
+    }
+
+    #[test]
+    fn calendar_inverse_needs_a_date_that_gives_the_answer_back() {
+        let one_month = Interval::parse(
+            "1 month",
+            &ParseOptions::default(),
+            &Schedule::standard_week(),
+        )
+        .unwrap();
+        assert_eq!(
+            invert_interval(at("2040-02-29 12:00:00"), &one_month).unwrap(),
+            at("2040-01-29 12:00:00")
+        );
+        assert_eq!(
+            invert_interval(at("2041-03-31 00:00:00"), &one_month),
+            Err(Error::CalculateUnusableOperand)
+        );
+    }
+
+    #[test]
+    fn business_inverse_and_limits_give_typed_errors() {
+        let week = Schedule::standard_week();
+        let month =
+            Interval::parse("0:1:0:0:0:0:0 business", &ParseOptions::default(), &week).unwrap();
+        assert_eq!(
+            invert_business(at("2040-01-31 12:00:00"), &month, 32_400, &week),
+            Err(Error::CalculateUnusableOperand)
+        );
+        assert!(invert_business(at("9999-12-31 12:00:00"), &month, 32_400, &week).is_err());
+        assert!(invert_business(at("2040-01-31 12:00:00"), &month, 90_000, &week).is_err());
+        let big = Interval::parse(
+            "20000 years",
+            &ParseOptions {
+                no_normalize: true,
+                ..ParseOptions::default()
+            },
+            &week,
+        )
+        .unwrap();
+        assert_eq!(check_size(&big), Err(Error::SetInvalidArguments));
+        assert!(
+            difference(
+                at("0001-01-01 00:00:00"),
+                at("9999-12-31 23:59:59"),
+                CalcMode::Approx,
+                &week,
+                32_400
+            )
+            .is_ok()
+        );
+        assert_eq!(CalcMode::from_name("EXACT"), None);
+    }
+}
