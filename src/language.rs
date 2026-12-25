@@ -89,7 +89,6 @@ pub struct Extra {
     pub clock_prefix: &'static str,
     /// A day number can end with a period, as in `1. März`.
     pub ordinal_dot: bool,
-<<<<<<< HEAD
     /// A letter that can follow the year, as in `2040 г.`. Empty: none.
     pub year_mark: &'static str,
     /// The letters of the weekdays for `%v`, Monday first. Empty texts: the English letters.
@@ -114,6 +113,10 @@ pub struct Extra {
     pub date_words: &'static [(&'static str, &'static str)],
     /// A unit word that, after an hour number, also names the afternoon (Russian `3 дня`).
     pub pm_unit: &'static str,
+    /// Word pairs (own word, English word) for phrases, see [`WordTable::to_english_text`].
+    pub phrases: &'static [(&'static str, &'static str)],
+    /// The own word before a number that makes a time in the past (German `vor`).
+    pub ago_before: &'static str,
 }
 
 /// The kind of phrase that [`WordTable::to_english`] reads.
@@ -138,57 +141,9 @@ pub enum OrdinalStyle {
     /// `1`
     Plain,
     /// `bir`, `iki` (Turkish number words up to 31).
-    TurkishWords,
-=======
-    /// The text of `%p` before noon; empty means `AM`.
-    pub am: &'static str,
-    /// The text of `%p` from noon; empty means `PM`.
-    pub pm: &'static str,
-    /// The text of `%v` for Monday to Sunday; empty strings mean the English letters.
-    pub letters: [&'static str; 7],
-    /// The form of the day ordinal (`%E`).
-    pub ordinal: OrdinalStyle,
-    /// Word pairs (own word, English word) for phrases, see [`WordTable::to_english`].
-    pub phrases: &'static [(&'static str, &'static str)],
-    /// The own word before a number that makes a time in the past (German `vor`).
-    pub ago_before: &'static str,
-}
-
-/// The form of the ordinal of a day number.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum OrdinalStyle {
-    /// `1st`, `2nd`, `3rd`, `4th`.
-    #[default]
-    English,
-    /// The number and a period: `1.`.
-    Period,
     /// `1ste`, `2de`, `8ste`, `20ste`.
     Dutch,
-}
-
-impl OrdinalStyle {
-    /// The ordinal text of a number.
-    pub fn text(self, n: i64) -> String {
-        let suffix = match self {
-            Self::Period => ".",
-            Self::Dutch => {
-                if n == 1 || n == 8 || n >= 20 {
-                    "ste"
-                } else {
-                    "de"
-                }
-            }
-            Self::English => match (n % 100, n % 10) {
-                (11..=13, _) => "th",
-                (_, 1) => "st",
-                (_, 2) => "nd",
-                (_, 3) => "rd",
-                _ => "th",
-            },
-        };
-        format!("{n}{suffix}")
-    }
->>>>>>> origin/dev-001
+    TurkishWords,
 }
 
 impl WordTable {
@@ -237,15 +192,12 @@ impl WordTable {
         type Pairs<'a> = &'a [(&'a str, &'a str)];
         let (months, weekdays): (Pairs, Pairs) = match name.to_lowercase().as_str() {
             "english" | "en" | "en_us" | "en-us" => return Some(Self::english()),
-<<<<<<< HEAD
             "polish" => return Some(polish::table()),
             "russian" => return Some(russian::table()),
             "turkish" => return Some(turkish::table()),
-=======
             "dutch" => return Some(dutch::table()),
             "german" => return Some(german::table()),
             "finnish" => return Some(finnish::table()),
->>>>>>> origin/dev-001
             "french" => (
                 &[
                     ("janvier", "janv"),
@@ -337,25 +289,6 @@ impl WordTable {
                 hour_mark: "h",
                 clock_prefix: "",
                 ordinal_dot: false,
-<<<<<<< HEAD
-                year_mark: "",
-                ..Extra::default()
-            },
-            "german" => Extra {
-                yesterday: "gestern",
-                today: "heute",
-                tomorrow: "morgen",
-                noon: "mittag",
-                ordinal_dot: true,
-                ..Extra::default()
-            },
-            "dutch" => Extra {
-                yesterday: "gisteren",
-                today: "vandaag",
-                tomorrow: "morgen",
-                hour_mark: "u",
-=======
->>>>>>> origin/dev-001
                 ..Extra::default()
             },
             "swedish" => Extra {
@@ -406,7 +339,6 @@ impl WordTable {
         word
     }
 
-<<<<<<< HEAD
     /// The words of a phrase in this language as English words, which the parsers read. A
     /// language without a word list keeps the words. Month, weekday and day words stay as they
     /// are; the parsers know them.
@@ -517,17 +449,19 @@ impl WordTable {
     pub fn ordinal(&self, n: i64) -> String {
         match self.extra.ordinal {
             OrdinalStyle::English => english_ordinal(n),
+            OrdinalStyle::Dutch => format!("{n}{}", if n == 1 || n == 8 || n >= 20 { "ste" } else { "de" }),
             OrdinalStyle::Period => polish::ordinal(n),
             OrdinalStyle::Plain => russian::ordinal(n),
             OrdinalStyle::TurkishWords => turkish::ordinal(n).unwrap_or_else(|| n.to_string()),
         }
-=======
+    }
+
     /// A phrase of this language written as English words, ready for the English parsers.
     /// Own month and weekday names, day words, units, number words and connectors become the
     /// English ones. A word that this table does not know stays as it is, so that the English
     /// parser rejects the phrase. A phrase with the own word `ago_before` first (German `vor 3
     /// Tagen`) gets the word `ago` at the end.
-    pub fn to_english(&self, phrase: &str) -> String {
+    pub fn to_english_text(&self, phrase: &str) -> String {
         let english = Self::english();
         let mut out: Vec<String> = Vec::new();
         let mut ago = false;
@@ -594,7 +528,7 @@ impl WordTable {
         let rest = &trimmed[digits.len()..];
         if !digits.is_empty() && matches!(rest, "de" | "ste" | "") && lower.len() > digits.len() {
             if let Ok(n) = digits.parse::<i64>() {
-                return OrdinalStyle::English.text(n);
+                return english_ordinal(n);
             }
         }
         // A clock time with a point (`17.45`) becomes `17:45`.
@@ -608,7 +542,6 @@ impl WordTable {
             }
         }
         word.to_owned()
->>>>>>> origin/dev-001
     }
 
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
@@ -719,7 +652,6 @@ pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
     if !(1..=31).contains(&day) {
         return Err(crate::Error::SetInvalidArguments);
     }
-<<<<<<< HEAD
     Ok(WordTable::selected(language).ordinal(day))
 }
 
@@ -733,11 +665,6 @@ pub fn english_ordinal(day: i64) -> String {
         _ => "th",
     };
     format!("{day}{suffix}")
-=======
-    let style =
-        WordTable::for_language(language).map_or(OrdinalStyle::English, |t| t.extra.ordinal);
-    Ok(style.text(day))
->>>>>>> origin/dev-001
 }
 
 #[cfg(test)]

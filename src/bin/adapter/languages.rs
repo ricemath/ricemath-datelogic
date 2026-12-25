@@ -38,10 +38,13 @@ fn shown_fields([y, m, d, h, mi, s]: [i64; 6]) -> String {
 
 /// The phrase as English words when the table is not the English one.
 fn english_of(words: &WordTable, input: &str) -> String {
-    if words == &WordTable::english() {
+    if words == &WordTable::english()
+        || !words.extra.words.is_empty()
+        || !words.extra.date_words.is_empty()
+    {
         input.to_owned()
     } else {
-        words.to_english(input)
+        words.to_english_text(input)
     }
 }
 
@@ -86,21 +89,13 @@ fn parse_time(context: &Context, input: &str) -> Json {
     }
 }
 
-<<<<<<< HEAD
 fn duration(context: &Context, input: &str) -> Json {
     let words = words_of(context);
     match Interval::parse_words(
-        input,
+        &english_of(&words, input),
         &ParseOptions::default(),
         &Schedule::standard_week(),
         &words,
-=======
-fn duration(words: &WordTable, input: &str) -> Json {
-    match Interval::parse(
-        &english_of(words, input),
-        &ParseOptions::default(),
-        &Schedule::standard_week(),
->>>>>>> origin/dev-001
     ) {
         Ok(value) => object(vec![("value", text(&value.field_text()))]),
         Err(_) => rejected(),
@@ -108,14 +103,8 @@ fn duration(words: &WordTable, input: &str) -> Json {
 }
 
 /// The dates of a frequency phrase in the year 2040.
-<<<<<<< HEAD
 fn frequency(context: &Context, input: &str) -> Json {
     let words = words_of(context);
-=======
-fn frequency(words: &WordTable, input: &str) -> Json {
-    let input = english_of(words, input);
-    let input = input.as_str();
->>>>>>> origin/dev-001
     let env = Env {
         rules: WeekRules::default(),
         now: [2040, 2, 28, 10, 20, 30],
@@ -127,7 +116,7 @@ fn frequency(words: &WordTable, input: &str) -> Json {
     };
     let mut recurrence = Recurrence::new();
     let listed = recurrence
-        .set_frequency_words(input, &env, &words)
+        .set_frequency_words(&english_of(&words, input), &env, &words)
         .and_then(|()| {
             recurrence.dates(
                 Some([2040, 1, 1, 0, 0, 0]),
@@ -160,13 +149,8 @@ fn act(context: &Context, action: &Json) -> Option<Json> {
     Some(match name {
         "parse" => parse(context, argument?),
         "parse-time" => parse_time(context, argument?),
-<<<<<<< HEAD
         "duration" => duration(context, argument?),
         "frequency" => frequency(context, argument?),
-=======
-        "duration" => duration(&words_of(context), argument?),
-        "frequency" => frequency(&words_of(context), argument?),
->>>>>>> origin/dev-001
         "format" => format(context, &items[1..])?,
         "setting" => object(vec![("value", text(&context.get(argument?).ok()?))]),
         _ => return None,

@@ -757,7 +757,6 @@ zone name or a bare abbreviation takes the standard reading.
   clock time and no length is one hour. Event totals (`total`) are not read: the action is rejected.
 - A wrapper with the date as text (`as_text`) answers code 4.
 
-<<<<<<< HEAD
 ## DL-45: Polish, Russian, Turkish
 
 - The word tables are in `src/language/polish.rs`, `russian.rs` and `turkish.rs`. The set is not
@@ -769,7 +768,7 @@ zone name or a bare abbreviation takes the standard reading.
   with accents are matched without the accent (`sroda` finds `środa`, `carsamba` finds `çarşamba`).
 - The English day words (`tomorrow`) are not words of a language that has its own day words.
 - Polish February is `luty` in all names; `lutego` is accepted as a short form in a parse.
-=======
+
 ## DL-42 decisions
 
 - Dutch, German and Finnish phrases (relative days, units, number words, connectors) are written as
@@ -782,4 +781,3 @@ zone name or a bare abbreviation takes the standard reading.
   German `%p` is `FM`/`EM` and `%b` of January is `Jän`; the letters of `%v` follow the scenarios.
 - A weekday followed by a month or `every` in a phrase gets the word `of` when the language has
   no word for it (Finnish `viimeinen perjantai joka kuukausi`).
->>>>>>> origin/dev-001

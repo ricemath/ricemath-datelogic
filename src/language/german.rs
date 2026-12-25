@@ -88,7 +88,7 @@ pub(super) fn table() -> WordTable {
             noon: "mittag",
             am: "FM",
             pm: "EM",
-            letters: ["M", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+            weekday_letters: ["M", "Di", "Mi", "Do", "Fr", "Sa", "So"],
             ordinal: OrdinalStyle::Period,
             ordinal_dot: true,
             phrases: PHRASES,
