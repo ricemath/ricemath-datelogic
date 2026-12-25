@@ -600,3 +600,13 @@ current week, `---DD` (two digits) is a day of the current month.
 * Without `MonthYearOrder`, `Feb2040` reads day 20 and year 40 (scenario with the tag
   `@undecided`); `2040Feb`, `Feb/2040` and `2040/Feb` are rejected. With `first` or `last` a month
   name with a four-digit number alone is a month and year. `last` gives 23:59:59 of the last day.
+
+## DL-19: estimated conversion of a business interval
+
+Scenario case `DELTA-CONVERT-ALL` (`arithmetic/interval-changes.feature`), kind `estimated`, text
+`1:2:3:4:5:6:7 business`, expects the fields `1:2:3:4:5:6:6`. The same text converted to
+`approx`, and the same fields in the standard mode converted to `estimated`, keep all seven
+seconds. No length of the business year, month, week or day that the other scenarios fix
+(`%dyd`, `%hyM`, `%syw`, `%Mym`, `DELTA-CONVERT-ALL` exact and semi) gives the missing second.
+The library keeps the fields (7 seconds); this one scenario does not pass. Open question for
+the owner.
