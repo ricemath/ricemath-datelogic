@@ -634,7 +634,7 @@ impl Session {
             }
             (Some(Slot::Date(a)), Some(Slot::Date(b))) => {
                 let result = match (a.value, b.value) {
-                    (Some(a), Some(b)) => self.date_difference(a, b, args),
+                    (Some(x), Some(y)) => self.date_difference(x, y, (&a.zone, &b.zone), args),
                     _ => Err(Error::CalculateUnusableOperand),
                 };
                 self.store_result(name, result)
@@ -647,6 +647,7 @@ impl Session {
                         let slot = DateSlot {
                             value: None,
                             error: Some(Error::CalculateUnusableOperand),
+                            zone: d.zone.clone(),
                         };
                         let record = date_record(&slot);
                         self.slots.insert(name.to_owned(), Slot::Date(slot));
@@ -654,21 +655,24 @@ impl Session {
                     }
                     return Some(none_record());
                 };
+                let zone = d.zone.clone();
                 if args.len() > 1 {
-                    return Some(self.store_date(name, Err(Error::CalculateUnusableOperand)));
+                    return Some(self.store_date(
+                        name,
+                        Err(Error::CalculateUnusableOperand),
+                        zone,
+                    ));
                 }
                 if let Err(error) = check_size(&interval) {
-                    return Some(self.store_date(name, Err(error)));
+                    return Some(self.store_date(name, Err(error), zone));
                 }
                 let subtract = direction == 1;
-                let moved = if direction == 2 && interval.mode() == Mode::Business {
-                    invert_business(date, &interval, self.day_start, &self.schedule)
+                let moved = if interval.mode() == Mode::Business {
+                    self.calculate_business(&zone, date, &interval, direction)
                 } else if direction == 2 {
-                    invert_interval(date, &interval)
-                } else if interval.mode() == Mode::Business {
-                    add_business(date, &interval, subtract, self.day_start, &self.schedule)
+                    invert_interval_in_zone(&zone, date, &interval)
                 } else {
-                    add_interval(date, &interval, subtract)
+                    add_interval_in_zone(&zone, date, &interval, subtract)
                 };
                 if moved.is_err()
                     && direction != 2
@@ -677,24 +681,41 @@ impl Session {
                 {
                     return Some(Json::Object(vec![member("rejected", Json::Bool(true))]));
                 }
-                self.store_date(name, moved)
+                self.store_date(name, moved, zone)
             }
             _ => none_record(),
         };
         Some(record)
     }
 
-    fn store_date(&mut self, name: &str, result: Result<Instant, Error>) -> Json {
+    /// A business interval added to a date: the work time is that of the wall clock in the zone.
+    fn calculate_business(
+        &self,
+        zone: &str,
+        date: Instant,
+        interval: &Interval,
+        direction: i64,
+    ) -> Result<Instant, Error> {
+        let wall = wall_of(zone, date)?;
+        let moved = if direction == 2 {
+            invert_business(wall, interval, self.day_start, &self.schedule)
+        } else {
+            add_business(wall, interval, direction == 1, self.day_start, &self.schedule)
+        }?;
+        instant_of_wall(zone, moved, direction != 1, false)
+    }
+
+    fn store_date(&mut self, name: &str, result: Result<Instant, Error>, zone: String) -> Json {
         let slot = match result {
             Ok(value) => DateSlot {
                 value: Some(value),
                 error: None,
-                zone: UTC.to_owned(),
+                zone,
             },
             Err(error) => DateSlot {
                 value: None,
                 error: Some(error),
-                zone: UTC.to_owned(),
+                zone,
             },
         };
         let record = date_record(&slot);
@@ -722,7 +743,13 @@ impl Session {
 
     /// The interval from one date to another. The options are an optional direction (0 add, 1
     /// subtract, 2 inverse) and an optional mode name; the inverse needs a mode.
-    fn date_difference(&self, a: Instant, b: Instant, args: &[Json]) -> Result<Interval, Error> {
+    fn date_difference(
+        &self,
+        a: Instant,
+        b: Instant,
+        zones: (&str, &str),
+        args: &[Json],
+    ) -> Result<Interval, Error> {
         let mut rest = args;
         let mut direction = 0;
         if let Some(Json::Int(n)) = rest.first() {
@@ -747,6 +774,20 @@ impl Session {
             },
         };
         let (from, to) = if direction == 2 { (b, a) } else { (a, b) };
+        let (from, to) = if zones.0 != zones.1 {
+            // Business time has one zone; other modes count the elapsed time.
+            if matches!(
+                mode,
+                CalcMode::Business | CalcMode::BusinessSemi | CalcMode::BusinessApprox
+            ) {
+                return Err(Error::CalculateUnusableOperand);
+            }
+            (from, to)
+        } else if mode == CalcMode::Exact {
+            (from, to)
+        } else {
+            (wall_of(zones.0, from)?, wall_of(zones.0, to)?)
+        };
         let value = difference(from, to, mode, &self.schedule, self.day_start)?;
         if direction == 1 {
             let mut fields = value.fields();
