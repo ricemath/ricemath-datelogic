@@ -14,8 +14,6 @@ fn env() -> Env {
         work_week: Env::MONDAY_TO_FRIDAY,
         tomorrow_first: true,
         holidays: None,
-        tomorrow_first: true,
-        holidays: None,
     }
 }
 
