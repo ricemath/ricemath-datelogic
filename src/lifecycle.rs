@@ -374,7 +374,9 @@ fn read_form(config: &Shared) -> SerializedForm {
 }
 
 fn civil_of(config: &Shared, text: &str) -> Result<Civil> {
-    let config = config.try_borrow().map_err(|_| Error::SetInvalidArguments)?;
+    let config = config
+        .try_borrow()
+        .map_err(|_| Error::SetInvalidArguments)?;
     let parsed = parse_instant(
         text,
         config.context(),
@@ -397,7 +399,9 @@ fn env_of(_config: &Shared) -> Env {
 }
 
 fn day_of(config: &Shared) -> Result<BusinessDay> {
-    let config = config.try_borrow().map_err(|_| Error::SetInvalidArguments)?;
+    let config = config
+        .try_borrow()
+        .map_err(|_| Error::SetInvalidArguments)?;
     Ok(BusinessDay::from_context(config.context()))
 }
 
@@ -410,7 +414,9 @@ impl ValueItem {
     fn empty(kind: Kind, config: Shared) -> Self {
         let body = match kind {
             Kind::Date => Body::Date(DateState::default()),
-            Kind::Duration => Body::Duration(DurationState { fields: Some([0; 7]) }),
+            Kind::Duration => Body::Duration(DurationState {
+                fields: Some([0; 7]),
+            }),
             Kind::Recurrence => Body::Recurrence(Box::default()),
         };
         Self {
@@ -497,7 +503,10 @@ impl ValueItem {
         if text.trim().is_empty() {
             return Err(Error::ParseEmpty);
         }
-        let config = self.config.try_borrow().map_err(|_| Error::ParseUnrecognized)?;
+        let config = self
+            .config
+            .try_borrow()
+            .map_err(|_| Error::ParseUnrecognized)?;
         let ctx = config.context();
         let read = |selector: Option<&str>| {
             read_date(text, ctx, selector).map_err(|e| match e {
@@ -505,7 +514,11 @@ impl ValueItem {
                 other => other,
             })
         };
-        let readings = [read(None)?.fields, read(Some("local"))?.fields, read(Some("gmt"))?.fields];
+        let readings = [
+            read(None)?.fields,
+            read(Some("local"))?.fields,
+            read(Some("gmt"))?.fields,
+        ];
         drop(config);
         if let Body::Date(d) = &mut self.body {
             d.readings = Some(readings);
@@ -733,8 +746,14 @@ mod tests {
     use super::*;
 
     fn date(text: &str) -> Item {
-        Item::create(Via::Constructor, Some(ItemKind::Value(Kind::Date)), None, Some(text), &[])
-            .unwrap()
+        Item::create(
+            Via::Constructor,
+            Some(ItemKind::Value(Kind::Date)),
+            None,
+            Some(text),
+            &[],
+        )
+        .unwrap()
     }
 
     #[test]
@@ -752,7 +771,16 @@ mod tests {
             Item::create(Via::Child, None, None, None, &[]).err(),
             Some(Error::SetInvalidArguments)
         );
-        assert!(Item::create(Via::Service, Some(ItemKind::Value(Kind::Date)), Some(&date("x")), None, &[]).is_err());
+        assert!(
+            Item::create(
+                Via::Service,
+                Some(ItemKind::Value(Kind::Date)),
+                Some(&date("x")),
+                None,
+                &[]
+            )
+            .is_err()
+        );
         let d = date("2040-02-29 16:05:09");
         assert!(d.configure("nosuchsetting", "1").is_err());
     }
@@ -762,7 +790,10 @@ mod tests {
         let mut item = date("2040-02-29 16:05:09");
         let v = item.as_value_mut().unwrap();
         assert_eq!(v.set_field("d", 31), Err(Error::SetInvalidDate));
-        assert_eq!(v.set_date(&[2040, 2, 31, 0, 0, 0]), Err(Error::SetInvalidDateArgument));
+        assert_eq!(
+            v.set_date(&[2040, 2, 31, 0, 0, 0]),
+            Err(Error::SetInvalidDateArgument)
+        );
         assert_eq!(v.set_date(&[1]), Err(Error::SetInvalidArguments));
         assert_eq!(v.set_field("bogus", 1), Err(Error::SetUnknownField));
     }

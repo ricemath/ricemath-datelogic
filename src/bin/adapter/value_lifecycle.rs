@@ -53,7 +53,11 @@ fn setting_json(setting: Setting) -> Json {
 /// The `(name, value)` pairs of a `settings` member.
 fn settings_of(action: &Json) -> Option<Vec<(String, String)>> {
     let mut pairs = Vec::new();
-    for pair in action.get("settings").and_then(Json::as_list).unwrap_or(&[]) {
+    for pair in action
+        .get("settings")
+        .and_then(Json::as_list)
+        .unwrap_or(&[])
+    {
         let [name, value] = pair.as_list()? else {
             return None;
         };
@@ -84,7 +88,9 @@ fn selector(args: &[Json]) -> Option<&str> {
 }
 
 fn texts(args: &[Json]) -> Option<Vec<String>> {
-    args.iter().map(|a| a.as_text().map(str::to_owned)).collect()
+    args.iter()
+        .map(|a| a.as_text().map(str::to_owned))
+        .collect()
 }
 
 fn call(item: &mut Item, name: &str, args: &[Json]) -> Json {
@@ -117,7 +123,11 @@ fn call(item: &mut Item, name: &str, args: &[Json]) -> Json {
             };
         }
         "read-setting" => {
-            return match args.first().and_then(Json::as_text).map(|n| item.setting(n)) {
+            return match args
+                .first()
+                .and_then(Json::as_text)
+                .map(|n| item.setting(n))
+            {
                 Some(Ok(s)) => record(setting_json(s)),
                 _ => rejected(),
             };
@@ -133,7 +143,9 @@ fn call(item: &mut Item, name: &str, args: &[Json]) -> Json {
             return record(Json::List(values));
         }
         "setting-names" => {
-            return record(Json::List(item.setting_names().into_iter().map(text).collect()));
+            return record(Json::List(
+                item.setting_names().into_iter().map(text).collect(),
+            ));
         }
         _ => {}
     }
@@ -164,7 +176,11 @@ fn call(item: &mut Item, name: &str, args: &[Json]) -> Json {
         },
         "read-serialized" => record(text(&value.serialized(selector(args)))),
         "read-fields" => record(Json::List(
-            value.fields(selector(args)).into_iter().map(Json::Int).collect(),
+            value
+                .fields(selector(args))
+                .into_iter()
+                .map(Json::Int)
+                .collect(),
         )),
         "read-error" => record(code(value.error())),
         "clear-error" => match args.first() {
@@ -198,10 +214,18 @@ fn call(item: &mut Item, name: &str, args: &[Json]) -> Json {
         "frequency" => record(text(&value.serialized(None))),
         "frequency-list" => {
             let t = value.serialized(None);
-            record(Json::List(if t.is_empty() { vec![] } else { vec![Json::Text(t)] }))
+            record(Json::List(if t.is_empty() {
+                vec![]
+            } else {
+                vec![Json::Text(t)]
+            }))
         }
         "start" | "end" => {
-            let field = if name == "start" { Field::Lower } else { Field::Upper };
+            let field = if name == "start" {
+                Field::Lower
+            } else {
+                Field::Upper
+            };
             match value.recurrence_date(field) {
                 Ok(d) => record(d.map_or(Json::Null, Json::Text)),
                 Err(_) => rejected(),
@@ -209,7 +233,10 @@ fn call(item: &mut Item, name: &str, args: &[Json]) -> Json {
         }
         "base-dates" => match value.recurrence_date(Field::Anchor) {
             // The effective anchor is the one of the last search; this API has no search.
-            Ok(d) => record(Json::List(vec![d.map_or(Json::Null, Json::Text), Json::Null])),
+            Ok(d) => record(Json::List(vec![
+                d.map_or(Json::Null, Json::Text),
+                Json::Null,
+            ])),
             Err(_) => rejected(),
         },
         "modifiers" => match value.modifier_list() {
