@@ -135,17 +135,12 @@ fn week_of(rules: &WeekRules, f: &[i64; 6]) -> (i64, i64) {
     rules.week_pair(f[0], f[1], f[2]).unwrap_or((f[0], 1))
 }
 
-/// The pair for `%L` and `%U`: a Sunday belongs to the week that starts the next day when
-/// weeks start on Monday.
-fn sunday_week_of(rules: &WeekRules, f: &[i64; 6], iso_weekday: i64) -> (i64, i64) {
-    if iso_weekday == 7 && rules.first_weekday() == 1 {
-        if let Ok((y, m, d)) =
-            calendar::day_number(f[0], f[1], f[2]).and_then(|n| calendar::date_of_day_number(n + 1))
-        {
-            return rules.week_pair(y, m, d).unwrap_or((f[0], 1));
-        }
-    }
-    week_of(rules, f)
+/// The pair for `%L` and `%U`: the week-year and week of the same week rule with Sunday as
+/// the first day of the week.
+fn sunday_week_of(rules: &WeekRules, f: &[i64; 6]) -> (i64, i64) {
+    WeekRules::new(7, rules.rule())
+        .and_then(|r| r.week_pair(f[0], f[1], f[2]))
+        .unwrap_or((f[0], 1))
 }
 
 /// The count of weeks of a calendar year when weeks start on `first` (1 to 7): days before the
@@ -156,35 +151,13 @@ fn raw_week(f: &[i64; 6], iso_weekday: i64, first: i64) -> i64 {
     (yday + 7 - offset).div_euclid(7)
 }
 
-/// The POSIX week number: week 0 shows the last week number of the year before, and a week 53
-/// that belongs to the next week-year shows week 1.
-fn posix_week(
-    rules: &WeekRules,
-    f: &[i64; 6],
-    iso_weekday: i64,
-    first: i64,
-    week_year: i64,
-) -> i64 {
-    let n = raw_week(f, iso_weekday, first);
-    if n == 0 {
-        return rules.weeks_in_year(f[0] - 1).unwrap_or(52);
-    }
-    if n == 53 && week_year > f[0] {
-        return 1;
-    }
-    n
-}
-
-/// The `%U` number without POSIX mode: the week count of the calendar year when the week-year
-/// is the calendar year, and the week number of the week-year at a year boundary.
-fn sunday_number(f: &[i64; 6], iso_weekday: i64, pair: (i64, i64)) -> i64 {
-    if pair.0 != f[0] {
-        return pair.1;
-    }
-    match raw_week(f, iso_weekday, 7) {
-        n @ 1..=52 => n,
-        0 => 1,
-        _ => pair.1,
+/// The POSIX week number: the count of weeks of the calendar year. Days before the first
+/// first-day of the week are week 0. Year 1 has no year before it: its week 0 shows 52, the
+/// length of a short year.
+fn posix_week(f: &[i64; 6], iso_weekday: i64, first: i64) -> i64 {
+    match raw_week(f, iso_weekday, first) {
+        0 if f[0] <= 1 => 52,
+        n => n,
     }
 }
 
@@ -364,28 +337,11 @@ impl Render<'_> {
             's' => self.m.utc.to_string(),
             'o' => (self.m.utc + self.m.epoch_shift()).to_string(),
             'G' => format!("{:04}", self.week.0),
-            'W' if self.posix => {
-                format!(
-                    "{:02}",
-                    posix_week(&self.rules, &self.m.fields, self.weekday, 1, self.week.0)
-                )
-            }
+            'W' if self.posix => format!("{:02}", posix_week(&self.m.fields, self.weekday, 1)),
             'W' => format!("{:02}", self.week.1),
             'L' => format!("{:04}", self.sunday_week.0),
-            'U' if self.posix => format!(
-                "{:02}",
-                posix_week(
-                    &self.rules,
-                    &self.m.fields,
-                    self.weekday,
-                    7,
-                    self.sunday_week.0
-                )
-            ),
-            'U' => format!(
-                "{:02}",
-                sunday_number(&self.m.fields, self.weekday, self.sunday_week)
-            ),
+            'U' if self.posix => format!("{:02}", posix_week(&self.m.fields, self.weekday, 7)),
+            'U' => format!("{:02}", self.sunday_week.1),
             'J' => format!("{:04}-W{:02}-{}", self.week.0, self.week.1, self.weekday),
             'c' => format!(
                 "{} {} {d:2} {h:02}:{mi:02}:{s:02} {y:04}",
@@ -480,7 +436,7 @@ pub fn render(pattern: &str, moment: &Moment, ctx: &Context, words: &WordTable) 
         posix: ctx.get("posixdirectives").is_ok_and(|v| v == "1"),
         weekday,
         week: week_of(&rules, &moment.fields),
-        sunday_week: sunday_week_of(&rules, &moment.fields, weekday),
+        sunday_week: sunday_week_of(&rules, &moment.fields),
         rules,
     };
     let chars: Vec<char> = pattern.chars().collect();
