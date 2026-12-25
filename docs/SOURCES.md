@@ -134,3 +134,11 @@ further source with its licence.
   and abbreviated, without the final period (Unicode License v3).
 * The letters for unknown zone words follow the military zone table of RFC 822, section 5.1.
 * ISO 8601 week dates for `%G`, `%W` and `%J`.
+
+## DL-26: frequency grammar
+
+* The English phrases of a frequency (`every`, `each`, `first` to `fifth`, `last`, `day`, `of`,
+  `in`, and the ordinal endings) come from the scenarios of
+  `spec/features/recurrence/frequency-grammar.feature`. Month and weekday names come from the
+  English `WordTable`.
+* Week numbers follow ISO 8601 week dates with the configured week rules.
