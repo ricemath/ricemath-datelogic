@@ -4,3 +4,4 @@ Semantics derived from scenarios: PD/PT/ND/NT weekday moves, WD weekday of curre
 modifier core written (recurrence.rs); next: wire nth/step/dates/set_modifiers, adapter holidays, run scenarios
 scenarios 146/147 then easter fix; next: rust tests in recurrence.rs, gate
 - 2026-12-25T09:47:24Z launcher: no commit for 60 s; 486 s elapsed. Files changed so far: docs/worker-notes/demand-8ffa434ab8cf4c77bb9db7a8d14aa240.md, src/bin/adapter/recurrence.rs, src/bin/adapter/zones_business.rs, src/business.rs, src/recurrence.rs, tools/spec-enabled/DL-29.txt.
+- 2026-12-25T09:48:26Z launcher: no commit for 60 s; 547 s elapsed. Files changed so far: docs/worker-notes/demand-8ffa434ab8cf4c77bb9db7a8d14aa240.md, src/bin/adapter/recurrence.rs, src/bin/adapter/zones_business.rs, src/business.rs, src/recurrence.rs, tools/spec-enabled/DL-29.txt.
