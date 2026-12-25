@@ -832,6 +832,11 @@ fn pairs(list: Option<&Json>) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The setting text of a `yes` or `no` configuration value.
+fn flag_number(word: &str) -> &'static str {
+    if word.eq_ignore_ascii_case("yes") { "1" } else { "0" }
+}
+
 /// The fixed context with the business settings of the configuration.
 fn business_context(config: Option<&Json>) -> Context {
     let mut context = Context::fixed();
@@ -845,10 +850,10 @@ fn business_context(config: Option<&Json>) -> Context {
         let _ = context.set("BusinessDayEnd", end);
     }
     if let Some(flag) = get("all-day work") {
-        let _ = context.set("BusinessDayAllHours", flag);
+        let _ = context.set("BusinessDayAllHours", flag_number(flag));
     }
     if let Some(flag) = get("tomorrow first") {
-        let _ = context.set("NearestPrefersLater", flag);
+        let _ = context.set("NearestPrefersLater", flag_number(flag));
     }
     context
 }
