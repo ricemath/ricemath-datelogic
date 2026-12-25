@@ -140,6 +140,9 @@ fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 
         if !(1..=53).contains(&week) {
             return Err(Error::ParseInvalidDate);
         }
+        if week > iso.weeks_in_year(week_year).map_err(invalid)? {
+            return Err(Error::ParseInvalidDate);
+        }
         let (y, m, d) = iso.week_start(week_year, week).map_err(invalid)?;
         Ok([y, m, d])
     };
