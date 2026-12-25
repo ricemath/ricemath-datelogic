@@ -38,12 +38,24 @@ fn names_are_found_without_accents_and_letter_case() {
 #[test]
 fn phrases_become_english_and_english_key_words_are_refused() {
     let catalan = WordTable::selected("Catalan");
-    assert_eq!(catalan.to_english("fa 3 dies").as_deref(), Some("3 days ago"));
+    assert_eq!(
+        catalan.to_english("fa 3 dies").as_deref(),
+        Some("3 days ago")
+    );
     assert_eq!(catalan.to_english("tomorrow"), None);
     let french = WordTable::selected("French");
-    assert_eq!(french.to_english("il y a 2 semaines").as_deref(), Some("2 weeks ago"));
-    assert_eq!(french.to_english("tous les 3 jours").as_deref(), Some("every 3rd day"));
+    assert_eq!(
+        french.to_english("il y a 2 semaines").as_deref(),
+        Some("2 weeks ago")
+    );
+    assert_eq!(
+        french.to_english("tous les 3 jours").as_deref(),
+        Some("every 3rd day")
+    );
     assert_eq!(french.to_english("").as_deref(), Some(""));
     let italian = WordTable::selected("Italian");
-    assert_eq!(italian.to_english("2 mesi dopo").as_deref(), Some("2 months from now"));
+    assert_eq!(
+        italian.to_english("2 mesi dopo").as_deref(),
+        Some("2 months from now")
+    );
 }

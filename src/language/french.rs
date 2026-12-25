@@ -83,7 +83,4 @@ const PHRASES: &[(&str, &str)] = &[
     ("quatre", "four"),
 ];
 
-const ORDERS: &[(&str, &str)] = &[
-    ("ago $1 $2", "$1 $2 ago"),
-    ("$1 next", "next $1"),
-];
+const ORDERS: &[(&str, &str)] = &[("ago $1 $2", "$1 $2 ago"), ("$1 next", "next $1")];

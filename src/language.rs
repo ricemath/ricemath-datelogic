@@ -330,7 +330,11 @@ impl WordTable {
     /// The letter text of a weekday (1 Monday to 7 Sunday) for `%v`, or `None` for English.
     pub fn weekday_letter(&self, weekday: i64) -> Option<&'static str> {
         let index = usize::try_from(weekday - 1).ok()?;
-        self.extra.letters.get(index).copied().filter(|l| !l.is_empty())
+        self.extra
+            .letters
+            .get(index)
+            .copied()
+            .filter(|l| !l.is_empty())
     }
 
     /// The text of `%p` for the time before noon (`false`) or after it (`true`).
@@ -382,9 +386,14 @@ impl WordTable {
         let english = Self::english();
         text.split_whitespace()
             .map(|word| {
-                if let Some(i) = self.weekday_of(word).and_then(|n| usize::try_from(n - 1).ok()) {
+                if let Some(i) = self
+                    .weekday_of(word)
+                    .and_then(|n| usize::try_from(n - 1).ok())
+                {
                     english.weekdays[i].full.clone()
-                } else if let Some(i) = self.month_of(word).and_then(|n| usize::try_from(n - 1).ok())
+                } else if let Some(i) = self
+                    .month_of(word)
+                    .and_then(|n| usize::try_from(n - 1).ok())
                 {
                     english.months[i].full.clone()
                 } else {

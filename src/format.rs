@@ -117,7 +117,6 @@ fn week_rules(ctx: &Context) -> WeekRules {
     WeekRules::new(i64::from(ctx.first_weekday()), rule).unwrap_or_default()
 }
 
-
 fn offset_text(utoff: i32, colons: bool) -> String {
     let sign = if utoff < 0 { '-' } else { '+' };
     let abs = utoff.unsigned_abs();
