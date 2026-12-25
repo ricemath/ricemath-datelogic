@@ -65,7 +65,7 @@ pub struct Parsed {
     pub zone: String,
     /// The zone name of the text, when the text has one.
     pub source_zone: Option<String>,
-    /// The instant of the text, in seconds from 1970-01-01 00:00:00 UTC.
+    /// The instant that the text names, in seconds from 1970-01-01 00:00:00 UTC.
     pub utc: i64,
     /// The zone of the text, when the text has one.
     pub source: Option<Zone>,

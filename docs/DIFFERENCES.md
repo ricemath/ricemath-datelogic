@@ -625,6 +625,21 @@ Tag: @undecided. Only this scenario of DL-19 is open. The owner decided (questio
 - `Sunday 15th` and `22nd Sunday` are the Nth such weekday of the year. ISO week 53 is always accepted and rolls into the next year.
 - A repeated local time is read as daylight time first.
 
+## DL-17: rendering decisions
+
+The scenarios of `rendering/` fix these rules. The library follows them with one rule each, and
+no case is stored.
+
+| Directive | Rule |
+| --- | --- |
+| `%o` | The instant plus the offset of the period without its daylight saving hour. Outside daylight saving time, a zone that uses daylight saving time today (its POSIX footer has a daylight saving part) gives its standard offset of today; any other zone gives the offset of the period. |
+| `%L`, `%U` | Without POSIX mode: the week count of the calendar year with Sunday as first day. At a year boundary the week-year of the ISO rule decides; a Sunday belongs to the week that starts the next day when weeks start on Monday. |
+| `%W`, `%U` | With POSIX mode: days before the first first-day of the week are week 0, and week 0 shows the number of weeks of the year before; a week 53 of the next week-year shows 01. |
+| `%l` | A date from six calendar months before the clock up to, not including, six months after it shows the time; any other date shows the year. |
+| Pattern `%%0` at the end | The zero after `%%` at the end of the pattern is dropped (scenario `Unfinished, empty and unknown directives`). |
+| Unknown selector | A well-formed selector `%<X=N>` outside its domain stays as written. |
+| Repeated local hour | A local time that the zone shows twice renders in standard time when the text has no zone name. |
+
 ## DL-13: offsets in date text
 
 The module `src/offset_text.rs` reads `YYYY-MM-DD HH:MM:SS` and one zone part. The scenarios do not
