@@ -590,3 +590,13 @@ one template. Decisions where the scenarios are silent: a text that fits no temp
 in a year with 52 weeks, weekday 0 or 8) is `parse/invalid-date`. ISO weeks start on Monday and week
 one contains January 4, whatever the week settings say. `---D` (one digit) is a weekday of the
 current week, `---DD` (two digits) is a day of the current month.
+
+## DL-11: text dates, decisions where the scenarios are silent
+
+* Only the shapes in the documentation of `parse::parse_date_text` are accepted. All other shapes
+  are rejected: a blank between month name and day (`Feb 29`), a two-digit year before a joined
+  month and day (`40 Feb29`, a scenario with the tag `@undecided`), a year of three digits, a day
+  or month of more than two digits, and a separator at the start, at the end or twice in a row.
+* Without `MonthYearOrder`, `Feb2040` reads day 20 and year 40 (scenario with the tag
+  `@undecided`); `2040Feb`, `Feb/2040` and `2040/Feb` are rejected. With `first` or `last` a month
+  name with a four-digit number alone is a month and year. `last` gives 23:59:59 of the last day.

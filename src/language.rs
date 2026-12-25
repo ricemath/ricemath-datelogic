@@ -1,3 +1,103 @@
 //! Words of the supported languages.
 //!
-//! This module has no function yet. A later task fills it.
+//! A [`WordTable`] is plain data: the names of the twelve months and the seven weekdays, each
+//! with a full form and a list of short forms. Another language fills the same structure.
+//! The English table comes from the Unicode CLDR 49.1.0 (`data/cldr-49.1.0/en/ca-gregorian.json`,
+//! formatting names, wide and abbreviated).
+
+/// The names of one month or one weekday.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Names {
+    /// The full name.
+    pub full: String,
+    /// The short forms, without a final period.
+    pub short: Vec<String>,
+}
+
+impl Names {
+    fn new(full: &str, short: &[&str]) -> Self {
+        Self {
+            full: full.to_owned(),
+            short: short.iter().map(|s| (*s).to_owned()).collect(),
+        }
+    }
+
+    fn matches(&self, word: &str) -> bool {
+        self.full.to_lowercase() == word || self.short.iter().any(|s| s.to_lowercase() == word)
+    }
+}
+
+/// The month and weekday names of one language.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WordTable {
+    /// January to December.
+    pub months: [Names; 12],
+    /// Monday to Sunday (ISO weekday numbers 1 to 7).
+    pub weekdays: [Names; 7],
+}
+
+impl WordTable {
+    /// The English table.
+    pub fn english() -> Self {
+        let month = |full, short| Names::new(full, &[short]);
+        Self {
+            months: [
+                month("January", "Jan"),
+                month("February", "Feb"),
+                month("March", "Mar"),
+                month("April", "Apr"),
+                month("May", "May"),
+                month("June", "Jun"),
+                month("July", "Jul"),
+                month("August", "Aug"),
+                month("September", "Sep"),
+                month("October", "Oct"),
+                month("November", "Nov"),
+                month("December", "Dec"),
+            ],
+            weekdays: [
+                month("Monday", "Mon"),
+                month("Tuesday", "Tue"),
+                month("Wednesday", "Wed"),
+                month("Thursday", "Thu"),
+                month("Friday", "Fri"),
+                month("Saturday", "Sat"),
+                month("Sunday", "Sun"),
+            ],
+        }
+    }
+
+    /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
+    pub fn month_of(&self, word: &str) -> Option<i64> {
+        let word = word.to_lowercase();
+        let index = self.months.iter().position(|names| names.matches(&word))?;
+        i64::try_from(index + 1).ok()
+    }
+
+    /// The ISO weekday number (1 Monday to 7 Sunday) of a word, ignoring letter case, or `None`.
+    pub fn weekday_of(&self, word: &str) -> Option<i64> {
+        let word = word.to_lowercase();
+        let index = self
+            .weekdays
+            .iter()
+            .position(|names| names.matches(&word))?;
+        i64::try_from(index + 1).ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn english_words_give_numbers() {
+        let table = WordTable::english();
+        assert_eq!(table.month_of("feb"), Some(2));
+        assert_eq!(table.month_of("DECEMBER"), Some(12));
+        assert_eq!(table.month_of("Febr"), None);
+        assert_eq!(table.month_of(""), None);
+        assert_eq!(table.weekday_of("Sun"), Some(7));
+        assert_eq!(table.weekday_of("monday"), Some(1));
+        assert_eq!(table.weekday_of("Mond"), None);
+    }
+}

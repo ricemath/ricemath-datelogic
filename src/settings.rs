@@ -641,6 +641,17 @@ impl Context {
         self.week_one
     }
 
+    /// `true` when `1/2/2040` reads month first (the setting `NumericDateOrder` is `US`).
+    pub fn us_order(&self) -> bool {
+        self.us_order
+    }
+
+    /// How to read a month with a four-digit number: `None` (not allowed), `Some(true)` first
+    /// day of the month, `Some(false)` last moment of the month.
+    pub fn month_year_order(&self) -> Option<bool> {
+        self.month_year_order
+    }
+
     /// The rule for a two-digit year.
     pub fn short_year_rule(&self) -> ShortYearRule {
         self.short_year

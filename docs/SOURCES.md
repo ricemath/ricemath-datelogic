@@ -119,3 +119,10 @@ further source with its licence.
 
 * ISO 8601 calendar, ordinal and week dates, and the truncated forms (reduced precision and
   omitted leading parts). The forms are taken from the scenarios of `parsing/date-text`.
+
+## DL-11: English words, numeric and named dates
+
+* Month and weekday names (full and three-letter forms) come from the Unicode CLDR 49.1.0,
+  `data/cldr-49.1.0/en/ca-gregorian.json`, formatting names (Unicode License v3).
+* The forms of numeric and named dates are taken from the scenarios of `parsing/date-text` and
+  `parsing/date-text-truncated`.

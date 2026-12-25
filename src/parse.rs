@@ -5,7 +5,8 @@
 
 use crate::calendar;
 use crate::error::{Error, Result};
-use crate::settings::ShortYearRule;
+use crate::language::WordTable;
+use crate::settings::{Context, ShortYearRule};
 use crate::week::{WeekOneRule, WeekRules};
 
 /// The ISO forms. Each form is a template, read from left to right:
@@ -181,6 +182,251 @@ fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 
     Ok([year, month, day])
 }
 
+/// A date read from text, with the moment of the day that the text means.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DateText {
+    /// `[year, month, day]`.
+    pub date: [i64; 3],
+    /// `true` when the text means the last second of the day (a month and year read as `last`).
+    pub end_of_day: bool,
+}
+
+/// The kind of a piece of text.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Piece<'a> {
+    Number(&'a str),
+    Month(i64),
+}
+
+/// Cuts a text into pieces and a shape string: `M` for a month name, `n` for a number, and the
+/// separators `/`, `:` and ` ` for themselves.
+fn tokenize<'a>(text: &'a str, words: &WordTable) -> Result<(Vec<Piece<'a>>, String)> {
+    let mut pieces = Vec::new();
+    let mut shape = String::new();
+    let mut start = 0;
+    let mut kind = 0; // 0 separator, 1 digits, 2 letters
+    let mut last_separator = true;
+    let flush = |from: usize,
+                 to: usize,
+                 kind: u8,
+                 pieces: &mut Vec<Piece<'a>>,
+                 shape: &mut String|
+     -> Result<()> {
+        match kind {
+            1 => {
+                pieces.push(Piece::Number(&text[from..to]));
+                shape.push('n');
+            }
+            2 => {
+                let month = words
+                    .month_of(&text[from..to])
+                    .ok_or(Error::ParseUnrecognized)?;
+                pieces.push(Piece::Month(month));
+                shape.push('M');
+            }
+            _ => {}
+        }
+        Ok(())
+    };
+    for (at, c) in text.char_indices() {
+        let now = if c.is_ascii_digit() {
+            1
+        } else if c.is_alphabetic() {
+            2
+        } else if matches!(c, '/' | ':' | ' ') {
+            0
+        } else {
+            return Err(Error::ParseUnrecognized);
+        };
+        if now != kind || now == 0 {
+            flush(start, at, kind, &mut pieces, &mut shape)?;
+            start = at;
+            kind = now;
+        }
+        if now == 0 {
+            if last_separator {
+                return Err(Error::ParseUnrecognized);
+            }
+            shape.push(c);
+            start = at + 1;
+        }
+        last_separator = now == 0;
+    }
+    if last_separator {
+        return Err(Error::ParseUnrecognized);
+    }
+    flush(start, text.len(), kind, &mut pieces, &mut shape)?;
+    Ok((pieces, shape))
+}
+
+/// The roles of the numbers of a shape that has a month name: `d` day, `y` year. `None` when
+/// the shape is not a date form.
+fn named_roles(shape: &str, first_len: usize) -> Option<&'static str> {
+    let year_first = first_len == 4;
+    Some(match shape {
+        "Mn" | "M/n" | "nM" | "n/M" => "d",
+        "M/n/n" | "M/n n" | "Mn n" | "n/M n" | "nM n" => "dy",
+        "n/M/n" | "nMn" => {
+            if year_first {
+                "yd"
+            } else {
+                "dy"
+            }
+        }
+        "n M/n" | "n nM" | "n n/M" => "yd",
+        // A two-digit year before a month name that is joined to its day is not a form.
+        "n Mn" if year_first => "yd",
+        _ => return None,
+    })
+}
+
+fn year_of(digits: &str, today_year: i64, rule: ShortYearRule) -> Result<i64> {
+    let value = digits.bytes().fold(0, |n, d| n * 10 + i64::from(d - b'0'));
+    match digits.len() {
+        4 => Ok(value),
+        2 => Ok(short_year(value, rule, today_year)),
+        _ => Err(Error::ParseUnrecognized),
+    }
+}
+
+fn small_of(digits: &str) -> Result<i64> {
+    if digits.len() > 2 {
+        return Err(Error::ParseUnrecognized);
+    }
+    Ok(digits.bytes().fold(0, |n, d| n * 10 + i64::from(d - b'0')))
+}
+
+/// Reads a date from the usual numeric and named forms, and the ISO forms.
+///
+/// Forms (`d` day, `y` year of two or four digits, `m` month number, `Mon` a month name of
+/// `words`, any letter case): `m/d`, `m/d/y` (or `d/m`, `d/m/y` when `context` has the day first),
+/// `yyyy/m/d`, `yyyy:m:d`; with a month name `Mon/d`, `Mon/d/y`, `d/Mon`, `d/Mon/y`, `yyyy/Mon/d`,
+/// those with a blank before or after the year, and the joined forms `Mond`, `Mondyy`,
+/// `Mondyyyy`, `dMon`, `dMony`, `yyyyMond`, with a blank before or after the year. A month name
+/// with a four-digit year alone (`Mon2040`, `2040Mon`, `Mon/2040`, `2040/Mon`) is allowed only
+/// when the setting `MonthYearOrder` is `first` or `last`; it gives the first day, or the last
+/// second of the last day. In the default mode `Mon2040` reads day 20 and year 40.
+///
+/// Decisions where the scenarios are silent: any other shape is rejected, also a blank between
+/// the month name and the day, a two-digit year before a joined month and day (`40 Feb29`), a
+/// year of three digits, and a day or month of more than two digits.
+///
+/// # Errors
+/// [`Error::ParseEmpty`] for an empty text, [`Error::ParseUnrecognized`] for a text that fits no
+/// form, [`Error::ParseInvalidDate`] for a date that does not exist.
+pub fn parse_date_text(
+    text: &str,
+    today: [i64; 3],
+    context: &Context,
+    words: &WordTable,
+) -> Result<DateText> {
+    let rule = context.short_year_rule();
+    let plain = |date| DateText {
+        date,
+        end_of_day: false,
+    };
+    if text.is_empty() {
+        return Err(Error::ParseEmpty);
+    }
+    if let Ok(date) = parse_iso_date(text, today, rule) {
+        return Ok(plain(date));
+    }
+    let (pieces, shape) = tokenize(text, words)?;
+    let numbers: Vec<&str> = pieces
+        .iter()
+        .filter_map(|p| match p {
+            Piece::Number(n) => Some(*n),
+            Piece::Month(_) => None,
+        })
+        .collect();
+    let month = pieces.iter().find_map(|p| match p {
+        Piece::Month(m) => Some(*m),
+        Piece::Number(_) => None,
+    });
+    let [today_year, _, _] = today;
+    let first_len = numbers.first().map_or(0, |n| n.len());
+    let (year, month, day) = match month {
+        None => {
+            let (year, a, b) = match (shape.as_str(), numbers.as_slice()) {
+                ("n/n", [a, b]) => (None, small_of(a)?, small_of(b)?),
+                ("n/n/n" | "n:n:n", [a, b, c]) if first_len == 4 => (
+                    Some(year_of(a, today_year, rule)?),
+                    small_of(b)?,
+                    small_of(c)?,
+                ),
+                ("n/n/n", [a, b, c]) => (
+                    Some(year_of(c, today_year, rule)?),
+                    small_of(a)?,
+                    small_of(b)?,
+                ),
+                _ => return Err(Error::ParseUnrecognized),
+            };
+            let year_first = first_len == 4 && year.is_some();
+            let (m, d) = if year_first || context.us_order() {
+                (a, b)
+            } else {
+                (b, a)
+            };
+            (year.unwrap_or(today_year), m, d)
+        }
+        Some(month) => {
+            let four = numbers.len() == 1 && first_len == 4;
+            if four && matches!(shape.as_str(), "M/n" | "nM" | "n/M" | "Mn") {
+                if let Some(first) = context.month_year_order() {
+                    let year = year_of(numbers[0], today_year, rule)?;
+                    return month_year(year, month, first);
+                }
+                if shape != "Mn" {
+                    return Err(Error::ParseUnrecognized);
+                }
+            }
+            if shape == "Mn" && first_len > 2 {
+                // Joined digits: day of two digits, then a year of two or four digits.
+                let (day, year) = numbers[0].split_at(2);
+                let year = year_of(year, today_year, rule)?;
+                (year, month, small_of(day)?)
+            } else {
+                let roles = named_roles(&shape, first_len).ok_or(Error::ParseUnrecognized)?;
+                let mut year = today_year;
+                let mut day = 0;
+                for (role, digits) in roles.chars().zip(&numbers) {
+                    if role == 'd' {
+                        day = small_of(digits)?;
+                    } else {
+                        year = year_of(digits, today_year, rule)?;
+                    }
+                }
+                (year, month, day)
+            }
+        }
+    };
+    let invalid = |_| Error::ParseInvalidDate;
+    if !(1..=9999).contains(&year) || !(1..=12).contains(&month) {
+        return Err(Error::ParseInvalidDate);
+    }
+    let length = calendar::days_in_month(year, month).map_err(invalid)?;
+    if day < 1 || day > i64::from(length) {
+        return Err(Error::ParseInvalidDate);
+    }
+    Ok(plain([year, month, day]))
+}
+
+fn month_year(year: i64, month: i64, first: bool) -> Result<DateText> {
+    let invalid = |_| Error::ParseInvalidDate;
+    if !(1..=9999).contains(&year) {
+        return Err(Error::ParseInvalidDate);
+    }
+    let day = if first {
+        1
+    } else {
+        i64::from(calendar::days_in_month(year, month).map_err(invalid)?)
+    };
+    Ok(DateText {
+        date: [year, month, day],
+        end_of_day: !first,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -210,5 +456,66 @@ mod tests {
         assert_eq!(read("2041-W53-1"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2040-W09-8"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2040-13-01"), Err(Error::ParseInvalidDate));
+    }
+
+    fn text(t: &str, mode: &str, us: bool) -> Result<DateText> {
+        let mut context = Context::fixed();
+        context.set("monthyearorder", mode).unwrap();
+        context
+            .set("numericdateorder", if us { "US" } else { "other" })
+            .unwrap();
+        parse_date_text(t, TODAY, &context, &WordTable::english())
+    }
+
+    #[test]
+    fn numeric_forms_follow_the_date_order() {
+        let day = |r: Result<DateText>| r.map(|d| d.date);
+        assert_eq!(day(text("2/29", "", true)), Ok([2040, 2, 29]));
+        assert_eq!(day(text("29/2/40", "", false)), Ok([2040, 2, 29]));
+        assert_eq!(day(text("2/29", "", false)), Err(Error::ParseInvalidDate));
+        assert_eq!(day(text("2040:02:29", "", false)), Ok([2040, 2, 29]));
+    }
+
+    #[test]
+    fn named_forms_and_month_year() {
+        let day = |r: Result<DateText>| r.map(|d| d.date);
+        assert_eq!(day(text("29feb 2040", "", true)), Ok([2040, 2, 29]));
+        assert_eq!(day(text("Feb2040", "", true)), Ok([2040, 2, 20]));
+        assert_eq!(text("2040Feb", "", true), Err(Error::ParseUnrecognized));
+        assert_eq!(text("40 Feb29", "", true), Err(Error::ParseUnrecognized));
+        assert_eq!(
+            text("2040/Feb", "last", true),
+            Ok(DateText {
+                date: [2040, 2, 29],
+                end_of_day: true
+            })
+        );
+        assert_eq!(day(text("Feb/2040", "first", true)), Ok([2040, 2, 1]));
+    }
+
+    #[test]
+    fn bad_date_text_is_a_typed_error_and_never_a_panic() {
+        assert_eq!(text("", "", true), Err(Error::ParseEmpty));
+        for bad in [
+            "Feb",
+            "Feb 29",
+            "Feb//29",
+            " ",
+            "/",
+            "Feb29/",
+            "Feb30",
+            "2039/02/29",
+            "é",
+            "Feb29é",
+            "Feb 2040 1",
+            "12345/Feb",
+            "Feb123",
+            "0000Feb",
+            "Foo/29",
+            "1/2/3",
+            "13/1",
+        ] {
+            assert!(text(bad, "first", true).is_err(), "{bad}");
+        }
     }
 }
