@@ -280,7 +280,7 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 
 ## C names that are not built yet
 
-These names are for part 2 (handles) and for later work. The header has no function with these names.
+Part 2 built the settings handle, the recurrence handle and eight of the names of the table. PARTIAL: the names below are still open (they need more handle kinds: intervals, calendars, word tables, event sets, items and configuration). The header has no function with these names.
 
 - `rm_datelogic_arithmetic_add_interval`
 - `rm_datelogic_arithmetic_add_business`
@@ -341,7 +341,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_events_eventset_states`
 - `rm_datelogic_events_eventset_totals`
 - `rm_datelogic_format_moment_from_parsed`
-- `rm_datelogic_format_render`
 - `rm_datelogic_interval_calc_from_name`
 - `rm_datelogic_interval_mode_name`
 - `rm_datelogic_interval_kind_name`
@@ -438,7 +437,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_parse_short_year`
 - `rm_datelogic_parse_parse_iso_date`
 - `rm_datelogic_parse_parse_iso_date_with`
-- `rm_datelogic_parse_parse_date_text`
 - `rm_datelogic_parse_parse_date_text_with`
 - `rm_datelogic_parse_text_options_skip`
 - `rm_datelogic_parse_text_parse_instant`
@@ -460,14 +458,12 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_recurrence_frequency_text`
 - `rm_datelogic_recurrence_frequency_is_fixed_date`
 - `rm_datelogic_recurrence_parse_words`
-- `rm_datelogic_recurrence_recurrence_new`
 - `rm_datelogic_recurrence_recurrence_frequency_text`
 - `rm_datelogic_recurrence_recurrence_error`
 - `rm_datelogic_recurrence_recurrence_clear_error`
 - `rm_datelogic_recurrence_recurrence_field`
 - `rm_datelogic_recurrence_recurrence_effective_anchor`
 - `rm_datelogic_recurrence_recurrence_set_frequency_words`
-- `rm_datelogic_recurrence_recurrence_set_frequency`
 - `rm_datelogic_recurrence_recurrence_parse`
 - `rm_datelogic_recurrence_recurrence_parse_serialized`
 - `rm_datelogic_recurrence_recurrence_parse_arguments`
@@ -479,7 +475,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_recurrence_recurrence_set_modifiers`
 - `rm_datelogic_recurrence_recurrence_nth`
 - `rm_datelogic_recurrence_recurrence_step`
-- `rm_datelogic_recurrence_recurrence_dates`
 - `rm_datelogic_serialized_fieldkind_from_name`
 - `rm_datelogic_serialized_businessday_from_context`
 - `rm_datelogic_serialized_split_fields`
@@ -487,12 +482,10 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_serialized_join_fields`
 - `rm_datelogic_serialized_read_date`
 - `rm_datelogic_serialized_read_duration`
-- `rm_datelogic_settings_context_new`
 - `rm_datelogic_settings_context_fixed`
 - `rm_datelogic_settings_context_set`
 - `rm_datelogic_settings_context_keep_clock`
 - `rm_datelogic_settings_context_use_system_clock`
-- `rm_datelogic_settings_context_add_holiday`
 - `rm_datelogic_settings_context_add_event`
 - `rm_datelogic_settings_context_holidays`
 - `rm_datelogic_settings_context_events`
@@ -521,7 +514,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_week_weekrules_week_in_calendar_year`
 - `rm_datelogic_working_hours_from_context`
 - `rm_datelogic_working_is_working_time`
-- `rm_datelogic_working_step`
 - `rm_datelogic_working_nearest`
 - `rm_datelogic_zone_events_load`
 - `rm_datelogic_zone_events_active_at`
@@ -532,3 +524,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 ## Helper of the C library without a Rust public function
 
 - `rm_datelogic_instant_format_shown_utc`: writes `YYYY-MM-DD HH:MM:SS Etc/UTC`. It is the proof of the shared text-out base.
+- `rm_datelogic_settings_context_free`, `rm_datelogic_recurrence_recurrence_free`: free the two opaque handles.
+- `rm_datelogic_settings_set_language`, `rm_datelogic_settings_set_date_order`, `rm_datelogic_settings_set_working_day`: setters of the settings handle (`Context::set` with the setting names `language`, `numericdateorder`, `businessdaystart`, `businessdayend`).
+- `rm_datelogic_recurrence_set_anchor`, `rm_datelogic_recurrence_set_lower`, `rm_datelogic_recurrence_set_upper`: `Recurrence::set_field` for each date field.
