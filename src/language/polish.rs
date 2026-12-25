@@ -10,7 +10,7 @@ pub fn table() -> WordTable {
     WordTable {
         months: [
             n("stycznia", &["sty"]),
-            n("lutego", &["lut"]),
+            n("luty", &["lut", "lutego"]),
             n("marca", &["mar"]),
             n("kwietnia", &["kwi"]),
             n("maja", &["maj"]),
