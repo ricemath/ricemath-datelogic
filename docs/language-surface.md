@@ -543,6 +543,21 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_zone_events_changes`
 - `rm_datelogic_zone_events_seconds_of`
 - `rm_datelogic_zone_events_fields_from`
+- `rm_datelogic_text_session_shown`
+- `rm_datelogic_text_session_textsession_new`
+- `rm_datelogic_text_session_textsession_set`
+- `rm_datelogic_text_session_textsession_load`
+- `rm_datelogic_text_session_textsession_get`
+- `rm_datelogic_text_session_textsession_read`
+- `rm_datelogic_text_session_textsession_read_pattern`
+- `rm_datelogic_text_session_textsession_read_onto`
+- `rm_datelogic_text_session_textsession_kept_read`
+- `rm_datelogic_text_session_textsession_kept_read_pattern`
+- `rm_datelogic_text_session_textsession_kept_read_onto`
+- `rm_datelogic_text_session_textsession_kept_value`
+- `rm_datelogic_text_session_textsession_write`
+- `rm_datelogic_text_session_textsession_duration`
+- `rm_datelogic_text_session_textsession_duration_write`
 
 ## Helper of the C library without a Rust public function
 
