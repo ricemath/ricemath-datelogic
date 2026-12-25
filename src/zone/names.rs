@@ -254,6 +254,18 @@ impl ZoneNames {
         &self.configured
     }
 
+    /// Select the zone that a request without a name uses. The name is looked up like any zone
+    /// name (alias, zone or link). Returns false, and changes nothing, for an unknown name.
+    pub fn set_configured_zone(&mut self, name: &str) -> bool {
+        match self.lookup_name(name) {
+            Some(zone) if zone != "Z" => {
+                self.configured = zone;
+                true
+            }
+            _ => false,
+        }
+    }
+
     fn zone(&self, name: &str) -> Option<&ZoneData> {
         if name == "Z" {
             return Some(&self.z_zone);
@@ -463,6 +475,9 @@ impl ZoneNames {
             if !ok {
                 return Resolution::Unrecognized;
             }
+        }
+        if abbrs.len() > 1 {
+            return Resolution::Unrecognized;
         }
         if let Some(o) = offset {
             // An offset that no zone has used is not a request.
