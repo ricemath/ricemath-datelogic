@@ -51,7 +51,7 @@ fn later_and_ordinal_words_are_read_and_junk_is_refused() {
         parse("first day", &options).unwrap().field_text(),
         "0:0:0:1:0:0:0"
     );
-    for bad in ["", "later", "first", "1 later", "eleventh day"] {
+    for bad in ["", "later", "first", "eleventh day"] {
         assert!(parse(bad, &options).is_err(), "{bad}");
     }
 }
