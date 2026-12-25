@@ -38,20 +38,44 @@ fn shown_fields([y, m, d, h, mi, s]: [i64; 6]) -> String {
 
 /// The phrase as English words when the table is not the English one: by the phrase words of
 /// the language when it has them (`None` when a word is not known), else by `to_english`.
-fn english_of(words: &WordTable, input: &str, kind: PhraseKind, names: bool) -> Option<String> {
+fn english_of(
+    context: &Context,
+    words: &WordTable,
+    input: &str,
+    kind: PhraseKind,
+    names: bool,
+) -> Option<String> {
     if words.extra.vocab.is_some() {
+        // The encoding ASCII carries no letters outside ASCII, also before the translation.
+        let ascii = context
+            .get("encoding")
+            .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"));
+        if ascii && !input.is_ascii() {
+            return None;
+        }
         words.translate(input, kind)
-    } else if words == &WordTable::english() {
+    } else if words == &WordTable::english()
+        || !words.extra.words.is_empty()
+        || !words.extra.date_words.is_empty()
+    {
         Some(input.to_owned())
     } else {
         words.to_english(input, names).ok()
     }
 }
 
+/// True when the encoding is ASCII and the text has other letters.
+fn forced_ascii_rejects(context: &Context, input: &str) -> bool {
+    !input.is_ascii()
+        && context
+            .get("encoding")
+            .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"))
+}
+
 fn parse(context: &Context, input: &str) -> Json {
     let words = words_of(context);
     let result = if words.extra.vocab.is_some() {
-        match english_of(&words, input, PhraseKind::Date, false) {
+        match english_of(context, &words, input, PhraseKind::Date, false) {
             Some(english) => parse_instant(
                 &english,
                 context,
@@ -63,12 +87,14 @@ fn parse(context: &Context, input: &str) -> Json {
     } else {
         let native = parse_instant(input, context, &words, &Options::default());
         match native {
-            Err(_) if words != WordTable::english() => parse_instant(
-                &words.to_english_phrase(input),
-                context,
-                &WordTable::english(),
-                &Options::default(),
-            ),
+            Err(_) if words != WordTable::english() && !forced_ascii_rejects(context, input) => {
+                parse_instant(
+                    &words.to_english_phrase(input),
+                    context,
+                    &WordTable::english(),
+                    &Options::default(),
+                )
+            }
             other => other,
         }
     };
@@ -94,16 +120,28 @@ fn parse_time(context: &Context, input: &str) -> Json {
     let own = words.extra.rewrite || !words.extra.lexicon.is_empty();
     let result = if own {
         parse_instant(input, context, &words, &Options::default())
+    } else if words.extra.vocab.is_some() {
+        match english_of(context, &words, input, PhraseKind::Date, false) {
+            Some(english) => parse_instant(
+                &english,
+                context,
+                &WordTable::english(),
+                &Options::default(),
+            ),
+            None => Err(ricemath_datelogic::Error::ParseUnrecognized),
+        }
     } else {
-        let Some(english) = english_of(&words, input, PhraseKind::Date, false) else {
-            return rejected();
-        };
-        parse_instant(
-            &english,
-            context,
-            &WordTable::english(),
-            &Options::default(),
-        )
+        match parse_instant(input, context, &words, &Options::default()) {
+            Err(_) if words != WordTable::english() && !forced_ascii_rejects(context, input) => {
+                parse_instant(
+                    &words.to_english_phrase(input),
+                    context,
+                    &WordTable::english(),
+                    &Options::default(),
+                )
+            }
+            other => other,
+        }
     };
     match result {
         Ok(found) => object(vec![("value", text(&shown_fields(found.fields)))]),
@@ -112,10 +150,21 @@ fn parse_time(context: &Context, input: &str) -> Json {
 }
 
 fn duration(context: &Context, input: &str) -> Json {
-    let Some(input) = english_of(&words_of(context), input, PhraseKind::Duration, false) else {
+    let words = words_of(context);
+    let Some(english) = english_of(context, &words, input, PhraseKind::Duration, false) else {
         return rejected();
     };
-    match Interval::parse(&input, &ParseOptions::default(), &Schedule::standard_week()) {
+    let table = if words.extra.vocab.is_some() {
+        WordTable::english()
+    } else {
+        words
+    };
+    match Interval::parse_words(
+        &english,
+        &ParseOptions::default(),
+        &Schedule::standard_week(),
+        &table,
+    ) {
         Ok(value) => object(vec![("value", text(&value.field_text()))]),
         Err(_) => rejected(),
     }
@@ -123,10 +172,16 @@ fn duration(context: &Context, input: &str) -> Json {
 
 /// The dates of a frequency phrase in the year 2040.
 fn frequency(context: &Context, input: &str) -> Json {
-    let Some(input) = english_of(&words_of(context), input, PhraseKind::Date, true) else {
+    let words = words_of(context);
+    let Some(english) = english_of(context, &words, input, PhraseKind::Date, true) else {
         return rejected();
     };
-    let input = input.as_str();
+    let input = english.as_str();
+    let words = if words.extra.vocab.is_some() {
+        WordTable::english()
+    } else {
+        words
+    };
     let env = Env {
         rules: WeekRules::default(),
         now: [2040, 2, 28, 10, 20, 30],
@@ -137,14 +192,16 @@ fn frequency(context: &Context, input: &str) -> Json {
         holidays: None,
     };
     let mut recurrence = Recurrence::new();
-    let listed = recurrence.set_frequency(input, &env).and_then(|()| {
-        recurrence.dates(
-            Some([2040, 1, 1, 0, 0, 0]),
-            Some([2040, 12, 31, 23, 59, 59]),
-            false,
-            &env,
-        )
-    });
+    let listed = recurrence
+        .set_frequency_words(input, &env, &words)
+        .and_then(|()| {
+            recurrence.dates(
+                Some([2040, 1, 1, 0, 0, 0]),
+                Some([2040, 12, 31, 23, 59, 59]),
+                false,
+                &env,
+            )
+        });
     match listed {
         Ok(dates) => object(vec![(
             "values",
