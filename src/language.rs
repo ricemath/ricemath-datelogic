@@ -17,28 +17,6 @@ mod polish;
 mod russian;
 mod turkish;
 
-/// The lower-case text without the accents and special letters that an ASCII text cannot
-/// carry, so that `sroda` finds `środa` (the scenarios for the ASCII encoding).
-fn fold(text: &str) -> String {
-    text.chars()
-        .flat_map(char::to_lowercase)
-        .map(|c| match c {
-            'ś' | 'ş' => 's',
-            'ç' | 'ć' | 'č' => 'c',
-            'ı' | 'î' | 'í' | 'ì' => 'i',
-            'ğ' => 'g',
-            'ö' | 'ó' | 'ô' | 'ò' => 'o',
-            'ü' | 'ú' | 'û' | 'ù' => 'u',
-            'ł' => 'l',
-            'ż' | 'ź' | 'ž' => 'z',
-            'ą' | 'ä' | 'á' | 'à' | 'â' => 'a',
-            'ę' | 'é' | 'è' | 'ê' | 'ë' => 'e',
-            'ń' | 'ñ' => 'n',
-            other => other,
-        })
-        .collect()
-}
-
 /// The names of one month or one weekday.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Names {
@@ -751,7 +729,6 @@ impl WordTable {
         }
         out
     }
-    }
 
     /// A day number (1 to 53) written as this language writes it.
     pub fn ordinal(&self, n: i64) -> String {
@@ -973,12 +950,17 @@ pub(crate) fn fold(word: &str) -> String {
     word.chars()
         .flat_map(char::to_lowercase)
         .map(|c| match c {
-            'à' | 'á' | 'â' | 'ä' => 'a',
-            'è' | 'é' | 'ê' | 'ë' => 'e',
-            'ì' | 'í' | 'î' | 'ï' => 'i',
+            'à' | 'á' | 'â' | 'ä' | 'ą' => 'a',
+            'è' | 'é' | 'ê' | 'ë' | 'ę' => 'e',
+            'ì' | 'í' | 'î' | 'ï' | 'ı' => 'i',
             'ò' | 'ó' | 'ô' | 'ö' => 'o',
             'ù' | 'ú' | 'û' | 'ü' => 'u',
-            'ç' => 'c',
+            'ç' | 'ć' | 'č' => 'c',
+            'ś' | 'ş' => 's',
+            'ğ' => 'g',
+            'ł' => 'l',
+            'ż' | 'ź' | 'ž' => 'z',
+            'ń' | 'ñ' => 'n',
             '’' => '\'',
             other => other,
         })
