@@ -377,6 +377,24 @@ impl WordTable {
         Some(second.join(" "))
     }
 
+    /// The text with the month and weekday names of this language changed to English names.
+    pub fn english_names(&self, text: &str) -> String {
+        let english = Self::english();
+        text.split_whitespace()
+            .map(|word| {
+                if let Some(i) = self.weekday_of(word).and_then(|n| usize::try_from(n - 1).ok()) {
+                    english.weekdays[i].full.clone()
+                } else if let Some(i) = self.month_of(word).and_then(|n| usize::try_from(n - 1).ok())
+                {
+                    english.months[i].full.clone()
+                } else {
+                    word.to_owned()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
     pub fn month_of(&self, word: &str) -> Option<i64> {
         let word = word.to_lowercase();

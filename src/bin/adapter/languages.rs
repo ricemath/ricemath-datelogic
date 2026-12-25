@@ -72,9 +72,11 @@ fn duration(context: &Context, input: &str) -> Json {
 
 /// The dates of a frequency phrase in the year 2040.
 fn frequency(context: &Context, input: &str) -> Json {
-    let Some(input) = words_of(context).to_english(input) else {
+    let words = words_of(context);
+    let Some(input) = words.to_english(input) else {
         return rejected();
     };
+    let input = words.english_names(&input);
     let input = input.as_str();
     let env = Env {
         rules: WeekRules::default(),
