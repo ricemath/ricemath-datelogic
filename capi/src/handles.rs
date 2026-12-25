@@ -41,10 +41,9 @@ fn words_of(ctx: &Context) -> WordTable {
 }
 
 fn env_of(ctx: &Context, now: Civil) -> Env {
-    let rule = ricemath_datelogic::week::WeekOneRule::parse(
-        &ctx.get("weekonerule").unwrap_or_default(),
-    )
-    .unwrap_or(ricemath_datelogic::week::WeekOneRule::January(4));
+    let rule =
+        ricemath_datelogic::week::WeekOneRule::parse(&ctx.get("weekonerule").unwrap_or_default())
+            .unwrap_or(ricemath_datelogic::week::WeekOneRule::January(4));
     let rules = ricemath_datelogic::week::WeekRules::new(ctx.first_weekday().into(), rule)
         .unwrap_or_default();
     let range = match ctx.get("repeatrange").unwrap_or_default().as_str() {
@@ -140,7 +139,11 @@ pub unsafe extern "C" fn rm_datelogic_settings_set_date_order(
     detail: *mut rm_datelogic_detail,
 ) -> i32 {
     run(detail, || {
-        set(handle, "numericdateorder", if us_order != 0 { "US" } else { "other" })
+        set(
+            handle,
+            "numericdateorder",
+            if us_order != 0 { "US" } else { "other" },
+        )
     })
 }
 
@@ -197,7 +200,8 @@ pub unsafe extern "C" fn rm_datelogic_parse_parse_date_text(
         let text = get_text(text, text_length, 1)?;
         let c = civil_of(input(today, 3)?)?;
         let out = output(out, 4)?;
-        let parsed = parse_date_text(text, [c[0], c[1], c[2]], ctx, &words_of(ctx)).map_err(typed)?;
+        let parsed =
+            parse_date_text(text, [c[0], c[1], c[2]], ctx, &words_of(ctx)).map_err(typed)?;
         let [y, m, d] = parsed.date;
         *out = if parsed.end_of_day {
             from_fields([y, m, d, 23, 59, 59])
@@ -253,8 +257,15 @@ pub unsafe extern "C" fn rm_datelogic_working_step(
         let c = civil_of(input(value, 1)?)?;
         let out = output(out, 4)?;
         let calendar = Calendar::new(ctx.holidays(), ctx, &words_of(ctx), env_of(ctx, c));
-        let f = step(&calendar, Hours::from_context(ctx), c, days, backward != 0, false)
-            .map_err(typed)?;
+        let f = step(
+            &calendar,
+            Hours::from_context(ctx),
+            c,
+            days,
+            backward != 0,
+            false,
+        )
+        .map_err(typed)?;
         *out = from_fields(f);
         Ok(())
     })
@@ -302,7 +313,11 @@ pub unsafe extern "C" fn rm_datelogic_recurrence_recurrence_set_frequency(
     })
 }
 
-fn set_date(handle: *mut rm_datelogic_recurrence, value: *const rm_datelogic_datetime, field: Field) -> Done {
+fn set_date(
+    handle: *mut rm_datelogic_recurrence,
+    value: *const rm_datelogic_datetime,
+    field: Field,
+) -> Done {
     let r = output(handle, 0)?;
     let c = civil_of(input(value, 1)?)?;
     r.rec.set_field(field, Ok(c)).map_err(typed)
@@ -358,7 +373,9 @@ pub unsafe extern "C" fn rm_datelogic_recurrence_recurrence_dates(
         let env = env_of(ctx, civil_of(input(now, 2)?)?);
         let (low, high) = (civil_of(input(low, 3)?)?, civil_of(input(high, 4)?)?);
         let needed = output(needed, 7)?;
-        let dates = rec.dates(Some(low), Some(high), false, &env).map_err(typed)?;
+        let dates = rec
+            .dates(Some(low), Some(high), false, &env)
+            .map_err(typed)?;
         *needed = dates.len();
         let out = output(out, 5)?;
         if capacity < dates.len() {

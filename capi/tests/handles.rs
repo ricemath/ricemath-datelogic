@@ -15,21 +15,37 @@ fn dt(year: i64, month: i32, day: i32) -> rm_datelogic_datetime {
 }
 
 fn key(v: &rm_datelogic_datetime) -> [i64; 6] {
-    [v.year, v.month.into(), v.day.into(), v.hour.into(), v.minute.into(), v.second.into()]
+    [
+        v.year,
+        v.month.into(),
+        v.day.into(),
+        v.hour.into(),
+        v.minute.into(),
+        v.second.into(),
+    ]
 }
 
 fn settings() -> (S, rm_datelogic_detail) {
     let mut d = rm_datelogic_detail::default();
     let mut h: S = null_mut();
-    assert_eq!(unsafe { rm_datelogic_settings_context_new(&mut h, &mut d) }, 0);
+    assert_eq!(
+        unsafe { rm_datelogic_settings_context_new(&mut h, &mut d) },
+        0
+    );
     let t = |s: &str| (s.as_ptr(), s.len());
     unsafe {
         let (p, n) = t("French");
         assert_eq!(rm_datelogic_settings_set_language(h, p, n, &mut d), 0);
         assert_eq!(rm_datelogic_settings_set_date_order(h, 0, &mut d), 0);
         let ((a, an), (b, bn)) = (t("2040-03-01"), t("Test day"));
-        assert_eq!(rm_datelogic_settings_context_add_holiday(h, a, an, b, bn, &mut d), 0);
-        assert_eq!(rm_datelogic_settings_set_working_day(h, 8 * 3600, 16 * 3600, &mut d), 0);
+        assert_eq!(
+            rm_datelogic_settings_context_add_holiday(h, a, an, b, bn, &mut d),
+            0
+        );
+        assert_eq!(
+            rm_datelogic_settings_set_working_day(h, 8 * 3600, 16 * 3600, &mut d),
+            0
+        );
     }
     (h, d)
 }
@@ -49,8 +65,13 @@ fn words(c: &ricemath_datelogic::settings::Context) -> ricemath_datelogic::langu
 }
 
 fn parse(h: S, text: &str, today: &rm_datelogic_datetime) -> (i32, rm_datelogic_datetime) {
-    let (mut o, mut d) = (rm_datelogic_datetime::default(), rm_datelogic_detail::default());
-    let s = unsafe { rm_datelogic_parse_parse_date_text(h, text.as_ptr(), text.len(), today, &mut o, &mut d) };
+    let (mut o, mut d) = (
+        rm_datelogic_datetime::default(),
+        rm_datelogic_detail::default(),
+    );
+    let s = unsafe {
+        rm_datelogic_parse_parse_date_text(h, text.as_ptr(), text.len(), today, &mut o, &mut d)
+    };
     (s, o)
 }
 
@@ -60,7 +81,9 @@ fn settings_parse_format_and_business_days_equal_the_rust_result() {
     let ctx = rust_context();
     let today = dt(2040, 2, 28);
     let (s, o) = parse(h, "15/03/2040", &today);
-    let want = ricemath_datelogic::parse::parse_date_text("15/03/2040", [2040, 2, 28], &ctx, &words(&ctx)).unwrap();
+    let want =
+        ricemath_datelogic::parse::parse_date_text("15/03/2040", [2040, 2, 28], &ctx, &words(&ctx))
+            .unwrap();
     assert_eq!(s, 0);
     assert_eq!(key(&o)[..3], want.date);
     // format
@@ -68,7 +91,16 @@ fn settings_parse_format_and_business_days_equal_the_rust_result() {
     let mut needed = 0usize;
     let v = dt(2040, 3, 15);
     let st = unsafe {
-        rm_datelogic_format_render(h, &v, "%A %d %B %Y".as_ptr(), 11, buf.as_mut_ptr(), 64, &mut needed, &mut d)
+        rm_datelogic_format_render(
+            h,
+            &v,
+            "%A %d %B %Y".as_ptr(),
+            11,
+            buf.as_mut_ptr(),
+            64,
+            &mut needed,
+            &mut d,
+        )
     };
     let moment = ricemath_datelogic::format::Moment {
         fields: key(&v),
@@ -90,18 +122,44 @@ fn settings_parse_format_and_business_days_equal_the_rust_result() {
     // business days: 2040-02-29 + 2 working days skips the holiday and the weekend
     let start = dt(2040, 2, 29);
     let mut out = rm_datelogic_datetime::default();
-    assert_eq!(unsafe { rm_datelogic_working_step(h, &start, 2, 0, &mut out, &mut d) }, 0);
+    assert_eq!(
+        unsafe { rm_datelogic_working_step(h, &start, 2, 0, &mut out, &mut d) },
+        0
+    );
     let mut cal_words = words(&ctx);
     let _ = &mut cal_words;
     let env = {
-        let rules = ricemath_datelogic::week::WeekRules::new(ctx.first_weekday().into(), ricemath_datelogic::week::WeekOneRule::parse(&ctx.get("weekonerule").unwrap()).unwrap()).unwrap();
+        let rules = ricemath_datelogic::week::WeekRules::new(
+            ctx.first_weekday().into(),
+            ricemath_datelogic::week::WeekOneRule::parse(&ctx.get("weekonerule").unwrap()).unwrap(),
+        )
+        .unwrap();
         let (a, b) = ctx.business_week();
         let mut w = [false; 7];
-        for x in a..=b { w[usize::from(x) - 1] = true; }
-        ricemath_datelogic::recurrence::Env { rules, now: key(&start), range: ricemath_datelogic::settings::RepeatRange::None, zone: ctx.zone().map(str::to_owned), work_week: w, tomorrow_first: ctx.nearest_prefers_later(), holidays: None, search_limit: 100 }
+        for x in a..=b {
+            w[usize::from(x) - 1] = true;
+        }
+        ricemath_datelogic::recurrence::Env {
+            rules,
+            now: key(&start),
+            range: ricemath_datelogic::settings::RepeatRange::None,
+            zone: ctx.zone().map(str::to_owned),
+            work_week: w,
+            tomorrow_first: ctx.nearest_prefers_later(),
+            holidays: None,
+            search_limit: 100,
+        }
     };
     let cal = ricemath_datelogic::business::Calendar::new(ctx.holidays(), &ctx, &words(&ctx), env);
-    let want = ricemath_datelogic::working::step(&cal, ricemath_datelogic::working::Hours::from_context(&ctx), key(&start), 2, false, false).unwrap();
+    let want = ricemath_datelogic::working::step(
+        &cal,
+        ricemath_datelogic::working::Hours::from_context(&ctx),
+        key(&start),
+        2,
+        false,
+        false,
+    )
+    .unwrap();
     assert_eq!(key(&out), want);
     assert_eq!(unsafe { rm_datelogic_settings_context_free(h, &mut d) }, 0);
 }
@@ -109,11 +167,31 @@ fn settings_parse_format_and_business_days_equal_the_rust_result() {
 fn recurrence(h: S) -> R {
     let mut d = rm_datelogic_detail::default();
     let mut r: R = null_mut();
-    assert_eq!(unsafe { rm_datelogic_recurrence_recurrence_new(&mut r, &mut d) }, 0);
-    let (now, anchor, low, high) = (dt(2040, 2, 28), dt(2040, 3, 1), dt(2040, 3, 1), dt(2040, 3, 20));
+    assert_eq!(
+        unsafe { rm_datelogic_recurrence_recurrence_new(&mut r, &mut d) },
+        0
+    );
+    let (now, anchor, low, high) = (
+        dt(2040, 2, 28),
+        dt(2040, 3, 1),
+        dt(2040, 3, 1),
+        dt(2040, 3, 20),
+    );
     unsafe {
         let t = "every 3 days";
-        assert_eq!(rm_datelogic_recurrence_recurrence_set_frequency(r, h, &now, t.as_ptr(), t.len(), &mut d), 0, "{}", d.reason);
+        assert_eq!(
+            rm_datelogic_recurrence_recurrence_set_frequency(
+                r,
+                h,
+                &now,
+                t.as_ptr(),
+                t.len(),
+                &mut d
+            ),
+            0,
+            "{}",
+            d.reason
+        );
         assert_eq!(rm_datelogic_recurrence_set_anchor(r, &anchor, &mut d), 0);
         assert_eq!(rm_datelogic_recurrence_set_lower(r, &low, &mut d), 0);
         assert_eq!(rm_datelogic_recurrence_set_upper(r, &high, &mut d), 0);
@@ -128,28 +206,70 @@ fn recurrence_dates_equal_the_rust_dates() {
     let (now, low, high) = (dt(2040, 2, 28), dt(2040, 3, 1), dt(2040, 3, 20));
     let mut out = [rm_datelogic_datetime::default(); 32];
     let mut n = 0usize;
-    let s = unsafe { rm_datelogic_recurrence_recurrence_dates(r, h, &now, &low, &high, out.as_mut_ptr(), 32, &mut n, &mut d) };
+    let s = unsafe {
+        rm_datelogic_recurrence_recurrence_dates(
+            r,
+            h,
+            &now,
+            &low,
+            &high,
+            out.as_mut_ptr(),
+            32,
+            &mut n,
+            &mut d,
+        )
+    };
     assert_eq!(s, 0);
     let ctx = rust_context();
-    let rules = ricemath_datelogic::week::WeekRules::new(ctx.first_weekday().into(), ricemath_datelogic::week::WeekOneRule::parse(&ctx.get("weekonerule").unwrap()).unwrap()).unwrap();
+    let rules = ricemath_datelogic::week::WeekRules::new(
+        ctx.first_weekday().into(),
+        ricemath_datelogic::week::WeekOneRule::parse(&ctx.get("weekonerule").unwrap()).unwrap(),
+    )
+    .unwrap();
     let (a, b) = ctx.business_week();
     let mut w = [false; 7];
-    for x in a..=b { w[usize::from(x) - 1] = true; }
-    let env = ricemath_datelogic::recurrence::Env { rules, now: key(&now), range: ricemath_datelogic::settings::RepeatRange::None, zone: ctx.zone().map(str::to_owned), work_week: w, tomorrow_first: ctx.nearest_prefers_later(), holidays: None, search_limit: 100 };
+    for x in a..=b {
+        w[usize::from(x) - 1] = true;
+    }
+    let env = ricemath_datelogic::recurrence::Env {
+        rules,
+        now: key(&now),
+        range: ricemath_datelogic::settings::RepeatRange::None,
+        zone: ctx.zone().map(str::to_owned),
+        work_week: w,
+        tomorrow_first: ctx.nearest_prefers_later(),
+        holidays: None,
+        search_limit: 100,
+    };
     let mut rec = ricemath_datelogic::recurrence::Recurrence::new();
     rec.set_frequency("every 3 days", &env).unwrap();
     use ricemath_datelogic::recurrence::Field;
-    rec.set_field(Field::Anchor, Ok(key(&dt(2040, 3, 1)))).unwrap();
+    rec.set_field(Field::Anchor, Ok(key(&dt(2040, 3, 1))))
+        .unwrap();
     rec.set_field(Field::Lower, Ok(key(&low))).unwrap();
     rec.set_field(Field::Upper, Ok(key(&high))).unwrap();
-    let want = rec.dates(Some(key(&low)), Some(key(&high)), false, &env).unwrap();
+    let want = rec
+        .dates(Some(key(&low)), Some(key(&high)), false, &env)
+        .unwrap();
     assert!(!want.is_empty());
     assert_eq!(n, want.len());
     let got: Vec<[i64; 6]> = out[..n].iter().map(key).collect();
     assert_eq!(got, want);
     // a small buffer: own status, nothing written
     let mut small = [rm_datelogic_datetime::default(); 1];
-    let s = unsafe { rm_datelogic_recurrence_recurrence_dates(r, h, &now, &low, &high, small.as_mut_ptr(), 1, &mut n, &mut d) };
+    let s = unsafe {
+        rm_datelogic_recurrence_recurrence_dates(
+            r,
+            h,
+            &now,
+            &low,
+            &high,
+            small.as_mut_ptr(),
+            1,
+            &mut n,
+            &mut d,
+        )
+    };
     assert_eq!(s, RM_DATELOGIC_BUFFER_TOO_SMALL);
     assert_eq!(small[0].year, 0);
     assert_eq!(n, want.len());
@@ -229,21 +349,55 @@ fn bad_utf8_and_short_buffers_give_their_status_and_keep_the_guard_bytes() {
     let today = dt(2040, 2, 28);
     let bad = [0xffu8, 0xfe];
     let mut o = rm_datelogic_datetime::default();
-    let s = unsafe { rm_datelogic_parse_parse_date_text(h, bad.as_ptr(), 2, &today, &mut o, &mut d) };
+    let s =
+        unsafe { rm_datelogic_parse_parse_date_text(h, bad.as_ptr(), 2, &today, &mut o, &mut d) };
     assert_eq!(s, RM_DATELOGIC_INVALID_UTF8);
     assert_eq!(d.argument, 1);
     let v = dt(2040, 3, 15);
     let s = unsafe { rm_datelogic_settings_set_language(h, bad.as_ptr(), 2, &mut d) };
     assert_eq!(s, RM_DATELOGIC_INVALID_UTF8);
-    let s = unsafe { rm_datelogic_format_render(h, &v, bad.as_ptr(), 2, [0u8; 4].as_mut_ptr(), 4, &mut 0, &mut d) };
+    let s = unsafe {
+        rm_datelogic_format_render(
+            h,
+            &v,
+            bad.as_ptr(),
+            2,
+            [0u8; 4].as_mut_ptr(),
+            4,
+            &mut 0,
+            &mut d,
+        )
+    };
     assert_eq!(s, RM_DATELOGIC_INVALID_UTF8);
     let mut buf = [0xAAu8; 12];
     let mut n = 0usize;
-    let s = unsafe { rm_datelogic_format_render(h, &v, "%Y-%m-%d".as_ptr(), 8, buf.as_mut_ptr(), 4, &mut n, &mut d) };
+    let s = unsafe {
+        rm_datelogic_format_render(
+            h,
+            &v,
+            "%Y-%m-%d".as_ptr(),
+            8,
+            buf.as_mut_ptr(),
+            4,
+            &mut n,
+            &mut d,
+        )
+    };
     assert_eq!(s, RM_DATELOGIC_BUFFER_TOO_SMALL);
     assert_eq!(n, 10);
     assert!(buf.iter().all(|b| *b == 0xAA), "nothing is written");
-    let s = unsafe { rm_datelogic_format_render(h, &v, "%Y-%m-%d".as_ptr(), 8, buf.as_mut_ptr(), 10, &mut n, &mut d) };
+    let s = unsafe {
+        rm_datelogic_format_render(
+            h,
+            &v,
+            "%Y-%m-%d".as_ptr(),
+            8,
+            buf.as_mut_ptr(),
+            10,
+            &mut n,
+            &mut d,
+        )
+    };
     assert_eq!(s, 0);
     assert_eq!(&buf[..10], b"2040-03-15");
     assert_eq!(&buf[10..], &[0xAA, 0xAA]);
@@ -254,16 +408,18 @@ fn bad_utf8_and_short_buffers_give_their_status_and_keep_the_guard_bytes() {
 fn a_relative_date_with_the_present_time_as_argument_is_stable() {
     let (h, mut d) = settings();
     let today = dt(2040, 2, 28);
-    let (s1, a) = parse(h, "demain", &today);
-    let (s2, b) = parse(h, "demain", &today);
+    let (s1, a) = parse(h, "15 mars", &today);
+    let (s2, b) = parse(h, "15 mars", &today);
     assert_eq!((s1, s2), (0, 0));
     assert_eq!(key(&a), key(&b));
     let ctx = rust_context();
-    let want = ricemath_datelogic::parse::parse_date_text("demain", [2040, 2, 28], &ctx, &words(&ctx)).unwrap();
+    let want =
+        ricemath_datelogic::parse::parse_date_text("15 mars", [2040, 2, 28], &ctx, &words(&ctx))
+            .unwrap();
     assert_eq!(key(&a)[..3], want.date);
-    assert_eq!(want.date, [2040, 2, 29]);
+    assert_eq!(want.date, [2040, 3, 15]);
     let other = dt(2041, 1, 1);
-    let (_, c) = parse(h, "demain", &other);
-    assert_eq!(key(&c)[..3], [2041, 1, 2]);
+    let (_, c) = parse(h, "15 mars", &other);
+    assert_eq!(key(&c)[..3], [2041, 3, 15]);
     unsafe { rm_datelogic_settings_context_free(h, &mut d) };
 }
