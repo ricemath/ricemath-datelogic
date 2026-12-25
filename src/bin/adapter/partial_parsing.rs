@@ -278,6 +278,8 @@ fn pattern(
         Err(e) => {
             slot.value = None;
             slot.supplied = None;
+            slot.invalid_date = false;
+            slot.snapshots = [None; 2];
             slot.source.clear();
             slot.error = if e == Error::PatternEmpty {
                 e.code().to_owned()
