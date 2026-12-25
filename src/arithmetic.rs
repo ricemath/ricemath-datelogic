@@ -294,7 +294,7 @@ pub fn invert_business(
         candidates.push(calendar);
     } else {
         let mut day = calendar.epoch_seconds().div_euclid(86_400);
-        while (day - 4).rem_euclid(7) >= i64::from(schedule.week_days()) {
+        while (day - 4).rem_euclid(7) >= schedule.week_days() {
             day -= 1;
         }
         let start = day * 86_400 + day_start;
