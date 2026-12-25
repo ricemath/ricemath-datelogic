@@ -14,7 +14,7 @@ fn odd_input_gives_text_and_no_panic() {
             "ago ago",
             "99999999999999999999 jours",
         ] {
-            let _ = table.to_english(input);
+            let _ = table.to_english(input, false).ok();
             let _ = table.phrases_to_english(input);
         }
     }
