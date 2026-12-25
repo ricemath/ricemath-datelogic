@@ -705,3 +705,9 @@ zone name or a bare abbreviation takes the standard reading.
 - Without a number of decimals the forms `d`, `h` and `t` show none. `.N` in the pattern wins.
 - A colon field may have a fraction; it spreads to the lower units like a fraction in words.
 - A duration with only negative fields shows one sign in front of its stored text.
+
+## DL-27 decisions
+
+- The filters `ibd`, `nbd` and `iw1` to `iw7` exist now because the scenarios of DL-27 use them. They read the work week of the settings; holidays and all other modifiers belong to DL-28 and DL-29.
+- A first `next` or `previous` that starts at a stored bound must end inside the bounds; otherwise the lookup is refused (`dates/out-of-range`).
+- An interval event before the anchor has no event when the anchor day does not exist in that month; after the anchor the day is clamped.

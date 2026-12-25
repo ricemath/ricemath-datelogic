@@ -58,11 +58,29 @@ fn read_now(value: &str) -> Option<Civil> {
     (d.len() == 3 && c.len() == 3).then(|| [d[0], d[1], d[2], c[0], c[1], c[2]])
 }
 
+/// Reads a work week such as `Monday-Friday`.
+fn read_work_week(value: &str) -> Option<[bool; 7]> {
+    let (from, to) = value.split_once('-')?;
+    let (from, to) = (weekday_number(from.trim())?, weekday_number(to.trim())?);
+    let mut week = [false; 7];
+    let mut day = from;
+    for _ in 0..7 {
+        *week.get_mut(usize::try_from(day - 1).ok()?)? = true;
+        if day == to {
+            break;
+        }
+        day = day % 7 + 1;
+    }
+    Some(week)
+}
+
 fn settings(config: Option<&Json>) -> Option<Settings> {
     let mut env = Env {
         rules: WeekRules::default(),
         now: [2040, 2, 28, 10, 20, 30],
         range: RepeatRange::None,
+        zone: None,
+        work_week: Env::MONDAY_TO_FRIDAY,
     };
     let mut context = Context::fixed();
     let mut limit = 100;
@@ -94,6 +112,8 @@ fn settings(config: Option<&Json>) -> Option<Settings> {
                         _ => return None,
                     };
                 }
+                "zone" => env.zone = Some(value.to_owned()),
+                "work week" => env.work_week = read_work_week(value)?,
                 "maximum attempts" => limit = value.parse().ok()?,
                 _ => {}
             }
@@ -119,7 +139,7 @@ fn state_record(recurrence: &Recurrence, status: Option<i64>) -> Json {
         member("recurrence", Json::Bool(true)),
         member("error", code(recurrence.error())),
         member("frequency", text(&recurrence.frequency_text())),
-        member("modifiers", text("")),
+        member("modifiers", text(&recurrence.modifier_text())),
         member("start", date_json(recurrence.field(Field::Lower))),
         member("end", date_json(recurrence.field(Field::Upper))),
         member("anchor", date_json(recurrence.field(Field::Anchor))),
@@ -201,13 +221,25 @@ fn act(
             state_record(recurrence, Some(i64::from(status.is_err())))
         }
         "read" => state_record(recurrence, None),
+        "modifiers" => {
+            let values: Vec<String> = action
+                .get("values")
+                .and_then(Json::as_list)?
+                .iter()
+                .map(|v| v.as_text().map(str::to_owned))
+                .collect::<Option<_>>()?;
+            let status = recurrence.set_modifiers(&values);
+            state_record(recurrence, Some(i64::from(status.is_err())))
+        }
         "nth" => {
             let index = match action.get("index") {
                 Some(Json::Int(n)) => *n,
                 _ => return None,
             };
-            let result = recurrence.nth(index, env);
-            event_record(recurrence, result)
+            match recurrence.nth(index, env) {
+                Err(Error::DatesSearchLimit) if recurrence.error().is_none() => rejected(),
+                result => event_record(recurrence, result),
+            }
         }
         "next" | "previous" => match recurrence.step(kind == "next", env) {
             Err(Error::DatesSearchLimit) => rejected(),
@@ -215,9 +247,10 @@ fn act(
         },
         "dates" => {
             let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
-            if args.len() > 2 {
+            if args.len() > 3 {
                 return None;
             }
+            let before_modifiers = matches!(args.get(2), Some(Json::Int(1)));
             let shape = action.get("shape").and_then(Json::as_text);
             let mut limits = [None, None];
             for (slot, arg) in limits.iter_mut().zip(args) {
@@ -240,7 +273,7 @@ fn act(
                 }
             }
             let events = recurrence
-                .dates(limits[0], limits[1], env)
+                .dates(limits[0], limits[1], before_modifiers, env)
                 .unwrap_or_default();
             Json::Object(vec![
                 member(

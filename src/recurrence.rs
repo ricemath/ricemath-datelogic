@@ -31,6 +31,82 @@ pub struct Env {
     pub now: Civil,
     /// The default range of a recurrence.
     pub range: RepeatRange,
+    /// The zone of the local times, if any.
+    pub zone: Option<String>,
+    /// The working days, Monday first.
+    pub work_week: [bool; 7],
+}
+
+impl Env {
+    /// The work week Monday to Friday.
+    pub const MONDAY_TO_FRIDAY: [bool; 7] = [true, true, true, true, true, false, false];
+
+    /// For a local time that the zone skips: the seconds to add to reach the first valid
+    /// time. `None` when there is no zone or the time exists.
+    fn gap_shift(&self, c: &Civil) -> Option<i64> {
+        use crate::zone::period::period_at_wall;
+        let zone = self.zone.as_deref()?;
+        let wall = seconds_of(c)?;
+        if period_at_wall(zone, wall, false).ok()?.is_some() {
+            return None;
+        }
+        let before = period_at_wall(zone, wall - 86_400, false).ok()??;
+        let after = period_at_wall(zone, wall + 86_400, false).ok()??;
+        Some(i64::from(after.utoff) - i64::from(before.utoff))
+    }
+}
+
+/// A filter on the events of a recurrence.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Modifier {
+    /// `ibd`: a working day.
+    Business,
+    /// `nbd`: not a working day.
+    NonBusiness,
+    /// `iw1` to `iw7`: Monday to Sunday.
+    Weekday(i64),
+}
+
+impl Modifier {
+    fn parse(token: &str) -> Result<Self> {
+        match token {
+            "ibd" => Ok(Self::Business),
+            "nbd" => Ok(Self::NonBusiness),
+            "iw1" | "iw2" | "iw3" | "iw4" | "iw5" | "iw6" | "iw7" => token[2..]
+                .parse()
+                .map(Self::Weekday)
+                .map_err(|_| Error::ModifiersUnknownModifier),
+            _ => Err(Error::ModifiersUnknownModifier),
+        }
+    }
+
+    fn text(self) -> String {
+        match self {
+            Self::Business => "ibd".to_owned(),
+            Self::NonBusiness => "nbd".to_owned(),
+            Self::Weekday(d) => format!("iw{d}"),
+        }
+    }
+}
+
+fn passes(modifiers: &[Modifier], c: &Civil, env: &Env) -> bool {
+    let Some(day) = day_of(c) else {
+        return modifiers.is_empty();
+    };
+    let weekday = weekday_of_day(day);
+    let working = usize::try_from(weekday - 1)
+        .ok()
+        .and_then(|i| env.work_week.get(i).copied())
+        .unwrap_or(false);
+    modifiers.iter().all(|m| match m {
+        Modifier::Business => working,
+        Modifier::NonBusiness => !working,
+        Modifier::Weekday(d) => weekday == *d,
+    })
+}
+
+fn shifted(c: Civil, seconds: i64) -> Option<Civil> {
+    civil_of_seconds(seconds_of(&c)?.checked_add(seconds)?)
 }
 
 // ---------------------------------------------------------------- small helpers
@@ -392,7 +468,18 @@ impl Frequency {
         })
     }
 
+    /// The events of one period. A local time that the zone skips has no event.
     fn events_of_unit(&self, level: usize, unit: i64, env: &Env) -> Vec<Option<Civil>> {
+        let mut events = self.events_of_unit_raw(level, unit, env);
+        for event in &mut events {
+            if event.is_some_and(|c| env.gap_shift(&c).is_some()) {
+                *event = None;
+            }
+        }
+        events
+    }
+
+    fn events_of_unit_raw(&self, level: usize, unit: i64, env: &Env) -> Vec<Option<Civil>> {
         let mut out = Vec::new();
         let dates: Vec<Option<i64>> = match level {
             0 => self.year_days(unit, env),
@@ -512,19 +599,40 @@ impl Frequency {
 
     // ------------------------------------------------------------ events
 
-    fn interval_event(&self, n: i64, anchor: &Civil) -> Option<Civil> {
+    fn interval_event(&self, n: i64, anchor: &Civil, env: &Env) -> Result<Option<Civil>> {
+        let out = Error::DatesSearchLimit;
         let months = 12 * self.interval[0] + self.interval[1];
-        let total = (anchor[0] * 12 + anchor[1] - 1).checked_add(n.checked_mul(months)?)?;
+        let total = (anchor[0] * 12 + anchor[1] - 1)
+            .checked_add(n.checked_mul(months).ok_or(out)?)
+            .ok_or(out)?;
         let (y, m) = (total.div_euclid(12), total.rem_euclid(12) + 1);
         if !(1..=9999).contains(&y) {
-            return None;
+            return Err(out);
+        }
+        if n < 0 && anchor[2] > month_length(y, m) {
+            return Ok(None);
         }
         let d = anchor[2].min(month_length(y, m));
-        let base = calendar::epoch_seconds(y, m, d, anchor[3], anchor[4], anchor[5]).ok()?;
+        let base =
+            calendar::epoch_seconds(y, m, d, anchor[3], anchor[4], anchor[5]).map_err(|_| out)?;
         let days = 7 * self.interval[2] + self.interval[3];
         let secs = self.interval[4] * 3600 + self.interval[5] * 60 + self.interval[6];
-        let delta = n.checked_mul(days * 86_400 + secs)?;
-        civil_of_seconds(base.checked_add(delta)?)
+        let delta = n
+            .checked_mul(
+                days.checked_mul(86_400)
+                    .ok_or(out)?
+                    .checked_add(secs)
+                    .ok_or(out)?,
+            )
+            .ok_or(out)?;
+        let civil = civil_of_seconds(base.checked_add(delta).ok_or(out)?).ok_or(out)?;
+        if !(1..=9999).contains(&civil[0]) {
+            return Err(out);
+        }
+        let shift = env.gap_shift(&civil).unwrap_or(0);
+        Ok(Some(
+            civil_of_seconds(seconds_of(&civil).ok_or(out)? + shift).ok_or(out)?,
+        ))
     }
 
     fn fixed_events(&self, default_year: i64, env: &Env) -> Vec<Civil> {
@@ -549,25 +657,32 @@ impl Frequency {
         if self.first_fixed != 1 || !self.sel[2].is_zero() || self.sel[1].is_zero() {
             return false;
         }
-        let days = self.sel[3].values();
-        if days.is_empty() {
+        if self.sel[3].0.is_empty() {
             return false;
         }
         self.sel[1].values().iter().all(|m| {
-            days.iter()
-                .all(|d| d.abs() > if *m == 2 { 29 } else { month_length(2041, *m) })
+            let length = if *m == 2 { 29 } else { month_length(2041, *m) };
+            let resolve = |v: i64| if v > 0 { v } else { length + v + 1 };
+            self.sel[3].0.iter().all(|item| match *item {
+                Item::Value(0) => false,
+                Item::Value(v) => v.abs() > length,
+                Item::Span(a, b) => resolve(a).max(1) > resolve(b).min(length),
+            })
         })
     }
 
     /// The `n`th event counted from the period of the anchor.
-    fn nth(&self, n: i64, anchor: &Civil, env: &Env) -> Option<Civil> {
+    fn nth(&self, n: i64, anchor: &Civil, env: &Env) -> Result<Option<Civil>> {
+        if self.level().is_none() && !self.is_fixed_date() {
+            return self.interval_event(n, anchor, env);
+        }
+        Ok(self.nth_slot(n, anchor, env))
+    }
+
+    fn nth_slot(&self, n: i64, anchor: &Civil, env: &Env) -> Option<Civil> {
         let Some(level) = self.level() else {
-            return if self.is_fixed_date() {
-                let list = self.fixed_events(anchor[0], env);
-                usize::try_from(n).ok().and_then(|i| list.get(i).copied())
-            } else {
-                self.interval_event(n, anchor)
-            };
+            let list = self.fixed_events(anchor[0], env);
+            return usize::try_from(n).ok().and_then(|i| list.get(i).copied());
         };
         let base = self.unit_value(level, anchor, env)?;
         let step = self.step(level);
@@ -613,6 +728,49 @@ impl Frequency {
         None
     }
 
+    /// The first moment of the period of `anchor`.
+    fn slot_start(&self, level: usize, anchor: &Civil, env: &Env) -> Option<Civil> {
+        let [y, m, d, h, mi, _] = *anchor;
+        match level {
+            0 => Some([y, 1, 1, 0, 0, 0]),
+            1 => Some([y, m, 1, 0, 0, 0]),
+            2 => civil_of_day(week_start(day_of(anchor)?, env), 0, 0, 0),
+            3 => Some([y, m, d, 0, 0, 0]),
+            4 => Some([y, m, d, h, 0, 0]),
+            _ => Some([y, m, d, h, mi, 0]),
+        }
+    }
+
+    /// The index of the first interval event at or after `bound` (`forward`), or the last at or
+    /// before it. Without a bound: index 0 forward, index -1 backward.
+    fn interval_start(
+        &self,
+        bound: Option<Civil>,
+        forward: bool,
+        anchor: &Civil,
+        env: &Env,
+    ) -> Option<i64> {
+        let Some(bound) = bound else {
+            return Some(if forward { 0 } else { -1 });
+        };
+        let months = 12 * self.interval[0] + self.interval[1];
+        let exact = (7 * self.interval[2] + self.interval[3]) * 86_400
+            + self.interval[4] * 3600
+            + self.interval[5] * 60
+            + self.interval[6];
+        let approx = (months * 2_629_746 + exact).max(1);
+        let mut n = (seconds_of(&bound)? - seconds_of(anchor)?).div_euclid(approx) - 2;
+        for _ in 0..SCAN_LIMIT {
+            if let Ok(Some(e)) = self.interval_event(n, anchor, env) {
+                if e > bound || (forward && e == bound) {
+                    break;
+                }
+            }
+            n += 1;
+        }
+        if forward { Some(n) } else { Some(n - 1) }
+    }
+
     /// The first event after (or, with `forward` false, before) `cursor`.
     fn neighbour(
         &self,
@@ -620,6 +778,7 @@ impl Frequency {
         anchor: &Civil,
         forward: bool,
         env: &Env,
+        pass: &dyn Fn(&Civil) -> bool,
     ) -> Result<Option<Civil>> {
         if self.impossible() {
             return Err(Error::DatesSearchLimit);
@@ -627,9 +786,9 @@ impl Frequency {
         let Some(level) = self.level() else {
             let list = self.fixed_events(anchor[0], env);
             return Ok(if forward {
-                list.into_iter().find(|e| e > cursor)
+                list.into_iter().find(|e| e > cursor && pass(e))
             } else {
-                list.into_iter().rev().find(|e| e < cursor)
+                list.into_iter().rev().find(|e| e < cursor && pass(e))
             });
         };
         let (Some(base), Some(here)) = (
@@ -653,7 +812,7 @@ impl Frequency {
             let mut found = events
                 .into_iter()
                 .flatten()
-                .filter(|e| if forward { e > cursor } else { e < cursor });
+                .filter(|e| (if forward { e > cursor } else { e < cursor }) && pass(e));
             let hit = if forward {
                 found.next()
             } else {
@@ -672,6 +831,8 @@ impl Frequency {
         high: &Civil,
         anchor: &Civil,
         env: &Env,
+        before_modifiers: bool,
+        pass: &dyn Fn(&Civil) -> bool,
     ) -> Result<Vec<Civil>> {
         if self.impossible() {
             return Err(Error::DatesSearchLimit);
@@ -682,10 +843,10 @@ impl Frequency {
                 return Ok(self
                     .fixed_events(anchor[0], env)
                     .into_iter()
-                    .filter(inside)
+                    .filter(|e| inside(e) && pass(e))
                     .collect());
             }
-            return self.enumerate_interval(low, high, anchor);
+            return self.enumerate_interval(low, high, anchor, env, pass);
         };
         let (Some(base), Some(from), Some(to)) = (
             self.unit_value(level, anchor, env),
@@ -702,17 +863,35 @@ impl Frequency {
         }
         let mut out = Vec::new();
         for p in first..=last {
-            out.extend(
-                self.events_of_unit(level, base + p * step, env)
-                    .into_iter()
-                    .flatten()
-                    .filter(inside),
-            );
+            let events = self.events_of_unit(level, base + p * step, env);
+            if before_modifiers {
+                // The limits select whole periods: a period counts when it starts no later
+                // than the upper limit and its first event is not before the lower limit.
+                let mut events: Vec<Civil> = events.into_iter().flatten().collect();
+                events.sort_unstable();
+                if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
+                    out.extend(events.into_iter().filter(|e| pass(e)));
+                }
+            } else {
+                out.extend(
+                    events
+                        .into_iter()
+                        .flatten()
+                        .filter(|e| inside(e) && pass(e)),
+                );
+            }
         }
         Ok(out)
     }
 
-    fn enumerate_interval(&self, low: &Civil, high: &Civil, anchor: &Civil) -> Result<Vec<Civil>> {
+    fn enumerate_interval(
+        &self,
+        low: &Civil,
+        high: &Civil,
+        anchor: &Civil,
+        env: &Env,
+        pass: &dyn Fn(&Civil) -> bool,
+    ) -> Result<Vec<Civil>> {
         let (Some(a), Some(l)) = (seconds_of(anchor), seconds_of(low)) else {
             return Err(Error::DatesOutOfRange);
         };
@@ -730,17 +909,22 @@ impl Frequency {
             if guard > ENUMERATE_LIMIT {
                 return Err(Error::DatesOutOfRange);
             }
-            let Some(e) = self.interval_event(n, anchor) else {
-                if n < 0 {
+            let e = match self.interval_event(n, anchor, env) {
+                Ok(Some(e)) => e,
+                Ok(None) => {
                     n += 1;
                     continue;
                 }
-                break;
+                Err(_) if n < 0 => {
+                    n += 1;
+                    continue;
+                }
+                Err(_) => break,
             };
             if &e > high {
                 break;
             }
-            if &e >= low {
+            if &e >= low && pass(&e) {
                 out.push(e);
             }
             n += 1;
@@ -933,7 +1117,8 @@ pub struct Recurrence {
     lower: Option<Civil>,
     upper: Option<Civil>,
     error: Option<Error>,
-    index: i64,
+    modifiers: Vec<Modifier>,
+    index: Option<i64>,
     cursor: Option<Civil>,
 }
 
@@ -986,7 +1171,7 @@ impl Recurrence {
             Ok((frequency, year)) => {
                 self.frequency = Some(frequency);
                 self.error = None;
-                self.index = 0;
+                self.index = None;
                 self.cursor = None;
                 if let Some(y) = year {
                     self.lower = Some([y, 1, 1, 0, 0, 0]);
@@ -1031,7 +1216,7 @@ impl Recurrence {
         match value {
             Ok(date) => {
                 *slot = Some(date);
-                self.index = 0;
+                self.index = None;
                 self.cursor = None;
                 Ok(())
             }
@@ -1043,16 +1228,64 @@ impl Recurrence {
         }
     }
 
-    fn ready(&self) -> Result<(&Frequency, Civil)> {
+    /// The normalised modifiers, joined with commas.
+    pub fn modifier_text(&self) -> String {
+        let texts: Vec<String> = self.modifiers.iter().map(|m| m.text()).collect();
+        texts.join(",")
+    }
+
+    /// Sets the modifiers. A first value `+` appends to the stored ones. Each value can hold
+    /// several names, separated by commas. Only the filters `ibd`, `nbd` and `iw1` to `iw7`
+    /// are known; any other name is refused and stores the error.
+    ///
+    /// # Errors
+    /// [`Error::ModifiersUnknownModifier`] for an unknown name.
+    pub fn set_modifiers(&mut self, values: &[String]) -> Result<()> {
+        let (append, names) = match values.split_first() {
+            Some((first, rest)) if first == "+" => (true, rest),
+            _ => (false, values),
+        };
+        let mut list = if append {
+            self.modifiers.clone()
+        } else {
+            Vec::new()
+        };
+        for name in names {
+            for token in name.split(',') {
+                let token = token.trim().to_lowercase();
+                match Modifier::parse(&token) {
+                    Ok(m) => list.push(m),
+                    Err(error) => {
+                        self.error = Some(error);
+                        return Err(error);
+                    }
+                }
+            }
+        }
+        self.modifiers = list;
+        self.index = None;
+        self.cursor = None;
+        Ok(())
+    }
+
+    /// The state when a lookup can answer: `Ok(None)` for a recurrence without a frequency.
+    fn ready(&self) -> Result<Option<(Frequency, Civil)>> {
         if let Some(error) = self.error {
             return Err(error);
         }
-        let frequency = self.frequency.as_ref().ok_or(Error::ParseEmpty)?;
+        if let (Some(low), Some(high)) = (self.lower, self.upper) {
+            if low > high {
+                return Err(Error::DatesOutOfRange);
+            }
+        }
+        let Some(frequency) = self.frequency.clone() else {
+            return Ok(None);
+        };
         let anchor = self
             .effective_anchor()
             .or_else(|| frequency.is_fixed_date().then_some([0; 6]))
             .ok_or(Error::DatesOutOfRange)?;
-        Ok((frequency, anchor))
+        Ok(Some((frequency, anchor)))
     }
 
     fn fixed_anchor(&self, anchor: Civil, env: &Env) -> Civil {
@@ -1063,43 +1296,93 @@ impl Recurrence {
         }
     }
 
-    /// The `n`th event counted from the period of the anchor. `Ok(None)` means no event.
+    /// The `n`th event counted from the period of the anchor. `Ok(None)` means no event; an
+    /// event that a modifier refuses is no event.
     ///
     /// # Errors
-    /// An error when the recurrence cannot answer: a stored error, no frequency, or no anchor
-    /// and no bounds.
+    /// An error when the recurrence cannot answer: a stored error, no anchor and no bounds,
+    /// or bounds in reverse order. [`Error::DatesSearchLimit`] for an event past year 9999.
     pub fn nth(&self, n: i64, env: &Env) -> Result<Option<Civil>> {
-        let (frequency, anchor) = self.ready()?;
+        let Some((frequency, anchor)) = self.ready()? else {
+            return Ok(None);
+        };
         let anchor = self.fixed_anchor(anchor, env);
-        Ok(frequency.nth(n, &anchor, env))
+        let event = frequency.nth(n, &anchor, env)?;
+        Ok(event.filter(|e| passes(&self.modifiers, e, env)))
     }
 
-    /// Moves to the next (or previous) event. The first move starts at the anchor.
+    /// Moves to the next (or previous) event. The first move starts at the lower bound (next),
+    /// at the upper bound (previous), or else at the period of the anchor; then each move goes
+    /// on from the last event. A first move that starts at a bound must end inside the bounds.
     ///
     /// # Errors
-    /// [`Error::DatesSearchLimit`] when the search does not end; other errors as for
-    /// [`Recurrence::nth`].
+    /// [`Error::DatesSearchLimit`] when the search does not end; [`Error::DatesOutOfRange`]
+    /// when the first event is outside the bounds; other errors as for [`Recurrence::nth`].
     pub fn step(&mut self, forward: bool, env: &Env) -> Result<Option<Civil>> {
-        let (frequency, anchor) = self.ready()?;
+        let Some((frequency, anchor)) = self.ready()? else {
+            return Ok(None);
+        };
         let anchor = self.fixed_anchor(anchor, env);
+        let modifiers = self.modifiers.clone();
+        let pass = |c: &Civil| passes(&modifiers, c, env);
+        let bound = if forward { self.lower } else { self.upper };
+        let inside =
+            |e: &Civil| self.lower.is_none_or(|l| *e >= l) && self.upper.is_none_or(|u| *e <= u);
+        let dir = if forward { 1 } else { -1 };
         if frequency.level().is_none() && !frequency.is_fixed_date() {
-            let index = self.index + if forward { 1 } else { -1 };
-            let event = frequency.interval_event(index, &anchor);
-            if event.is_some() {
-                self.index = index;
+            let first = self.index.is_none();
+            let Some(mut n) = (match self.index {
+                Some(i) => Some(i + dir),
+                None => frequency.interval_start(bound, forward, &anchor, env),
+            }) else {
+                return Ok(None);
+            };
+            for _ in 0..SCAN_LIMIT {
+                match frequency.interval_event(n, &anchor, env) {
+                    Ok(Some(e)) if pass(&e) => {
+                        if first && bound.is_some() && !inside(&e) {
+                            return Err(Error::DatesOutOfRange);
+                        }
+                        self.index = Some(n);
+                        return Ok(Some(e));
+                    }
+                    Ok(_) => {}
+                    Err(_) => break,
+                }
+                n += dir;
             }
-            return Ok(event);
+            return Ok(None);
         }
-        let cursor = self.cursor.unwrap_or(anchor);
-        let event = frequency.neighbour(&cursor, &anchor, forward, env)?;
-        if event.is_some() {
-            self.cursor = event;
+        let first = self.cursor.is_none();
+        let cursor = match (self.cursor, bound) {
+            (Some(c), _) => Some(c),
+            (None, Some(b)) => shifted(b, -dir),
+            (None, None) => match frequency.level() {
+                Some(level) => frequency
+                    .slot_start(level, &anchor, env)
+                    .and_then(|s| shifted(s, if forward { -1 } else { 0 })),
+                None if forward => Some([0; 6]),
+                None => Some([10_000, 1, 1, 0, 0, 0]),
+            },
+        };
+        let Some(cursor) = cursor else {
+            return Ok(None);
+        };
+        let event = frequency.neighbour(&cursor, &anchor, forward, env, &pass)?;
+        if let Some(e) = event {
+            if first && bound.is_some() && !inside(&e) {
+                return Err(Error::DatesOutOfRange);
+            }
+            self.cursor = Some(e);
+        } else if first && bound.is_some() {
+            return Err(Error::DatesOutOfRange);
         }
         Ok(event)
     }
 
-    /// The events between two limits; a missing limit is the stored bound. An error that ends
-    /// the search is stored.
+    /// The events between two limits; a missing limit is the stored bound. Without an anchor
+    /// the lower limit serves. With `before_modifiers` the limits select whole periods before
+    /// the modifiers filter the events. An error that ends the search is stored.
     ///
     /// # Errors
     /// The error of the search, or [`Error::DatesOutOfRange`] when a limit is missing.
@@ -1107,15 +1390,31 @@ impl Recurrence {
         &mut self,
         low: Option<Civil>,
         high: Option<Civil>,
+        before_modifiers: bool,
         env: &Env,
     ) -> Result<Vec<Civil>> {
-        let result = (|| {
-            let (frequency, anchor) = self.ready()?;
-            let anchor = self.fixed_anchor(anchor, env);
-            let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
-            let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
-            frequency.enumerate(&low, &high, &anchor, env)
-        })();
+        if let Some(error) = self.error {
+            return Err(error);
+        }
+        let Some(frequency) = self.frequency.clone() else {
+            return Ok(Vec::new());
+        };
+        let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
+        let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
+        if low > high {
+            return Ok(Vec::new());
+        }
+        let anchor = self
+            .effective_anchor()
+            .or_else(|| frequency.is_fixed_date().then_some([0; 6]))
+            .unwrap_or(low);
+        if self.effective_anchor().is_none() && !frequency.is_fixed_date() {
+            self.anchor = Some(low);
+        }
+        let anchor = self.fixed_anchor(anchor, env);
+        let modifiers = self.modifiers.clone();
+        let pass = |c: &Civil| passes(&modifiers, c, env);
+        let result = frequency.enumerate(&low, &high, &anchor, env, before_modifiers, &pass);
         if let Err(error) = result {
             self.error = Some(error);
         }
@@ -1151,6 +1450,8 @@ mod tests {
             rules: WeekRules::default(),
             now: [2040, 2, 28, 10, 20, 30],
             range: RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
         }
     }
 
@@ -1222,7 +1523,7 @@ mod tests {
     #[test]
     fn a_lookup_without_frequency_or_anchor_is_refused() {
         let mut r = Recurrence::new();
-        assert!(r.nth(0, &env()).is_err());
+        assert_eq!(r.nth(0, &env()), Ok(None));
         assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &env()), Ok(()));
         assert!(r.nth(0, &env()).is_err());
     }
@@ -1250,5 +1551,67 @@ mod tests {
             Ok(("0:0:0:3*0:0:0".to_owned(), None))
         );
         assert_eq!(text("every Monday in June 99").map(|r| r.1), Ok(Some(1999)));
+    }
+
+    #[test]
+    fn navigation_starts_at_the_anchor_period_and_goes_on_from_the_cursor() {
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("0:1*0:27--1:0:0:0", &env()), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([2040, 4, 13, 12, 34, 56])),
+            Ok(())
+        );
+        assert_eq!(r.step(true, &env()), Ok(Some([2040, 4, 27, 0, 0, 0])));
+        assert_eq!(r.step(false, &env()), Ok(Some([2040, 3, 31, 0, 0, 0])));
+    }
+
+    #[test]
+    fn reversed_bounds_and_missing_anchor_are_refused_without_panic() {
+        let mut r = Recurrence::new();
+        assert_eq!(r.step(true, &env()), Ok(None));
+        assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &env()), Ok(()));
+        assert!(r.step(true, &env()).is_err());
+        assert_eq!(
+            r.set_field(Field::Lower, Ok([2040, 4, 15, 0, 0, 0])),
+            Ok(())
+        );
+        assert_eq!(
+            r.set_field(Field::Upper, Ok([2040, 4, 13, 0, 0, 0])),
+            Ok(())
+        );
+        assert!(r.nth(0, &env()).is_err());
+        assert!(r.step(false, &env()).is_err());
+        assert_eq!(r.dates(None, None, false, &env()), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn an_event_past_year_9999_is_a_typed_error() {
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("1:0:0:0:0:0:0", &env()), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([9998, 6, 1, 0, 0, 0])),
+            Ok(())
+        );
+        assert_eq!(r.nth(1, &env()), Ok(Some([9999, 6, 1, 0, 0, 0])));
+        assert_eq!(r.nth(2, &env()), Err(Error::DatesSearchLimit));
+        assert_eq!(r.nth(i64::MAX, &env()), Err(Error::DatesSearchLimit));
+    }
+
+    #[test]
+    fn unknown_modifiers_are_refused_and_filters_thin_events() {
+        let mut r = Recurrence::new();
+        assert_eq!(
+            r.set_modifiers(&["bogus".to_owned()]),
+            Err(Error::ModifiersUnknownModifier)
+        );
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &env()), Ok(()));
+        assert_eq!(r.set_modifiers(&["ibd".to_owned()]), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([2040, 4, 14, 0, 0, 0])),
+            Ok(())
+        );
+        assert_eq!(r.nth(0, &env()), Ok(None));
+        assert_eq!(r.step(true, &env()), Ok(Some([2040, 4, 16, 0, 0, 0])));
     }
 }
