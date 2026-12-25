@@ -11,6 +11,7 @@ fn parsed(fields: [i64; 6], zone: &str) -> Parsed {
         fields,
         zone: zone.to_owned(),
         source_zone: None,
+        source: None,
         utc: 0,
     }
 }

@@ -640,6 +640,14 @@ no case is stored.
 | Unknown selector | A well-formed selector `%<X=N>` outside its domain stays as written. |
 | Repeated local hour | A local time that the zone shows twice renders in standard time when the text has no zone name. |
 
+## DL-14 open points
+
+- Eight scenarios of date-only and time-only parsing in French, German, Swedish and Dutch need the
+  word data of those languages. The word table has only English; a later language task adds them.
+- The scenario `["x", "2040-02-29"]` reads one letter as a zone with the offset +11:00. The
+  scenarios do not give the rule for the other letters, so this version does not read a letter as
+  a zone.
+
 ## DL-24: navigation
 
 - The first given clock field decides the step: hour = one day, minute = one hour, second = one
