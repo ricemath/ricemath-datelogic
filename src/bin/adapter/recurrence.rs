@@ -45,8 +45,16 @@ fn weekday_number(name: &str) -> Option<i64> {
 
 fn read_now(value: &str) -> Option<Civil> {
     let (date, clock) = value.split_once(' ')?;
-    let d: Vec<i64> = date.split('-').map(str::parse).collect::<Result<_, _>>().ok()?;
-    let c: Vec<i64> = clock.split(':').map(str::parse).collect::<Result<_, _>>().ok()?;
+    let d: Vec<i64> = date
+        .split('-')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
+    let c: Vec<i64> = clock
+        .split(':')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
     (d.len() == 3 && c.len() == 3).then(|| [d[0], d[1], d[2], c[0], c[1], c[2]])
 }
 
@@ -64,11 +72,15 @@ fn settings(config: Option<&Json>) -> Option<Settings> {
             match name.as_str() {
                 "now" => env.now = read_now(value)?,
                 "first weekday" => {
-                    env.rules = WeekRules::new(weekday_number(value)?, WeekOneRule::January(4)).ok()?;
+                    env.rules =
+                        WeekRules::new(weekday_number(value)?, WeekOneRule::January(4)).ok()?;
                 }
                 "date order" => {
                     context
-                        .set("numericdateorder", if value == "month-day" { "US" } else { "other" })
+                        .set(
+                            "numericdateorder",
+                            if value == "month-day" { "US" } else { "other" },
+                        )
                         .ok()?;
                 }
                 "recurrence range" => {
@@ -87,7 +99,11 @@ fn settings(config: Option<&Json>) -> Option<Settings> {
             }
         }
     }
-    Some(Settings { env, context, limit })
+    Some(Settings {
+        env,
+        context,
+        limit,
+    })
 }
 
 /// Reads a date text with the settings of the session.
@@ -165,7 +181,11 @@ fn act(
             state_record(recurrence, Some(i64::from(status.is_err())))
         }
         "parse" => {
-            if action.get("args").and_then(Json::as_list).is_some_and(|a| !a.is_empty()) {
+            if action
+                .get("args")
+                .and_then(Json::as_list)
+                .is_some_and(|a| !a.is_empty())
+            {
                 return None;
             }
             let status = recurrence.parse(argument("text")?, env);
@@ -223,7 +243,10 @@ fn act(
                 .dates(limits[0], limits[1], env)
                 .unwrap_or_default();
             Json::Object(vec![
-                member("events", Json::List(events.iter().map(|e| text(&shown(e))).collect())),
+                member(
+                    "events",
+                    Json::List(events.iter().map(|e| text(&shown(e))).collect()),
+                ),
                 member("error", code(recurrence.error())),
             ])
         }

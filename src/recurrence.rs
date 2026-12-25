@@ -355,7 +355,9 @@ impl Frequency {
     }
 
     fn level(&self) -> Option<usize> {
-        (1..=6).contains(&self.first_fixed).then(|| self.first_fixed - 1)
+        (1..=6)
+            .contains(&self.first_fixed)
+            .then(|| self.first_fixed - 1)
     }
 
     fn step(&self, level: usize) -> i64 {
@@ -448,7 +450,11 @@ impl Frequency {
 
     fn year_days(&self, year: i64, env: &Env) -> Vec<Option<i64>> {
         let mut out = Vec::new();
-        let months: Vec<i64> = self.sel[1].values().into_iter().filter(|m| *m != 0).collect();
+        let months: Vec<i64> = self.sel[1]
+            .values()
+            .into_iter()
+            .filter(|m| *m != 0)
+            .collect();
         if !months.is_empty() {
             for m in months {
                 out.extend(self.month_days(year, m, env));
@@ -461,7 +467,10 @@ impl Frequency {
         let length = i64::from(calendar::days_in_year(year));
         let (week, day) = (&self.sel[2], &self.sel[3]);
         if week.is_zero() {
-            return day_items(day, length).into_iter().map(|d| d.map(|d| first + d - 1)).collect();
+            return day_items(day, length)
+                .into_iter()
+                .map(|d| d.map(|d| first + d - 1))
+                .collect();
         }
         let weeks = env.rules.weeks_in_year(year).unwrap_or(52);
         let year_start = env.rules.week_year_start_number(year).unwrap_or(first);
@@ -486,7 +495,10 @@ impl Frequency {
         let length = month_length(year, month);
         let (week, day) = (&self.sel[2], &self.sel[3]);
         if week.is_zero() {
-            return day_items(day, length).into_iter().map(|d| d.map(|d| first + d - 1)).collect();
+            return day_items(day, length)
+                .into_iter()
+                .map(|d| d.map(|d| first + d - 1))
+                .collect();
         }
         let first_weekday = i64::from(env.rules.first_weekday());
         for w in week.values() {
@@ -569,7 +581,10 @@ impl Frequency {
                 return None;
             }
             let events = at(n.div_euclid(count))?;
-            return events.get(usize::try_from(n.rem_euclid(count)).ok()?).copied().flatten();
+            return events
+                .get(usize::try_from(n.rem_euclid(count)).ok()?)
+                .copied()
+                .flatten();
         }
         if n >= 0 {
             let (mut left, mut p) = (n, 0);
@@ -626,19 +641,24 @@ impl Frequency {
         let step = self.step(level);
         let start = (here - base).div_euclid(step);
         for k in 0..SCAN_LIMIT {
-            let p = if forward { start - 1 + k } else { start + 1 - k };
+            let p = if forward {
+                start - 1 + k
+            } else {
+                start + 1 - k
+            };
             let Some(unit) = p.checked_mul(step).and_then(|v| v.checked_add(base)) else {
                 break;
             };
             let events = self.events_of_unit(level, unit, env);
-            let mut found = events.into_iter().flatten().filter(|e| {
-                if forward {
-                    e > cursor
-                } else {
-                    e < cursor
-                }
-            });
-            let hit = if forward { found.next() } else { found.last() };
+            let mut found = events
+                .into_iter()
+                .flatten()
+                .filter(|e| if forward { e > cursor } else { e < cursor });
+            let hit = if forward {
+                found.next()
+            } else {
+                found.next_back()
+            };
             if hit.is_some() {
                 return Ok(hit);
             }
@@ -646,7 +666,13 @@ impl Frequency {
         Ok(None)
     }
 
-    fn enumerate(&self, low: &Civil, high: &Civil, anchor: &Civil, env: &Env) -> Result<Vec<Civil>> {
+    fn enumerate(
+        &self,
+        low: &Civil,
+        high: &Civil,
+        anchor: &Civil,
+        env: &Env,
+    ) -> Result<Vec<Civil>> {
         if self.impossible() {
             return Err(Error::DatesSearchLimit);
         }
@@ -687,8 +713,7 @@ impl Frequency {
     }
 
     fn enumerate_interval(&self, low: &Civil, high: &Civil, anchor: &Civil) -> Result<Vec<Civil>> {
-        let (Some(a), Some(l)) = (seconds_of(anchor), seconds_of(low))
-        else {
+        let (Some(a), Some(l)) = (seconds_of(anchor), seconds_of(low)) else {
             return Err(Error::DatesOutOfRange);
         };
         let months = 12 * self.interval[0] + self.interval[1];
@@ -837,14 +862,20 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
             format!("0:1*0:{}:0:0:0", ordinal_word(ord).ok_or(bad)?),
             year_tail(rest, now_year)?,
         ),
-        ["every", wd, "in" | "of", mo, rest @ ..] if weekday(wd).is_some() && month(mo).is_some() => {
+        ["every", wd, "in" | "of", mo, rest @ ..]
+            if weekday(wd).is_some() && month(mo).is_some() =>
+        {
             let year = match rest {
                 [] => None,
                 [y] => Some(year_word(y, now_year)?),
                 _ => return Err(bad),
             };
             (
-                format!("1*{}:1,2,3,4,5:{}:0:0:0", month(mo).ok_or(bad)?, weekday(wd).ok_or(bad)?),
+                format!(
+                    "1*{}:1,2,3,4,5:{}:0:0:0",
+                    month(mo).ok_or(bad)?,
+                    weekday(wd).ok_or(bad)?
+                ),
                 year,
             )
         }
@@ -914,7 +945,9 @@ impl Recurrence {
 
     /// The normalised frequency text, or `""`.
     pub fn frequency_text(&self) -> String {
-        self.frequency.as_ref().map_or_else(String::new, Frequency::text)
+        self.frequency
+            .as_ref()
+            .map_or_else(String::new, Frequency::text)
     }
 
     /// The stored error.
@@ -1070,7 +1103,12 @@ impl Recurrence {
     ///
     /// # Errors
     /// The error of the search, or [`Error::DatesOutOfRange`] when a limit is missing.
-    pub fn dates(&mut self, low: Option<Civil>, high: Option<Civil>, env: &Env) -> Result<Vec<Civil>> {
+    pub fn dates(
+        &mut self,
+        low: Option<Civil>,
+        high: Option<Civil>,
+        env: &Env,
+    ) -> Result<Vec<Civil>> {
         let result = (|| {
             let (frequency, anchor) = self.ready()?;
             let anchor = self.fixed_anchor(anchor, env);
@@ -1119,14 +1157,40 @@ mod tests {
     #[test]
     fn bad_texts_give_a_typed_error() {
         for text in [
-            "", ":::::::", "0:0:0:bad:0:0:0", "0:0:0:1:0:0", "0:0*0:1*0:0:0:0", "0:0:1*9:0:0:0",
-            "1*13:0:1:0:0:0", "*10000:1:0:1:0:0:0", "1*5-3:0:1:0:0:0", "1*0:0:1,x:0:0:0",
-            ":1:*1,2:0:0:0:0", "0:0:0:1:0:0:0*", "*", "0*1:0:0:0:0:0", "-1:0:0:0:0:0:0",
+            "",
+            ":::::::",
+            "0:0:0:bad:0:0:0",
+            "0:0:0:1:0:0",
+            "0:0*0:1*0:0:0:0",
+            "0:0:1*9:0:0:0",
+            "1*13:0:1:0:0:0",
+            "*10000:1:0:1:0:0:0",
+            "1*5-3:0:1:0:0:0",
+            "1*0:0:1,x:0:0:0",
+            ":1:*1,2:0:0:0:0",
+            "0:0:0:1:0:0:0*",
+            "*",
+            "0*1:0:0:0:0:0",
+            "-1:0:0:0:0:0:0",
         ] {
-            assert_eq!(Frequency::parse(text), Err(Error::ParseInvalidFrequency), "{text}");
+            assert_eq!(
+                Frequency::parse(text),
+                Err(Error::ParseInvalidFrequency),
+                "{text}"
+            );
         }
-        for text in ["every", "every week", "tuesday", "every day in 040", "on the of"] {
-            assert_eq!(parse_words(text, 2040).err(), Some(Error::ParseInvalidFrequency), "{text}");
+        for text in [
+            "every",
+            "every week",
+            "tuesday",
+            "every day in 040",
+            "on the of",
+        ] {
+            assert_eq!(
+                parse_words(text, 2040).err(),
+                Some(Error::ParseInvalidFrequency),
+                "{text}"
+            );
         }
     }
 
@@ -1135,7 +1199,10 @@ mod tests {
         let text = |t: &str| Frequency::parse(t).map(|f| f.text());
         assert_eq!(text("0:0:0:0:0:0:0").as_deref(), Ok("0:0:0:0:0:0:1"));
         assert_eq!(text("1:0*0:1:0:0:0").as_deref(), Ok("1*0:0:1:0:0:0"));
-        assert_eq!(text("0:1*0:-3--1:0:0:0").as_deref(), Ok("0:1*0:-3,-2,-1:0:0:0"));
+        assert_eq!(
+            text("0:1*0:-3--1:0:0:0").as_deref(),
+            Ok("0:1*0:-3,-2,-1:0:0:0")
+        );
         assert_eq!(text("*:6:0:1:0:0:0").as_deref(), Ok("*0:6:0:1:0:0:0"));
     }
 
@@ -1143,7 +1210,10 @@ mod tests {
     fn monthly_events_count_slots() {
         let mut r = Recurrence::new();
         assert_eq!(r.set_frequency("0:1*0:31:0:0:0", &env()), Ok(()));
-        assert_eq!(r.set_field(Field::Anchor, Ok([2040, 4, 13, 12, 34, 56])), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([2040, 4, 13, 12, 34, 56])),
+            Ok(())
+        );
         assert_eq!(r.nth(0, &env()), Ok(None));
         assert_eq!(r.nth(1, &env()), Ok(Some([2040, 5, 31, 0, 0, 0])));
         assert_eq!(r.nth(-1, &env()), Ok(Some([2040, 3, 31, 0, 0, 0])));
@@ -1161,15 +1231,24 @@ mod tests {
     fn an_impossible_selection_hits_the_search_limit() {
         let mut r = Recurrence::new();
         assert_eq!(r.set_frequency("1*2:0:30:0:0:0", &env()), Ok(()));
-        assert_eq!(r.set_field(Field::Anchor, Ok([2040, 2, 1, 0, 0, 0])), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([2040, 2, 1, 0, 0, 0])),
+            Ok(())
+        );
         assert_eq!(r.step(true, &env()), Err(Error::DatesSearchLimit));
     }
 
     #[test]
     fn written_forms_have_numeric_forms() {
         let text = |t: &str| parse_words(t, 2040).map(|(f, y)| (f.text(), y));
-        assert_eq!(text("last Tuesday in June 2040"), Ok(("1*6:-1:2:0:0:0".to_owned(), Some(2040))));
-        assert_eq!(text("every 3rd day"), Ok(("0:0:0:3*0:0:0".to_owned(), None)));
+        assert_eq!(
+            text("last Tuesday in June 2040"),
+            Ok(("1*6:-1:2:0:0:0".to_owned(), Some(2040)))
+        );
+        assert_eq!(
+            text("every 3rd day"),
+            Ok(("0:0:0:3*0:0:0".to_owned(), None))
+        );
         assert_eq!(text("every Monday in June 99").map(|r| r.1), Ok(Some(1999)));
     }
 }
