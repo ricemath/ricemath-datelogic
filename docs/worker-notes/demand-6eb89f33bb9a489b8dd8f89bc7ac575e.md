@@ -5,3 +5,4 @@ DL-18: read spec, implement pattern parsing in src/, wire adapter, run tools/spe
 built; running DL-18 scenarios
 - 2026-12-25T02:24:25Z launcher: no commit for 60 s; 548 s elapsed. Files changed so far: docs/DIFFERENCES.md, docs/SOURCES.md, docs/worker-notes/demand-6eb89f33bb9a489b8dd8f89bc7ac575e.md, src/arithmetic.rs, src/bin/adapter/arithmetic.rs, src/bin/adapter/pattern_parsing.rs, src/interval.rs, src/language.rs, src/lib.rs, src/parse.rs, src/pattern.rs, tools/spec-enabled/DL-18.txt.
 done: gate green, 154 scenarios pass, tests/pattern_parsing.rs added
+- 2026-12-25T02:26:26Z launcher: no commit for 60 s; 669 s elapsed. Files changed so far: docs/DIFFERENCES.md, docs/SOURCES.md, docs/worker-notes/demand-6eb89f33bb9a489b8dd8f89bc7ac575e.md, src/arithmetic.rs, src/bin/adapter/arithmetic.rs, src/bin/adapter/pattern_parsing.rs, src/interval.rs, src/language.rs, src/lib.rs, src/parse.rs, src/pattern.rs, tests/pattern_parsing.rs.
