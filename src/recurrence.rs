@@ -652,13 +652,17 @@ impl Frequency {
         if self.first_fixed != 1 || !self.sel[2].is_zero() || self.sel[1].is_zero() {
             return false;
         }
-        let days = self.sel[3].values();
-        if days.is_empty() {
+        if self.sel[3].0.is_empty() {
             return false;
         }
         self.sel[1].values().iter().all(|m| {
-            days.iter()
-                .all(|d| d.abs() > if *m == 2 { 29 } else { month_length(2041, *m) })
+            let length = if *m == 2 { 29 } else { month_length(2041, *m) };
+            let resolve = |v: i64| if v > 0 { v } else { length + v + 1 };
+            self.sel[3].0.iter().all(|item| match *item {
+                Item::Value(0) => false,
+                Item::Value(v) => v.abs() > length,
+                Item::Span(a, b) => resolve(a).max(1) > resolve(b).min(length),
+            })
         })
     }
 
@@ -1394,6 +1398,9 @@ impl Recurrence {
             .effective_anchor()
             .or_else(|| frequency.is_fixed_date().then_some([0; 6]))
             .unwrap_or(low);
+        if self.effective_anchor().is_none() && !frequency.is_fixed_date() {
+            self.anchor = Some(low);
+        }
         let anchor = self.fixed_anchor(anchor, env);
         let modifiers = self.modifiers.clone();
         let pass = |c: &Civil| passes(&modifiers, c, env);
