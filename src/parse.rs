@@ -19,7 +19,7 @@ pub const ISO_TEMPLATES: &[&str] = &[
     "4MD", "4-M-D", "2MD", "2-M-D", "-2MD", "-2-M-D", "--MD", "--M-D", "---D",
     // Ordinal dates.
     "4J", "4-J", "2J", "2-J", "-2J", "-2-J", "-J", // Week dates.
-    "4Wwd", "4-Ww-d", "2Wwd", "2-Ww-d", "-2Wwd", "-2-Ww-d", "-1Wwd", "-1-Ww-d", "-Wwd", "-Ww-d",
+    "4Wwd", "4-Ww-d", "2Wwd", "2-Ww-d", "-2Wwd", "-2-Ww-d", "-Wwd", "-Ww-d",
     "-W-d", "---d", // Truncated forms.
     "4-M", "4", "C", "-2M", "-2-M", "-2", "--M", "4Ww", "4-Ww", "2Ww", "2-Ww", "-2Ww", "-2-Ww",
     "-Ww",
