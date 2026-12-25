@@ -596,6 +596,42 @@ impl ValueItem {
         self.after_set(result)
     }
 
+    /// Replaces the time of a date with `HH`, `HH:MM` or `HH:MM:SS` text and keeps its date.
+    /// `24:00:00` is the start of the same day; with `keep_end_of_day` it is the start of the
+    /// next day.
+    ///
+    /// # Errors
+    /// [`Error::ParseUnrecognized`] for other text or a value without a date, and
+    /// [`Error::SetInvalidArguments`] for a value that is not a date.
+    pub fn parse_time(&mut self, text: &str, keep_end_of_day: bool) -> Result<()> {
+        let result = match &self.body {
+            Body::Date(d) => match (d.readings, crate::parse_text::read_time_text(text)) {
+                (Some(r), Ok(t)) => {
+                    let mut f = r[0];
+                    let mut day = (f[0], f[1], f[2]);
+                    if t == [24, 0, 0] && keep_end_of_day {
+                        let next = calendar::day_number(day.0, day.1, day.2)
+                            .and_then(|n| calendar::date_of_day_number(n + 1));
+                        match next {
+                            Ok(v) => day = v,
+                            Err(e) => return self.after_set(Err(e)),
+                        }
+                    }
+                    let t = if t == [24, 0, 0] { [0, 0, 0] } else { t };
+                    f = [day.0, day.1, day.2, t[0], t[1], t[2]];
+                    check_date(f, Error::ParseUnrecognized).map(|f| {
+                        if let Body::Date(d) = &mut self.body {
+                            d.readings = Some([f; 3]);
+                        }
+                    })
+                }
+                _ => Err(Error::ParseUnrecognized),
+            },
+            _ => Err(Error::SetInvalidArguments),
+        };
+        self.after_set(result)
+    }
+
     fn after_set(&mut self, result: Result<()>) -> Result<()> {
         match result {
             Ok(()) => self.error = None,

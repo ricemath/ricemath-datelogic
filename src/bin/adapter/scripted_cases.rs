@@ -823,6 +823,31 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
             };
             match (what, text) {
                 ("parse", Some(t)) => status(value.parse(t)),
+                ("parse-time", Some(t)) => status(
+                    value.parse_time(t, args.get(1).and_then(Json::as_text) == Some("skip-iso")),
+                ),
+                ("replace", Some(kind)) => {
+                    let numbers: Option<Vec<i64>> = match args.get(1) {
+                        Some(Json::List(l)) => l
+                            .iter()
+                            .map(|j| if let Json::Int(n) = j { Some(*n) } else { None })
+                            .collect(),
+                        _ => None,
+                    };
+                    match (kind, numbers) {
+                        ("date" | "zdate", Some(f)) => status(value.set_date(&f)),
+                        ("time", Some(t)) if t.len() == 3 => {
+                            let mut f = value.fields(None);
+                            if f.len() == 6 {
+                                f[3..6].copy_from_slice(&t);
+                                status(value.set_date(&f))
+                            } else {
+                                rejected()
+                            }
+                        }
+                        _ => rejected(),
+                    }
+                }
                 ("parse-format", Some(t)) => {
                     match args
                         .get(1)
