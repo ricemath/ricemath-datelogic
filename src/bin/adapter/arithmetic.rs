@@ -5,10 +5,12 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
-use ricemath_datelogic::arithmetic::add_interval;
-use ricemath_datelogic::interval::{Entry, Interval, Kind, Mode, ParseOptions, Schedule};
+use ricemath_datelogic::arithmetic::{add_business, add_interval, civil};
+use ricemath_datelogic::format::Moment;
+use ricemath_datelogic::interval::{Calc, Entry, Interval, Kind, Mode, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse::parse_date_text;
+use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::value::Instant;
 use std::collections::HashMap;
@@ -71,14 +73,28 @@ fn schedule(config: Option<&Json>) -> Option<Schedule> {
     Schedule::new(day_seconds, week_days).ok()
 }
 
+/// The start of the work day in seconds after midnight: the first time of `work hours`, or
+/// 09:00; an all-day work day starts at midnight.
+fn day_start(config: Option<&Json>) -> i64 {
+    let get = |name: &str| config.and_then(|c| c.get(name)).and_then(Json::as_text);
+    if get("all-day work") == Some("yes") {
+        return 0;
+    }
+    let start = get("work hours")
+        .and_then(|hours| hours.split_once('-'))
+        .and_then(|(a, _)| a.split_once(':'))
+        .and_then(|(h, m)| Some(h.parse::<i64>().ok()? * 3600 + m.parse::<i64>().ok()? * 60));
+    start.unwrap_or(32_400)
+}
+
 fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
     let error = status.or(slot.error);
     let ok = error.is_none() && slot.value.is_some();
     let interval = slot.value.unwrap_or_else(Interval::zero);
-    let shown = if slot.value.is_some() && ok {
-        interval.field_text()
+    let (shown, spoken) = if slot.value.is_some() && ok {
+        (interval.field_text(), interval.text())
     } else {
-        String::new()
+        (String::new(), String::new())
     };
     let flag = |kind: Kind| Json::Bool(ok && interval.kind() == kind);
     let mode = |m: Mode| Json::Bool(ok && interval.mode() == m);
@@ -95,7 +111,7 @@ fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
         member("ok", Json::Bool(ok)),
         member("status", Json::Int(i64::from(!ok))),
         member("error", text(error.map_or("", Error::code))),
-        member("value", text(&shown)),
+        member("value", text(&spoken)),
         member("fields", text(&shown)),
         member("input", text(&slot.input)),
         member("type", text(interval.kind().name())),
@@ -131,17 +147,33 @@ fn entry(json: &Json) -> Entry {
     }
 }
 
-/// The parse options of positional arguments: a mode word and a flag.
+/// The parse options of positional arguments (a mode word or a business flag, then a flag that
+/// keeps the fields as written) or of one option record (`type`, `nonorm`, `mode`).
 fn parse_options(args: &[Json]) -> Result<ParseOptions, Error> {
     if args.len() > 2 {
         return Err(Error::ParseInvalidDuration);
     }
     let mut options = ParseOptions::default();
+    if let [Json::Object(members)] = args {
+        for (key, value) in members {
+            match (key.to_ascii_lowercase().as_str(), value) {
+                ("type", Json::Text(word)) => {
+                    options.kind = Some(Kind::from_name(word).ok_or(Error::ParseInvalidDuration)?);
+                }
+                ("nonorm" | "nonormalize", Json::Int(flag)) => options.no_normalize = *flag != 0,
+                ("mode", Json::Text(word)) => options.mode_word = Some(word.clone()),
+                _ => return Err(Error::ParseInvalidDuration),
+            }
+        }
+        return Ok(options);
+    }
     for (index, arg) in args.iter().enumerate() {
-        match arg {
-            Json::Text(word) if index == 0 => options.mode_word = Some(word.clone()),
-            Json::Int(flag) => options.no_normalize |= *flag == 1,
-            Json::Null => {}
+        match (index, arg) {
+            (0, Json::Text(word)) => options.mode_word = Some(word.clone()),
+            (0, Json::Int(0)) => options.mode_word = Some("standard".to_owned()),
+            (0, Json::Int(1)) => options.mode_word = Some("business".to_owned()),
+            (1, Json::Int(flag @ (0 | 1))) => options.no_normalize = *flag == 1,
+            (_, Json::Null) => {}
             _ => return Err(Error::ParseInvalidDuration),
         }
     }
@@ -150,12 +182,14 @@ fn parse_options(args: &[Json]) -> Result<ParseOptions, Error> {
 
 struct Session {
     schedule: Schedule,
+    day_start: i64,
     slots: HashMap<String, Slot>,
     context: Context,
 }
 
 impl Session {
     fn parse_interval(&self, input: &str, args: &[Json]) -> IntervalSlot {
+        let input = input.trim();
         let result = parse_options(args).and_then(|o| Interval::parse(input, &o, &self.schedule));
         match result {
             Ok(value) => IntervalSlot {
@@ -172,6 +206,21 @@ impl Session {
     }
 
     fn parse_date(&self, input: &str) -> DateSlot {
+        let words = WordTable::english();
+        let with_clock = if input.contains(':') {
+            parse_instant(input, &self.context, &words, &Options::default())
+                .ok()
+                .and_then(|p| Moment::from_parsed(&p).ok().map(|_| p))
+                .and_then(|p| Instant::from_epoch_seconds(p.utc).ok())
+        } else {
+            None
+        };
+        if let Some(value) = with_clock {
+            return DateSlot {
+                value: Some(value),
+                error: None,
+            };
+        }
         let found = parse_date_text(input, [2040, 2, 28], &self.context, &WordTable::english())
             .and_then(|d| {
                 let [y, m, day] = d.date;
@@ -275,6 +324,87 @@ impl Session {
                 ]))
             }
             "calculate" => self.calculate(action, name, args),
+            "function" => self.function(action),
+            "civil" => {
+                let function = action.get("function").and_then(Json::as_text)?;
+                let operands = action.get("operands").and_then(Json::as_list)?;
+                let left = operands.first().and_then(Json::as_text)?;
+                let right = operands.get(1).and_then(Json::as_text)?;
+                let subtract = action.get("subtract").and_then(Json::as_text) == Some("yes");
+                let shown = civil(function, left, right, subtract).unwrap_or_default();
+                Some(Json::Object(vec![member("value", Json::Text(shown))]))
+            }
+            _ => None,
+        }
+    }
+
+    /// The one-call functions of the text profile: `calculate` of two dates (the exact length
+    /// from the first to the second) and `format interval`.
+    fn function(&self, action: &Json) -> Option<Json> {
+        let args = action.get("args").and_then(Json::as_list)?;
+        match action.get("function").and_then(Json::as_text)? {
+            "calculate" => {
+                let (a, b) = (args.first()?.as_text()?, args.get(1)?.as_text()?);
+                let mode = args.get(2).and_then(Json::as_text).unwrap_or("exact");
+                let (a, b) = (self.parse_date(a).value, self.parse_date(b).value);
+                let shown = match (a, b, mode) {
+                    (Some(a), Some(b), "exact" | "semi") => {
+                        let kind = if mode == "exact" {
+                            Kind::Exact
+                        } else {
+                            Kind::Semi
+                        };
+                        let seconds = b.epoch_seconds().checked_sub(a.epoch_seconds())?;
+                        let (h, m, s) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
+                        Interval::new([0, 0, 0, 0, h, m, s], Mode::Standard, Kind::Exact)
+                            .map(|v| v.convert(kind, &self.schedule).field_text())
+                            .unwrap_or_default()
+                    }
+                    _ => String::new(),
+                };
+                Some(Json::Object(vec![member("value", Json::Text(shown))]))
+            }
+            "format interval" => {
+                let mut rest = args.get(1..)?;
+                let mut calc = Calc::Exact;
+                if let Some(found) = rest
+                    .first()
+                    .and_then(Json::as_text)
+                    .and_then(Calc::from_name)
+                {
+                    calc = found;
+                    rest = &rest[1..];
+                }
+                let mut decimals = 0;
+                match rest.first() {
+                    Some(Json::Null) => rest = &rest[1..],
+                    Some(Json::Int(n)) => {
+                        decimals = usize::try_from(*n).unwrap_or(0).min(100);
+                        rest = &rest[1..];
+                    }
+                    _ => {}
+                }
+                let value = Interval::parse(
+                    args.first()?.as_text()?,
+                    &ParseOptions::default(),
+                    &self.schedule,
+                )
+                .ok();
+                let list: Vec<Json> = match value {
+                    Some(v) => rest
+                        .iter()
+                        .filter_map(Json::as_text)
+                        .map(|p| Json::Text(v.render_with(p, &self.schedule, calc, decimals)))
+                        .collect(),
+                    None => Vec::new(),
+                };
+                let joined: Vec<&str> = list.iter().filter_map(Json::as_text).collect();
+                let joined = joined.join(" ");
+                Some(Json::Object(vec![
+                    member("list", Json::List(list)),
+                    member("joined", Json::Text(joined)),
+                ]))
+            }
             _ => None,
         }
     }
@@ -376,7 +506,18 @@ impl Session {
                 let (Some(date), Some(interval)) = (d.value, i.value) else {
                     return Some(none_record());
                 };
-                match add_interval(date, &interval, subtract != 0) {
+                let moved = if interval.mode() == Mode::Business {
+                    add_business(
+                        date,
+                        &interval,
+                        subtract != 0,
+                        self.day_start,
+                        &self.schedule,
+                    )
+                } else {
+                    add_interval(date, &interval, subtract != 0)
+                };
+                match moved {
                     Ok(value) => {
                         let slot = DateSlot {
                             value: Some(value),
@@ -405,6 +546,7 @@ fn session(request: &Json) -> Outcome {
     };
     let mut session = Session {
         schedule,
+        day_start: day_start(request.get("config")),
         slots: HashMap::new(),
         context: Context::fixed(),
     };

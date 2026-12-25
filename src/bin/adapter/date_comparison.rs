@@ -111,6 +111,7 @@ fn durations(request: &Json) -> Outcome {
         let options = ParseOptions {
             mode_word: business.then(|| "business".to_owned()),
             no_normalize: false,
+            kind: None,
         };
         Interval::parse(&text, &options, &schedule)
     };

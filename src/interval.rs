@@ -133,6 +133,11 @@ impl Schedule {
         self.day_seconds
     }
 
+    /// The number of work days of a business week.
+    pub fn week_days(self) -> i64 {
+        self.week_days
+    }
+
     /// The numerators of the unit lengths and their common denominator.
     fn units(self, mode: Mode) -> ([i128; 7], i128) {
         match mode {
@@ -172,6 +177,8 @@ pub struct ParseOptions {
     pub mode_word: Option<String>,
     /// Keep the fields as written.
     pub no_normalize: bool,
+    /// A type that the caller selects, instead of the type that the text has.
+    pub kind: Option<Kind>,
 }
 
 /// One entry of a change of an interval.
@@ -252,7 +259,15 @@ const TENS_WORDS: [&str; 8] = [
     "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
 ];
 
+/// The English ordinal words that stand for a count, as in `first day`.
+const ORDINAL_WORDS: [&str; 10] = [
+    "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+];
+
 fn word_number(word: &str) -> Option<i64> {
+    if let Some(n) = ORDINAL_WORDS.iter().position(|&w| w == word) {
+        return i64::try_from(n + 1).ok();
+    }
     if let Some(n) = NUMBER_WORDS.iter().position(|&w| w == word) {
         return i64::try_from(n).ok();
     }
@@ -378,6 +393,20 @@ impl Interval {
         )
     }
 
+    /// The fields as text, as `set` and the readers show them: the sign of the first field that
+    /// is not zero stands on that field only, and a later field with the same sign has no sign.
+    pub fn text(&self) -> String {
+        let first = self.fields.iter().find(|f| **f != 0).copied().unwrap_or(0);
+        let mut shown = Vec::with_capacity(7);
+        let mut seen = false;
+        for f in self.fields {
+            let same = f != 0 && (f < 0) == (first < 0);
+            shown.push(if seen && same { f.abs() } else { f }.to_string());
+            seen |= f != 0;
+        }
+        shown.join(":")
+    }
+
     /// Reads interval text. Forms: colon fields (`1:2:3` is hours, minutes, seconds, filled from
     /// the right, an empty field is zero, a sign carries to the later fields), and words (`1 year
     /// 2 days`, `two hours`, `1.5 days`, `2 days ago`, `in 3 hours`, `1 minute 30`) with the word
@@ -403,6 +432,8 @@ impl Interval {
         let mut negate = false;
         if tokens.len() >= 2 && tokens[tokens.len() - 2..] == ["from", "now"] {
             tokens.truncate(tokens.len() - 2);
+        } else if tokens.len() >= 2 && tokens.last() == Some(&"later") {
+            tokens.pop();
         } else if tokens.last() == Some(&"ago") {
             negate = true;
             tokens.pop();
@@ -439,6 +470,9 @@ impl Interval {
         } else {
             Self::read_words(&tokens, &mut whole, &mut frac)?;
         }
+        if business && options.mode_word.as_deref() == Some("standard") {
+            return Err(bad);
+        }
         let mode = if business {
             Mode::Business
         } else {
@@ -456,7 +490,13 @@ impl Interval {
             }
         }
         within(&fields)?;
-        let kind = default_kind(&fields, mode);
+        let mut kind = default_kind(&fields, mode);
+        if frac.iter().any(|f| *f != 0.0) {
+            kind = Kind::Estimated;
+        }
+        if let Some(chosen) = options.kind {
+            kind = chosen;
+        }
         let mut interval = Self { fields, mode, kind };
         if !no_normalize {
             interval = interval.normalized(schedule)?;
@@ -546,7 +586,14 @@ impl Interval {
         schedule: &Schedule,
     ) -> Result<[i64; 7]> {
         let day_hours = f64::from(i32::try_from(schedule.day_hours(mode)).unwrap_or(24));
-        let ratio = [12.0, 30.436_875, 7.0, day_hours, 60.0, 60.0, 1.0];
+        let (month_days, week_days) = match mode {
+            Mode::Standard => (30.436_875, 7.0),
+            Mode::Business => {
+                let wd = schedule.week_days as f64;
+                (365.2425 * wd / 7.0 / 12.0, wd)
+            }
+        };
+        let ratio = [12.0, month_days, week_days, day_hours, 60.0, 60.0, 1.0];
         let target = [1, 3, 3, 4, 5, 6, 6];
         for i in 0..7 {
             let f = frac[i];
@@ -578,13 +625,29 @@ impl Interval {
         let months = f[0] * 12 + f[1];
         f[0] = months / 12;
         f[1] = months % 12;
-        let seconds = f[4] * 3600 + f[5] * 60 + f[6];
-        let hours = seconds / 3600;
-        let day_hours = i128::from(schedule.day_hours(self.mode));
-        f[3] += hours / day_hours;
-        f[4] = hours % day_hours;
-        f[5] = seconds % 3600 / 60;
-        f[6] = seconds % 60;
+        let clock = f[4] * 3600 + f[5] * 60 + f[6];
+        // The part below the weeks is one signed total of seconds, so that mixed signs merge.
+        // An exact standard interval keeps its days and weeks and has no carry from hours.
+        let (day, week, total) = match (self.mode, self.kind) {
+            (Mode::Standard, Kind::Exact) => (0, 0, clock),
+            (Mode::Standard, _) => (86_400, 7 * 86_400, (f[2] * 7 + f[3]) * 86_400 + clock),
+            (Mode::Business, _) => {
+                let day = i128::from(schedule.day_seconds()).max(1);
+                (day, 0, f[3] * day + clock)
+            }
+        };
+        let mut rest = total;
+        if week > 0 {
+            f[2] = rest / week;
+            rest %= week;
+        }
+        if day > 0 {
+            f[3] = rest / day;
+            rest %= day;
+        }
+        f[4] = rest / 3600;
+        f[5] = rest % 3600 / 60;
+        f[6] = rest % 60;
         let mut fields = [0_i64; 7];
         for (slot, value) in fields.iter_mut().zip(f) {
             *slot = to_i64(value)?;
@@ -594,6 +657,12 @@ impl Interval {
             mode: self.mode,
             kind: self.kind,
         })
+    }
+
+    /// The length in seconds, truncated toward zero. A business interval counts in working
+    /// seconds of the schedule.
+    pub fn length_seconds(&self, schedule: &Schedule) -> i128 {
+        self.total_seconds(schedule)
     }
 
     /// The length in seconds, truncated toward zero.
@@ -660,6 +729,7 @@ impl Interval {
         let mut field_named = false;
         let mut skip_normalize = no_normalize;
         let mut changed_list = false;
+        let mut frac = [0.0_f64; 7];
         for (name, (_, entry)) in names.iter().zip(entries) {
             match name.as_str() {
                 "delta" | "normal" | "business" | "standard" => {
@@ -714,6 +784,10 @@ impl Interval {
                     field_named = true;
                     fields[index] = match entry {
                         Entry::Int(v) => *v,
+                        Entry::Float(v) if v.is_finite() && v.abs() < 1e15 => {
+                            frac[index] = v.fract();
+                            v.trunc() as i64
+                        }
                         _ => return Err(Error::SetNonNumericField),
                     };
                 }
@@ -730,10 +804,19 @@ impl Interval {
             };
         }
         within(&fields)?;
+        let fractional = frac.iter().any(|f| *f != 0.0);
+        if fractional {
+            fields = Self::spread_fractions(fields, frac, mode, schedule)?;
+            within(&fields)?;
+        }
         let mut result = Self {
             fields,
             mode,
-            kind: self.kind,
+            kind: if fractional {
+                Kind::Estimated
+            } else {
+                self.kind
+            },
         };
         if changed_list {
             result.kind = default_kind(&fields, mode);
@@ -750,6 +833,14 @@ impl Interval {
         }
         if matches!(result.kind, Kind::Exact | Kind::Semi)
             && (result.fields[0] != 0 || result.fields[1] != 0)
+        {
+            return Err(Error::SetInvalidArguments);
+        }
+        // A standard exact interval has a clock only; weeks and days are calendar units.
+        if kind.is_some()
+            && result.kind == Kind::Exact
+            && result.mode == Mode::Standard
+            && (result.fields[2] != 0 || result.fields[3] != 0)
         {
             return Err(Error::SetInvalidArguments);
         }
@@ -779,13 +870,24 @@ impl Interval {
                     f[4..].copy_from_slice(&clock(total % day));
                 }
             },
+            Kind::Approx if self.kind != Kind::Estimated => {
+                return Self { kind, ..*self }.normalized(schedule).unwrap_or(*self);
+            }
+            Kind::Approx => {
+                // An estimated interval is read through lengths in floating point, and the
+                // result is cut toward zero.
+                let seconds = self.float_seconds(schedule).trunc() as i128;
+                let days = seconds / day;
+                f[2] = days / week_days;
+                f[3] = days % week_days;
+                f[4..].copy_from_slice(&clock(seconds % day));
+            }
             Kind::Semi => {
                 let days = total / day;
                 f[2] = days / week_days;
                 f[3] = days % week_days;
                 f[4..].copy_from_slice(&clock(total % day));
             }
-            Kind::Approx => return Self { kind, ..*self },
             Kind::Estimated => return self.estimated(schedule),
         }
         let mut fields = [0_i64; 7];
@@ -797,6 +899,30 @@ impl Interval {
             mode: self.mode,
             kind,
         }
+    }
+
+    /// The length of the fields in seconds, in floating point.
+    fn float_seconds(&self, schedule: &Schedule) -> f64 {
+        let (lengths, _) = self.lengths(schedule);
+        self.fields
+            .iter()
+            .zip(lengths)
+            .map(|(f, l)| *f as f64 * l)
+            .sum()
+    }
+
+    /// The lengths of the seven units in seconds, and the length of the day.
+    fn lengths(&self, schedule: &Schedule) -> ([f64; 7], f64) {
+        let ds = schedule.day_seconds as f64;
+        let wd = schedule.week_days as f64;
+        let (year, month, week, day) = match self.mode {
+            Mode::Standard => (31_556_952.0, 2_629_746.0, 604_800.0, 86_400.0),
+            Mode::Business => {
+                let year_days = 365.2425 * wd / 7.0;
+                (year_days * ds, year_days / 12.0 * ds, wd * ds, ds)
+            }
+        };
+        ([year, month, week, day, 3600.0, 60.0, 1.0], day)
     }
 
     /// Reads the fields through lengths in floating point days, then splits them again.
