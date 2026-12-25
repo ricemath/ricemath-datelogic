@@ -1,2 +1,3 @@
 Plan: implement DL-27 retrieval (nth/next/prev/range) in src/recurrence.rs; 46/89 pass at start. Will see failing scenarios.
 Added before-modifiers enumerate. Next: navigation model (slot index first move, bounds start), modifiers ibd/nbd/iwN minimal, error cases.
+- 2026-12-25T08:12:36Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-b16c770f52ae43d4833c6d4bae5c5ba0.md, src/bin/adapter/recurrence.rs, src/recurrence.rs.
