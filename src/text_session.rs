@@ -10,7 +10,7 @@ use crate::error::Error;
 use crate::format::{Moment, render};
 use crate::interval::{Interval, ParseOptions, Schedule};
 use crate::language::WordTable;
-use crate::parse_text::{Options, Parsed, parse_instant};
+use crate::parse_text::{Options, Parsed, Zone, parse_instant};
 use crate::pattern::{Failure, parse_with_pattern};
 use crate::zone::period::{epoch_from_fields, fields_of, period_at_utc, period_at_wall};
 
@@ -77,6 +77,53 @@ fn accepted(moment: &Moment) -> Read {
         universal: shown(fields_of(moment.utc)),
         zone: moment.abbreviation.clone(),
     }
+}
+
+/// A short offset text: `+hhmm`, or `+hhmmss` when seconds are not zero.
+fn offset_name(offset: i64) -> String {
+    let sign = if offset < 0 { '-' } else { '+' };
+    let a = offset.abs();
+    if a % 60 == 0 {
+        format!("{sign}{:02}{:02}", a / 3600, a % 3600 / 60)
+    } else {
+        format!("{sign}{:02}{:02}{:02}", a / 3600, a % 3600 / 60, a % 60)
+    }
+}
+
+/// The moment of a parsed date, shown in the zone that the text names when it names one.
+fn moment_in_text_zone(parsed: &Parsed) -> Option<Moment> {
+    let base = Moment::from_parsed(parsed).ok()?;
+    let (utoff, is_dst, abbreviation) = match parsed.source.as_ref() {
+        None => return Some(base),
+        Some(Zone::Offset(0)) => (0, false, "Z".to_owned()),
+        Some(Zone::Offset(o)) => (i32::try_from(*o).ok()?, false, offset_name(*o)),
+        Some(Zone::Named { name, abbr }) => {
+            let mut found = period_at_utc(name, parsed.utc).ok().flatten()?;
+            if let Some(wanted) = abbr {
+                if &found.abbreviation != wanted {
+                    // The text names the abbreviation of another period of the zone.
+                    for step in (-9..=9_i64).filter(|k| *k != 0) {
+                        let other = period_at_utc(name, parsed.utc + step * 2_592_000)
+                            .ok()
+                            .flatten();
+                        if let Some(p) = other.filter(|p| &p.abbreviation == wanted) {
+                            found = p;
+                            break;
+                        }
+                    }
+                }
+            }
+            (found.utoff, found.is_dst, found.abbreviation)
+        }
+    };
+    Some(Moment {
+        fields: fields_of(parsed.utc + i64::from(utoff)),
+        utc: parsed.utc,
+        utoff,
+        is_dst,
+        abbreviation,
+        current_standard: None,
+    })
 }
 
 impl Default for TextSession {
@@ -223,7 +270,7 @@ impl TextSession {
         let words = words_of(&self.config);
         let moment = parse_instant(date, ctx, &words, &Options::default())
             .ok()
-            .and_then(|p| Moment::from_parsed(&p).ok());
+            .and_then(|p| moment_in_text_zone(&p));
         patterns
             .iter()
             .map(|p| moment.as_ref().map_or(String::new(), |m| render(p, m, ctx, &words)))
