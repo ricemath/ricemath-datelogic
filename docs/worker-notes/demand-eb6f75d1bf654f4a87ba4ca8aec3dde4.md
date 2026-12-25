@@ -9,3 +9,4 @@ Start: resolve merge conflict in docs/DIFFERENCES.md keeping both sides, then as
 - 132/156. Now Turkish '29.' parse + rendering (%v %E %p %<B=2> etc).
 - 144/156. Left: phrase scenarios (dates/relative, times, durations, repeat) x3 langs. Trying times of day first.
 - Added tests/language_pl_ru_tr.rs, SOURCES, DIFFERENCES; cargo test green. Running all enabled specs for regression.
+- 2026-12-25T11:23:54Z launcher: no commit for 60 s; 909 s elapsed. Files changed so far: docs/DIFFERENCES.md, docs/SOURCES.md, docs/worker-notes/demand-eb6f75d1bf654f4a87ba4ca8aec3dde4.md, src/arithmetic.rs, src/bin/adapter/arithmetic.rs, src/bin/adapter/zones_business.rs, src/business.rs, src/business_arith.rs, src/format.rs, src/language.rs, src/language/polish.rs, src/language/russian.rs.
