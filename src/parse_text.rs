@@ -14,7 +14,7 @@
 use crate::calendar;
 use crate::error::{Error, Result};
 use crate::language::WordTable;
-use crate::parse::{parse_date_text_with, parse_iso_date};
+use crate::parse::{parse_date_text_with, parse_iso_date, parse_iso_date_with};
 use crate::settings::{Clock, Context};
 use crate::zone::data::load_zone;
 use crate::zone::names::{Arg, ZoneNames, parse_offset_text};
@@ -790,7 +790,9 @@ impl State<'_> {
                     let d = self.weekday_from(today, wd, true)?;
                     return Ok(Part::Date(self.shift_days(d, 7)?, false));
                 }
-                ["week", n, y] if digits(n) && digits(y) && y.len() == 4 => {
+                ["week", n, y] | ["week", n, "in", y]
+                    if digits(n) && digits(y) && y.len() == 4 =>
+                {
                     return self.week_date(number(n), number(y), wd);
                 }
                 [o] if ordinal_suffix(o).is_some() => {
@@ -843,18 +845,51 @@ impl State<'_> {
         }
     }
 
+    /// The week rules of the settings `firstweekday` and `weekonerule`.
+    fn week_rules(&self) -> crate::week::WeekRules {
+        let first = self
+            .ctx
+            .get("firstweekday")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .filter(|v| (1..=7).contains(v))
+            .unwrap_or(1);
+        let rule = self
+            .ctx
+            .get("weekonerule")
+            .ok()
+            .and_then(|v| crate::week::WeekOneRule::parse(&v).ok())
+            .unwrap_or_else(|| crate::week::WeekRules::default().rule());
+        crate::week::WeekRules::new(first, rule).unwrap_or_default()
+    }
+
     fn week_date(&self, week: i64, year: i64, wd: i64) -> Result<Part> {
-        let iso = crate::week::WeekRules::new(1, crate::week::WeekOneRule::January(4))
-            .map_err(invalid)?;
+        let first = self
+            .ctx
+            .get("firstweekday")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .filter(|v| (1..=7).contains(v))
+            .unwrap_or(1);
+        let rule = self
+            .ctx
+            .get("weekonerule")
+            .ok()
+            .and_then(|v| crate::week::WeekOneRule::parse(&v).ok())
+            .unwrap_or_else(|| crate::week::WeekRules::default().rule());
+        let rules = crate::week::WeekRules::new(first, rule).map_err(invalid)?;
         if !(1..=53).contains(&week) || !(1..=9999).contains(&year) {
             return Err(Error::ParseInvalidDate);
         }
-        if week > iso.weeks_in_year(year).map_err(invalid)? {
+        if week > rules.weeks_in_year(year).map_err(invalid)? {
             return Err(Error::ParseInvalidDate);
         }
-        let (y, m, d) = iso.week_start(year, week).map_err(invalid)?;
+        let (y, m, d) = rules.week_start(year, week).map_err(invalid)?;
         Ok(Part::Date(
-            date_of(day_number([y, m, d])? + wd - 1, Error::ParseInvalidDate)?,
+            date_of(
+                day_number([y, m, d])? + (wd - first).rem_euclid(7),
+                Error::ParseInvalidDate,
+            )?,
             false,
         ))
     }
@@ -984,7 +1019,7 @@ impl State<'_> {
             }
         };
         if !self.opts.iso {
-            match parse_iso_date(&joined, today, self.ctx.short_year_rule()) {
+            match parse_iso_date_with(&joined, today, self.ctx.short_year_rule(), &self.week_rules()) {
                 Ok(date) => return Ok(Part::Iso(date)),
                 Err(e) => note(e),
             }
