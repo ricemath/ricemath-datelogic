@@ -829,7 +829,17 @@ fn evaluate(caps: &Caps, ctx: &Context) -> Result<PatternValue, Error> {
         now[0]
     };
     let date = if caps[ISO_YEAR].set {
-        week_date(&week_rules(ctx, 1)?, caps[ISO_YEAR].n, caps[ISO_WEEK].n)?
+        let start = week_date(&week_rules(ctx, 1)?, caps[ISO_YEAR].n, caps[ISO_WEEK].n)?;
+        // A single weekday names a day inside the ISO week (ISO 8601 week date).
+        let mask = caps[WEEKDAY].n;
+        if caps[WEEKDAY].set && mask.count_ones() == 1 {
+            let wd = i64::from(mask.trailing_zeros());
+            let number = calendar::day_number(start.0, start.1, start.2).map_err(invalid_date)?
+                + (wd + 6) % 7;
+            calendar::date_of_day_number(number).map_err(invalid_date)?
+        } else {
+            start
+        }
     } else if caps[SUN_YEAR].set {
         week_date(&week_rules(ctx, 7)?, caps[SUN_YEAR].n, caps[SUN_WEEK].n)?
     } else if caps[YDAY].set {
