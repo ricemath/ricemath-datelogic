@@ -1,7 +1,102 @@
-//! Operations of the family `rendering`. No operation has a handler yet.
+//! Operations of the family `rendering`: `render.date` and `render.session`.
 
-#[allow(unused_imports)]
-use crate::outcome::{Handler, Operations};
+use super::parsing::context;
+use crate::json::Json;
+use crate::outcome::{Handler, Operations, Outcome};
+use ricemath_datelogic::format::{Moment, render};
+use ricemath_datelogic::language::WordTable;
+use ricemath_datelogic::parse_text::{Options, parse_instant};
+use ricemath_datelogic::settings::Context;
 
 /// The operations of this family.
-pub const OPERATIONS: Operations = &[];
+pub const OPERATIONS: Operations = &[
+    ("render.date", render_date as Handler),
+    ("render.session", render_session as Handler),
+];
+
+/// The context of a request: the fixed context, the zone and the settings.
+fn request_context(request: &Json) -> Option<Context> {
+    let mut ctx = context(None)?;
+    if let Some(zone) = request.get("zone").and_then(Json::as_text) {
+        ctx.set("tz", zone).ok()?;
+    }
+    apply_settings(&mut ctx, request.get("settings"))?;
+    Some(ctx)
+}
+
+fn apply_settings(ctx: &mut Context, settings: Option<&Json>) -> Option<()> {
+    for pair in settings.and_then(Json::as_list).unwrap_or(&[]) {
+        let pair = pair.as_list()?;
+        let (name, value) = (pair.first()?.as_text()?, pair.get(1)?.as_text()?);
+        ctx.set(name, value).ok()?;
+    }
+    Some(())
+}
+
+/// The moment of a date text, or `None` when the text has no date.
+fn moment_of(text: &str, ctx: &Context, words: &WordTable) -> Option<Moment> {
+    let parsed = parse_instant(text, ctx, words, &Options::default()).ok()?;
+    Moment::from_parsed(&parsed).ok()
+}
+
+fn texts(moment: Option<&Moment>, patterns: &[Json], ctx: &Context, words: &WordTable) -> Json {
+    Json::List(
+        patterns
+            .iter()
+            .map(|p| match (moment, p.as_text()) {
+                (Some(m), Some(pattern)) => Json::Text(render(pattern, m, ctx, words)),
+                _ => Json::Null,
+            })
+            .collect(),
+    )
+}
+
+fn render_date(request: &Json) -> Outcome {
+    let Some(ctx) = request_context(request) else {
+        return Outcome::NotImplemented;
+    };
+    let words = WordTable::english();
+    let Some(patterns) = request.get("patterns").and_then(Json::as_list) else {
+        return Outcome::NotImplemented;
+    };
+    let moment = request
+        .get("date")
+        .and_then(Json::as_text)
+        .and_then(|text| moment_of(text, &ctx, &words));
+    let list = texts(moment.as_ref(), patterns, &ctx, &words);
+    Outcome::Value(Json::Object(vec![("list".to_owned(), list)]))
+}
+
+fn render_session(request: &Json) -> Outcome {
+    let Some(mut ctx) = request_context(request) else {
+        return Outcome::NotImplemented;
+    };
+    let words = WordTable::english();
+    let Some(actions) = request.get("actions").and_then(Json::as_list) else {
+        return Outcome::NotImplemented;
+    };
+    let mut moment: Option<Moment> = None;
+    let mut answers = Vec::with_capacity(actions.len());
+    for action in actions {
+        let answer = match action.get("do").and_then(Json::as_text) {
+            Some("parse") => {
+                let text = action.get("date").and_then(Json::as_text).unwrap_or("");
+                moment = moment_of(text, &ctx, &words);
+                Json::Int(i64::from(moment.is_none()))
+            }
+            Some("settings") => {
+                if apply_settings(&mut ctx, action.get("settings")).is_none() {
+                    return Outcome::NotImplemented;
+                }
+                Json::Null
+            }
+            Some("render") => {
+                let patterns = action.get("patterns").and_then(Json::as_list).unwrap_or(&[]);
+                texts(moment.as_ref(), patterns, &ctx, &words)
+            }
+            _ => return Outcome::NotImplemented,
+        };
+        answers.push(answer);
+    }
+    Outcome::Value(Json::List(answers))
+}
