@@ -427,6 +427,16 @@ impl State<'_> {
                 chunks.pop();
             }
         }
+        // A day number can end with a period (`29.`) in a language that writes it so.
+        if self.words.extra.ordinal_dot {
+            for chunk in &mut chunks {
+                if let Some(day) = chunk.strip_suffix('.') {
+                    if !day.is_empty() && day.len() <= 2 && day.bytes().all(|b| b.is_ascii_digit()) {
+                        *chunk = day.to_owned();
+                    }
+                }
+            }
+        }
         // A short month or weekday name can end with a period (`Sept.`).
         for chunk in &mut chunks {
             if let Some(word) = chunk.strip_suffix('.') {
