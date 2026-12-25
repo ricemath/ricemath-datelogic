@@ -708,8 +708,14 @@ pub fn add_interval_in_zone(
         return Err(Error::CalculateUnusableOperand);
     }
     let f = interval.fields();
-    let wall = add_fields(wall_of(zone, instant)?, [f[0], f[1], f[2], f[3], 0, 0, 0], subtract)?;
-    let moved = instant_of_wall(zone, wall, !subtract, false)?;
+    let moved = if f[..4].iter().all(|v| *v == 0) {
+        instant
+    } else {
+        let start = wall_of(zone, instant)?;
+        let wall = add_fields(start, [f[0], f[1], f[2], f[3], 0, 0, 0], subtract)?;
+        // A skipped time moves in the direction of the movement.
+        instant_of_wall(zone, wall, wall.epoch_seconds() >= start.epoch_seconds(), false)?
+    };
     shift_utc(moved, elapsed_seconds(f)?, subtract)
 }
 
@@ -724,10 +730,14 @@ pub fn invert_interval_in_zone(zone: &str, date: Instant, interval: &Interval) -
     }
     let f = interval.fields();
     let early = shift_utc(date, elapsed_seconds(f)?, true)?;
-    let wall = wall_of(zone, early)?;
-    let wall = add_fields(wall, [0, 0, f[2], f[3], 0, 0, 0], true)?;
-    let wall = add_fields(wall, [f[0], f[1], 0, 0, 0, 0, 0], true)?;
-    let found = instant_of_wall(zone, wall, false, true)?;
+    let found = if f[..4].iter().all(|v| *v == 0) {
+        early
+    } else {
+        let wall = wall_of(zone, early)?;
+        let wall = add_fields(wall, [0, 0, f[2], f[3], 0, 0, 0], true)?;
+        let wall = add_fields(wall, [f[0], f[1], 0, 0, 0, 0, 0], true)?;
+        instant_of_wall(zone, wall, false, true)?
+    };
     if add_interval_in_zone(zone, found, interval, false)? == date {
         Ok(found)
     } else {
