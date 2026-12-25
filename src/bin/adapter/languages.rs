@@ -190,6 +190,7 @@ fn frequency(context: &Context, input: &str) -> Json {
         work_week: Env::MONDAY_TO_FRIDAY,
         tomorrow_first: true,
         holidays: None,
+        search_limit: 100,
     };
     let mut recurrence = Recurrence::new();
     let listed = recurrence

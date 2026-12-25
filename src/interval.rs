@@ -789,9 +789,13 @@ impl Interval {
                     if items.len() != 7 {
                         return Err(Error::SetInvalidArguments);
                     }
-                    for (slot, item) in fields.iter_mut().zip(items) {
+                    for (index, (slot, item)) in fields.iter_mut().zip(items).enumerate() {
                         *slot = match item {
                             Entry::Int(v) => *v,
+                            Entry::Float(v) if v.is_finite() && v.abs() < 1e15 => {
+                                frac[index] = v.fract();
+                                v.trunc() as i64
+                            }
                             _ => return Err(Error::SetNonNumericField),
                         };
                     }
@@ -835,7 +839,7 @@ impl Interval {
                             frac[index] = v.fract();
                             v.trunc() as i64
                         }
-                        _ => return Err(Error::SetNonNumericField),
+                        _ => return Err(Error::SetNonNumericOption),
                     };
                 }
             }
@@ -1433,7 +1437,7 @@ mod tests {
         let text = [("year".to_owned(), Entry::Text("x".to_owned()))];
         assert_eq!(
             a.change(&text, false, &schedule),
-            Err(Error::SetNonNumericField)
+            Err(Error::SetNonNumericOption)
         );
     }
 

@@ -439,6 +439,11 @@ impl Config {
         }
     }
 
+    /// The attempt limit: the stored text as a number; 100 when it is no number.
+    pub fn search_limit(&self) -> i64 {
+        self.limit_text.trim().parse().unwrap_or(100)
+    }
+
     /// A setting as text, as the interfaces show it. Names that only act read as an empty text.
     ///
     /// # Errors

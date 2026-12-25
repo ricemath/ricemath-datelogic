@@ -109,6 +109,19 @@ impl Via {
     }
 }
 
+/// The answer of a pattern parse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PatternReply {
+    /// The text was read.
+    Done,
+    /// The text was not read.
+    Failed,
+    /// The pattern is wrong: the code of the pattern error.
+    Code(&'static str),
+    /// The request is refused.
+    Rejected,
+}
+
 /// A date: the fields as read without a selector, in the zone of the context and in UTC.
 #[derive(Clone, Debug, Default)]
 struct DateState {
@@ -320,6 +333,13 @@ impl Item {
         }
     }
 
+    /// Adds a holiday (date text and name) to the configuration of the item.
+    pub fn add_holiday(&self, date: &str, name: &str) {
+        if let Ok(mut config) = config_of(self).try_borrow_mut() {
+            config.context_mut().add_holiday(date, name);
+        }
+    }
+
     /// Changes a setting of the shared configuration.
     ///
     /// # Errors
@@ -386,15 +406,21 @@ fn civil_of(config: &Shared, text: &str) -> Result<Civil> {
     Ok(DateValue::from_parsed(&parsed)?.fields())
 }
 
-fn env_of(_config: &Shared) -> Env {
+fn env_of(config: &Shared) -> Env {
+    let zone = config
+        .try_borrow()
+        .ok()
+        .and_then(|c| c.context().zone().map(str::to_owned));
+    let search_limit = config.try_borrow().map_or(100, |c| c.search_limit());
     Env {
         rules: WeekRules::default(),
         now: [2040, 2, 28, 10, 20, 30],
         range: RepeatRange::None,
-        zone: None,
+        zone,
         work_week: Env::MONDAY_TO_FRIDAY,
         tomorrow_first: true,
         holidays: None,
+        search_limit,
     }
 }
 
@@ -577,6 +603,42 @@ impl ValueItem {
         self.after_set(result)
     }
 
+    /// Replaces the time of a date with `HH`, `HH:MM` or `HH:MM:SS` text and keeps its date.
+    /// `24:00:00` is the start of the same day; with `keep_end_of_day` it is the start of the
+    /// next day.
+    ///
+    /// # Errors
+    /// [`Error::ParseUnrecognized`] for other text or a value without a date, and
+    /// [`Error::SetInvalidArguments`] for a value that is not a date.
+    pub fn parse_time(&mut self, text: &str, keep_end_of_day: bool) -> Result<()> {
+        let result = match &self.body {
+            Body::Date(d) => match (d.readings, crate::parse_text::read_time_text(text)) {
+                (Some(r), Ok(t)) => {
+                    let mut f = r[0];
+                    let mut day = (f[0], f[1], f[2]);
+                    if t == [24, 0, 0] && keep_end_of_day {
+                        let next = calendar::day_number(day.0, day.1, day.2)
+                            .and_then(|n| calendar::date_of_day_number(n + 1));
+                        match next {
+                            Ok(v) => day = v,
+                            Err(e) => return self.after_set(Err(e)),
+                        }
+                    }
+                    let t = if t == [24, 0, 0] { [0, 0, 0] } else { t };
+                    f = [day.0, day.1, day.2, t[0], t[1], t[2]];
+                    check_date(f, Error::ParseUnrecognized).map(|f| {
+                        if let Body::Date(d) = &mut self.body {
+                            d.readings = Some([f; 3]);
+                        }
+                    })
+                }
+                _ => Err(Error::ParseUnrecognized),
+            },
+            _ => Err(Error::SetInvalidArguments),
+        };
+        self.after_set(result)
+    }
+
     fn after_set(&mut self, result: Result<()>) -> Result<()> {
         match result {
             Ok(()) => self.error = None,
@@ -660,6 +722,123 @@ impl ValueItem {
     pub fn set_date_field(&mut self, field: Field, text: &str) -> Result<()> {
         let date = civil_of(&self.config, text);
         self.recurrence_mut()?.set_field(field, date)
+    }
+
+    /// Stores an error that a calculation of another module found, by its code. An unknown code
+    /// is not stored.
+    pub fn store_error_code(&mut self, code: &str) {
+        if let Some(e) = Error::ALL.iter().find(|e| e.code() == code) {
+            self.error = Some(*e);
+        }
+    }
+
+    /// Reads a date with a pattern (see [`crate::pattern::parse_with_pattern`]).
+    pub fn parse_pattern(&mut self, pattern: &str, text: &str) -> PatternReply {
+        use crate::pattern::{Failure, parse_with_pattern};
+        use crate::zone::period::{fields_of, period_at_utc};
+        if !matches!(self.body, Body::Date(_)) {
+            return PatternReply::Rejected;
+        }
+        let read = {
+            let Ok(config) = self.config.try_borrow() else {
+                return PatternReply::Rejected;
+            };
+            let ctx = config.context();
+            parse_with_pattern(pattern, text, ctx, &WordTable::english()).map(|v| {
+                let local = ctx
+                    .zone()
+                    .or(Some("Etc/UTC"))
+                    .and_then(|z| period_at_utc(z, v.utc).ok().flatten())
+                    .map_or_else(
+                        || fields_of(v.utc),
+                        |p| fields_of(v.utc + i64::from(p.utoff)),
+                    );
+                [fields_of(v.utc + v.offset), local, fields_of(v.utc)]
+            })
+        };
+        match read {
+            Ok(readings) => {
+                if let Body::Date(d) = &mut self.body {
+                    d.readings = Some(readings);
+                }
+                PatternReply::Done
+            }
+            Err(Failure::InvalidRegex) => PatternReply::Rejected,
+            Err(Failure::NoMatch) => {
+                self.clear_value();
+                PatternReply::Failed
+            }
+            Err(Failure::Error(e)) if e.code().starts_with("pattern-error/") => {
+                PatternReply::Code(e.code())
+            }
+            Err(Failure::Error(e)) => {
+                self.error = Some(e);
+                self.clear_value();
+                PatternReply::Failed
+            }
+        }
+    }
+
+    /// Sets the start, the end or the base from a date that is already read; a failed read
+    /// stores its error in the recurrence.
+    ///
+    /// # Errors
+    /// The error of the date, and [`Error::SetInvalidArguments`] (not a recurrence).
+    pub fn set_date_value(&mut self, field: Field, date: Result<Civil>) -> Result<()> {
+        self.recurrence_mut()?.set_field(field, date)
+    }
+
+    /// The date of a date value as read fields, or the error of the value.
+    ///
+    /// # Errors
+    /// [`Error::ValueNoValue`] when the date has no value.
+    pub fn civil(&self) -> Result<Civil> {
+        match &self.body {
+            Body::Date(d) => d.readings.map(|r| r[0]).ok_or(Error::ValueNoValue),
+            _ => Err(Error::SetInvalidArguments),
+        }
+    }
+
+    /// Reads a date text with the configuration of the value.
+    ///
+    /// # Errors
+    /// The parse error of the text.
+    pub fn read_civil(&self, text: &str) -> Result<Civil> {
+        civil_of(&self.config, text)
+    }
+
+    /// The dates of a recurrence between two limits (see [`Recurrence::dates`]). The stored
+    /// error of the search stays in the recurrence.
+    ///
+    /// # Errors
+    /// The error of the search.
+    pub fn occurrences(
+        &mut self,
+        low: Option<Civil>,
+        high: Option<Civil>,
+        before_modifiers: bool,
+    ) -> Result<Vec<Civil>> {
+        let env = env_of(&self.config);
+        self.recurrence_mut()?
+            .dates(low, high, before_modifiers, &env)
+    }
+
+    /// The event with an index (see [`Recurrence::nth`]).
+    ///
+    /// # Errors
+    /// The error of the search.
+    pub fn occurrence(&self, n: i64) -> Result<Option<Civil>> {
+        let env = env_of(&self.config);
+        self.recurrence()?.nth(n, &env)
+    }
+
+    /// The next or the previous event (see [`Recurrence::step`]).
+    ///
+    /// # Errors
+    /// The error of the search.
+    pub fn occurrence_step(&mut self, forward: bool) -> Result<Option<Civil>> {
+        let env = env_of(&self.config);
+        self.recurrence_mut()?.step(forward, &env)
     }
 
     /// Sets the modifiers.

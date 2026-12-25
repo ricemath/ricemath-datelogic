@@ -213,6 +213,7 @@ mod tests {
             work_week: Env::MONDAY_TO_FRIDAY,
             tomorrow_first: true,
             holidays: None,
+            search_limit: 100,
         };
         let rows = vec![
             ("Mar 1".to_owned(), "A".to_owned()),

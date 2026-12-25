@@ -530,8 +530,12 @@ pub fn read_date(text: &str, ctx: &Context, selector: Option<&str>) -> Result<Da
     let fields = match selector {
         Some("local") => parsed.fields,
         Some("gmt") => fields_of(utc),
-        _ => match parsed.source_zone.as_deref().map(|z| period_at_utc(z, utc)) {
-            Some(Ok(Some(p))) => fields_of(utc + i64::from(p.utoff)),
+        _ => match (&parsed.source, parsed.source_zone.as_deref()) {
+            (Some(crate::parse_text::Zone::Offset(o)), _) => fields_of(utc + *o),
+            (_, Some(z)) => match period_at_utc(z, utc) {
+                Ok(Some(p)) => fields_of(utc + i64::from(p.utoff)),
+                _ => parsed.fields,
+            },
             _ => parsed.fields,
         },
     };

@@ -108,7 +108,7 @@ fn day_start(config: Option<&Json>) -> i64 {
         .and_then(|hours| hours.split_once('-'))
         .and_then(|(a, _)| a.split_once(':'))
         .and_then(|(h, m)| Some(h.parse::<i64>().ok()? * 3600 + m.parse::<i64>().ok()? * 60));
-    start.unwrap_or(32_400)
+    start.unwrap_or(28_800)
 }
 
 fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
@@ -580,6 +580,7 @@ impl Session {
             zone: None,
             tomorrow_first: true,
             holidays: None,
+            search_limit: 100,
             work_week: Env::MONDAY_TO_FRIDAY,
         };
         Calendar::new(&self.holidays, &self.context, &WordTable::english(), env)
@@ -943,6 +944,7 @@ fn flag_number(word: &str) -> &'static str {
 fn business_context(config: Option<&Json>) -> Context {
     let mut context = Context::fixed();
     let get = |name: &str| config.and_then(|c| c.get(name)).and_then(Json::as_text);
+    let _ = context.set("BusinessDayStart", "08:00");
     if let Some((first, last)) = get("work week").and_then(|w| w.split_once('-')) {
         let _ = context.set("BusinessWeekStart", first);
         let _ = context.set("BusinessWeekEnd", last);

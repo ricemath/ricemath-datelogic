@@ -190,6 +190,10 @@ enum Day {
     Zero(i64),
     /// `Mm.w.d`: month, week (5 = last) and weekday (0 = Sunday).
     Month(i64, i64, i64),
+    /// `Gm.d.w`: the first weekday `w` on or after day `d` of month `m` (own form).
+    OnOrAfter(i64, i64, i64),
+    /// `Lm.d.w`: the last weekday `w` on or before day `d` of month `m` (own form).
+    OnOrBefore(i64, i64, i64),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -271,7 +275,28 @@ impl Cursor<'_> {
     }
 
     fn rule(&mut self) -> Option<Rule> {
-        let day = if self.eat(b'M') {
+        let own = if self.eat(b'G') {
+            Some(true)
+        } else if self.eat(b'L') {
+            Some(false)
+        } else {
+            None
+        };
+        let day = if let Some(after) = own {
+            let m = self.number()?;
+            self.eat(b'.').then_some(())?;
+            let d = self.number()?;
+            self.eat(b'.').then_some(())?;
+            let w = self.number()?;
+            if !(1..=12).contains(&m) || !(1..=31).contains(&d) || !(0..=6).contains(&w) {
+                return None;
+            }
+            if after {
+                Day::OnOrAfter(m, d, w)
+            } else {
+                Day::OnOrBefore(m, d, w)
+            }
+        } else if self.eat(b'M') {
             let m = self.number()?;
             self.eat(b'.').then_some(())?;
             let w = self.number()?;
@@ -347,6 +372,14 @@ fn rule_local(rule: Rule, year: i64) -> i64 {
     let day = match rule.day {
         Day::Julian(n) => jan1 + n - 1 + i64::from(is_leap(year) && n >= 60),
         Day::Zero(n) => jan1 + n,
+        Day::OnOrAfter(m, d, w) => {
+            let from = days_from_civil(year, m, d);
+            from + (w - (from + 4).rem_euclid(7)).rem_euclid(7)
+        }
+        Day::OnOrBefore(m, d, w) => {
+            let from = days_from_civil(year, m, d);
+            from - ((from + 4).rem_euclid(7) - w).rem_euclid(7)
+        }
         Day::Month(m, w, d) => {
             let first = days_from_civil(year, m, 1);
             let next = if m == 12 {
