@@ -32,6 +32,41 @@ fn setting_text(json: &Json) -> Option<String> {
     }
 }
 
+/// Calls the handler of another family and gives its value, or `null` for a rejection.
+fn delegate(family: &str, operation: &str, members: Vec<(String, Json)>) -> Json {
+    let request = Json::Object(members);
+    match crate::table::lookup(family, operation).map(|h| h(&request)) {
+        Some(Outcome::Value(Json::Object(m))) => {
+            let v = m.into_iter().find(|(k, _)| k == "value").map(|(_, v)| v);
+            reply(v.unwrap_or(Json::Null))
+        }
+        Some(Outcome::Value(v)) => reply(v),
+        Some(_) => reply(Json::Null),
+        None => rejected(),
+    }
+}
+
+/// Runs one action on the context.
+fn root(what: &str, args: &[Json]) -> Json {
+    match what {
+        "split" | "join" => {
+            let (Some(kind), Some(input)) = (args.first(), args.get(1)) else {
+                return rejected();
+            };
+            let mut members = vec![
+                ("kind".to_owned(), kind.clone()),
+                ("input".to_owned(), input.clone()),
+            ];
+            if let Some(flag) = args.get(2) {
+                members.push(("bare_flag".to_owned(), flag.clone()));
+            }
+            let op = if what == "split" { "value.split-fields" } else { "value.join-fields" };
+            delegate("value-serialization", op, members)
+        }
+        _ => rejected(),
+    }
+}
+
 /// Runs one action on a named value.
 fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
     let Some(name) = action.get("on").and_then(Json::as_text) else {
@@ -39,6 +74,9 @@ fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
     };
     let what = action.get("do").and_then(Json::as_text).unwrap_or("");
     let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
+    if name == "root" {
+        return root(what, args);
+    }
     let Some(item) = items.get_mut(name) else {
         return rejected();
     };
