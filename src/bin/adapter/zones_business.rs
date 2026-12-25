@@ -6,7 +6,9 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::business::Calendar;
+use ricemath_datelogic::calendar;
 use ricemath_datelogic::date_set::DateValue;
+use ricemath_datelogic::events::{EventSet, State};
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::recurrence::{Env, shown};
@@ -109,10 +111,140 @@ fn labels_json(labels: &[String]) -> Json {
     Json::List(labels.iter().map(|l| text(l)).collect())
 }
 
+fn epoch(fields: [i64; 6]) -> Option<i64> {
+    calendar::epoch_seconds(
+        fields[0], fields[1], fields[2], fields[3], fields[4], fields[5],
+    )
+    .ok()
+}
+
+fn shown_epoch(seconds: i64) -> Json {
+    calendar::civil_from_epoch(seconds).map_or(Json::Null, |c| text(&shown(&c)))
+}
+
+fn states_json(states: &[State]) -> Json {
+    Json::List(
+        states
+            .iter()
+            .map(|s| {
+                Json::List(vec![
+                    s.time.map_or(Json::Null, shown_epoch),
+                    labels_json(&s.names),
+                ])
+            })
+            .collect(),
+    )
+}
+
+fn duration_text(seconds: i64) -> String {
+    format!(
+        "0:0:0:0:{}:{}:{}",
+        seconds / 3600,
+        seconds % 3600 / 60,
+        seconds % 60
+    )
+}
+
+/// The action `events` of `spec/PROTOCOL.md`, section 4.14. An unreadable date gives `[]`.
+fn events_action(
+    session: &Session,
+    text_interface: bool,
+    events: &[(String, String)],
+    action: &Json,
+) -> Json {
+    let empty = || value_record(Json::List(Vec::new()));
+    let set = EventSet::new(
+        events,
+        &session.context,
+        &session.words,
+        session.env.clone(),
+    );
+    let read = |name: &str| {
+        action
+            .get(name)
+            .and_then(Json::as_text)
+            .and_then(|t| session.read(t))
+            .and_then(epoch)
+    };
+    let Some(at) = read("at") else { return empty() };
+    let changes = matches!(action.get("changes"), Some(Json::Bool(true) | Json::Int(1)));
+    let (from, to, instant) = match action.get("span").and_then(Json::as_text) {
+        Some("instant") => (at, at, true),
+        Some("day") => {
+            let start = at - at.rem_euclid(86_400);
+            (start, start + 86_399, false)
+        }
+        Some("interval") => {
+            let Some(end) = read("end") else {
+                return empty();
+            };
+            (at.min(end), at.max(end), false)
+        }
+        _ => return rejected(),
+    };
+    let total = match action.get("total") {
+        None | Some(Json::Null) => None,
+        Some(Json::Int(n)) => Some(*n),
+        Some(_) => return empty(),
+    };
+    if let Some(selector) = total {
+        if selector != 1 && selector != 2 {
+            return empty();
+        }
+        return match set.totals(from, to, selector == 2) {
+            Ok(map) => value_record(Json::Object(
+                map.iter()
+                    .map(|(name, seconds)| member(name, text(&duration_text(*seconds))))
+                    .collect(),
+            )),
+            Err(_) => empty(),
+        };
+    }
+    if !changes && !text_interface {
+        return match set.events(from, to) {
+            Ok(found) => value_record(Json::List(
+                found
+                    .iter()
+                    .map(|e| {
+                        Json::List(vec![
+                            e.start.map_or(Json::Null, shown_epoch),
+                            shown_epoch(e.end),
+                            text(&e.name),
+                        ])
+                    })
+                    .collect(),
+            )),
+            Err(_) => empty(),
+        };
+    }
+    let states = if instant {
+        set.events(at, at).map(|found| {
+            let mut names: Vec<String> = Vec::new();
+            for e in found {
+                if !names.contains(&e.name) {
+                    names.push(e.name);
+                }
+            }
+            if names.is_empty() {
+                Vec::new()
+            } else {
+                vec![State {
+                    time: Some(at),
+                    names,
+                }]
+            }
+        })
+    } else {
+        set.states(from, to)
+    };
+    states.map_or_else(|_| empty(), |s| value_record(states_json(&s)))
+}
+
 fn act(
     session: &Session,
     text_interface: bool,
     holidays: &mut Vec<(String, String)>,
+    events: &[(String, String)],
     action: &Json,
 ) -> Json {
     let Some(kind) = action.get("do").and_then(Json::as_text) else {
@@ -214,6 +346,7 @@ fn act(
             });
             value_record(text(&moved.map_or(String::new(), |f| shown(&f))))
         }
+        "events" => events_action(session, text_interface, events, action),
         "nearest" => {
             let later = match action.get("later") {
                 None | Some(Json::Null) => None,
@@ -238,9 +371,10 @@ fn session(request: &Json) -> Outcome {
     for (definition, name) in &holidays {
         session.context.add_holiday(definition, name);
     }
+    let events = pairs(request, "events");
     let records = actions
         .iter()
-        .map(|action| act(&session, text_interface, &mut holidays, action))
+        .map(|action| act(&session, text_interface, &mut holidays, &events, action))
         .collect();
     Outcome::Value(Json::List(records))
 }
