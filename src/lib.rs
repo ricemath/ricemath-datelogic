@@ -10,6 +10,7 @@ pub mod calendar;
 pub mod error;
 pub mod format;
 pub mod language;
+pub mod navigation;
 pub mod parse;
 pub mod parse_text;
 pub mod recurrence;
