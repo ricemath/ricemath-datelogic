@@ -75,7 +75,8 @@ pub(super) fn table() -> Option<WordTable> {
             lexicon: LEXICON,
             last_word: "sidste",
             ordinal: OrdinalStyle::Dot,
-            am_pm: ["FM", "EM"],
+            am: "FM",
+            pm: "EM",
             prefix_letters: true,
             ..Extra::default()
         },

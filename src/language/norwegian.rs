@@ -72,7 +72,8 @@ pub(super) fn table() -> Option<WordTable> {
             lexicon: LEXICON,
             last_word: "siste",
             ordinal: OrdinalStyle::NorwegianWords,
-            am_pm: ["FM", "EM"],
+            am: "FM",
+            pm: "EM",
             prefix_letters: true,
             ..Extra::default()
         },

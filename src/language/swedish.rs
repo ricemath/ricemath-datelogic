@@ -74,7 +74,8 @@ pub(super) fn table() -> Option<WordTable> {
             clock_prefix: "kl",
             lexicon: LEXICON,
             ordinal: OrdinalStyle::SwedishColon,
-            am_pm: ["FM", "EM"],
+            am: "FM",
+            pm: "EM",
             prefix_letters: true,
             ..Extra::default()
         },
