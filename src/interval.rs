@@ -1277,3 +1277,17 @@ mod tests {
         assert!(Schedule::new(0, 5).is_err());
     }
 }
+
+#[cfg(test)]
+mod compare_fraction_tests {
+    use super::*;
+
+    #[test]
+    fn a_fraction_in_a_colon_text_spreads_into_the_next_fields() {
+        let schedule = Schedule::standard_week();
+        let a = Interval::parse("1.5:0:0:0:0:0:0", &ParseOptions::default(), &schedule).unwrap();
+        assert_eq!(a.fields()[0..2], [1, 6]);
+        let b = Interval::parse("1:0:0:0:0:0:0", &ParseOptions::default(), &schedule).unwrap();
+        assert_eq!(a.compare(&b, &schedule), Ok(1));
+    }
+}
