@@ -679,3 +679,13 @@ zone name or a bare abbreviation takes the standard reading.
   fewer items and, as its only clock argument, a text such as `18:15` or an hour as `0`.
 - A result that the zone skips, or at or before `0001-01-01 00:00:00`, is an error. A repeated
   wall time gives the later (standard time) instant.
+
+## DL-20: duration rendering
+
+- The two-letter forms `%yv`, `%yd`, `%yh`, `%yt` (unit, then `v` field, `d` field with lower
+  fields, `h` higher fields with the field, `t` all) count only the fields of one group. Exact
+  mode: years with months, weeks with days, hours with minutes and seconds (business: days with
+  hours, minutes and seconds; weeks alone). Semi mode joins days with hours. Approx mode joins all.
+- Without a number of decimals the forms `d`, `h` and `t` show none. `.N` in the pattern wins.
+- A colon field may have a fraction; it spreads to the lower units like a fraction in words.
+- A duration with only negative fields shows one sign in front of its stored text.

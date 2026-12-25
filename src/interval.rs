@@ -18,6 +18,30 @@ pub const MAX_FIELD: i64 = 1_000_000_000_000_000;
 const STANDARD_SECONDS: [i128; 7] = [31_556_952, 2_629_746, 604_800, 86_400, 3_600, 60, 1];
 const WEEK_SECONDS: i128 = 604_800;
 
+/// Which fields of a duration count together in the one-call rendering.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Calc {
+    /// Only units of a fixed length: years with months, weeks with days, hours with minutes and
+    /// seconds.
+    Exact,
+    /// Also days with hours.
+    Semi,
+    /// All units, with the mean length of a year.
+    Approx,
+}
+
+impl Calc {
+    /// The calculation of a name: `exact`, `semi` or `approx`.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "exact" => Some(Self::Exact),
+            "semi" => Some(Self::Semi),
+            "approx" => Some(Self::Approx),
+            _ => None,
+        }
+    }
+}
+
 /// The mode of an interval.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -863,6 +887,30 @@ impl Interval {
     /// list with colons; `%%` is a percent sign. Flags: `+`, `<`, `>`, `0`, a width and
     /// `.` precision. Text that is not a directive is kept.
     pub fn render(&self, pattern: &str, schedule: &Schedule) -> String {
+        self.render_inner(pattern, schedule, None)
+    }
+
+    /// Renders a pattern like [`Interval::render`] and also reads the two-letter forms of the
+    /// one-call function: `%` unit and one of `v` (the field), `d` (the field and the lower
+    /// fields), `h` (the higher fields and the field) or `t` (all fields) in the unit of the
+    /// first letter. Which fields count together depends on `calc`. `decimals` is the number of
+    /// decimals of the forms `d`, `h` and `t`.
+    pub fn render_with(
+        &self,
+        pattern: &str,
+        schedule: &Schedule,
+        calc: Calc,
+        decimals: usize,
+    ) -> String {
+        self.render_inner(pattern, schedule, Some((calc, decimals)))
+    }
+
+    fn render_inner(
+        &self,
+        pattern: &str,
+        schedule: &Schedule,
+        extra: Option<(Calc, usize)>,
+    ) -> String {
         let chars: Vec<char> = pattern.chars().collect();
         let mut out = String::new();
         let mut at = 0;
@@ -873,7 +921,7 @@ impl Interval {
             } else if chars.get(at + 1) == Some(&'%') {
                 out.push('%');
                 at += 2;
-            } else if let Some((text, next)) = self.directive(&chars, at + 1, schedule) {
+            } else if let Some((text, next)) = self.directive(&chars, at + 1, schedule, extra) {
                 out.push_str(&text);
                 at = next;
             } else {
@@ -889,6 +937,7 @@ impl Interval {
         chars: &[char],
         start: usize,
         schedule: &Schedule,
+        extra: Option<(Calc, usize)>,
     ) -> Option<(String, usize)> {
         let mut at = start;
         let mut plus = false;
@@ -964,11 +1013,24 @@ impl Interval {
                 at + 2,
             ));
         }
-        let (from, to) = (unit(1)?, unit(2)?);
+        let (units, _) = schedule.units(self.mode);
+        let Some((from, to)) = unit(1).zip(unit(2)) else {
+            let (calc, decimals) = extra?;
+            let kind = chars.get(at + 1).copied().filter(|c| "dht".contains(*c))?;
+            let value = self.grouped(first, kind, calc, &units);
+            let sign = if value < 0.0 {
+                "-"
+            } else if plus {
+                "+"
+            } else {
+                ""
+            };
+            let body = format!("{:.*}", precision.unwrap_or(decimals), value.abs());
+            return Some((style.finish(sign, &body, true), at + 2));
+        };
         if from > to {
             return None;
         }
-        let (units, _) = schedule.units(self.mode);
         let sum: i128 = (from..=to)
             .map(|i| i128::from(self.fields[i]) * units[i])
             .sum();
@@ -982,6 +1044,32 @@ impl Interval {
         };
         let body = number_body(value.abs(), precision, width, sign.len());
         Some((style.finish(sign, &body, true), at + 3))
+    }
+
+    /// The fields that count together with field `first`, in the unit of that field.
+    fn grouped(&self, first: usize, kind: char, calc: Calc, units: &[i128; 7]) -> f64 {
+        let groups: &[&[usize]] = match (calc, self.mode) {
+            (Calc::Approx, _) => &[&[0, 1, 2, 3, 4, 5, 6]],
+            (Calc::Exact, Mode::Standard) => &[&[0, 1], &[2, 3], &[4, 5, 6]],
+            (Calc::Semi, Mode::Standard) => &[&[0, 1], &[2, 3, 4, 5, 6]],
+            (Calc::Exact, Mode::Business) => &[&[0, 1], &[2], &[3, 4, 5, 6]],
+            (Calc::Semi, Mode::Business) => &[&[0, 1], &[2, 3, 4, 5, 6]],
+        };
+        let group = groups
+            .iter()
+            .find(|g| g.contains(&first))
+            .copied()
+            .unwrap_or(&[]);
+        let sum: i128 = group
+            .iter()
+            .filter(|&&i| match kind {
+                'd' => i >= first,
+                'h' => i <= first,
+                _ => true,
+            })
+            .map(|&i| i128::from(self.fields[i]) * units[i])
+            .sum();
+        sum as f64 / units[first] as f64
     }
 
     fn list(&self, from: usize, to: usize, style: &Style) -> String {
