@@ -66,7 +66,14 @@ impl Moment {
             current_standard: load_zone(&parsed.zone)
                 .ok()
                 .and_then(|data| data.footer)
-                .and_then(|footer| footer_standard(&footer)),
+                .and_then(|footer| footer_standard(&footer))
+                .or_else(|| {
+                    // A zone with no daylight saving part today: the offset at the epoch.
+                    period_at_utc(&parsed.zone, 0)
+                        .ok()
+                        .flatten()
+                        .map(|p| p.utoff)
+                }),
         })
     }
 
