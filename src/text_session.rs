@@ -186,12 +186,30 @@ impl TextSession {
         Self::from_parsed(&combined)
     }
 
-    /// Read a text and keep the value when it is accepted.
-    pub fn kept_read(&mut self, record: Read) -> Read {
+    fn keep(&mut self, record: Read) -> Read {
         if let Read::Accepted { value, .. } = &record {
             self.kept = Some(value.clone());
         }
         record
+    }
+
+    /// Read a text and keep the value when it is accepted.
+    pub fn kept_read(&mut self, text: &str, options: &[&str]) -> Read {
+        let record = self.read(text, options);
+        self.keep(record)
+    }
+
+    /// Read a text with a pattern and keep the value when it is accepted.
+    pub fn kept_read_pattern(&mut self, pattern: &str, text: &str) -> Read {
+        let record = self.read_pattern(pattern, text);
+        self.keep(record)
+    }
+
+    /// Read a time or a date onto the kept value (an unset kept value reads onto the clock).
+    pub fn kept_read_onto(&mut self, text: &str, time: bool) -> Read {
+        let base = self.kept.clone().unwrap_or_else(|| "now".to_owned());
+        let record = self.read_onto(&base, text, time);
+        self.keep(record)
     }
 
     /// The kept value, if any.
