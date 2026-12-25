@@ -756,3 +756,15 @@ zone name or a bare abbreviation takes the standard reading.
 - An event is `DATE` or `DATE ; N unit`. A date without a clock time is one whole day, a date with a
   clock time and no length is one hour. Event totals (`total`) are not read: the action is rejected.
 - A wrapper with the date as text (`as_text`) answers code 4.
+
+## DL-45: Polish, Russian, Turkish
+
+- The word tables are in `src/language/polish.rs`, `russian.rs` and `turkish.rs`. The set is not
+  finished: 144 of the 156 scenarios pass. The 12 scenarios of the phrase tables (relative dates
+  with words, times of day, durations and frequencies in these three languages) do not pass,
+  because the phrase grammar of these languages is not written. `tools/spec-enabled/DL-45.txt`
+  is therefore not added.
+- With the encoding `ascii`, a text that is not ASCII is not a date (`среда` is rejected). Letters
+  with accents are matched without the accent (`sroda` finds `środa`, `carsamba` finds `çarşamba`).
+- The English day words (`tomorrow`) are not words of a language that has its own day words.
+- Polish February is `luty` in all names; `lutego` is accepted as a short form in a parse.

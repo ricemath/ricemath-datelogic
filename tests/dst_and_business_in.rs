@@ -32,6 +32,8 @@ fn calendar(holidays: &[&str]) -> Calendar {
         range: RepeatRange::None,
         zone: None,
         work_week: Env::MONDAY_TO_FRIDAY,
+        tomorrow_first: true,
+        holidays: None,
     };
     let list: Vec<(String, String)> = holidays
         .iter()
