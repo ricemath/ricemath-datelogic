@@ -12,7 +12,10 @@ use ricemath_datelogic::navigation::{ClockTarget, Direction, navigate};
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
-use ricemath_datelogic::zone::period::period_at_utc;
+use ricemath_datelogic::zone::context::ZoneContext;
+use ricemath_datelogic::zone::convert::{Failure, convert_zones};
+use ricemath_datelogic::zone::names::Arg;
+use ricemath_datelogic::zone::period::{self, period_at_utc};
 use std::collections::HashMap;
 
 /// The operations of the edge families.
@@ -266,6 +269,22 @@ impl State {
         self.store(action, made)
     }
 
+    fn change_zone(&mut self, action: &Json) -> Json {
+        let made = (|| {
+            let zone = str_of(action, "zone")?;
+            self.named(action)?.in_zone(zone).map(Some)
+        })();
+        self.store(action, made)
+    }
+
+    fn from_epoch(&mut self, action: &Json) -> Json {
+        let made = (|| {
+            let seconds = int(action.get("seconds"))?;
+            DateValue::from_utc(&self.zone(), seconds).map(Some)
+        })();
+        self.store(action, made)
+    }
+
     fn show(&self, action: &Json) -> Result<Json, Error> {
         let v = self.named(action)?;
         let fields = match str_of(action, "as")? {
@@ -302,6 +321,8 @@ impl State {
             "read" => return self.read(action),
             "update" => return self.update(action),
             "seek" => return self.seek(action),
+            "change zone" => return self.change_zone(action),
+            "from epoch" => return self.from_epoch(action),
             _ => {}
         }
         match self.question(what, action) {
@@ -316,6 +337,26 @@ impl State {
         Ok(match what {
             "show" => return self.show(action),
             "describe" => return self.describe(action),
+            "epoch seconds" => value(Json::Int(self.named(action)?.epoch_seconds())),
+            "compare" => {
+                let a = self.named(action)?.epoch_seconds();
+                let other = str_of(action, "other")?;
+                let b = self
+                    .values
+                    .get(other)
+                    .and_then(Option::as_ref)
+                    .ok_or(Error::ValueNoValue)?
+                    .epoch_seconds();
+                value(text(match a.cmp(&b) {
+                    std::cmp::Ordering::Less => "earlier",
+                    std::cmp::Ordering::Equal => "equal",
+                    std::cmp::Ordering::Greater => "later",
+                }))
+            }
+            "zone name" => zone_name(action)?,
+            "convert" => convert(action)?,
+            "period" => period_rule(action)?,
+            "changes" => changes(action)?,
             "usable" => value(text(if self.named(action).is_ok() {
                 "yes"
             } else {
@@ -392,6 +433,98 @@ impl State {
             _ => rejected("not-implemented"),
         })
     }
+}
+
+fn offset_colon(utoff: i32) -> String {
+    let sign = if utoff < 0 { '-' } else { '+' };
+    let a = utoff.unsigned_abs();
+    if a % 60 == 0 {
+        format!("{sign}{:02}:{:02}", a / 3600, a % 3600 / 60)
+    } else {
+        format!("{sign}{:02}:{:02}:{:02}", a / 3600, a % 3600 / 60, a % 60)
+    }
+}
+
+fn zone_name(action: &Json) -> Result<Json, Error> {
+    let hints = action
+        .get("hints")
+        .and_then(Json::as_list)
+        .ok_or(Error::SetInvalidArguments)?;
+    let mut args = Vec::with_capacity(hints.len());
+    for hint in hints {
+        let t = hint.as_text().ok_or(Error::SetInvalidArguments)?;
+        args.push(match period::parse_shown(t) {
+            Ok(seconds) => Arg::Numbers(period::fields_of(seconds).to_vec()),
+            Err(_) => Arg::Text(t.to_owned()),
+        });
+    }
+    let context = ZoneContext::new();
+    Ok(match context.names().resolve_first(&args)? {
+        Some(zone) => value(text(&zone)),
+        None => value(Json::Null),
+    })
+}
+
+fn flag(action: &Json) -> bool {
+    action.get("daylight").and_then(Json::as_text) != Some("no")
+}
+
+fn convert(action: &Json) -> Result<Json, Error> {
+    let wall = period::parse_shown(str_of(action, "at")?)?;
+    let moved = convert_zones(
+        wall,
+        str_of(action, "from")?,
+        str_of(action, "to")?,
+        flag(action),
+    )
+    .map_err(|f| match f {
+        Failure::UnknownSource | Failure::UnknownTarget => Error::ConvertUnknownZone,
+        Failure::InvalidTime => Error::ConvertInvalidInZone,
+    })?;
+    let offset = moved.offset.ok_or(Error::ConvertInvalidInZone)?;
+    Ok(value(text(&format!(
+        "{} {} {}",
+        period::shown(moved.wall),
+        moved.abbreviation.unwrap_or_default(),
+        offset_colon(offset)
+    ))))
+}
+
+fn period_rule(action: &Json) -> Result<Json, Error> {
+    let zone = str_of(action, "zone")?;
+    let at = period::parse_shown(str_of(action, "at")?)?;
+    let found = if str_of(action, "clock")? == "universal" {
+        period::period_at_utc(zone, at)?
+    } else {
+        period::period_at_wall(zone, at, flag(action))?
+    }
+    .ok_or(Error::ConvertInvalidInZone)?;
+    Ok(value(text(&format!(
+        "{} {} daylight {}",
+        found.abbreviation,
+        offset_colon(found.utoff),
+        if found.is_dst { "yes" } else { "no" }
+    ))))
+}
+
+fn changes(action: &Json) -> Result<Json, Error> {
+    let zone = str_of(action, "zone")?;
+    let year = int(action.get("year"))?;
+    let list = period::periods_beginning(zone, Some(year), year)?;
+    let first = period::FIRST_START;
+    Ok(value(Json::List(
+        list.iter()
+            .filter(|p| p.utc_start != first)
+            .map(|p| {
+                text(&format!(
+                    "{} {} {}",
+                    period::shown(p.utc_start),
+                    p.abbreviation,
+                    offset_colon(p.utoff)
+                ))
+            })
+            .collect(),
+    )))
 }
 
 fn session(request: &Json) -> Outcome {

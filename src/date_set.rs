@@ -127,6 +127,24 @@ impl DateValue {
         Ok(Self { zone, fields, utc })
     }
 
+    /// The value of the instant `utc` (seconds from 1970-01-01 UTC) seen in `zone`.
+    ///
+    /// # Errors
+    /// [`Error::SetInvalidDate`] for an unknown zone or an instant outside the supported range.
+    pub fn from_utc(zone: &str, utc: i64) -> Result<Self> {
+        let zone = find_zone(zone).ok_or(Error::SetInvalidDate)?;
+        let fields = fields_in(&zone, utc)?;
+        Ok(Self { zone, fields, utc })
+    }
+
+    /// The same instant seen in another zone.
+    ///
+    /// # Errors
+    /// [`Error::SetInvalidDate`] for an unknown zone or an instant outside the zone data.
+    pub fn in_zone(&self, zone: &str) -> Result<Self> {
+        Self::from_utc(zone, self.utc)
+    }
+
     /// The zone name.
     pub fn zone(&self) -> &str {
         &self.zone
