@@ -111,5 +111,5 @@ def resulting_number(state, expected):
 
 
 @then("the week number request is rejected")
-def number_rejected(state):
+def _number_rejected(state):
     assert state["number"] == "rejected"
