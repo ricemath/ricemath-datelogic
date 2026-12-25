@@ -1,0 +1,14 @@
+# scenarios: 461
+test_edge_format.py
+--only
+edge-format/directives.feature
+--only
+edge-format/durations.feature
+--only
+edge-format/patterns.feature
+--only
+edge-format/posix.feature
+--only
+edge-format/week-fields.feature
+--only
+edge-format/zones.feature

@@ -1,0 +1,14 @@
+# scenarios: 504
+test_edge_config.py
+--only
+edge-config/changes.feature
+--only
+edge-config/effects.feature
+--only
+edge-config/files.feature
+--only
+edge-config/interactions.feature
+--only
+edge-config/values.feature
+--only
+edge-config/working-time.feature

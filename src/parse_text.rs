@@ -383,6 +383,13 @@ pub fn parse_instant(
     if text.is_empty() || text == "0" {
         return Err(Error::ParseEmpty);
     }
+    // The encoding ASCII carries no letters outside ASCII (`среда` is not a date word there).
+    let ascii = ctx
+        .get("encoding")
+        .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"));
+    if ascii && !text.is_ascii() {
+        return Err(Error::ParseUnrecognized);
+    }
     let state = state_for(ctx, words, opts)?;
     // A language with a lexicon is read as English words after the translation.
     // A table without a lexicon (Dutch, German, Finnish) is read natively by the parser.
@@ -460,6 +467,35 @@ impl State<'_> {
         if chunks.is_empty() {
             return Err(Error::ParseUnrecognized);
         }
+        // A weekday word in parentheses, as in `(среда)`, is the weekday word.
+        for chunk in &mut chunks {
+            let inner = chunk.strip_prefix('(').and_then(|c| c.strip_suffix(')'));
+            if let Some(word) = inner {
+                if self.words.weekday_of(word).is_some() {
+                    *chunk = word.to_owned();
+                }
+            }
+        }
+        // The year mark of the language can follow the year, as in `2040 г.`.
+        let mark = self.words.extra.year_mark;
+        if !mark.is_empty() && chunks.len() > 1 {
+            let last = chunks[chunks.len() - 1].to_lowercase();
+            let year_before = chunks[chunks.len() - 2].chars().all(|c| c.is_ascii_digit());
+            if year_before && last.trim_end_matches('.') == mark {
+                chunks.pop();
+            }
+        }
+        // A day number can end with a period (`29.`) in a language that writes it so.
+        if self.words.extra.ordinal_dot {
+            for chunk in &mut chunks {
+                if let Some(day) = chunk.strip_suffix('.') {
+                    if !day.is_empty() && day.len() <= 2 && day.bytes().all(|b| b.is_ascii_digit())
+                    {
+                        *chunk = day.to_owned();
+                    }
+                }
+            }
+        }
         // A short month or weekday name can end with a period (`Sept.`).
         for chunk in &mut chunks {
             if let Some(day) = chunk.strip_suffix('.') {
@@ -487,6 +523,10 @@ impl State<'_> {
                 }
             }
         }
+        let chunks = self
+            .words
+            .words_to_english(&chunks, crate::language::Phrase::Date);
+        let mut chunks = chunks;
         let zone = self.extract_zone(&mut chunks)?;
         let before_time = chunks.join(" ");
         let (rest, time) = self.extract_time(chunks)?;

@@ -1,0 +1,10 @@
+# scenarios: 60
+test_reading_more.py
+--only
+reading-more/durations.feature
+--only
+reading-more/parsing.feature
+--only
+reading-more/range-ends.feature
+--only
+reading-more/recurrence.feature

@@ -449,7 +449,14 @@ impl Render<'_> {
             "A" => Some(self.weekday_name(in_range(7)?, false)),
             "a" => Some(self.weekday_name(in_range(7)?, true)),
             "v" => Some(self.weekday_letter(in_range(7)?)),
-            "B" => Some(self.month_name(in_range(12)?, false)),
+            "B" => {
+                let n = in_range(12)?;
+                let alone = usize::try_from(n - 1)
+                    .ok()
+                    .and_then(|i| self.words.extra.months_alone.get(i))
+                    .filter(|t| !t.is_empty());
+                Some(alone.map_or_else(|| self.month_name(n, false), |t| (*t).to_owned()))
+            }
             "b" => Some(self.month_name(in_range(12)?, true)),
             "p" => Some(self.am_pm_text(in_range(2)? == 2).to_owned()),
             "E" => Some(self.words.extra.ordinal.text(in_range(53)?)),

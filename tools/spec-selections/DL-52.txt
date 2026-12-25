@@ -1,0 +1,8 @@
+# scenarios: 395
+test_edge_language.py
+--only
+edge-language/english.feature
+--only
+edge-language/encodings.feature
+--only
+edge-language/switching.feature

@@ -9,10 +9,94 @@ on:
 permissions:
   contents: read
 
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_BUILD_JOBS: 2
+  GIT_CONFIG_COUNT: "2"
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: "false"
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+
 jobs:
-  platform-tests:
-    uses: ricemath/ricemath-beams/.github/workflows/platform-tests.yml@6cf2475ec82d46cb8d273a26d73ce2a2e5d3d3cb
-    with:
-      crate-name: ricemath-datelogic
-      c-library-package: ricemath-datelogic
-      wasm-package: ricemath-datelogic-wasm
+  native:
+    name: native (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04-arm
+          - macos-15
+          - macos-15-intel
+          - windows-2025
+          - windows-11-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        shell: bash
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rust
+        shell: bash
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15
+        with:
+          toolchain: 1.100.1
+      - name: Fetch
+        shell: bash
+        run: cargo fetch --locked
+      - name: Test
+        shell: bash
+        run: cargo test --release --locked -j 2 --workspace
+
+  musl:
+    name: musl (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        shell: bash
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test in Alpine container
+        shell: bash
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work rust:1.100.1-alpine sh -eu -c 'apk add --no-cache build-base; cargo fetch --locked; cargo test --release --locked -j 2 --workspace'
+
+  emulated:
+    name: emulated (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - i686-unknown-linux-gnu
+          - armv7-unknown-linux-gnueabihf
+          - s390x-unknown-linux-gnu
+          - riscv64gc-unknown-linux-gnu
+          - powerpc64le-unknown-linux-gnu
+    runs-on: ubuntu-24.04
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - name: Checkout
+        shell: bash
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rust with target
+        shell: bash
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Install cross
+        shell: bash
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2
+        with:
+          tool: cross
+      - name: Fetch
+        shell: bash
+        run: cargo fetch --locked
+      - name: Test under emulation
+        shell: bash
+        run: cross test --release --locked -j 2 -p ricemath-datelogic --target "$TARGET"

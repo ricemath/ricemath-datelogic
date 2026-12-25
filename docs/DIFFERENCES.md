@@ -769,6 +769,18 @@ zone name or a bare abbreviation takes the standard reading.
   clock time and no length is one hour. Event totals (`total`) are not read: the action is rejected.
 - A wrapper with the date as text (`as_text`) answers code 4.
 
+## DL-45: Polish, Russian, Turkish
+
+- The word tables are in `src/language/polish.rs`, `russian.rs` and `turkish.rs`. The set is not
+  finished: 144 of the 156 scenarios pass. The 12 scenarios of the phrase tables (relative dates
+  with words, times of day, durations and frequencies in these three languages) do not pass,
+  because the phrase grammar of these languages is not written. `tools/spec-enabled/DL-45.txt`
+  is therefore not added.
+- With the encoding `ascii`, a text that is not ASCII is not a date (`среда` is rejected). Letters
+  with accents are matched without the accent (`sroda` finds `środa`, `carsamba` finds `çarşamba`).
+- The English day words (`tomorrow`) are not words of a language that has its own day words.
+- Polish February is `luty` in all names; `lutego` is accepted as a short form in a parse.
+
 ## DL-44: Portuguese, Romanian, Spanish
 
 - The weekday letters (`%v`) for the days that no scenario shows are a guess in the style of the
@@ -798,3 +810,264 @@ zone name or a bare abbreviation takes the standard reading.
 ## DL-43 decisions
 
 - The scenario 'French dates and relative days' (`spec/features/languages/phrases.feature`, `lundi dernier`) is @undecided by the owner (question 85a9a753-f74a-49e4-97cf-af24bd68c63b). `tools/spec_enabled.sh` deselects it for DL-43 and expects 152 scenarios. No rule for a weekday plus the word for last is implemented.
+
+## 4. Decisions of 2026-12-25
+
+The owner decided: fix bugs, keep habits. Clear faults and silent acceptance of bad input become
+errors or correct results. Deliberate conventions stay. The calls below are open to review; "unsure"
+marks the ones to look at first. A scenario with the tag `@undecided` in section 3 that these
+calls keep is now decided as recorded. Scenarios of finished tasks change only through the patches
+in `tools/spec-changes/`. The expected results of the new scenarios that differ from the observed
+behaviour come from calendar arithmetic and from these rules, not from an observation.
+
+### Decisions on the open questions (rule: fix bugs, keep habits)
+
+| Question | Call | Reason | Sure |
+| --- | --- | --- | --- |
+| 1 | keep | Week, length and leap-year questions are arithmetic of the proleptic Gregorian calendar and are defined for any year. Only a question whose answer would be a date outside years 1 to 9999 now gives no date. | unsure |
+| 2 | fix | A year, month or day with a fraction is bad input. It is refused. | yes |
+| 3 | keep | Month 0 means "the whole year". It is the documented way to leave the month out. | yes |
+| 4 | keep in the calendar function, fix in date text | The first day of week 53 of a 52-week year is the end boundary of the year. A date text that names a week that does not exist is bad input and is refused. | unsure |
+| 5 | fix | An invalid first weekday (0, 8, -1, a name, 1.5) is refused. An omitted, absent or empty one stays "not given". | yes |
+| 6 | fix | The year text 00 follows the short-year setting, like every other two-digit year. | yes |
+| 7 | fix | An uppercase mode name is refused. An accepted name with an empty difference was a silent wrong answer. | yes |
+| 8 | fix | A clamped month-end or leap-day event exists before the anchor as it does after it. | yes |
+| 9 | keep | The arguments of a recurrence are an ordered list. Position is the convention. | unsure |
+| 10 | keep | An unreadable anchor is reported when the events are read. No wrong result is given. | unsure |
+| 11 | fix | No event outside the stored range is given. | yes |
+| 12 | fix | A change of the modifiers takes effect on the next listing. No old result is kept. | yes |
+| 13 | fix | An interval of zero in all fields is refused. | yes |
+| 14 | fix | A week date with a one-digit year is refused. The digit was ignored. | unsure |
+| 15 | fix | Surprising results of language phrases are corrected: no hidden 15:00, "last Monday" is the Monday before today, "today" is the start of the day in every language. | yes |
+| 16 | fix | "next week Sunday" is accepted when weeks start on Sunday. | unsure |
+| 17 | keep | 24:00:00 is the ISO 8601 end of the day. | yes |
+| 18 | keep | A single letter as a zone is the military zone letter convention. | unsure |
+| 19 | keep | Date-only parsing reads no duration, so the options have nothing to do. | unsure |
+| 20 | keep | A pattern without anchors is the convention. A pattern with no date or time field is now refused. | yes |
+| 21 | keep | The code month-twice is a naming convention. | yes |
+| 22 | fix (two parts), keep (one) | A Sunday-week or ISO-week date with a weekday is accepted, because the library writes such text. Text after epoch seconds is refused. A zone name beside epoch seconds stays refused. | unsure for the Sunday-week date |
+| 23 | keep | Zone discovery depends on the computer. No portable correct answer exists. | unsure |
+| 24 | fix | A zone name never says the opposite sign of its offset. Names of the Etc area follow the time zone database. | yes |
+| 25 | keep | The first and last supported instants are a documented limit. | unsure |
+| 26 | keep | The text interface reports every failed move as empty text. This is its refusal. | yes |
+| 27 | keep | In a configuration file a comment starts only at the start of a line. | unsure |
+| 28 | keep | A work week of one day is not allowed. The refusal is explicit. | yes |
+| 29 | fix | An invalid serialized-form value is refused. | yes |
+| 30 | keep | Sharing of settings between a zone service and its copy stays as recorded. | unsure |
+| 31 | fix | Split or join of a kind that does not exist is refused. | yes |
+| 32 | fix | The number 0 is not the same as no argument. It is refused. | unsure |
+| 33 | keep | Year 0 or no year means "the year of the date value", like month 0. | unsure |
+
+### Decisions on the new cases
+
+| Class | Call | Rows | Sure |
+| --- | --- | --- | --- |
+| covered by the recurrence edge families | not exported | 5 | yes |
+| host cache and raw-argument behaviour, not a portable requirement | not exported | 4 | yes |
+| the setting that leads here is now refused | not exported | 3 | yes |
+| covered by the refusal rows above | not exported | 2 | yes |
+| difference that ends next to a skipped hour has no single answer | not exported | 2 | unsure |
+| the limit itself is now refused | not exported | 1 | yes |
+| a week that does not exist is refused in date text | refused | 13 | yes |
+| an impossible or empty rule is refused, never hang | refused | 10 | yes |
+| a digit of another script must not be silently dropped | refused | 9 | yes |
+| an invalid setting value is refused | refused | 9 | yes |
+| a result outside the range is refused, not a crash | refused | 8 | yes |
+| "in 3 d": a single unit letter must not be read as a zone | refused | 7 | yes |
+| a numbered weekday that does not exist is refused | refused | 6 | yes |
+| a pattern with no date or time field is refused | refused | 6 | yes |
+| every day is a holiday: refuse, never hang | refused | 6 | yes |
+| eight digits that are not a date are refused | refused | 4 | unsure |
+| an impossible fixed time is refused and not stored | refused | 3 | yes |
+| an invalid value in pattern reading is refused | refused | 3 | yes |
+| surplus text is refused | refused | 3 | yes |
+| a week date with a one-digit year is refused | refused | 2 | unsure |
+| a working day that ends when it begins is refused | refused | 2 | yes |
+| an invalid pattern is refused, not a crash | refused | 2 | yes |
+| overlong text is refused, never hang | refused | 2 | yes |
+| text with no number or word is refused | refused | 2 | yes |
+| universal time outside the range is refused (with the database sign) | refused | 2 | yes |
+| an interval of zero is refused | refused | 1 | yes |
+| no zone has this offset | refused | 1 | unsure |
+| the first event inside the bounds is not lost | new result | 21 | unsure |
+| Etc/GMT zones have the sign of the time zone database | new result | 19 | yes |
+| day number with a period must not be read as an hour | new result | 17 | yes |
+| a change that makes an impossible date or clock is refused | new result | 16 | yes |
+| a changed setting or definition takes effect | new result | 13 | yes |
+| an event definition must not be silently ignored (duration with colons, recurrence with a length) | new result | 12 | yes |
+| a day of the year that does not exist gives no date | new result | 11 | yes |
+| the last supported year works in zones with daylight time | new result | 9 | yes |
+| joining words are not case sensitive | new result | 8 | yes |
+| month-end and leap-day events also exist before the anchor | new result | 8 | yes |
+| last weekday of a year | new result | 7 | yes |
+| standard week numbers: days before the first week are week 00 | new result | 7 | yes |
+| week-year and week number come from the same week | new result | 6 | yes |
+| "last <weekday>" means the one before today | new result | 5 | yes |
+| epoch seconds to date and back give the same number | new result | 5 | yes |
+| two-digit year has a leading zero | new result | 5 | yes |
+| "working days" are days, not seconds | new result | 4 | yes |
+| a day.month.year date is a date, not a clock time | new result | 4 | yes |
+| an impossible fixed time is refused and not stored | new result | 4 | yes |
+| events near the first and last supported day are listed | new result | 4 | yes |
+| no date result outside years 1 to 9999 | new result | 4 | unsure |
+| "hence" is the future | new result | 3 | yes |
+| "today" means the start of the day in every language | new result | 3 | yes |
+| a refused setting keeps the old value | new result | 3 | yes |
+| a short month name must not be taken as a weekday | new result | 3 | yes |
+| a step of nothing next to a clock change must work | new result | 3 | yes |
+| a query must not change the current time | new result | 2 | yes |
+| decimal offsets are read | new result | 2 | yes |
+| literal text is kept | new result | 2 | yes |
+| usual written date is read | new result | 2 | yes |
+| "one year ago" is one year | new result | 1 | yes |
+| 24:00 is the next midnight | new result | 1 | yes |
+| a day that no month has is refused | new result | 1 | yes |
+| a week date with any weekday can be read by pattern | new result | 1 | yes |
+| a week that does not exist is refused in date text | new result | 1 | yes |
+| century of year 1, no hang | new result | 1 | yes |
+| no event is listed two times | new result | 1 | yes |
+| no rounding loss | new result | 1 | yes |
+| the library reads back the week date that it writes | new result | 1 | yes |
+| the sign of epoch seconds is used | new result | 1 | yes |
+| the standard reading of a repeated clock is the standard rule | new result | 1 | yes |
+| two digits with a leading zero | new result | 1 | yes |
+| universal time is kept through a repeated hour | new result | 1 | yes |
+| with a period as time separator, two fields are hours and minutes | new result | 1 | yes |
+| zero duration can be written as 0 | new result | 1 | yes |
+
+Habits that stay as observed, although a first reading finds them unusual:
+
+- A period after the hour is a decimal mark (17.06 is 17:03:36) unless the period is the time separator.
+- A number of fewer than eight digits that is no date and no clock is a count of seconds from now.
+- Letter zones have the signs of RFC 822.
+- Text output is Unicode. The output encoding setting does not change it. (unsure)
+- Turkish day numbers are written as cardinal words. Portuguese weekdays use the short everyday name.
+- February alone is written in the nominative in Polish, because the month names of other scenarios use it. (unsure)
+- Blanks and leading zeros around a number in a setting are allowed.
+- "11:15 p" reads p as a zone letter. (unsure)
+- A plain day step over a clock time that does not exist leaves that day out. (unsure)
+- Wording that is not known (for example "every other day", "every Tuesday") is refused. (unsure for "every Tuesday")
+- A number-order setting with any value but the month-first one means day first. (unsure)
+
+### Wording that was refused and is now accepted or stays refused
+
+A wording that was refused before is accepted when it is clear: it follows the word lists of its language.
+
+Sources of words: the CLDR 49.1.0 files in `data/cldr-49.1.0/` (all lengths: wide, short and narrow names, day periods, the relative phrases of dateFields.json, the unit forms in its patterns, the date formats and the "at a time" formats) and the words that accepted scenarios of the same language already use.
+
+A text is accepted when all its words come from these sources and are put together by these rules only:
+
+1. A letter with a separate combining mark reads like the composed letter (Unicode canonical equivalence).
+2. A word with its accents left out reads like the word, and Norwegian `idag`, `imorgen`, `igår` read like the two words.
+3. The linking words and articles of the standard date format of the language (de, del, den, года, le, la, el) are permitted.
+4. The standard ordinal mark of the language is permitted on a day number (1º, 1r, 1e, 1°, 1-е).
+5. First or last, a weekday and a month (a counted weekday), where the case forms of the words are in the lists.
+6. A listed relative phrase or pattern, also with "a" or "one", or with no number for one (rok temu, год назад); a listed phrase with its preposition left out (overmorgen for i overmorgen).
+7. A time with a listed day period, "at" word, hour word or hour mark (Uhr, h); with such a word a period separates hours and minutes.
+8. Listed unit forms joined with "and".
+9. "Every" and "last day of every month" only with the "every" word that the language already uses, also in another case form.
+
+All other wording stays rejected: a synonym that is in no list, a colloquial idiom, a word for noon, "every", "daily" or "working day" that the language does not already have.
+
+Counts of the 503 rows:
+
+| Language | Accepted | Rejected |
+| --- | --- | --- |
+| catalan | 19 | 4 |
+| danish | 38 | 4 |
+| dutch | 10 | 3 |
+| english | 6 | 0 |
+| finnish | 29 | 11 |
+| french | 23 | 1 |
+| german | 19 | 6 |
+| italian | 20 | 2 |
+| norwegian | 27 | 3 |
+| polish | 30 | 7 |
+| portuguese | 47 | 9 |
+| romanian | 39 | 1 |
+| russian | 33 | 1 |
+| spanish | 34 | 4 |
+| swedish | 28 | 3 |
+| turkish | 29 | 13 |
+| Total | 431 | 72 |
+
+Rejected rows:
+
+- EL-DA-TIME-001: middag
+- EL-DA-TIME-002: kl. 12 middag
+- EL-DA-TIME-004: ved midnat
+- EL-DA-JOIN-006: i morgen middag
+- EL-DE-REL-024: kommenden Montag
+- EL-DE-REL-026: vorigen Montag
+- EL-DE-DUR-017: 5 Arbeitstage
+- EL-DE-DUR-018: 5 Werktage
+- EL-DE-REP-002: täglich
+- EL-DE-REP-003: alle 3 Tage
+- EL-FI-DAY-024: lokakuun 2041 ensimmäinen maanantai
+- EL-FI-DAY-025: ensimmäinen maanantai lokakuussa 2041
+- EL-FI-DAY-026: viimeinen maanantai lokakuussa 2041
+- EL-FI-REL-014: 3 päivän kuluttua
+- EL-FI-REL-018: 2 viikon kuluttua
+- EL-FI-REL-020: 5 tunnin kuluttua
+- EL-FI-REL-021: 6 kuukauden kuluttua
+- EL-FI-REL-024: seuraava maanantai
+- EL-FI-DUR-017: 5 työpäivää
+- EL-FI-DUR-018: 5 arkipäivää
+- EL-FI-DUR-020: 3 päivän kuluttua
+- EL-FR-DUR-018: 5 jours ouvrés
+- EL-IT-REL-012: ieri l'altro
+- EL-IT-REP-002: tutti i giorni
+- EL-CA-REL-015: en 3 dies
+- EL-CA-REL-019: en 2 setmanes
+- EL-CA-REL-022: en 5 hores
+- EL-CA-DUR-017: 5 dies laborables
+- EL-NO-TIME-002: middag
+- EL-NO-TIME-004: ved midnatt
+- EL-NO-DUR-017: 5 virkedager
+- EL-SV-TIME-004: vid midnatt
+- EL-SV-REP-002: var 3:e dag
+- EL-SV-REP-003: var tredje dag
+- EL-NL-REL-023: aanstaande maandag
+- EL-NL-TIME-002: middag
+- EL-NL-REP-002: iedere dag
+- EL-PL-DUR-017: 5 dni roboczych
+- EL-PL-REP-001: codziennie
+- EL-PL-REP-002: każdego dnia
+- EL-PL-REP-003: co dzień
+- EL-PL-REP-004: co 3 dni
+- EL-PL-REP-005: co trzeci dzień
+- EL-PL-REP-006: ostatni dzień każdego miesiąca
+- EL-PT-REL-015: daqui a 3 dias
+- EL-PT-REL-017: 3 dias atrás
+- EL-PT-REL-019: daqui a 2 semanas
+- EL-PT-REL-021: 5 horas atrás
+- EL-PT-REL-025: 1 ano atrás
+- EL-PT-REL-031: semana que vem
+- EL-PT-REL-035: ano que vem
+- EL-PT-DUR-017: 5 dias úteis
+- EL-PT-REP-001: todos os dias
+- EL-RO-REP-004: o dată la 3 zile
+- EL-ES-REL-013: antes de ayer
+- EL-ES-DUR-017: 5 días laborables
+- EL-ES-DUR-018: 5 días hábiles
+- EL-ES-REP-002: todos los días
+- EL-RU-REP-002: ежедневно
+- EL-TR-DAY-027: Ekim 2041'in ilk pazartesisi
+- EL-TR-DAY-028: ilk pazartesi Ekim 2041
+- EL-TR-REL-011: yarından sonra
+- EL-TR-REL-013: önceki gün
+- EL-TR-REL-015: şu an
+- EL-TR-REL-027: önümüzdeki pazartesi
+- EL-TR-REL-030: haftaya
+- EL-TR-REL-033: seneye
+- EL-TR-DUR-017: 5 iş günü
+- EL-TR-REP-001: her gün
+- EL-TR-REP-002: her 3 günde bir
+- EL-TR-REP-003: 3 günde bir
+- EL-TR-REP-004: her ayın son günü
+
+Calls that are not certain (reason in brackets):
+
+- Rejected working-day words (not in any list; `Werktage` also includes Saturday in Germany): DE-DUR-017/018, ES-DUR-017/018, CA-DUR-017, PT-DUR-017, NO-DUR-017, PL-DUR-017, TR-DUR-017, FI-DUR-017/018, FR-DUR-018.
+- Rejected although a native speaker uses them daily: DE täglich, alle 3 Tage, kommenden, vorigen; NL aanstaande, iedere dag; FI kuluttua, seuraava; PT daqui a, atrás, semana que vem, ano que vem, todos os dias; ES todos los días, antes de ayer; IT tutti i giorni, ieri l'altro; RU ежедневно; SV var tredje dag; all Polish and Turkish repetitions.
+- Accepted although one part is not listed exactly: EN day after tomorrow and day before yesterday (CLDR English has no such phrase); NO idag, imorgen, igår; DA/NO/SV overmorgen, forgårs, övermorgon, förrgår without the preposition; SV förra måndagen; RO luni viitoare; CA vinent (CLDR has it only for a quarter); NO sist (CLDR short form "sist man.").

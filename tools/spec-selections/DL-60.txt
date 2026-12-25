@@ -1,0 +1,8 @@
+# scenarios: 783
+test_edge_arithmetic.py
+--only
+edge-arithmetic/interval-values.feature
+--only
+edge-arithmetic/month-and-year-steps.feature
+--only
+edge-arithmetic/steps-over-clock-changes.feature

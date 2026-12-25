@@ -1,0 +1,12 @@
+# scenarios: 1055
+test_edge_zones.py
+--only
+edge-zones/epoch-seconds.feature
+--only
+edge-zones/skipped-and-repeated-clocks.feature
+--only
+edge-zones/transition-instants.feature
+--only
+edge-zones/zone-changes-of-dates.feature
+--only
+edge-zones/zone-names-and-lists.feature

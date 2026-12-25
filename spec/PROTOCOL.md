@@ -739,3 +739,105 @@ All other actions have `on` and `args`. `on` is the name of a value, or `root` f
 | | `duration-format` | duration, mode, decimals, patterns | list |
 | | `recurrence` | frequency, anchor, start, end, modifiers | description text or `""` |
 | | `event-list` | start, optional end, form | form 0: a flat list of time, [names], time, [names], ...; forms 1 and 2: name to total duration; `[]` for a failure |
+
+### 4.16 Text sessions (families `edge-parsing`, `edge-format`, `edge-config`, `edge-language`)
+
+`text.session`: `settings` (list of `[name, value]`, names of section 1.5, applied in order to one
+new context), `actions` (list of `[verb, argument...]`), optional `limit` (seconds for the whole
+session). The value is `{"results": [record, ...]}`, one record for each action. If the limit ends
+first, each record is `{"accepted": false, "reason": "time-limit"}`.
+
+A session has one *kept* date value. All `kept-` verbs use it. All other verbs use a new value.
+
+A *read record* is `{"accepted": true, "value": V, "universal": U, "zone": abbreviation}` with
+shown dates, or `{"accepted": false, "reason": R}`. `R` is one of `empty`, `wrong-weekday`,
+`weekday-not-allowed`, `two-times`, `offset-too-large`, `unknown-zone`, `invalid-in-zone`,
+`invalid-date`, `unrecognized`, or `failure` for an internal failure (never a wanted result).
+
+| Verb | Arguments | Record |
+| --- | --- | --- |
+| `read` | text, option words | read record |
+| `read-bytes` | hexadecimal bytes of the input | read record |
+| `read-time`, `read-date` | base date text, text, option words | read record: only the time, or only the date, of the base changes |
+| `read-pattern` | pattern, text | read record |
+| `kept-read`, `kept-read-time`, `kept-read-date` | text, option words | read record |
+| `kept-read-pattern` | pattern, text | read record |
+| `kept-value` | | `{"value": shown date or null}` |
+| `write`, `write-bytes` | date text, patterns | `{"texts": [...]}`; `write-bytes` gives each text as hexadecimal bytes in the output encoding |
+| `duration` | text, option words | `{"accepted": true, "value": field text, "kind": "standard"|"business"}` or `{"accepted": false}` |
+| `duration-write` | duration text, patterns | `{"texts": [...]}` |
+| `repeat` | recurrence text, base, start, end | `{"accepted": true, "values": [shown dates]}` or `{"accepted": false}` |
+| `shift` | date text, duration text | read record of the sum |
+| `between` | date text, date text, mode | `{"value": field text}` |
+| `working` | date text, 1 = with the clock | `{"value": true|false}` |
+| `set` | setting, value | `{"accepted": true}`, or `false` when the setting reports a diagnostic |
+| `get` | setting | `{"value": V}` |
+| `load` | the lines of a configuration file | `{"accepted": true}`, or `false` when a line gives a diagnostic |
+
+A verb that cannot give a record for any other reason gives `{"accepted": false, "reason": "failure"}`.
+
+In the scenario cells, `{U+00A0}` is that character, `{200 x ab}` is `ab` 200 times and
+`{nothing}` is empty text. The step files do this before they make the request.
+
+### 4.17 Sessions over named values (families `edge-calendar`, `edge-zones`, `edge-arithmetic`, `edge-recurrence`, `edge-business`)
+
+`edge.session`: `settings` (list of `[name, value]` with the names below), `holidays` and `events`
+(lists of `[date or recurrence, name]`, the lines of the two configuration sections), `actions`
+(list of objects with the member `do`). The value is a list with one record for each action:
+`{"value": V}` or `{"rejected": "reason"}`. The reason text is free. An action that does not end
+is rejected. The sentences of the scenarios are in `spec/support/edge_cz.py`.
+
+The context is the context of section 1.4 with no holidays and no events. Setting names here:
+`first weekday` (a weekday name or number), `week-one rule`, `work week` (`Monday-Friday`),
+`work hours` (`09:00-17:00`), `all-day work`, `prefer later day` (`yes`/`no`), `recurrence range`,
+`maximum attempts`, `number order` (`month-day` or `day-month`), `omitted time`, `clock`
+(`2040-02-28 10:20:30 Etc/UTC`), `forget holidays`, `forget events`.
+
+`name`, `other`, `interval` and `into` are names of values. A civil date is `Y-M-D[ h:m:s]`.
+"Shown" below is the shown date of section 1.2; an interval is its field text.
+
+| `do` | Members | Value |
+| --- | --- | --- |
+| `weekday`, `ordinal`, `day number`, `valid date` | `date` | weekday name; day of the year; day number; `yes`/`no` |
+| `ordinal date` | `year`, `day` (can have a fraction) | shown |
+| `numbered day` | `number` | shown (date only) |
+| `nth weekday` | `year`, `month` (0 = the year), `weekday`, `occurrence` | shown (date only) |
+| `weeks in year`, `week of`, `week start` | `year` / `date` / `year`, `week` | count; `Y week N`; shown (date only) |
+| `days in month` | `year`, `month` | count |
+| `read` | `name`, `text` | shown |
+| `show` | `name`, `as` (`own`, `local`, `universal`) | shown |
+| `describe` | `name` | `shown abbreviation offset`, offset as `+hh:mm:ss` |
+| `usable` | `name` | `yes`/`no` |
+| `change zone` | `name`, `zone` | shown |
+| `update` | `name`, `field` (`year`, `month`, `day`, `hour`, `minute`, `second`, `zone`, `time`, `date`, `zone and date`), `values`, optional `daylight` (`yes`/`no`) | shown |
+| `seek` | `name`, `direction` (`forward`, `back`), `rule` (`strict`, `inclusive`, `by time`), optional `weekday`, optional `time` (list, `null` = open field) | shown |
+| `compare` | `name`, `other` | `earlier`, `equal`, `later` |
+| `epoch seconds` / `from epoch` | `name` / `name`, `seconds` | number / shown |
+| `zone name` | `hints` | zone name |
+| `convert` | `at`, `from`, `to`, optional `daylight` | `shown abbreviation +hh:mm` |
+| `period` | `zone`, `at`, `clock` (`wall`, `universal`), optional `daylight` | `abbreviation +hh:mm daylight yes|no` |
+| `changes` | `zone`, `year` | list of `shown-universal abbreviation +hh:mm` |
+| `interval` | `name`, `text`, `plain` (1 = keep as written) | field text |
+| `interval kind` | `name` | `standard|business exact|semi|approx|estimated` |
+| `show interval`, `change interval kind` | `name` (`kind`) | field text |
+| `combine intervals`, `compare intervals` | `name`, `other`, `how` (`add`, `subtract`) | field text; `less`, `equal`, `greater` |
+| `render interval` | `name`, `pattern` | text |
+| `move` | `name`, `interval`, `how` (`add`, `subtract`, `inverse`), `into`, optional `zoned` | shown, with the abbreviation if `zoned` |
+| `difference` | `name`, `other`, `mode`, `how`, optional `into` | field text |
+| `working` | `name`, `clock` | `yes`/`no` |
+| `step workdays` | `name`, `direction`, `count`, `clock` | shown |
+| `nearest workday` | `name`, optional `prefer` (`earlier`, `later`) | shown |
+| `holiday names` / `holidays of` | `name` / `year` | list of names; list of `date name+name` |
+| `events`, `event changes` | `name`, `scope` (`instant`, `day`, `span`), optional `other` | list of `start to end name`; list of `time name+name` (`-` for none) |
+| `recurrence` | `name`, `rule`, optional `adjust`, `anchor`, `from`, `to`, `early` | the normalized rule text |
+| `change recurrence` | `name`, `part` (`rule`, `adjust`, `from`, `to`, `anchor`), `value` | `accepted` |
+| `occurrences` | `name`, optional `from`, `to`, `early` | list of shown dates, `absent` for a place without a date |
+| `occurrence`, `following`, `preceding` | `name` (`number`) | shown or `null` |
+| `configure` | optional `name`, `settings` | `accepted` |
+| `define` | `holidays`, `events` | `accepted` |
+
+Shown dates have the time of day; where the table says "date only" the text is `YYYY-MM-DD`.
+
+### 4.18 More reading cases (family `reading-more`)
+
+`script.run`, as in section 4.15.

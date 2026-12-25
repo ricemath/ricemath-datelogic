@@ -72,8 +72,13 @@ further source with its licence.
 
 ### Polish
 
+- DL-45: the phrase words (`zeszły`, `następny`, `za`, `temu`, `o`, `północ`, unit words) come from the scenarios of `spec/features/languages/phrases.feature` and from CLDR `dateFields.json`.
 - CLDR: `data/cldr-49.1.0/pl/`.
-- Further sources: none.
+- Further sources: the short weekday forms (`po`, `wt`, `śr`, `cz`, `ni`), the letters (`ś.`), the name `luty` for
+  February, the day words (`wczoraj`, `jutro`, `dzisaj`, `południe`) and the day number with a
+  period come from the scenarios of `spec/features/languages/phrases.feature`,
+  `spec/features/rendering/language-rendering.feature` and
+  `spec/features/day-ordinal/localized-day-ordinal.feature`.
 
 ### Portuguese
 
@@ -87,8 +92,11 @@ further source with its licence.
 
 ### Russian
 
+- DL-45: the phrase words (`предыдущий`, `вперед`, `назад`, `позже`, `вечера`, `дня`, unit words) come from the scenarios of `spec/features/languages/phrases.feature` and from CLDR `dateFields.json`.
 - CLDR: `data/cldr-49.1.0/ru/`.
-- Further sources: none.
+- Further sources: the three-letter weekday forms (`пнд`, `вск`), the month forms (`мрт`, `фев`, `сен`), the
+  letters, the day words (`вчера`, `сегодня`, `завтра`, `полдень`), the day marks `ДП` and `ПП`,
+  the year mark `г.` and the plain day number come from the scenarios of the same feature files.
 
 ### Spanish
 
@@ -102,8 +110,11 @@ further source with its licence.
 
 ### Turkish
 
+- DL-45: the phrase words (`gelecek`, `son`, `her`, `saat`, `gece yarısı`, `yarım`, unit words) come from the scenarios of `spec/features/languages/phrases.feature` and from CLDR `dateFields.json`.
 - CLDR: `data/cldr-49.1.0/tr/`.
-- Further sources: none.
+- Further sources: the lower-case names, the weekday letters (`Pt`, `Ç`, `Pr`, `P`), the marks `ögleden önce` and
+  `öğleden sonra`, the day words (`dün`, `bugün`, `yarın`, `öğlen`) and the day numbers in words
+  (`bir` to `otuz bir`) come from the scenarios of the same feature files.
 
 ## Zone data (DL-07)
 

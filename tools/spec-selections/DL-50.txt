@@ -1,0 +1,14 @@
+# scenarios: 538
+test_edge_parsing.py
+--only
+edge-parsing/durations.feature
+--only
+edge-parsing/patterns.feature
+--only
+edge-parsing/repetitions.feature
+--only
+edge-parsing/options.feature
+--only
+edge-parsing/recovery.feature
+--only
+edge-parsing/malformed.feature
