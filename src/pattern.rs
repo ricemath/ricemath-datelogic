@@ -492,7 +492,7 @@ impl Matcher<'_> {
                 }
             }
         }
-        found.sort_by(|a, b| b.0.cmp(&a.0));
+        found.sort_by_key(|f| std::cmp::Reverse(f.0));
         found.into_iter().map(|(l, i)| (pos + l, i)).collect()
     }
 
@@ -709,10 +709,17 @@ impl Matcher<'_> {
                     (p != pos || count < min) && self.repeat(inner, bounds, count + 1, p, c, k)
                 })
         };
+        let may_stop = count >= min;
         if greedy {
-            more(caps, k) || (count >= min && k(pos, caps))
+            if more(caps, k) {
+                return true;
+            }
+            may_stop && k(pos, caps)
         } else {
-            (count >= min && k(pos, caps)) || more(caps, k)
+            if may_stop && k(pos, caps) {
+                return true;
+            }
+            more(caps, k)
         }
     }
 }
