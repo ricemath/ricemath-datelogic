@@ -27,6 +27,11 @@ pub enum FileError {
 pub type Reader<'a> = &'a dyn Fn(&str) -> Result<String, FileError>;
 
 /// The reader of the working folder.
+///
+/// # References
+///
+/// - Method: `docs/methods/config.md#read_from_disk` (definition).
+/// - Sources: none needed; see the method section.
 pub fn read_from_disk(path: &str) -> Result<String, FileError> {
     let p = std::path::Path::new(path);
     if !p.is_file() {
@@ -131,6 +136,11 @@ fn zone_known(name: &str) -> bool {
 
 impl Config {
     /// A configuration over a context.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/config.md#config-new` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn new(ctx: Context) -> Config {
         let get = |n: &str| ctx.get(n).unwrap_or_default();
         Config {
@@ -154,11 +164,21 @@ impl Config {
 
     /// Say whether the configuration has a zone service. Without one, the settings `FixedClock`,
     /// `RunningClock` and `TZ` give the diagnostic `needs-zone-service` and change nothing.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/config.md#config-set_zone_service` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_zone_service(&mut self, available: bool) {
         self.zone_service = available;
     }
 
     /// The names of all settings, sorted.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/config.md#config-names` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn names() -> Vec<&'static str> {
         // `Encoding` and `SettingsFile` are not in the list of names that a context reports.
         let mut names: Vec<&'static str> = crate::settings::SETTING_NAMES
@@ -171,11 +191,21 @@ impl Config {
     }
 
     /// The context with the settings.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/config.md#config-context` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn context(&self) -> &Context {
         &self.ctx
     }
 
     /// The context, to change it directly.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/config.md#config-context_mut` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn context_mut(&mut self) -> &mut Context {
         &mut self.ctx
     }
@@ -201,6 +231,12 @@ impl Config {
 
     /// Apply one setting. The diagnostics go to the report. A setting that is not accepted
     /// changes nothing.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/config.md#config-set` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn set(&mut self, name: &str, value: &str, reader: Reader<'_>, report: &mut Report) {
         self.set_at(name, value, reader, report, 0);
     }
@@ -389,6 +425,12 @@ impl Config {
 
     /// Read the text of a configuration file and apply it (sections `Conf`, `Holidays` and
     /// `Events`).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/config.md#config-load_text` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn load_text(&mut self, text: &str, reader: Reader<'_>, report: &mut Report) {
         self.load_at(text, reader, report, 0);
     }
@@ -440,6 +482,11 @@ impl Config {
     }
 
     /// The attempt limit: the stored text as a number; 100 when it is no number.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/config.md#config-search_limit` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn search_limit(&self) -> i64 {
         self.limit_text.trim().parse().unwrap_or(100)
     }
@@ -449,6 +496,11 @@ impl Config {
     /// # Errors
     ///
     /// [`Error::SetUnknownOption`] for a name that is not a setting.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/config.md#config-get_text` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn get_text(&self, name: &str) -> crate::Result<String> {
         let key = name.trim().to_ascii_lowercase();
         if let Some((_, text)) = self.raw.iter().find(|(k, _)| *k == key) {
@@ -486,6 +538,11 @@ impl Config {
     /// # Errors
     ///
     /// [`Error::SetUnknownOption`] for a name that is not a setting.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/config.md#config-get_typed` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn get_typed(&self, name: &str) -> crate::Result<Value> {
         let key = name.trim().to_ascii_lowercase();
         match key.as_str() {

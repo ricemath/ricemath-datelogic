@@ -141,7 +141,7 @@ method = "docs/methods/calendar.md#civil_from_epoch"
 refs = []
 
 ["calendar::date_of_day_number"]
-kind = "derived"
+kind = "algorithm"
 method = "docs/methods/calendar.md#date_of_day_number"
 refs = [{ work = "hinnant2013", locator = "missing", read = "none", role = "see-also" }]
 
@@ -207,7 +207,7 @@ method = "docs/methods/calendar.md#nth_weekday"
 refs = []
 
 ["calendar::weekday"]
-kind = "derived"
+kind = "algorithm"
 method = "docs/methods/calendar.md#weekday"
 refs = []
 
