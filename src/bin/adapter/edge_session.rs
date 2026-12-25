@@ -49,6 +49,7 @@ fn config_value(name: &str, v: &str) -> String {
     match (name, v) {
         ("number order", "month-day") => "US".to_owned(),
         ("number order", _) => "other".to_owned(),
+        ("first weekday", _) => edge::weekday_number(v).map_or_else(|_| v.to_owned(), |n| n.to_string()),
         ("prefer later day" | "all-day work", "yes") => "1".to_owned(),
         ("prefer later day" | "all-day work", "no") => "0".to_owned(),
         _ => v.to_owned(),
@@ -76,6 +77,12 @@ fn apply_setting(config: &mut Config, name: &str, v: &str) -> bool {
         config.set("clearevents", "1", &no_files, &mut report);
     } else if let Some(setting) = config_name(name) {
         config.set(setting, &config_value(name, v), &no_files, &mut report);
+        // A clock with a zone name also selects the local zone of the session.
+        if name == "clock" {
+            if let Some(zone) = v.split_whitespace().nth(2) {
+                config.set("tz", zone, &no_files, &mut report);
+            }
+        }
     } else {
         return false;
     }
