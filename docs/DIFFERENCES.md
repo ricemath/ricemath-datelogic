@@ -601,6 +601,22 @@ current week, `---DD` (two digits) is a day of the current month.
   `@undecided`); `2040Feb`, `Feb/2040` and `2040/Feb` are rejected. With `first` or `last` a month
   name with a four-digit number alone is a month and year. `last` gives 23:59:59 of the last day.
 
+## DL-19: estimated conversion of a business interval
+
+Scenario case `DELTA-CONVERT-ALL` (`arithmetic/interval-changes.feature`), kind `estimated`, text
+`1:2:3:4:5:6:7 business`, expects the fields `1:2:3:4:5:6:6`. The same text converted to
+`approx`, and the same fields in the standard mode converted to `estimated`, keep all seven
+seconds. No length of the business year, month, week or day that the other scenarios fix
+(`%dyd`, `%hyM`, `%syw`, `%Mym`, `DELTA-CONVERT-ALL` exact and semi) gives the missing second.
+Tag: @undecided. Only this scenario of DL-19 is open. The owner decided (question
+36a8212d-507c-40f3-a336-a7899ef74a0c, option 2) that the rule is not known and must not be guessed.
+
+* Input: `1:2:3:4:5:6:7 business`, convert to type `estimated`.
+* Expected fields: `1:2:3:4:5:6:6`.
+* Result of our rule: `1:2:3:4:5:6:7`. The library keeps the fields, so the 7 seconds stay.
+
+`tools/spec_enabled.sh DL-19` deselects this one scenario and runs the 208 others.
+
 ## DL-12: decisions for text forms
 
 - A number alone that is no ISO date and no `HHMMSS` clock is read as a count of seconds after the clock (`1`, `02292040`); the text `0` is empty.
@@ -618,3 +634,16 @@ for the offset, or when every zone that shows the abbreviation at that instant h
 Else use the numeric form. An offset that no zone has used, and that is a multiple of 15 minutes
 within 14 hours, is supported and labelled `GMT` and the signed hours. A repeated local hour in a
 zone name or a bare abbreviation takes the standard reading.
+
+## DL-24: navigation
+
+- The first given clock field decides the step: hour = one day, minute = one hour, second = one
+  minute. Fields before it keep the start value; fields after it are 0. A clock with no field and
+  no weekday steps to the next or previous whole minute.
+- Mode 1 with a weekday accepts the start day at any clock time. Mode 2 without a weekday
+  accepts the start itself. Mode 2 with a weekday needs another time on the same day in the
+  direction of the move.
+- A stored value needs a clock list of three items when it has no weekday. A text request accepts
+  fewer items and, as its only clock argument, a text such as `18:15` or an hour as `0`.
+- A result that the zone skips, or at or before `0001-01-01 00:00:00`, is an error. A repeated
+  wall time gives the later (standard time) instant.
