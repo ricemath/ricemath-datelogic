@@ -593,6 +593,19 @@ impl Matcher<'_> {
                         c.abbr = abbr;
                         vec![(end, c)]
                     }
+                    None if token.bytes().all(|b| b.is_ascii_uppercase()) && end > pos => {
+                        // RFC 822, section 5.1: a letter names a zone (the signs of that
+                        // table are the reverse of the usual signs, and this reading keeps
+                        // them). The first letter of an unknown word decides.
+                        let hours = match token.as_bytes()[0] {
+                            b @ b'A'..=b'I' => -i64::from(b - b'A' + 1),
+                            b @ b'K'..=b'M' => -i64::from(b - b'K' + 10),
+                            b @ b'N'..=b'Y' => i64::from(b - b'N' + 1),
+                            b'Z' => 0,
+                            _ => return Vec::new(),
+                        };
+                        vec![(end, cap(letter, hours * 3600, true))]
+                    }
                     _ => Vec::new(),
                 }
             }
