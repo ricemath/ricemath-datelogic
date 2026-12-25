@@ -100,13 +100,31 @@ fn run(
             }
             Json::Null
         }
-        "parse" => status(full(slot, text_of(action).unwrap_or(""), context, words, &options)),
+        "parse" => status(full(
+            slot,
+            text_of(action).unwrap_or(""),
+            context,
+            words,
+            &options,
+        )),
         "parse-date" => {
-            let result = parse_date_only(text_of(action), slot.value.as_ref(), context, words, &options);
+            let result = parse_date_only(
+                text_of(action),
+                slot.value.as_ref(),
+                context,
+                words,
+                &options,
+            );
             status(keep(slot, result))
         }
         "parse-time" => {
-            let result = parse_time_only(text_of(action), slot.value.as_ref(), context, words, &options);
+            let result = parse_time_only(
+                text_of(action),
+                slot.value.as_ref(),
+                context,
+                words,
+                &options,
+            );
             status(keep(slot, result))
         }
         "read" => read(slot, action, context)?,
@@ -135,7 +153,13 @@ fn status(ok: bool) -> Json {
 }
 
 /// A complete parse. A failure clears the value.
-fn full(slot: &mut Slot, text: &str, context: &Context, words: &WordTable, options: &Options) -> bool {
+fn full(
+    slot: &mut Slot,
+    text: &str,
+    context: &Context,
+    words: &WordTable,
+    options: &Options,
+) -> bool {
     match parse_instant(text, context, words, options) {
         Ok(parsed) => {
             slot.value = Some(Stored::from_parsed(&parsed));
@@ -166,7 +190,10 @@ fn keep(slot: &mut Slot, result: Result<Stored, Error>) -> bool {
 }
 
 fn fields_text(f: [i64; 6]) -> String {
-    format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", f[0], f[1], f[2], f[3], f[4], f[5])
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
+        f[0], f[1], f[2], f[3], f[4], f[5]
+    )
 }
 
 fn read(slot: &mut Slot, action: &Json, context: &Context) -> Option<Json> {
@@ -177,10 +204,16 @@ fn read(slot: &mut Slot, action: &Json, context: &Context) -> Option<Json> {
     if !slot.error.is_empty() {
         return Some(Json::Text(String::new()));
     }
-    let fields = match action.get("zone").and_then(Json::as_text).unwrap_or("parsed") {
+    let fields = match action
+        .get("zone")
+        .and_then(Json::as_text)
+        .unwrap_or("parsed")
+    {
         "parsed" => value.civil()?,
         "utc" => value.utc_fields(),
-        "local" => value.local_fields(context.zone().unwrap_or("Etc/UTC")).ok()?,
+        "local" => value
+            .local_fields(context.zone().unwrap_or("Etc/UTC"))
+            .ok()?,
         _ => return None,
     };
     if action.get("form").and_then(Json::as_text) == Some("fields") {
@@ -209,7 +242,10 @@ fn prefix(action: &Json, context: &Context, words: &WordTable) -> Option<Json> {
         (parsed, Json::List(rest))
     } else {
         let text = value.as_text()?;
-        (parse_instant(text, context, words, &options).ok(), value.clone())
+        (
+            parse_instant(text, context, words, &options).ok(),
+            value.clone(),
+        )
     };
     let shown = result.map_or(String::new(), |p| fields_text(p.fields));
     Some(Json::Object(vec![(
