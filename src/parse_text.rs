@@ -1085,7 +1085,8 @@ impl State<'_> {
             } else {
                 continue;
             };
-            let found = parse_date_text_with(date, self.today(), self.ctx, self.words, true)?;
+            let month_first = self.ctx.with_month_first();
+            let found = parse_date_text_with(date, self.today(), &month_first, self.words, true)?;
             let mut day = found.date;
             if let Some(y) = year {
                 day[0] = y;

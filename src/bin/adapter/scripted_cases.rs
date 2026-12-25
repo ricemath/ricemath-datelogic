@@ -923,6 +923,9 @@ fn run(request: &Json) -> Outcome {
                                 if let Some(zone) = &local_zone {
                                     let _ = i.configure("tz", zone);
                                 }
+                                for (date, holiday) in &defs.holidays {
+                                    i.add_holiday(date, holiday);
+                                }
                                 (n.to_owned(), i)
                             })
                     });
@@ -936,7 +939,13 @@ fn run(request: &Json) -> Outcome {
             }
             Some("define") => {
                 if let Some(text) = action.get("text").and_then(Json::as_text) {
+                    let before = defs.holidays.len();
                     defs.load(text);
+                    for item in items.values() {
+                        for (date, holiday) in &defs.holidays[before..] {
+                            item.add_holiday(date, holiday);
+                        }
+                    }
                 }
                 reply(Json::Null)
             }
