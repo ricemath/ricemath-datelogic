@@ -70,14 +70,13 @@ def build():
             j = i + 1
             while lines[j].strip() != "}":
                 f = re.match(r"\s*pub (\w+): (.+),", lines[j])
-                out.append(f"    {decl(ctype(f.group(2)), f.group(1))};")
+                if f:
+                    out.append(f"    {decl(ctype(f.group(2)), f.group(1))};")
                 j += 1
             out.append(f"}} {m.group(1)};\n")
-    for m in re.finditer(r'pub unsafe extern "C" fn (\w+)\((.*?)\) -> i32', text, re.S):
+    for m in re.finditer(r'pub unsafe extern "C" fn (\w+)\((.*?)\) -> i32', text, re.DOTALL):
         line_no = text[: m.start()].count("\n")
-        params = []
-        for p in re.findall(r"(\w+): ([^,]+)", m.group(2)):
-            params.append(decl(ctype(p[1]), p[0]))
+        params = [decl(ctype(p[1]), p[0]) for p in re.findall(r"(\w+): ([^,]+)", m.group(2))]
         out.append(comment(doc_before(lines, line_no)) + f"int32_t {m.group(1)}({', '.join(params)});\n")
     out += ["#ifdef __cplusplus", "}", "#endif", "", "#endif", ""]
     return "\n".join(out)

@@ -14,38 +14,44 @@ IMPL = re.compile(r"^impl(?:<[^>]*>)?\s+(?:[\w:<>]+\s+for\s+)?(\w+)")
 FUNC = re.compile(r"^( *)pub fn (\w+)")
 
 
+def signature(lines, i):
+    """The text of the function head that starts at line `i`."""
+    sig = lines[i].strip()
+    j = i
+    while "{" not in lines[j] and ";" not in lines[j] and j < i + 12:
+        j += 1
+        sig += " " + lines[j].strip()
+    return sig.split("{")[0].strip()
+
+
+def file_functions(path):
+    """[(rust_path, signature)] for one module file."""
+    module = path.stem
+    owner = None
+    found = []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("#[cfg(test)]"):
+            break
+        if line.startswith("impl"):
+            m = IMPL.match(line)
+            owner = m.group(1) if m else None
+        elif line.startswith("}"):
+            owner = None
+        m = FUNC.match(line)
+        if not m or (m.group(1) != "" and not owner):
+            continue
+        prefix = module if m.group(1) == "" else f"{module}::{owner}"
+        found.append((f"{prefix}::{m.group(2)}", signature(lines, i)))
+    return found
+
+
 def public_functions(src):
     """Return [(rust_path, signature_text)] for every public function in `src/*.rs`."""
     found = []
     for path in sorted(pathlib.Path(src).glob("*.rs")):
-        module = path.stem
-        if module == "lib":
-            continue
-        owner = None
-        lines = path.read_text(encoding="utf-8").splitlines()
-        for i, line in enumerate(lines):
-            if line.startswith("#[cfg(test)]"):
-                break
-            if line.startswith("impl"):
-                m = IMPL.match(line)
-                owner = m.group(1) if m else None
-            elif line.startswith("}"):
-                owner = None
-            m = FUNC.match(line)
-            if not m:
-                continue
-            if m.group(1) == "":
-                full = f"{module}::{m.group(2)}"
-            elif owner:
-                full = f"{module}::{owner}::{m.group(2)}"
-            else:
-                continue
-            sig = line.strip()
-            j = i
-            while "{" not in lines[j] and ";" not in lines[j] and j < i + 12:
-                j += 1
-                sig += " " + lines[j].strip()
-            found.append((full, sig.split("{")[0].strip()))
+        if path.stem != "lib":
+            found += file_functions(path)
     return found
 
 
