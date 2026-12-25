@@ -11,6 +11,7 @@ pub mod error;
 pub mod format;
 pub mod language;
 pub mod parse;
+pub mod parse_text;
 pub mod recurrence;
 pub mod settings;
 pub mod value;
