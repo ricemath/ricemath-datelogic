@@ -672,6 +672,7 @@ impl Frequency {
         high: &Civil,
         anchor: &Civil,
         env: &Env,
+        before_modifiers: bool,
     ) -> Result<Vec<Civil>> {
         if self.impossible() {
             return Err(Error::DatesSearchLimit);
@@ -702,12 +703,18 @@ impl Frequency {
         }
         let mut out = Vec::new();
         for p in first..=last {
-            out.extend(
-                self.events_of_unit(level, base + p * step, env)
-                    .into_iter()
-                    .flatten()
-                    .filter(inside),
-            );
+            let events = self.events_of_unit(level, base + p * step, env);
+            if before_modifiers {
+                // The limits select whole periods: a period counts when it starts no later
+                // than the upper limit and its first event is not before the lower limit.
+                let mut events: Vec<Civil> = events.into_iter().flatten().collect();
+                events.sort_unstable();
+                if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
+                    out.extend(events);
+                }
+            } else {
+                out.extend(events.into_iter().flatten().filter(inside));
+            }
         }
         Ok(out)
     }
@@ -1098,8 +1105,9 @@ impl Recurrence {
         Ok(event)
     }
 
-    /// The events between two limits; a missing limit is the stored bound. An error that ends
-    /// the search is stored.
+    /// The events between two limits; a missing limit is the stored bound. With
+    /// `before_modifiers` the limits select whole periods (no modifier exists yet to apply
+    /// afterwards). An error that ends the search is stored.
     ///
     /// # Errors
     /// The error of the search, or [`Error::DatesOutOfRange`] when a limit is missing.
@@ -1107,6 +1115,7 @@ impl Recurrence {
         &mut self,
         low: Option<Civil>,
         high: Option<Civil>,
+        before_modifiers: bool,
         env: &Env,
     ) -> Result<Vec<Civil>> {
         let result = (|| {
@@ -1114,7 +1123,7 @@ impl Recurrence {
             let anchor = self.fixed_anchor(anchor, env);
             let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
             let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
-            frequency.enumerate(&low, &high, &anchor, env)
+            frequency.enumerate(&low, &high, &anchor, env, before_modifiers)
         })();
         if let Err(error) = result {
             self.error = Some(error);

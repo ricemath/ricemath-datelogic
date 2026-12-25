@@ -215,9 +215,10 @@ fn act(
         },
         "dates" => {
             let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
-            if args.len() > 2 {
+            if args.len() > 3 {
                 return None;
             }
+            let before_modifiers = matches!(args.get(2), Some(Json::Int(1)));
             let shape = action.get("shape").and_then(Json::as_text);
             let mut limits = [None, None];
             for (slot, arg) in limits.iter_mut().zip(args) {
@@ -240,7 +241,7 @@ fn act(
                 }
             }
             let events = recurrence
-                .dates(limits[0], limits[1], env)
+                .dates(limits[0], limits[1], before_modifiers, env)
                 .unwrap_or_default();
             Json::Object(vec![
                 member(
