@@ -1,0 +1,117 @@
+/* ricemath_datelogic.h: C API of ricemath-datelogic. Written by tools/gen_capi.py; do not edit. */
+#ifndef RICEMATH_DATELOGIC_H
+#define RICEMATH_DATELOGIC_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* The call worked. */
+#define RM_DATELOGIC_OK 0
+/* A pointer argument was null. */
+#define RM_DATELOGIC_NULL_POINTER 1
+/* Text in is not UTF-8. */
+#define RM_DATELOGIC_INVALID_UTF8 2
+/* The buffer of the caller is too small; the necessary length is written. */
+#define RM_DATELOGIC_BUFFER_TOO_SMALL 3
+/* The library gave a typed error; `reason` is the number of the error. */
+#define RM_DATELOGIC_ERROR 4
+/* A panic was caught inside the library. */
+#define RM_DATELOGIC_PANIC 5
+
+/* Detail of a status: `kind` is the status, `argument` the number (from 0) of the argument that */
+/* caused it or -1, `reason` the number of the typed error or 0. */
+typedef struct {
+    int32_t kind;
+    int32_t argument;
+    int32_t reason;
+} rm_datelogic_detail;
+
+/* A date-time value. `offset_seconds` is 0 and `zone_index` is 0 for UTC. */
+typedef struct {
+    int64_t year;
+    int32_t month;
+    int32_t day;
+    int32_t hour;
+    int32_t minute;
+    int32_t second;
+    int32_t offset_seconds;
+    int32_t zone_index;
+} rm_datelogic_datetime;
+
+/* A difference: the seven fields of the Rust interval (year, month, week, day, hour, minute, */
+/* second). */
+typedef struct {
+    int64_t years;
+    int64_t months;
+    int64_t weeks;
+    int64_t days;
+    int64_t hours;
+    int64_t minutes;
+    int64_t seconds;
+} rm_datelogic_difference;
+
+/* `calendar::is_leap_year`: writes 1 or 0. */
+int32_t rm_datelogic_calendar_is_leap_year(int64_t year, int32_t *out, rm_datelogic_detail *detail);
+
+/* `calendar::days_in_year`. */
+int32_t rm_datelogic_calendar_days_in_year(int64_t year, int64_t *out, rm_datelogic_detail *detail);
+
+/* `calendar::days_in_month`. */
+int32_t rm_datelogic_calendar_days_in_month(int64_t year, int64_t month, int64_t *out, rm_datelogic_detail *detail);
+
+/* `calendar::day_number`. */
+int32_t rm_datelogic_calendar_day_number(int64_t year, int64_t month, int64_t day, int64_t *out, rm_datelogic_detail *detail);
+
+/* `calendar::date_of_day_number`: writes year, month and day to `out` (a date-time at 00:00:00). */
+int32_t rm_datelogic_calendar_date_of_day_number(int64_t number, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `calendar::weekday`: 1 (Monday) to 7 (Sunday). */
+int32_t rm_datelogic_calendar_weekday(int64_t year, int64_t month, int64_t day, int64_t *out, rm_datelogic_detail *detail);
+
+/* `calendar::epoch_seconds` (and `Instant::epoch_seconds`): the value must be in UTC. */
+int32_t rm_datelogic_calendar_epoch_seconds(const rm_datelogic_datetime *value, int64_t *out, rm_datelogic_detail *detail);
+
+/* `calendar::civil_from_epoch` (and `Instant::from_epoch_seconds`, `Instant::utc_fields`). */
+int32_t rm_datelogic_calendar_civil_from_epoch(int64_t seconds, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `calendar::is_valid_date_time`: writes 1 or 0. */
+int32_t rm_datelogic_calendar_is_valid_date_time(const rm_datelogic_datetime *value, int32_t *out, rm_datelogic_detail *detail);
+
+/* `calendar::is_valid_clock`: writes 1 or 0. */
+int32_t rm_datelogic_calendar_is_valid_clock(int64_t hour, int64_t minute, int64_t second, int32_t *out, rm_datelogic_detail *detail);
+
+/* `calendar::day_of_year`. */
+int32_t rm_datelogic_calendar_day_of_year(int64_t year, int64_t month, int64_t day, int64_t *out, rm_datelogic_detail *detail);
+
+/* `compare::compare_fields`: each side is `length` values of year, month, day, hour, minute, */
+/* second. Writes -1, 0 or 1. */
+int32_t rm_datelogic_compare_compare_fields(const int64_t *left, size_t left_length, const int64_t *right, size_t right_length, int32_t *out, rm_datelogic_detail *detail);
+
+/* `WeekRules::weeks_in_year`. `rule_kind` is 0 (January N), 1 (weekday N of January) or 2 (first */
+/* weekday); `rule_n` is the N. */
+int32_t rm_datelogic_week_weeks_in_year(int32_t first_weekday, int32_t rule_kind, int32_t rule_n, int64_t year, int64_t *out, rm_datelogic_detail *detail);
+
+/* `WeekRules::week_pair`: writes week year and week. */
+int32_t rm_datelogic_week_week_pair(int32_t first_weekday, int32_t rule_kind, int32_t rule_n, int64_t year, int64_t month, int64_t day, int64_t *out_week_year, int64_t *out_week, rm_datelogic_detail *detail);
+
+/* `WeekRules::week_start`: writes the date of the first day of the week (at 00:00:00). */
+int32_t rm_datelogic_week_week_start(int32_t first_weekday, int32_t rule_kind, int32_t rule_n, int64_t week_year, int64_t week, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `arithmetic::add_fields`: adds (or, with `subtract` not 0, subtracts) a difference. */
+int32_t rm_datelogic_arithmetic_add_fields(const rm_datelogic_datetime *value, const rm_datelogic_difference *difference, int32_t subtract, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `Instant::parse_shown_utc`: reads `YYYY-MM-DD HH:MM:SS Etc/UTC`. */
+int32_t rm_datelogic_instant_parse_shown_utc(const uint8_t *text, size_t text_length, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* Writes the shown form `YYYY-MM-DD HH:MM:SS Etc/UTC` of a value (a helper of the C library). */
+int32_t rm_datelogic_instant_format_shown_utc(const rm_datelogic_datetime *value, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

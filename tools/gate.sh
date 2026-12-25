@@ -15,6 +15,10 @@ step() { printf '\n== %s\n' "$*"; }
 step "cargo fmt --check"
 cargo fmt --all --check
 
+step "language surface table and C header"
+python3 tools/check_language_surface.py
+python3 tools/gen_capi.py --check
+
 step "cargo clippy -D warnings"
 cargo clippy --offline $J --workspace --all-targets -- -D warnings
 
