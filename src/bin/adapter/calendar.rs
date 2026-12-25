@@ -6,6 +6,8 @@
 
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
+use ricemath_datelogic::parse::short_year;
+use ricemath_datelogic::settings::{Context, ShortYearRule};
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use ricemath_datelogic::{Error, calendar};
 
@@ -15,8 +17,8 @@ const CLOCK_YEAR: i64 = 2040;
 /// The operations of this family.
 pub const OPERATIONS: Operations = &[("calendar.call", call as Handler)];
 
-/// A number of a request: a whole number, a number with a fraction (cut to its whole part), or
-/// a decimal text. Any other value is rejected.
+/// A number of a request: a whole number, a number without a fraction, or a decimal text of a
+/// whole number. A fraction is rejected (decision of 2026-12-25), also any other value.
 fn number(value: &Json) -> Result<i64, Error> {
     match value {
         Json::Int(n) => Ok(*n),
@@ -33,7 +35,7 @@ fn number(value: &Json) -> Result<i64, Error> {
 }
 
 fn whole(value: f64) -> Result<i64, Error> {
-    if value.is_finite() && value.abs() < 1e15 {
+    if value.is_finite() && value.abs() < 1e15 && value.fract() == 0.0 {
         Ok(value.trunc() as i64)
     } else {
         Err(Error::SetInvalidArguments)
@@ -42,9 +44,14 @@ fn whole(value: f64) -> Result<i64, Error> {
 
 /// A year of a request. A text of exactly two digits is a short year.
 pub fn year(value: &Json) -> Result<i64, Error> {
+    year_with(value, ShortYearRule::Window(89))
+}
+
+/// A year of a request under a short-year rule.
+fn year_with(value: &Json, rule: ShortYearRule) -> Result<i64, Error> {
     if let Json::Text(text) = value {
         if text.len() == 2 && text.bytes().all(|b| b.is_ascii_digit()) {
-            return calendar::expand_short_year(number(value)?, CLOCK_YEAR);
+            return Ok(short_year(number(value)?, rule, CLOCK_YEAR));
         }
         if text.is_empty() || text.trim() != text.as_str() {
             return Err(Error::SetNonNumericField);
@@ -146,7 +153,7 @@ fn decimal(value: &Json) -> Result<f64, Error> {
 fn check_field(value: &Json, cut: bool) -> Option<i64> {
     match value {
         Json::Int(n) => Some(*n),
-        Json::Float(f) if f.is_finite() && f.abs() < 1e15 && (cut || f.fract() == 0.0) => {
+        Json::Float(f) if f.is_finite() && f.abs() < 1e15 && f.fract() == 0.0 => {
             Some(f.trunc() as i64)
         }
         Json::Text(text) => {
@@ -293,6 +300,7 @@ fn run(
     profile: &str,
     args: &[Json],
     rules: &Result<WeekRules, Error>,
+    short: ShortYearRule,
 ) -> Result<Json, Error> {
     match function {
         "day-number" => day_number(profile, args),
@@ -301,22 +309,28 @@ fn run(
             Ok(Json::List(vec![int(y), int(m), int(d)]))
         }
         "weeks-in-year" => Ok(int((*rules)?.weeks_in_year(year(argument(args, 0)?)?)?)),
-        "leap-year" => Ok(int(calendar::is_leap_year(year(argument(args, 0)?)?))),
-        "days-in-year" => Ok(int(calendar::days_in_year(year(argument(args, 0)?)?))),
+        "leap-year" => Ok(int(calendar::is_leap_year(year_with(
+            argument(args, 0)?,
+            short,
+        )?))),
+        "days-in-year" => Ok(int(calendar::days_in_year(year_with(
+            argument(args, 0)?,
+            short,
+        )?))),
         "days-in-month" => {
             let (y, m) = if profile == "calendar" {
                 (0, 1)
             } else {
                 (1, 0)
             };
-            let y = year(argument(args, y)?)?;
+            let y = year_with(argument(args, y)?, short)?;
             Ok(int(calendar::days_in_month(
                 y,
                 number(argument(args, m)?)?,
             )?))
         }
         "days-in-all-months" => {
-            let lengths = calendar::days_in_all_months(year(argument(args, 0)?)?);
+            let lengths = calendar::days_in_all_months(year_with(argument(args, 0)?, short)?);
             Ok(Json::List(lengths.iter().map(|&n| int(n)).collect()))
         }
         "weekday" => {
@@ -368,7 +382,8 @@ pub fn call(request: &Json) -> Outcome {
     ) {
         return Outcome::NotImplemented;
     }
-    let result = run(function, profile, args, &week_rules(request));
+    let result = short_year_rule(request)
+        .and_then(|short| run(function, profile, args, &week_rules(request), short));
     if function == "nth-weekday" {
         // The step of the family reads `value` of every answer, also of a rejection.
         if let Err(error) = result {
@@ -376,6 +391,19 @@ pub fn call(request: &Json) -> Outcome {
         }
     }
     done(result)
+}
+
+/// The short-year rule of the optional member `short_year` of a request.
+fn short_year_rule(request: &Json) -> Result<ShortYearRule, Error> {
+    let text = match request.get("short_year") {
+        None | Some(Json::Null) => return Ok(ShortYearRule::Window(89)),
+        Some(Json::Text(text)) => text.clone(),
+        Some(Json::Int(n)) => n.to_string(),
+        Some(_) => return Err(Error::SetUnknownOption),
+    };
+    let mut context = Context::new();
+    context.set("shortyear", &text)?;
+    Ok(context.short_year_rule())
 }
 
 /// The answer of the operation `calendar.is-leap-year`.
@@ -390,6 +418,7 @@ pub fn is_leap_year(request: &Json) -> Outcome {
         profile,
         &[value],
         &WeekRules::new(1, WeekOneRule::January(4)),
+        ShortYearRule::Window(89),
     ))
 }
 
@@ -405,6 +434,7 @@ mod tests {
             profile,
             list,
             &WeekRules::new(1, WeekOneRule::January(4)),
+            ShortYearRule::Window(89),
         ) {
             Ok(value) => value.to_string(),
             Err(error) => error.code().to_owned(),
