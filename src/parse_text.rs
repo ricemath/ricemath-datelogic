@@ -65,6 +65,8 @@ pub struct Parsed {
     pub zone: String,
     /// The zone name of the text, when the text has one.
     pub source_zone: Option<String>,
+    /// The instant that the text names, in seconds from 1970-01-01 00:00:00 UTC.
+    pub utc: i64,
 }
 
 type Hms = (i64, i64, i64);
@@ -1031,6 +1033,7 @@ impl State<'_> {
             fields: local_of(&self.zone, utc)?,
             zone: self.zone.clone(),
             source_zone,
+            utc,
         })
     }
 }
