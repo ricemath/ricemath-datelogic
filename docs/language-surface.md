@@ -253,10 +253,10 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `supplied::date_text_flags` | `rm_datelogic_supplied_date_text_flags` | `text: &str` | `[bool; 2]` | yes |
 | `supplied::time_text_flags` | `rm_datelogic_supplied_time_text_flags` | `text: &str` | `[bool; 3]` | yes |
 | `supplied::parse_pattern` | `rm_datelogic_supplied_parse_pattern` | `pattern: &str, text: &str, ctx: &Context, words: &WordTable, opts: &Options` | `Result<Parsed>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `value::Instant::from_epoch_seconds` | `rm_datelogic_instant_from_epoch_seconds` | `seconds: i64` | `Result<Self>` | yes |
+| `value::Instant::from_epoch_seconds` | `rm_datelogic_calendar_civil_from_epoch` | `seconds: i64` | `Result<Self>` | yes |
 | `value::Instant::parse_shown_utc` | `rm_datelogic_instant_parse_shown_utc` | `text: &str` | `Result<Self>` | yes |
-| `value::Instant::epoch_seconds` | `rm_datelogic_instant_epoch_seconds` | `self` | `i64` | yes |
-| `value::Instant::utc_fields` | `rm_datelogic_instant_utc_fields` | `self` | `[i64; 6]` | yes |
+| `value::Instant::epoch_seconds` | `rm_datelogic_calendar_epoch_seconds` | `self` | `i64` | yes |
+| `value::Instant::utc_fields` | `rm_datelogic_calendar_civil_from_epoch` | `self` | `[i64; 6]` | yes |
 | `week::WeekOneRule::parse` | `rm_datelogic_week_weekonerule_parse` | `text: &str` | `Result<Self>` | yes |
 | `week::WeekRules::new` | `rm_datelogic_week_weekrules_new` | `first_weekday: i64, rule: WeekOneRule` | `Result<Self>` | yes |
 | `week::WeekRules::first_weekday` | `rm_datelogic_week_weekrules_first_weekday` | `&self` | `u8` | yes |
@@ -265,9 +265,9 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `week::WeekRules::week_year_start_number` | `rm_datelogic_week_weekrules_week_year_start_number` | `&self, year: i64` | `Result<i64>` | yes |
 | `week::WeekRules::week_year_start` | `rm_datelogic_week_weekrules_week_year_start` | `&self, year: i64` | `Result<(i64, i64, i64)>` | yes |
 | `week::WeekRules::weeks_in_year` | `rm_datelogic_week_weeks_in_year` | `&self, year: i64` | `Result<i64>` | yes |
-| `week::WeekRules::week_pair` | `rm_datelogic_week_pair` | `&self, year: i64, month: i64, day: i64` | `Result<(i64, i64)>` | yes |
+| `week::WeekRules::week_pair` | `rm_datelogic_week_week_pair` | `&self, year: i64, month: i64, day: i64` | `Result<(i64, i64)>` | yes |
 | `week::WeekRules::week_in_calendar_year` | `rm_datelogic_week_weekrules_week_in_calendar_year` | `&self, year: i64, month: i64, day: i64` | `Result<i64>` | yes |
-| `week::WeekRules::week_start` | `rm_datelogic_week_start` | `&self, week_year: i64, week: i64` | `Result<(i64, i64, i64)>` | yes |
+| `week::WeekRules::week_start` | `rm_datelogic_week_week_start` | `&self, week_year: i64, week: i64` | `Result<(i64, i64, i64)>` | yes |
 | `working::Hours::from_context` | `rm_datelogic_working_hours_from_context` | `ctx: &Context` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
 | `working::is_working_time` | `rm_datelogic_working_is_working_time` | `calendar: &Calendar, hours: Hours, fields: [i64; 6]` | `bool` | yes |
 | `working::step` | `rm_datelogic_working_step` | `pub fn step( calendar: &Calendar, hours: Hours, fields: [i64; 6],` | `` | yes |
@@ -528,3 +528,7 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_zone_events_changes`
 - `rm_datelogic_zone_events_seconds_of`
 - `rm_datelogic_zone_events_fields_from`
+
+## Helper of the C library without a Rust public function
+
+- `rm_datelogic_instant_format_shown_utc`: writes `YYYY-MM-DD HH:MM:SS Etc/UTC`. It is the proof of the shared text-out base.
