@@ -208,7 +208,11 @@ fn read_shape(definition: &str, ctx: &Context, words: &WordTable) -> Option<Shap
         };
         let length = match parts.get(1) {
             None => None,
-            Some(text) => Some(clock_length(text).or_else(|| word_length(text))?),
+            Some(text) => Some(
+                clock_length(text)
+                    .or_else(|| field_length(text))
+                    .or_else(|| word_length(text))?,
+            ),
         };
         return Some(Shape::Recurring {
             frequency,
