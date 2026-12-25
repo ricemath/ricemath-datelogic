@@ -394,7 +394,7 @@ impl WordTable {
     pub fn relative_day<'a>(&self, word: &'a str) -> &'a str {
         let e = &self.extra;
         let lower = fold(word);
-        let has_own = !e.tomorrow.is_empty();
+        let has_own = !e.tomorrow.is_empty() && !e.rewrite && e.lexicon.is_empty();
         if has_own
             && matches!(
                 lower.as_str(),
