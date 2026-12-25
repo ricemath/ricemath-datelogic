@@ -86,37 +86,20 @@ fn parse_time(context: &Context, input: &str) -> Json {
     }
 }
 
-<<<<<<< HEAD
-fn duration(context: &Context, input: &str) -> Json {
-    let Some(input) = words_of(context).to_english(input) else {
-        return rejected();
-    };
-    match Interval::parse(&input, &ParseOptions::default(), &Schedule::standard_week()) {
-=======
 fn duration(words: &WordTable, input: &str) -> Json {
     match Interval::parse(
         &english_of(words, input),
         &ParseOptions::default(),
         &Schedule::standard_week(),
     ) {
->>>>>>> 1c0cffaaeb8e3c1a71e3bc2b8724d840df841f5e
         Ok(value) => object(vec![("value", text(&value.field_text()))]),
         Err(_) => rejected(),
     }
 }
 
 /// The dates of a frequency phrase in the year 2040.
-<<<<<<< HEAD
-fn frequency(context: &Context, input: &str) -> Json {
-    let words = words_of(context);
-    let Some(input) = words.to_english(input) else {
-        return rejected();
-    };
-    let input = words.english_names(&input);
-=======
 fn frequency(words: &WordTable, input: &str) -> Json {
     let input = english_of(words, input);
->>>>>>> 1c0cffaaeb8e3c1a71e3bc2b8724d840df841f5e
     let input = input.as_str();
     let env = Env {
         rules: WeekRules::default(),
@@ -160,13 +143,8 @@ fn act(context: &Context, action: &Json) -> Option<Json> {
     Some(match name {
         "parse" => parse(context, argument?),
         "parse-time" => parse_time(context, argument?),
-<<<<<<< HEAD
-        "duration" => duration(context, argument?),
-        "frequency" => frequency(context, argument?),
-=======
         "duration" => duration(&words_of(context), argument?),
         "frequency" => frequency(&words_of(context), argument?),
->>>>>>> 1c0cffaaeb8e3c1a71e3bc2b8724d840df841f5e
         "format" => format(context, &items[1..])?,
         "setting" => object(vec![("value", text(&context.get(argument?).ok()?))]),
         _ => return None,

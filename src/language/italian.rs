@@ -3,7 +3,7 @@
 //! the weekday letters and the phrase words come from the scenarios
 //! `spec/features/languages/phrases.feature` and `spec/features/rendering/language-rendering.feature`.
 
-use super::{Extra, Names, Ordinal, WordTable};
+use super::{Extra, Names, OrdinalStyle, WordTable};
 
 /// The Italian table.
 pub fn table() -> WordTable {
@@ -36,7 +36,7 @@ pub fn table() -> WordTable {
             yesterday: "ieri",
             today: "oggi",
             tomorrow: "domani",
-            ordinal: Ordinal::Italian,
+            ordinal: OrdinalStyle::Italian,
             letters: ["L", "Ma", "Me", "G", "V", "S", "D"],
             phrases: PHRASES,
             orders: ORDERS,

@@ -222,9 +222,6 @@ impl Render<'_> {
     }
 
     fn am_pm(&self) -> &'static str {
-<<<<<<< HEAD
-        self.words.period(self.m.fields[3] >= 12)
-=======
         self.am_pm_text(self.m.fields[3] >= 12)
     }
 
@@ -236,7 +233,6 @@ impl Render<'_> {
             (true, _, true) => "PM",
             (true, _, false) => extra.pm,
         }
->>>>>>> 1c0cffaaeb8e3c1a71e3bc2b8724d840df841f5e
     }
 
     fn weekday_name(&self, n: i64, short: bool) -> String {
@@ -258,16 +254,10 @@ impl Render<'_> {
     }
 
     fn weekday_letter(&self, n: i64) -> String {
-<<<<<<< HEAD
-        if let Some(letter) = self.words.weekday_letter(n) {
-            return letter.to_owned();
-        }
-=======
         let own = usize::try_from(n - 1)
             .ok()
             .and_then(|i| self.words.extra.letters.get(i))
             .filter(|t| !t.is_empty());
->>>>>>> 1c0cffaaeb8e3c1a71e3bc2b8724d840df841f5e
         usize::try_from(n - 1)
             .ok()
             .and_then(|i| WEEKDAY_LETTERS.get(i))
@@ -326,11 +316,7 @@ impl Render<'_> {
             'a' => self.weekday_name(self.weekday, true),
             'A' => self.weekday_name(self.weekday, false),
             'w' => self.weekday.to_string(),
-<<<<<<< HEAD
-            'E' => self.words.ordinal(d),
-=======
             'E' => self.words.extra.ordinal.text(d),
->>>>>>> 1c0cffaaeb8e3c1a71e3bc2b8724d840df841f5e
             'H' => format!("{h:02}"),
             'k' => format!("{h:2}"),
             'i' => format!("{:2}", self.hour12()),
@@ -431,13 +417,8 @@ impl Render<'_> {
             "v" => Some(self.weekday_letter(in_range(7)?)),
             "B" => Some(self.month_name(in_range(12)?, false)),
             "b" => Some(self.month_name(in_range(12)?, true)),
-<<<<<<< HEAD
-            "p" => Some(self.words.period(in_range(2)? != 1).to_owned()),
-            "E" => Some(self.words.ordinal(in_range(53)?)),
-=======
             "p" => Some(self.am_pm_text(in_range(2)? == 2).to_owned()),
             "E" => Some(self.words.extra.ordinal.text(in_range(53)?)),
->>>>>>> 1c0cffaaeb8e3c1a71e3bc2b8724d840df841f5e
             _ => None,
         }
     }

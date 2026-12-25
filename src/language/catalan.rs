@@ -4,7 +4,7 @@
 //! the scenarios `spec/features/languages/phrases.feature` and
 //! `spec/features/rendering/language-rendering.feature`.
 
-use super::{Extra, Names, Ordinal, WordTable};
+use super::{Extra, Names, OrdinalStyle, WordTable};
 
 /// The Catalan table.
 pub fn table() -> WordTable {
@@ -37,7 +37,7 @@ pub fn table() -> WordTable {
             yesterday: "ahir",
             today: "avui",
             tomorrow: "demà",
-            ordinal: Ordinal::Catalan,
+            ordinal: OrdinalStyle::Catalan,
             letters: ["Dl", "Dm", "Dc", "Dj", "Dv", "Ds", "Du"],
             phrases: PHRASES,
             orders: ORDERS,

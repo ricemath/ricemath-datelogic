@@ -3,7 +3,7 @@
 //! weekday letters, the day periods and the phrase words come from the scenarios
 //! `spec/features/languages/phrases.feature` and `spec/features/rendering/language-rendering.feature`.
 
-use super::{Extra, Names, Ordinal, WordTable};
+use super::{Extra, Names, OrdinalStyle, WordTable};
 
 /// The French table.
 pub fn table() -> WordTable {
@@ -38,9 +38,10 @@ pub fn table() -> WordTable {
             tomorrow: "demain",
             noon: "midi",
             hour_mark: "h",
-            ordinal: Ordinal::French,
+            ordinal: OrdinalStyle::French,
             letters: ["l", "ma", "me", "j", "v", "s", "d"],
-            periods: ["du matin", "du soir"],
+            am: "du matin",
+            pm: "du soir",
             phrases: PHRASES,
             orders: ORDERS,
             ..Extra::default()

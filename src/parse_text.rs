@@ -433,7 +433,7 @@ impl State<'_> {
     fn parse(&self, text: &str) -> Result<Parsed> {
         let english = self
             .words
-            .to_english(text)
+            .phrases_to_english(text)
             .ok_or(Error::ParseUnrecognized)?;
         let text = english.as_str();
         let mut chunks: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
