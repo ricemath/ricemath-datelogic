@@ -651,3 +651,206 @@ Each task adds data for a small number of languages. Use CLDR and other independ
   ```sh
   spec/run.sh test_day_ordinal.py test_languages.py --only 'languages/selectors.feature' --only 'day-ordinal/invalid-day.feature'
   ```
+
+## Edge cases and decided behaviour (version 0.2)
+
+Tasks DL-47 to DL-69. DL-47 to DL-63 cover 9924 more scenarios. DL-64 to DL-69 change scenarios of
+earlier tasks with the patch in `tools/spec-changes/` (decisions: `docs/DIFFERENCES.md`, section 4).
+
+| Task | Subject | Needs | Scenarios |
+| --- | --- | --- | --- |
+| DL-47 | Text sessions and the format edge cases | DL-17, DL-18, DL-20, DL-30, DL-37, DL-66 | 461 |
+| DL-48 | Edge cases of written dates | DL-47, DL-12, DL-13, DL-14, DL-64, DL-65 | 722 |
+| DL-49 | Edge cases of times, zones and relative text | DL-48 | 630 |
+| DL-50 | Edge cases of durations, patterns, repetitions and bad input | DL-49, DL-19, DL-20, DL-26 | 538 |
+| DL-51 | Edge cases of settings and configuration files | DL-47, DL-33, DL-37, DL-65, DL-67 | 504 |
+| DL-52 | Edge cases of English, encodings and language switching | DL-47, DL-40, DL-69 | 395 |
+| DL-53 | Native wording of Danish, Norwegian, Swedish | DL-47, DL-41, DL-69 | 541 |
+| DL-54 | Native wording of Dutch, German, Finnish | DL-47, DL-42, DL-69 | 522 |
+| DL-55 | Native wording of Catalan, French, Italian | DL-47, DL-43, DL-69 | 536 |
+| DL-56 | Native wording of Portuguese, Romanian, Spanish | DL-47, DL-44, DL-69 | 540 |
+| DL-57 | Native wording of Polish, Russian, Turkish | DL-47, DL-45, DL-69 | 544 |
+| DL-58 | Sessions over named values and the calendar edge cases | DL-05, DL-16, DL-24, DL-64 | 951 |
+| DL-59 | Edge cases of zones and clock changes | DL-58, DL-31, DL-32 | 1055 |
+| DL-60 | Edge cases of arithmetic | DL-58, DL-23, DL-34, DL-67 | 783 |
+| DL-61 | Edge cases of working time, holidays and events | DL-58, DL-28, DL-33, DL-34, DL-36 | 653 |
+| DL-62 | Edge cases of recurrences | DL-58, DL-29, DL-30, DL-67 | 489 |
+| DL-63 | More reading, settings and recurrence cases | DL-39, DL-68 | 60 |
+| DL-64 | Decided behaviour of calendar, weeks and leap years | DL-02, DL-03, DL-04 | changes |
+| DL-65 | Decided behaviour of date text, values and settings | DL-12, DL-13, DL-16, DL-25, DL-37 | changes |
+| DL-66 | Decided behaviour of rendering and patterns | DL-17, DL-18 | changes |
+| DL-67 | Decided behaviour of calculation and recurrences | DL-23, DL-27 | changes |
+| DL-68 | Decided behaviour in the mixed scripts | DL-39 | changes |
+| DL-69 | Decided behaviour of language phrases | DL-41, DL-43, DL-45 | changes |
+
+### DL-47: Text sessions and the format edge cases
+
+- Needs: DL-17, DL-18, DL-20, DL-30, DL-37, DL-66
+- Scenarios: 461
+- Features: `edge-format/directives`, `edge-format/durations`, `edge-format/patterns`, `edge-format/posix`, `edge-format/week-fields`, `edge-format/zones`
+- Work: Add the operation `text.session` (PROTOCOL.md section 4.16, all verbs) to the adapter, with public library functions behind each verb. Then make the format edge cases pass.
+- Must pass: `tools/spec_enabled.sh DL-47`
+
+### DL-48: Edge cases of written dates
+
+- Needs: DL-47, DL-12, DL-13, DL-14, DL-64, DL-65
+- Scenarios: 722
+- Features: `edge-parsing/iso-dates`, `edge-parsing/written-dates`, `edge-parsing/numeric-order`
+- Work: Make the ISO, written and numeric date edge cases pass.
+- Must pass: `tools/spec_enabled.sh DL-48`
+
+### DL-49: Edge cases of times, zones and relative text
+
+- Needs: DL-48
+- Scenarios: 630
+- Features: `edge-parsing/relative`, `edge-parsing/times`, `edge-parsing/zones`
+- Work: Make the relative, time and zone edge cases of date text pass.
+- Must pass: `tools/spec_enabled.sh DL-49`
+
+### DL-50: Edge cases of durations, patterns, repetitions and bad input
+
+- Needs: DL-49, DL-19, DL-20, DL-26
+- Scenarios: 538
+- Features: `edge-parsing/durations`, `edge-parsing/patterns`, `edge-parsing/repetitions`, `edge-parsing/options`, `edge-parsing/recovery`, `edge-parsing/malformed`
+- Work: Make the other parsing edge cases pass.
+- Must pass: `tools/spec_enabled.sh DL-50`
+
+### DL-51: Edge cases of settings and configuration files
+
+- Needs: DL-47, DL-33, DL-37, DL-65, DL-67
+- Scenarios: 504
+- Features: `edge-config/changes`, `edge-config/effects`, `edge-config/files`, `edge-config/interactions`, `edge-config/values`, `edge-config/working-time`
+- Work: Make the settings edge cases pass. A changed setting or definition takes effect on the next use.
+- Must pass: `tools/spec_enabled.sh DL-51`
+
+### DL-52: Edge cases of English, encodings and language switching
+
+- Needs: DL-47, DL-40, DL-69
+- Scenarios: 395
+- Features: `edge-language/english`, `edge-language/encodings`, `edge-language/switching`
+- Work: Make these language edge cases pass.
+- Must pass: `tools/spec_enabled.sh DL-52`
+
+### DL-53: Native wording of Danish, Norwegian, Swedish
+
+- Needs: DL-47, DL-41, DL-69
+- Scenarios: 541
+- Features: `edge-language/danish`, `edge-language/norwegian`, `edge-language/swedish`
+- Work: Make the native wording cases of these languages pass. They include wording that the language tables do not read yet: the rule for it is in `docs/DIFFERENCES.md`, section 4. Words come only from `data/cldr-49.1.0/` and the text of the scenarios.
+- Must pass: `tools/spec_enabled.sh DL-53`
+
+### DL-54: Native wording of Dutch, German, Finnish
+
+- Needs: DL-47, DL-42, DL-69
+- Scenarios: 522
+- Features: `edge-language/dutch`, `edge-language/german`, `edge-language/finnish`
+- Work: Make the native wording cases of these languages pass. They include wording that the language tables do not read yet: the rule for it is in `docs/DIFFERENCES.md`, section 4. Words come only from `data/cldr-49.1.0/` and the text of the scenarios.
+- Must pass: `tools/spec_enabled.sh DL-54`
+
+### DL-55: Native wording of Catalan, French, Italian
+
+- Needs: DL-47, DL-43, DL-69
+- Scenarios: 536
+- Features: `edge-language/catalan`, `edge-language/french`, `edge-language/italian`
+- Work: Make the native wording cases of these languages pass. They include wording that the language tables do not read yet: the rule for it is in `docs/DIFFERENCES.md`, section 4. Words come only from `data/cldr-49.1.0/` and the text of the scenarios.
+- Must pass: `tools/spec_enabled.sh DL-55`
+
+### DL-56: Native wording of Portuguese, Romanian, Spanish
+
+- Needs: DL-47, DL-44, DL-69
+- Scenarios: 540
+- Features: `edge-language/portuguese`, `edge-language/romanian`, `edge-language/spanish`
+- Work: Make the native wording cases of these languages pass. They include wording that the language tables do not read yet: the rule for it is in `docs/DIFFERENCES.md`, section 4. Words come only from `data/cldr-49.1.0/` and the text of the scenarios.
+- Must pass: `tools/spec_enabled.sh DL-56`
+
+### DL-57: Native wording of Polish, Russian, Turkish
+
+- Needs: DL-47, DL-45, DL-69
+- Scenarios: 544
+- Features: `edge-language/polish`, `edge-language/russian`, `edge-language/turkish`
+- Work: Make the native wording cases of these languages pass. They include wording that the language tables do not read yet: the rule for it is in `docs/DIFFERENCES.md`, section 4. Words come only from `data/cldr-49.1.0/` and the text of the scenarios.
+- Must pass: `tools/spec_enabled.sh DL-57`
+
+### DL-58: Sessions over named values and the calendar edge cases
+
+- Needs: DL-05, DL-16, DL-24, DL-64
+- Scenarios: 951
+- Features: `edge-calendar/field-updates`, `edge-calendar/month-ends`, `edge-calendar/numbered-weekdays`, `edge-calendar/positions`, `edge-calendar/seeking`, `edge-calendar/weeks-at-year-ends`
+- Work: Add the operation `edge.session` (PROTOCOL.md section 4.17) to the adapter, with public library functions behind each action. An action of a later task can stay `not-implemented` if no scenario of this task uses it. Then make the calendar edge cases pass.
+- Must pass: `tools/spec_enabled.sh DL-58`
+
+### DL-59: Edge cases of zones and clock changes
+
+- Needs: DL-58, DL-31, DL-32
+- Scenarios: 1055
+- Features: `edge-zones/epoch-seconds`, `edge-zones/skipped-and-repeated-clocks`, `edge-zones/transition-instants`, `edge-zones/zone-changes-of-dates`, `edge-zones/zone-names-and-lists`
+- Work: Make the zone edge cases pass.
+- Must pass: `tools/spec_enabled.sh DL-59`
+
+### DL-60: Edge cases of arithmetic
+
+- Needs: DL-58, DL-23, DL-34, DL-67
+- Scenarios: 783
+- Features: `edge-arithmetic/interval-values`, `edge-arithmetic/month-and-year-steps`, `edge-arithmetic/steps-over-clock-changes`
+- Work: Make the arithmetic edge cases pass.
+- Must pass: `tools/spec_enabled.sh DL-60`
+
+### DL-61: Edge cases of working time, holidays and events
+
+- Needs: DL-58, DL-28, DL-33, DL-34, DL-36
+- Scenarios: 653
+- Features: `edge-business/events`, `edge-business/holiday-rules`, `edge-business/workday-steps`, `edge-business/working-time-differences`, `edge-business/working-time-sums`
+- Work: Make the business edge cases pass.
+- Must pass: `tools/spec_enabled.sh DL-61`
+
+### DL-62: Edge cases of recurrences
+
+- Needs: DL-58, DL-29, DL-30, DL-67
+- Scenarios: 489
+- Features: `edge-recurrence/adjustments-and-bounds`, `edge-recurrence/calendar-selections`, `edge-recurrence/clock-changes`, `edge-recurrence/positions-and-cursor`, `edge-recurrence/rules-limits-and-changes`
+- Work: Make the recurrence edge cases pass. A rule that can give no date is refused in a short time.
+- Must pass: `tools/spec_enabled.sh DL-62`
+
+### DL-63: More reading, settings and recurrence cases
+
+- Needs: DL-39, DL-68
+- Scenarios: 60
+- Features: `reading-more/durations`, `reading-more/parsing`, `reading-more/range-ends`, `reading-more/recurrence`
+- Work: Make the family `reading-more` pass. It uses the operation `script.run` of the scripted cases under a second family name.
+- Must pass: `tools/spec_enabled.sh DL-63`
+
+### DL-64: Decided behaviour of calendar, weeks and leap years
+
+- Needs: DL-02, DL-03, DL-04
+- Work: Apply `tools/spec-changes/DL-64.patch`, then change the code to agree.
+- Must pass: `tools/spec_enabled.sh DL-02 DL-03 DL-04`
+
+### DL-65: Decided behaviour of date text, values and settings
+
+- Needs: DL-12, DL-13, DL-16, DL-25, DL-37
+- Work: Apply `tools/spec-changes/DL-65.patch`, then change the code to agree.
+- Must pass: `tools/spec_enabled.sh DL-12 DL-13 DL-16 DL-25 DL-37`
+
+### DL-66: Decided behaviour of rendering and patterns
+
+- Needs: DL-17, DL-18
+- Work: Apply `tools/spec-changes/DL-66.patch`, then change the code to agree.
+- Must pass: `tools/spec_enabled.sh DL-17 DL-18`
+
+### DL-67: Decided behaviour of calculation and recurrences
+
+- Needs: DL-23, DL-27
+- Work: Apply `tools/spec-changes/DL-67.patch`, then change the code to agree.
+- Must pass: `tools/spec_enabled.sh DL-23 DL-27`
+
+### DL-68: Decided behaviour in the mixed scripts
+
+- Needs: DL-39
+- Work: Apply `tools/spec-changes/DL-68.patch`, then change the code to agree.
+- Must pass: `tools/spec_enabled.sh DL-39`
+
+### DL-69: Decided behaviour of language phrases
+
+- Needs: DL-41, DL-43, DL-45
+- Work: Apply `tools/spec-changes/DL-69.patch`, then change the code to agree.
+- Must pass: `tools/spec_enabled.sh DL-41 DL-43 DL-45`

@@ -1,0 +1,48 @@
+diff --git a/spec/features/scripted-cases/parsing-texts.feature b/spec/features/scripted-cases/parsing-texts.feature
+index 26324ad..b24197b 100644
+--- a/spec/features/scripted-cases/parsing-texts.feature
++++ b/spec/features/scripted-cases/parsing-texts.feature
+@@ -236,8 +236,8 @@ Feature: Date text forms at the edges of the parser
+   Scenario: SCR-PAR-044 next week with a weekday when weeks start on Sunday
+     Given a date "d"
+     When "d" does "configure" with ["firstweekday", 7]
+-    Then "d" answers "parse" with ["next week Sunday"] as 1
+-    And the error of "d" is "parse/wrong-weekday"
++    Then "d" answers "parse" with ["next week Sunday"] as 0
++    And "d" answers "value" as "2040-03-04 10:20:30"
+ 
+   Scenario: SCR-PAR-045 a holiday of one year asked in that year
+     Given the definitions ["*Holidays", "2040/7/4 = Special", "7/5 = Yearly Day"]
+@@ -263,7 +263,7 @@ Feature: Date text forms at the edges of the parser
+     Then "d" answers "parse" with ["\u00ff\u00fe"] as 1
+     And the error of "d" is "parse/unrecognized"
+ 
+-  Scenario: SCR-PAR-049 the year digit of a week date is not read
++  Scenario: SCR-PAR-049 a week date with a one-digit year is rejected
+     Given a date "d"
+-    Then "d" answers "parse" with ["-9-W02-3"] as 0
+-    And "d" answers "value" as "2040-01-11 00:00:00"
++    Then "d" answers "parse" with ["-9-W02-3"] as 1
++    And the error of "d" is "parse/unrecognized"
+diff --git a/spec/features/scripted-cases/recurrence-ranges.feature b/spec/features/scripted-cases/recurrence-ranges.feature
+index ed65a00..b5048f3 100644
+--- a/spec/features/scripted-cases/recurrence-ranges.feature
++++ b/spec/features/scripted-cases/recurrence-ranges.feature
+@@ -81,7 +81,7 @@ Feature: Occurrences of a recurrence inside date ranges
+     And "r" does "range-start" with ["2041-07-01"]
+     And "r" does "range-end" with ["2041-12-31"]
+     Then "r" answers "occurrences" as []
+-    And "r" answers "following" as ["2041-03-01 00:00:00", 0]
++    And "r" answers "following" as [null, 0]
+     And "r" answers "preceding" as [null, 0]
+ 
+   Scenario: SCR-REC-013 a fixed time that the zone skips is left out of a list
+@@ -118,7 +118,7 @@ Feature: Occurrences of a recurrence inside date ranges
+     When "r" does "frequency" with ["*2041:3:0:10,16,17:12:0:0"]
+     Then "r" answers "occurrences" with ["2041-01-01", "2041-12-31"] as ["2041-03-10 12:00:00", "2041-03-16 12:00:00", "2041-03-17 12:00:00"]
+     When "r" does "modifiers" with ["cwn"]
+-    Then "r" answers "occurrences" with ["2041-01-01", "2041-12-31"] as []
++    Then "r" answers "occurrences" with ["2041-01-01", "2041-12-31"] as ["2041-03-11 12:00:00", "2041-03-15 12:00:00", "2041-03-18 12:00:00"]
+ 
+   Scenario: SCR-REC-018 an unknown modifier in a list
+     Given a recurrence "r"

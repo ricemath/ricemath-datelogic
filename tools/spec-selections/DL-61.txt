@@ -1,0 +1,12 @@
+# scenarios: 653
+test_edge_business.py
+--only
+edge-business/events.feature
+--only
+edge-business/holiday-rules.feature
+--only
+edge-business/workday-steps.feature
+--only
+edge-business/working-time-differences.feature
+--only
+edge-business/working-time-sums.feature

@@ -1,0 +1,12 @@
+# scenarios: 489
+test_edge_recurrence.py
+--only
+edge-recurrence/adjustments-and-bounds.feature
+--only
+edge-recurrence/calendar-selections.feature
+--only
+edge-recurrence/clock-changes.feature
+--only
+edge-recurrence/positions-and-cursor.feature
+--only
+edge-recurrence/rules-limits-and-changes.feature

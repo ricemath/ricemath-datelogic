@@ -1,0 +1,8 @@
+# scenarios: 630
+test_edge_parsing.py
+--only
+edge-parsing/relative.feature
+--only
+edge-parsing/times.feature
+--only
+edge-parsing/zones.feature

@@ -1,0 +1,8 @@
+# scenarios: 522
+test_edge_language.py
+--only
+edge-language/dutch.feature
+--only
+edge-language/german.feature
+--only
+edge-language/finnish.feature

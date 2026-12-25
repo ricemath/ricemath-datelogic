@@ -25,6 +25,7 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
 
 1. Do not change `spec/` in an implementation task. If a scenario looks wrong, or if two scenarios
    do not agree, stop and report it. Give the feature file and the case id.
+   One exception: a task that has a patch in `tools/spec-changes/` applies exactly that patch.
 2. Scenarios with the tag `@undecided` are also mandatory. `docs/DIFFERENCES.md` tells why they are
    open.
 3. Do not write code that knows a case. No lookup from a test input to a test result.

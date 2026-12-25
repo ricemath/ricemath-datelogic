@@ -1,0 +1,14 @@
+# scenarios: 951
+test_edge_calendar.py
+--only
+edge-calendar/field-updates.feature
+--only
+edge-calendar/month-ends.feature
+--only
+edge-calendar/numbered-weekdays.feature
+--only
+edge-calendar/positions.feature
+--only
+edge-calendar/seeking.feature
+--only
+edge-calendar/weeks-at-year-ends.feature

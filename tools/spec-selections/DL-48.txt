@@ -1,0 +1,8 @@
+# scenarios: 722
+test_edge_parsing.py
+--only
+edge-parsing/iso-dates.feature
+--only
+edge-parsing/written-dates.feature
+--only
+edge-parsing/numeric-order.feature

@@ -1,0 +1,130 @@
+diff --git a/spec/features/pattern-parsing/explicit-patterns.feature b/spec/features/pattern-parsing/explicit-patterns.feature
+index db6874e..9e3f807 100644
+--- a/spec/features/pattern-parsing/explicit-patterns.feature
++++ b/spec/features/pattern-parsing/explicit-patterns.feature
+@@ -72,12 +72,10 @@ Feature: Parse date and time text with an explicit pattern
+       | PTN-52 | %Y%+%m%+%d %H:%M  | 2040+02+29 16:05              | 2040-02-29 16:05:00 UTC |
+ 
+   @PTN-30 @PTN-31 @undecided
+-  Scenario Outline: Keep the rejected Sunday-week composition visible for <case>
++  Scenario Outline: A Sunday week with its weekday gives the day for <case>
+     When I parse text "2040-09-1" with explicit pattern "%L-%U-%w"
+-    Then the value status is the no-result status 1
+-    And the value error is "pattern/wrong-weekday"
+-    And no value date-time is read after the failed request
+-    And the text result is empty text
++    Then the value request succeeds with local date-time "2040-02-27 00:00:00 UTC"
++    And the text request returns local date-time "2040-02-27 00:00:00 UTC"
+ 
+     Examples:
+       | case   |
+@@ -126,10 +124,12 @@ Feature: Parse date and time text with an explicit pattern
+     And the text request returns local date-time "2040-02-29 00:00:00 UTC"
+ 
+   @PTN-64 @PTN-65 @undecided
+-  Scenario Outline: Accept the numeric prefix of epoch text in <case>
++  Scenario Outline: Text after epoch seconds is rejected in <case>
+     When I parse text "221?" with explicit pattern "<pattern>"
+-    Then the value request succeeds with local date-time "1970-01-01 00:03:41 UTC"
+-    And the text request returns local date-time "1970-01-01 00:03:41 UTC"
++    Then the value status is the no-result status 1
++    And the value error is "pattern/unrecognized"
++    And no value date-time is read after the failed request
++    And the text result is empty text
+ 
+     Examples:
+       | case   | pattern |
+diff --git a/spec/features/rendering/date-directive-edges.feature b/spec/features/rendering/date-directive-edges.feature
+index 2b7f7da..5d2c91e 100644
+--- a/spec/features/rendering/date-directive-edges.feature
++++ b/spec/features/rendering/date-directive-edges.feature
+@@ -475,7 +475,7 @@ Feature: Render directives at clock, calendar and syntax boundaries
+       | pattern | text |
+       | "%" | "" |
+       | "%%%" | "%" |
+-      | "a%%0" | "a%" |
++      | "a%%0" | "a%0" |
+       | "%<>" | "<>" |
+       | "%<" | "<" |
+       | "%Ex" | "29thx" |
+diff --git a/spec/features/rendering/week-numbering.feature b/spec/features/rendering/week-numbering.feature
+index 84a833b..9b21214 100644
+--- a/spec/features/rendering/week-numbering.feature
++++ b/spec/features/rendering/week-numbering.feature
+@@ -29,9 +29,9 @@ Feature: Render week-based years and week numbers at year boundaries
+       | "%g" | "41" |
+       | "%V" | "01" |
+       | "%G" | "2041" |
+-      | "%W" | "01" |
++      | "%W" | "53" |
+       | "%L" | "2041" |
+-      | "%U" | "01" |
++      | "%U" | "53" |
+       | "%J" | "2041-W01-1" |
+       | "%u" | "1" |
+ 
+@@ -59,9 +59,9 @@ Feature: Render week-based years and week numbers at year boundaries
+       | "%g" | "41" |
+       | "%V" | "01" |
+       | "%G" | "2041" |
+-      | "%W" | "52" |
++      | "%W" | "00" |
+       | "%L" | "2041" |
+-      | "%U" | "52" |
++      | "%U" | "00" |
+       | "%J" | "2041-W01-2" |
+       | "%u" | "2" |
+ 
+@@ -89,9 +89,9 @@ Feature: Render week-based years and week numbers at year boundaries
+       | "%g" | "38" |
+       | "%V" | "52" |
+       | "%G" | "2038" |
+-      | "%W" | "52" |
++      | "%W" | "00" |
+       | "%L" | "2038" |
+-      | "%U" | "52" |
++      | "%U" | "00" |
+       | "%J" | "2038-W52-6" |
+       | "%u" | "6" |
+ 
+@@ -162,8 +162,8 @@ Feature: Render week-based years and week numbers at year boundaries
+       | pattern | text |
+       | "%G" | "2037" |
+       | "%W" | "01" |
+-      | "%L" | "2037" |
+-      | "%U" | "01" |
++      | "%L" | "2036" |
++      | "%U" | "53" |
+       | "%J" | "2037-W01-1" |
+       | "%w" | "1" |
+       | "%a" | "Mon" |
+@@ -180,7 +180,7 @@ Feature: Render week-based years and week numbers at year boundaries
+       | "%V" | "01" |
+       | "%G" | "2037" |
+       | "%W" | "52" |
+-      | "%L" | "2037" |
++      | "%L" | "2036" |
+       | "%U" | "52" |
+       | "%J" | "2037-W01-1" |
+       | "%u" | "1" |
+@@ -193,7 +193,7 @@ Feature: Render week-based years and week numbers at year boundaries
+       | "%G" | "2004" |
+       | "%W" | "53" |
+       | "%L" | "2004" |
+-      | "%U" | "53" |
++      | "%U" | "52" |
+       | "%J" | "2004-W53-6" |
+       | "%w" | "6" |
+       | "%a" | "Sat" |
+@@ -209,9 +209,9 @@ Feature: Render week-based years and week numbers at year boundaries
+       | "%g" | "04" |
+       | "%V" | "53" |
+       | "%G" | "2004" |
+-      | "%W" | "53" |
++      | "%W" | "00" |
+       | "%L" | "2004" |
+-      | "%U" | "53" |
++      | "%U" | "00" |
+       | "%J" | "2004-W53-6" |
+       | "%u" | "6" |
+ 

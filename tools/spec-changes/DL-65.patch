@@ -1,0 +1,83 @@
+diff --git a/spec/features/configuration/settings.feature b/spec/features/configuration/settings.feature
+index 3ce112a..24f4bf8 100644
+--- a/spec/features/configuration/settings.feature
++++ b/spec/features/configuration/settings.feature
+@@ -189,9 +189,9 @@ Feature: Every configuration setting on one reused context
+       | 2     | 2040-04-05-06:07:08 |
+ 
+   @undecided
+-  Scenario Outline: An unrecognised SerializedForm value is accepted and behaves as zero
++  Scenario Outline: An unrecognised SerializedForm value is rejected and the old value stays
+     When I set "SerializedForm" to "<value>"
+-    Then the setting is accepted
++    Then the setting is rejected as "invalid-value"
+     And the stored value of "2040-04-05 06:07:08" is "2040040506:07:08"
+ 
+     Examples:
+diff --git a/spec/features/date-set/edge-cases.feature b/spec/features/date-set/edge-cases.feature
+index 8e613be..0149cda 100644
+--- a/spec/features/date-set/edge-cases.feature
++++ b/spec/features/date-set/edge-cases.feature
+@@ -25,7 +25,7 @@ Feature: Edge requests when replacing parts of a date value
+       | DSE-DATE-THREE-ARGUMENTS | valid "2040-02-29 16:05:09 America/New_York" | selector text "date"; arguments [list [number 2041, number 1, number 2, number 3, number 4, number 5], number 0, number 1] | 1 | "" | "set/invalid-arguments" | "" | "" | "" | "" | "value/no-value" |
+       | DSE-DATE-EMPTY-LIST | valid "2040-02-29 16:05:09 America/New_York" | selector text "date"; arguments [list []] | 1 | "" | "set/invalid-date-argument" | "" | "" | "" | "" | "value/no-value" |
+       | DSE-TIME-LAST-SECOND | valid "2040-02-29 16:05:09 America/New_York" | selector text "time"; arguments [list [number 23, number 59, number 59]] | 0 | "" | "" | "2040022923:59:59" | "2040-02-29 23:59:59" | "2040-03-01 04:59:59" | "2040-03-01 04:59:59" | "" |
+-      | DSE-TIME-FALSE-ARGUMENT | valid "2040-02-29 16:05:09 America/New_York" | selector text "time"; arguments [number 0] | 0 | "" | "" | "2040022916:05:09" | "2040-02-29 16:05:09" | "2040-02-29 21:05:09" | "2040-02-29 21:05:09" | "" |
++      | DSE-TIME-FALSE-ARGUMENT | valid "2040-02-29 16:05:09 America/New_York" | selector text "time"; arguments [number 0] | 1 | "" | "set/invalid-time-argument" | "" | "" | "" | "" | "value/no-value" |
+       | DSE-SELECTOR-UPPER-DATE | valid "2040-02-29 16:05:09 America/New_York" | selector text "DATE"; arguments [list [number 2041, number 1, number 2, number 3, number 4, number 5]] | 0 | "" | "" | "2041010203:04:05" | "2041-01-02 03:04:05" | "2041-01-02 08:04:05" | "2041-01-02 08:04:05" | "" |
+       | DSE-SELECTOR-MIXED-TIME | valid "2040-02-29 16:05:09 America/New_York" | selector text "Time"; arguments [list [number 1, number 2, number 3]] | 0 | "" | "" | "2040022901:02:03" | "2040-02-29 01:02:03" | "2040-02-29 06:02:03" | "2040-02-29 06:02:03" | "" |
+       | DSE-YEAR-NEGATIVE | valid "2040-02-29 16:05:09 America/New_York" | selector text "y"; arguments [number -1] | 1 | "" | "set/invalid-date" | "" | "" | "" | "" | "value/no-value" |
+diff --git a/spec/features/fixed-offsets/fixed-offsets.feature b/spec/features/fixed-offsets/fixed-offsets.feature
+index 13fd810..8be5602 100644
+--- a/spec/features/fixed-offsets/fixed-offsets.feature
++++ b/spec/features/fixed-offsets/fixed-offsets.feature
+@@ -20,7 +20,7 @@ Feature: Parse civil times that carry an explicit offset
+       | FO-SUPPORTED-45-MIN  | +05:45:00 | 2040022906:49:56 | 2040-02-29 12:34:56 +0545 +0545  |
+       | FO-SUPPORTED-PLUS14  | +14:00:00 | 2040022822:34:56 | 2040-02-29 12:34:56 +1400 +14    |
+       | FO-SUPPORTED-MINUS30 | -03:30:00 | 2040022916:04:56 | 2040-02-29 12:34:56 -0330 NST    |
+-      | FO-SUPPORTED-MINUS14 | -14:00:00 | 2040030102:34:56 | 2040-02-29 12:34:56 -1400 GMT-14 |
++      | FO-SUPPORTED-MINUS14 | -14:00:00 | 2040030102:34:56 | 2040-02-29 12:34:56 -1400 -14 |
+ 
+   @FO-PARSE-REJECTION @FO-REJECT-SECONDS
+   Scenario: Reject a seconds offset in FO-REJECT-SECONDS
+diff --git a/spec/features/parsing/edges.feature b/spec/features/parsing/edges.feature
+index a5063fc..102f6a3 100644
+--- a/spec/features/parsing/edges.feature
++++ b/spec/features/parsing/edges.feature
+@@ -14,7 +14,6 @@ Feature: Boundary, malformed, ambiguous and recovering date text
+       | text    | 2040-02-29 24:00:00        | 2040-03-01 00:00:00 |
+       | value   | 2000-02-29                 | 2000-02-29 00:00:00 |
+       | value   | 9999-12-31                 | 9999-12-31 00:00:00 |
+-      | value   | 2040-W53-1                 | 2040-12-31 00:00:00 |
+       | value   | 2040-366                   | 2040-12-31 00:00:00 |
+       | value   | 2040-02-29 16:05:09.5      | 2040-02-29 16:05:09 |
+       | value   | 2040-02-29 4pm             | 2040-02-29 16:00:00 |
+@@ -67,7 +66,6 @@ Feature: Boundary, malformed, ambiguous and recovering date text
+       | 1        | 2040-02-28 10:20:31 |
+       | 29       | 2900-01-01 00:00:00 |
+       | 204002   | 2040-02-28 20:40:02 |
+-      | 02292040 | 2040-03-25 23:01:10 |
+ 
+   Scenario Outline: Reject malformed or impossible text <text> with a reason
+     Given date-parsing profile "value"
+@@ -76,6 +74,8 @@ Feature: Boundary, malformed, ambiguous and recovering date text
+ 
+     Examples:
+       | text                             | error                  |
++      | 2040-W53-1                       | parse/invalid-date     |
++      | 02292040                         | parse/invalid-date     |
+       | x                                | parse/unrecognized     |
+       | 2040-02-29 25:00:00              | parse/unrecognized     |
+       | 2040-02-29 23:60:00              | parse/unrecognized     |
+diff --git a/spec/features/value-serialization/unusual-requests.feature b/spec/features/value-serialization/unusual-requests.feature
+index 095a53b..25540fd 100644
+--- a/spec/features/value-serialization/unusual-requests.feature
++++ b/spec/features/value-serialization/unusual-requests.feature
+@@ -34,5 +34,5 @@ Feature: Join and split unusual field lists
+       | VS-DELTA-SPLIT-OMITTED-FIELDS | split | value.split-fields | delta | text "4:::7" | no options | an absent value |
+       | VS-DELTA-SPLIT-BUSINESS | split | value.split-fields | delta | text "0:0:0:0:16:0:0" | options {"mode":"business"} | ordered fields [0,0,0,0,16,0,0] |
+       | VS-DELTA-JOIN-BUSINESS | join | value.join-fields | delta | ordered fields [0,0,0,0,16,0,0] | options {"mode":"business"} | text "0:0:0:0:16:0:0" |
+-      | VS-SPLIT-INVALID-KIND | split | value.split-fields | fortnight | text "1:2:3" | no options | empty text |
+-      | VS-JOIN-INVALID-KIND | join | value.join-fields | fortnight | ordered fields [1,2,3] | no options | empty text |
++      | VS-SPLIT-INVALID-KIND | split | value.split-fields | fortnight | text "1:2:3" | no options | rejected |
++      | VS-JOIN-INVALID-KIND | join | value.join-fields | fortnight | ordered fields [1,2,3] | no options | rejected |
