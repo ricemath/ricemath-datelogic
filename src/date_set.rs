@@ -120,11 +120,16 @@ impl DateValue {
         if let Some(crate::parse_text::Zone::Offset(offset)) = &parsed.source {
             return Self::from_offset(parsed.utc, *offset);
         }
-        let wall = epoch_from_fields(&parsed.fields).map_err(|_| Error::SetInvalidDate)?;
-        let local = period_at_wall(&parsed.zone, wall, true)
-            .map_err(|_| Error::SetInvalidDate)?
-            .ok_or(Error::SetInvalidDate)?;
-        let utc = wall - i64::from(local.utoff);
+        let utc = if parsed.source.is_some() {
+            // The text named its zone: the parser already chose the reading of a repeated clock.
+            parsed.utc
+        } else {
+            let wall = epoch_from_fields(&parsed.fields).map_err(|_| Error::SetInvalidDate)?;
+            let local = period_at_wall(&parsed.zone, wall, true)
+                .map_err(|_| Error::SetInvalidDate)?
+                .ok_or(Error::SetInvalidDate)?;
+            wall - i64::from(local.utoff)
+        };
         let zone = parsed.source_zone.clone().unwrap_or(parsed.zone.clone());
         let fields = fields_in(&zone, utc)?;
         Ok(Self { zone, fields, utc })
