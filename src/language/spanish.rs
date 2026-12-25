@@ -6,7 +6,7 @@
 //! `siguiente`, number words) and the accent-free forms come from the scenarios.
 
 use super::vocab::Vocab;
-use super::{Extra, Names, WordTable};
+use super::{Extra, Names, OrdinalStyle, WordTable};
 
 static VOCAB: Vocab = Vocab {
     words: &[
@@ -92,7 +92,7 @@ pub(super) fn table() -> WordTable {
         ],
         extra: Extra {
             weekday_letters: Some(&LETTERS),
-            ordinal: Some(("", "o")),
+            ordinal: OrdinalStyle::Marks("", "o"),
             vocab: Some(&VOCAB),
             ..Extra::default()
         },

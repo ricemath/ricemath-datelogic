@@ -70,15 +70,10 @@ pub struct Extra {
     pub clock_prefix: &'static str,
     /// A day number can end with a period, as in `1. März`.
     pub ordinal_dot: bool,
-<<<<<<< HEAD
-    /// The letter forms of the weekdays, Monday first (`%v`). `None`: the English letters.
+    /// The letter forms of the weekdays, Monday first (`%v`). `None`: use `letters`.
     pub weekday_letters: Option<&'static [&'static str; 7]>,
-    /// The text before and after the day number of an ordinal (`5º`, `a 5-a`). `None`: the
-    /// English suffixes (`5th`).
-    pub ordinal: Option<(&'static str, &'static str)>,
-    /// The phrase words of the language. `None`: phrases are not translated.
+    /// The phrase words of the language. `None`: phrases are not translated by a vocabulary.
     pub vocab: Option<&'static Vocab>,
-=======
     /// The text of `%p` before noon; empty means `AM`.
     pub am: &'static str,
     /// The text of `%p` from noon; empty means `PM`.
@@ -103,12 +98,15 @@ pub enum OrdinalStyle {
     Period,
     /// `1ste`, `2de`, `8ste`, `20ste`.
     Dutch,
+    /// The text before and after the number (`5º`, `a 5-a`).
+    Marks(&'static str, &'static str),
 }
 
 impl OrdinalStyle {
     /// The ordinal text of a number.
     pub fn text(self, n: i64) -> String {
         let suffix = match self {
+            Self::Marks(before, after) => return format!("{before}{n}{after}"),
             Self::Period => ".",
             Self::Dutch => {
                 if n == 1 || n == 8 || n >= 20 {
@@ -127,7 +125,6 @@ impl OrdinalStyle {
         };
         format!("{n}{suffix}")
     }
->>>>>>> origin/dev-001
 }
 
 impl WordTable {
@@ -176,15 +173,12 @@ impl WordTable {
         type Pairs<'a> = &'a [(&'a str, &'a str)];
         let (months, weekdays): (Pairs, Pairs) = match name.to_lowercase().as_str() {
             "english" | "en" | "en_us" | "en-us" => return Some(Self::english()),
-<<<<<<< HEAD
             "spanish" => return Some(spanish::table()),
             "portuguese" => return Some(portuguese::table()),
             "romanian" => return Some(romanian::table()),
-=======
             "dutch" => return Some(dutch::table()),
             "german" => return Some(german::table()),
             "finnish" => return Some(finnish::table()),
->>>>>>> origin/dev-001
             "french" => (
                 &[
                     ("janvier", "janv"),
@@ -208,82 +202,6 @@ impl WordTable {
                     ("vendredi", "ven"),
                     ("samedi", "sam"),
                     ("dimanche", "dim"),
-                ],
-            ),
-<<<<<<< HEAD
-            "german" => (
-                &[
-                    ("Januar", "Jan"),
-                    ("Februar", "Feb"),
-                    ("März", "März"),
-                    ("April", "Apr"),
-                    ("Mai", "Mai"),
-                    ("Juni", "Juni"),
-                    ("Juli", "Juli"),
-                    ("August", "Aug"),
-                    ("September", "Sept"),
-                    ("Oktober", "Okt"),
-                    ("November", "Nov"),
-                    ("Dezember", "Dez"),
-                ],
-                &[
-                    ("Montag", "Mo"),
-                    ("Dienstag", "Di"),
-                    ("Mittwoch", "Mi"),
-                    ("Donnerstag", "Do"),
-                    ("Freitag", "Fr"),
-                    ("Samstag", "Sa"),
-                    ("Sonntag", "So"),
-                ],
-            ),
-            "dutch" => (
-                &[
-                    ("januari", "jan"),
-                    ("februari", "feb"),
-                    ("maart", "mrt"),
-                    ("april", "apr"),
-                    ("mei", "mei"),
-                    ("juni", "jun"),
-                    ("juli", "jul"),
-                    ("augustus", "aug"),
-                    ("september", "sep"),
-                    ("oktober", "okt"),
-                    ("november", "nov"),
-                    ("december", "dec"),
-                ],
-                &[
-                    ("maandag", "ma"),
-                    ("dinsdag", "di"),
-                    ("woensdag", "wo"),
-                    ("donderdag", "do"),
-                    ("vrijdag", "vr"),
-                    ("zaterdag", "za"),
-                    ("zondag", "zo"),
-=======
-            "spanish" => (
-                &[
-                    ("enero", "ene"),
-                    ("febrero", "feb"),
-                    ("marzo", "mar"),
-                    ("abril", "abr"),
-                    ("mayo", "may"),
-                    ("junio", "jun"),
-                    ("julio", "jul"),
-                    ("agosto", "ago"),
-                    ("septiembre", "sept"),
-                    ("octubre", "oct"),
-                    ("noviembre", "nov"),
-                    ("diciembre", "dic"),
-                ],
-                &[
-                    ("lunes", "lun"),
-                    ("martes", "mar"),
-                    ("miércoles", "mié"),
-                    ("jueves", "jue"),
-                    ("viernes", "vie"),
-                    ("sábado", "sáb"),
-                    ("domingo", "dom"),
->>>>>>> origin/dev-001
                 ],
             ),
             "swedish" => (
