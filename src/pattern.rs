@@ -427,9 +427,6 @@ fn check(letters: &[char]) -> Result<(), Error> {
             return Err(error);
         }
     }
-    if has("s") && has("Z") {
-        return Err(Error::PatternErrorUnknownZone);
-    }
     Ok(())
 }
 
@@ -951,6 +948,10 @@ pub fn parse_with_pattern(
         });
         if matched {
             let caps = found.unwrap_or(caps);
+            // An epoch count with a zone text that was read: the zone is not known.
+            if compiled.letters.contains(&'s') && compiled.letters.contains(&'Z') && caps[ZONE].set {
+                return Err(Failure::Error(Error::PatternErrorUnknownZone));
+            }
             return evaluate(&caps, ctx).map_err(Failure::Error);
         }
         if matcher.steps.get() > STEP_LIMIT {
