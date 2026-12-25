@@ -640,6 +640,16 @@ no case is stored.
 | Unknown selector | A well-formed selector `%<X=N>` outside its domain stays as written. |
 | Repeated local hour | A local time that the zone shows twice renders in standard time when the text has no zone name. |
 
+## DL-13: offsets in date text
+
+The module `src/offset_text.rs` reads `YYYY-MM-DD HH:MM:SS` and one zone part. The scenarios do not
+say how the label of a bare numeric offset is chosen. The rule: take the first zone of the offset
+preference list that has the offset at that instant. Use its abbreviation when a preference exists
+for the offset, or when every zone that shows the abbreviation at that instant has the same offset.
+Else use the numeric form. An offset that no zone has used, and that is a multiple of 15 minutes
+within 14 hours, is supported and labelled `GMT` and the signed hours. A repeated local hour in a
+zone name or a bare abbreviation takes the standard reading.
+
 ## DL-14 open points
 
 - Eight scenarios of date-only and time-only parsing in French, German, Swedish and Dutch need the

@@ -261,6 +261,12 @@ impl ZoneNames {
         self.zones.iter().find(|z| z.name == name)
     }
 
+    /// True when a preference list exists for the offset (any kind).
+    #[must_use]
+    pub fn has_offset_preference(&self, offset: i32) -> bool {
+        self.offset_prefs.keys().any(|&(o, _)| o == offset)
+    }
+
     /// The zone of a name: first an alias, then a zone or link name. `None` when unknown.
     pub fn lookup_name(&self, text: &str) -> Option<String> {
         let lower = text.to_ascii_lowercase();
