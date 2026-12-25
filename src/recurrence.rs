@@ -1512,33 +1512,19 @@ impl Recurrence {
             return refuse(self);
         };
         let mut tokens: Vec<&str> = Vec::new();
-        let mut append = false;
-        if first.trim() == "+" {
-            append = true;
-        } else if rest.is_empty() {
-            let mut parts = first.split(',').map(str::trim);
-            if first.trim().is_empty() {
-                parts = "".split(',').map(str::trim);
-                tokens.clear();
-            } else if first.trim_start().starts_with('+') {
-                let mut all = first.split(',').map(str::trim);
-                if all.next() == Some("+") {
-                    append = true;
-                    tokens.extend(all);
-                    parts = "".split(',').map(str::trim);
-                }
-            }
-            if !first.trim().is_empty() && !append {
-                tokens.extend(parts);
-            }
-        } else {
+        let mut parts = first.split(',').map(str::trim);
+        let append = parts.clone().next() == Some("+");
+        if append {
+            parts.next();
+        } else if !rest.is_empty() {
             self.modifiers.clear();
             return refuse(self);
         }
-        if append {
-            for value in rest {
-                tokens.extend(value.split(',').map(str::trim));
-            }
+        if !first.trim().is_empty() {
+            tokens.extend(parts);
+        }
+        for value in rest {
+            tokens.extend(value.split(',').map(str::trim));
         }
         let mut list = if append {
             self.modifiers.clone()
@@ -1608,7 +1594,7 @@ impl Recurrence {
         };
         let anchor = self.fixed_anchor(anchor, env);
         let event = frequency.nth(n, &anchor, env)?;
-        Ok(event.filter(|e| passes(&self.modifiers, e, env)))
+        Ok(event.and_then(|e| modified(&self.modifiers, &e, env)))
     }
 
     /// Moves to the next (or previous) event. The first move starts at the lower bound (next),
@@ -1624,10 +1610,22 @@ impl Recurrence {
         };
         let anchor = self.fixed_anchor(anchor, env);
         let modifiers = self.modifiers.clone();
-        let pass = |c: &Civil| passes(&modifiers, c, env);
+        let pass = |c: &Civil| modified(&modifiers, c, env);
         let bound = if forward { self.lower } else { self.upper };
+        let before = self.unmodified[usize::from(!forward)];
         let inside =
             |e: &Civil| self.lower.is_none_or(|l| *e >= l) && self.upper.is_none_or(|u| *e <= u);
+        let inside_first = |candidate: &Civil, moved: &Civil| {
+            if before {
+                if forward {
+                    self.lower.is_none_or(|l| *candidate >= l)
+                } else {
+                    self.upper.is_none_or(|u| *candidate <= u)
+                }
+            } else {
+                inside(moved)
+            }
+        };
         let dir = if forward { 1 } else { -1 };
         if frequency.level().is_none() && !frequency.is_fixed_date() {
             let first = self.index.is_none();
@@ -1639,14 +1637,16 @@ impl Recurrence {
             };
             for _ in 0..SCAN_LIMIT {
                 match frequency.interval_event(n, &anchor, env) {
-                    Ok(Some(e)) if pass(&e) => {
-                        if first && bound.is_some() && !inside(&e) {
-                            return Err(Error::DatesOutOfRange);
+                    Ok(Some(e)) => {
+                        if let Some(moved) = pass(&e) {
+                            if first && bound.is_some() && !inside_first(&e, &moved) {
+                                return Err(Error::DatesOutOfRange);
+                            }
+                            self.index = Some(n);
+                            return Ok(Some(moved));
                         }
-                        self.index = Some(n);
-                        return Ok(Some(e));
                     }
-                    Ok(_) => {}
+                    Ok(None) => {}
                     Err(_) => break,
                 }
                 n += dir;
@@ -1669,15 +1669,15 @@ impl Recurrence {
             return Ok(None);
         };
         let event = frequency.neighbour(&cursor, &anchor, forward, env, &pass)?;
-        if let Some(e) = event {
-            if first && bound.is_some() && !inside(&e) {
+        if let Some((candidate, moved)) = event {
+            if first && bound.is_some() && !inside_first(&candidate, &moved) {
                 return Err(Error::DatesOutOfRange);
             }
-            self.cursor = Some(e);
+            self.cursor = Some(candidate);
         } else if first && bound.is_some() {
             return Err(Error::DatesOutOfRange);
         }
-        Ok(event)
+        Ok(event.map(|(_, moved)| moved))
     }
 
     /// The events between two limits; a missing limit is the stored bound. Without an anchor
@@ -1713,8 +1713,38 @@ impl Recurrence {
         }
         let anchor = self.fixed_anchor(anchor, env);
         let modifiers = self.modifiers.clone();
-        let pass = |c: &Civil| passes(&modifiers, c, env);
-        let result = frequency.enumerate(&low, &high, &anchor, env, before_modifiers, &pass);
+        let pass = |c: &Civil| modified(&modifiers, c, env);
+        // The limits bound the events after the modifiers move them, so the search looks at
+        // candidates over a wider window and keeps the moved events that are inside the limits.
+        let (search_low, search_high) = match self.reach() {
+            0 => (low, high),
+            _ if before_modifiers => (low, high),
+            reach => {
+                let span = reach.saturating_mul(86_400);
+                (
+                    shifted(low, span.saturating_neg()).unwrap_or(low),
+                    shifted(high, span).unwrap_or(high),
+                )
+            }
+        };
+        let result = frequency
+            .enumerate(
+                &search_low,
+                &search_high,
+                &anchor,
+                env,
+                before_modifiers,
+                &pass,
+            )
+            .map(|mut events| {
+                if !before_modifiers {
+                    events.retain(|e| *e >= low && *e <= high);
+                }
+                if !modifiers.is_empty() {
+                    events.sort();
+                }
+                events
+            });
         if let Err(error) = result {
             self.error = Some(error);
         }
