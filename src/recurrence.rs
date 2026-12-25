@@ -1248,7 +1248,7 @@ fn year_word(token: &str, now_year: i64) -> Result<i64> {
 fn year_tail(rest: &[&str], now_year: i64) -> Result<Option<i64>> {
     match rest {
         [] => Ok(None),
-        ["in", year] => Ok(Some(year_word(year, now_year)?)),
+        ["in", year] | [year] => Ok(Some(year_word(year, now_year)?)),
         _ => Err(Error::ParseInvalidFrequency),
     }
 }
@@ -1267,6 +1267,18 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
     let daily = |n: i64| format!("0:0:0:{n}*0:0:0");
     let (numeric, year) = match t.as_slice() {
         ["each", "day"] => (daily(1), None),
+        [
+            "every",
+            ord,
+            "day",
+            "of",
+            "every" | "each",
+            "month",
+            rest @ ..,
+        ] if ordinal_word(ord).is_some() => (
+            format!("0:1*0:{}:0:0:0", ordinal_word(ord).ok_or(bad)?),
+            year_tail(rest, now_year)?,
+        ),
         ["every", "day", "of", "every", "month", rest @ ..] => {
             (daily(1), year_tail(rest, now_year)?)
         }
@@ -1274,7 +1286,7 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
         ["every", n, "day" | "days", rest @ ..] => {
             (daily(count_word(n).ok_or(bad)?), year_tail(rest, now_year)?)
         }
-        [ord, "day", "of", "every", "month", rest @ ..] => (
+        [ord, "day", "of", "every" | "each", "month", rest @ ..] => (
             format!("0:1*0:{}:0:0:0", ordinal_word(ord).ok_or(bad)?),
             year_tail(rest, now_year)?,
         ),
@@ -1341,6 +1353,20 @@ pub enum Field {
     Upper,
 }
 
+/// A reader of date texts.
+pub type Reader<'a> = &'a dyn Fn(&str) -> Result<Civil>;
+
+/// An argument of a parse call.
+#[derive(Clone, Debug)]
+pub enum Arg {
+    /// No value.
+    Skipped,
+    /// A text.
+    Text(String),
+    /// A date value, readable or not.
+    Date(Result<Civil>),
+}
+
 /// A recurrence: a frequency, an anchor and bounds.
 #[derive(Clone, Debug, Default)]
 pub struct Recurrence {
@@ -1353,6 +1379,8 @@ pub struct Recurrence {
     /// The bounds `[lower, upper]` that the first move compares with the events before the
     /// modifiers change them.
     unmodified: [bool; 2],
+    /// Whether the stored error comes from an unreadable date field.
+    field_error: bool,
     index: Option<i64>,
     cursor: Option<Civil>,
 }
@@ -1406,6 +1434,12 @@ impl Recurrence {
             Ok((frequency, year)) => {
                 self.frequency = Some(frequency);
                 self.error = None;
+                self.field_error = false;
+                self.anchor = None;
+                self.lower = None;
+                self.upper = None;
+                self.modifiers.clear();
+                self.unmodified = [false; 2];
                 self.index = None;
                 self.cursor = None;
                 if let Some(y) = year {
@@ -1417,6 +1451,7 @@ impl Recurrence {
             Err(error) => {
                 self.frequency = None;
                 self.error = Some(error);
+                self.field_error = false;
                 Err(error)
             }
         }
@@ -1429,13 +1464,205 @@ impl Recurrence {
     /// [`Error::ParseInvalidFrequency`] for a text that is no frequency.
     pub fn parse(&mut self, text: &str, env: &Env) -> Result<()> {
         self.set_frequency(text, env)?;
+        self.apply_default_range(env);
+        Ok(())
+    }
+
+    fn apply_default_range(&mut self, env: &Env) {
         if self.lower.is_none() && self.upper.is_none() {
             if let Some((low, high)) = default_range(env) {
                 self.lower = Some(low);
                 self.upper = Some(high);
             }
         }
+    }
+
+    fn fail(&mut self, error: Error) -> Result<()> {
+        self.error = Some(error);
+        self.field_error = false;
+        Err(error)
+    }
+
+    /// Reads a serialized recurrence `frequency*modifiers*anchor*lower*upper*flag`. Parts are
+    /// trimmed and may be empty. The flag `1` applies the bounds before the modifiers. More than
+    /// five parts after the frequency, an unknown flag, or a part that cannot be read is refused
+    /// and stores the error.
+    ///
+    /// # Errors
+    /// The error of the first part that is refused.
+    pub fn parse_serialized(&mut self, text: &str, env: &Env, read: Reader<'_>) -> Result<()> {
+        let parts: Vec<&str> = text.split('*').map(str::trim).collect();
+        let numeric = |p: &str| {
+            p.bytes()
+                .all(|b| b.is_ascii_digit() || b == b':' || b == b',')
+        };
+        let first = parts.first().copied().unwrap_or("");
+        let (frequency, used) = if first.is_empty() {
+            (format!("*{}", parts.get(1).copied().unwrap_or("")), 2)
+        } else if numeric(first) && first.split(':').count() != 7 && parts.len() > 1 {
+            (format!("{first}*{}", parts[1]), 2)
+        } else {
+            (first.to_owned(), 1)
+        };
+        let rest = parts.get(used..).unwrap_or(&[]);
+        if rest.len() > 5 {
+            return self.fail(Error::ParseInvalidFrequency);
+        }
+        let slot = |i: usize| rest.get(i).copied().unwrap_or("");
+        let arg = |i: usize| {
+            if slot(i).is_empty() {
+                Arg::Skipped
+            } else {
+                Arg::Text(slot(i).to_owned())
+            }
+        };
+        let before = match slot(4) {
+            "" | "0" => false,
+            "1" => true,
+            _ => return self.fail(Error::ParseInvalidFrequency),
+        };
+        self.install(
+            &frequency,
+            slot(0),
+            [arg(1), arg(2), arg(3)],
+            before,
+            false,
+            env,
+            read,
+        )
+    }
+
+    /// Reads a frequency with separate arguments: modifiers, anchor, lower bound, upper bound
+    /// and a flag. A first argument that is skipped gives no modifiers and shifts the others:
+    /// then they are the lower bound, the upper bound and one ignored value. A first date value
+    /// is the anchor. A date value that cannot be read is stored and fails at the next lookup.
+    /// A first text that is no modifier but reads as a date leaves the error and answers `Ok`.
+    ///
+    /// # Errors
+    /// The error of the first argument that is refused, also for too many arguments.
+    pub fn parse_arguments(
+        &mut self,
+        text: &str,
+        args: &[Arg],
+        env: &Env,
+        read: Reader<'_>,
+    ) -> Result<()> {
+        let (mods, rest, shifted): (&str, &[Arg], bool) = match args.first() {
+            None => ("", &[], false),
+            Some(Arg::Skipped) => ("", &args[1..], true),
+            Some(Arg::Date(_)) => ("", args, false),
+            Some(Arg::Text(t)) => (t.as_str(), &args[1..], false),
+        };
+        if rest.len() > if shifted { 3 } else { 4 } {
+            return self.fail(Error::ParseInvalidFrequency);
+        }
+        let at = |i: usize| rest.get(i).cloned().unwrap_or(Arg::Skipped);
+        let flag = matches!(rest.get(3), Some(Arg::Text(t)) if t == "1");
+        let (dates, before) = if shifted {
+            ([Arg::Skipped, at(0), at(1)], false)
+        } else {
+            ([at(0), at(1), at(2)], flag)
+        };
+        self.install(text, mods, dates, before, true, env, read)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn install(
+        &mut self,
+        frequency: &str,
+        modifiers: &str,
+        dates: [Arg; 3],
+        before: bool,
+        lenient: bool,
+        env: &Env,
+        read: Reader<'_>,
+    ) -> Result<()> {
+        self.set_frequency(frequency, env)?;
+        if !modifiers.is_empty() && modifiers != "0" {
+            if let Err(error) = self.set_modifiers(&[modifiers.to_owned()]) {
+                return if lenient && read(modifiers).is_ok() {
+                    Ok(())
+                } else {
+                    Err(error)
+                };
+            }
+        }
+        for (field, arg) in [Field::Anchor, Field::Lower, Field::Upper]
+            .into_iter()
+            .zip(dates)
+        {
+            match arg {
+                Arg::Skipped => {}
+                Arg::Text(t) => self.set_field(field, read(&t))?,
+                Arg::Date(value) => {
+                    let _ = self.set_field(field, value);
+                }
+            }
+        }
+        self.apply_default_range(env);
+        if before {
+            self.unmodified = [true; 2];
+        }
         Ok(())
+    }
+
+    /// The serialized form: frequency, modifiers, anchor, lower bound and upper bound, with
+    /// the dates as `YYYYMMDDHH:MM:SS`. Without a frequency the text is empty.
+    pub fn describe(&self) -> String {
+        if self.frequency.is_none() {
+            return String::new();
+        }
+        let compact = |d: Option<Civil>| {
+            d.map_or_else(String::new, |c| {
+                format!(
+                    "{:04}{:02}{:02}{:02}:{:02}:{:02}",
+                    c[0], c[1], c[2], c[3], c[4], c[5]
+                )
+            })
+        };
+        format!(
+            "{}*{}*{}*{}*{}",
+            self.frequency_text(),
+            self.modifier_text().replace(", ", ","),
+            compact(self.anchor),
+            compact(self.lower),
+            compact(self.upper)
+        )
+    }
+
+    /// Makes a recurrence for a one-call function from its arguments: one serialized text, or
+    /// frequency, anchor, lower bound, upper bound and modifiers. Empty arguments are absent.
+    ///
+    /// # Errors
+    /// The error of the argument that is refused, also for more than five arguments.
+    pub fn from_function_arguments(
+        args: &[&str],
+        env: &Env,
+        read: Reader<'_>,
+    ) -> Result<Recurrence> {
+        let mut recurrence = Recurrence::new();
+        let arg = |i: usize| match args.get(i).map(|a| a.trim()) {
+            None | Some("") => Arg::Skipped,
+            Some(t) => Arg::Text(t.to_owned()),
+        };
+        match args {
+            [] => return Err(Error::ParseInvalidFrequency),
+            [one] => recurrence.parse_serialized(one, env, read)?,
+            [frequency, ..] if args.len() <= 5 => {
+                let modifiers = args.get(4).map_or("", |m| m.trim());
+                recurrence.install(
+                    frequency.trim(),
+                    modifiers,
+                    [arg(1), arg(2), arg(3)],
+                    false,
+                    false,
+                    env,
+                    read,
+                )?;
+            }
+            _ => return Err(Error::ParseInvalidFrequency),
+        }
+        Ok(recurrence)
     }
 
     /// Sets a date field. A failed value clears the field and stores the error.
@@ -1463,6 +1690,7 @@ impl Recurrence {
             Err(error) => {
                 *slot = None;
                 self.error = Some(error);
+                self.field_error = true;
                 Err(error)
             }
         }
@@ -1502,6 +1730,7 @@ impl Recurrence {
     /// # Errors
     /// [`Error::ModifiersUnknownModifier`] for a name or a form that is not a modifier.
     pub fn set_modifiers(&mut self, values: &[String]) -> Result<()> {
+        self.field_error = false;
         let refuse = |this: &mut Self| {
             this.error = Some(Error::ModifiersUnknownModifier);
             Err(Error::ModifiersUnknownModifier)
@@ -1691,9 +1920,13 @@ impl Recurrence {
         before_modifiers: bool,
         env: &Env,
     ) -> Result<Vec<Civil>> {
+        let temporary = low.is_some() && high.is_some();
         if let Some(error) = self.error {
-            return Err(error);
+            if !(self.field_error && temporary) {
+                return Err(error);
+            }
         }
+        let before_modifiers = before_modifiers || self.unmodified == [true; 2];
         let Some(frequency) = self.frequency.clone() else {
             return Ok(Vec::new());
         };

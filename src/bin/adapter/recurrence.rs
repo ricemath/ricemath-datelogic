@@ -9,7 +9,7 @@ use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::date_set::DateValue;
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
-use ricemath_datelogic::recurrence::{Civil, Env, Field, Recurrence, shown};
+use ricemath_datelogic::recurrence::{Arg, Civil, Env, Field, Recurrence, shown};
 use ricemath_datelogic::settings::{Context, RepeatRange};
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use std::collections::HashMap;
@@ -171,6 +171,21 @@ fn read_date(settings: &Settings, value: &str) -> Result<Civil, Error> {
     Ok(date.fields())
 }
 
+/// One separate argument of `parse`: null, 0 and an empty text are skipped; a text that starts
+/// with `date:` is a date value.
+fn parse_arg(settings: &Settings, arg: &Json) -> Arg {
+    match arg {
+        Json::Int(0) | Json::Null => Arg::Skipped,
+        Json::Int(n) => Arg::Text(n.to_string()),
+        Json::Text(t) if t.is_empty() => Arg::Skipped,
+        Json::Text(t) => match t.strip_prefix("date:") {
+            Some(date) => Arg::Date(read_date(settings, date)),
+            None => Arg::Text(t.clone()),
+        },
+        _ => Arg::Skipped,
+    }
+}
+
 fn state_record(recurrence: &Recurrence, status: Option<i64>) -> Json {
     let mut members = vec![
         member("recurrence", Json::Bool(true)),
@@ -213,20 +228,69 @@ fn field_of(name: &str) -> Option<Field> {
     }
 }
 
+/// The one-call function of the profile `text`.
+fn function(settings: &Settings, action: &Json) -> Option<Json> {
+    let env = &settings.env;
+    let reader = |value: &str| read_date(settings, value);
+    Some({
+        if action.get("profile").and_then(Json::as_text) != Some("text") {
+            return None;
+        }
+        let args: Vec<&str> = action
+            .get("args")
+            .and_then(Json::as_list)?
+            .iter()
+            .map(Json::as_text)
+            .collect::<Option<_>>()?;
+        let list = matches!(action.get("list"), Some(Json::Bool(true)));
+        let made = Recurrence::from_function_arguments(&args, env, &reader);
+        if list {
+            let events = made.and_then(|mut r| r.dates(None, None, false, env));
+            let items = match events {
+                Ok(events) => events.iter().map(|e| text(&shown(e))).collect(),
+                Err(_) => vec![text("")],
+            };
+            Json::Object(vec![member("events", Json::List(items))])
+        } else {
+            let described = made.map(|r| r.describe()).unwrap_or_default();
+            Json::Object(vec![member("value", text(&described))])
+        }
+    })
+}
+
 fn act(
     settings: &Settings,
     values: &mut HashMap<String, Recurrence>,
     action: &Json,
 ) -> Option<Json> {
     let kind = action.get("do").and_then(Json::as_text)?;
+    if kind == "function" {
+        return function(settings, action);
+    }
     let name = action.get("name").and_then(Json::as_text)?.to_owned();
     let env = &settings.env;
+    let reader = |value: &str| read_date(settings, value);
     if kind == "create" {
-        if action.get("args").is_some() {
-            return None;
+        let mut recurrence = Recurrence::new();
+        if let Some(args) = action.get("args") {
+            let [Json::Text(first)] = args.as_list()? else {
+                return None;
+            };
+            let _ = recurrence.parse_serialized(first, env, &reader);
         }
-        let recurrence = Recurrence::new();
         let record = state_record(&recurrence, None);
+        values.insert(name, recurrence);
+        return Some(record);
+    }
+    if kind == "derive" {
+        let source = read_date(settings, action.get("date").and_then(Json::as_text)?);
+        let mut recurrence = Recurrence::new();
+        let _ =
+            recurrence.parse_serialized(action.get("text").and_then(Json::as_text)?, env, &reader);
+        let mut record = state_record(&recurrence, None);
+        if let Json::Object(members) = &mut record {
+            members.push(member("source", date_json(source.ok())));
+        }
         values.insert(name, recurrence);
         return Some(record);
     }
@@ -238,14 +302,13 @@ fn act(
             state_record(recurrence, Some(i64::from(status.is_err())))
         }
         "parse" => {
-            if action
-                .get("args")
-                .and_then(Json::as_list)
-                .is_some_and(|a| !a.is_empty())
-            {
-                return None;
-            }
-            let status = recurrence.parse(argument("text")?, env);
+            let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
+            let status = if args.is_empty() {
+                recurrence.parse_serialized(argument("text")?, env, &reader)
+            } else {
+                let args: Vec<Arg> = args.iter().map(|a| parse_arg(settings, a)).collect();
+                recurrence.parse_arguments(argument("text")?, &args, env, &reader)
+            };
             state_record(recurrence, Some(i64::from(status.is_err())))
         }
         "field" => {
