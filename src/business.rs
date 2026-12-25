@@ -63,6 +63,7 @@ pub struct HolidayDay {
 pub struct Calendar {
     items: Vec<Item>,
     env: Env,
+    cache: std::cell::RefCell<Vec<(i64, Vec<HolidayDay>)>>,
 }
 
 fn date_of(text: &str, ctx: &Context, words: &WordTable) -> Option<(Option<i64>, i64, i64)> {
@@ -128,6 +129,8 @@ fn probe_env() -> Env {
         range: crate::settings::RepeatRange::None,
         zone: None,
         work_week: Env::MONDAY_TO_FRIDAY,
+        tomorrow_first: true,
+        holidays: None,
     }
 }
 
