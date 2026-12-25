@@ -858,7 +858,16 @@ impl Interval {
             Kind::Approx if self.kind != Kind::Estimated => {
                 return Self { kind, ..*self }.normalized(schedule).unwrap_or(*self);
             }
-            Kind::Semi | Kind::Approx => {
+            Kind::Approx => {
+                // An estimated interval is read through lengths in floating point, and the
+                // result is cut toward zero.
+                let seconds = self.float_seconds(schedule).trunc() as i128;
+                let days = seconds / day;
+                f[2] = days / week_days;
+                f[3] = days % week_days;
+                f[4..].copy_from_slice(&clock(seconds % day));
+            }
+            Kind::Semi => {
                 let days = total / day;
                 f[2] = days / week_days;
                 f[3] = days % week_days;
@@ -875,6 +884,30 @@ impl Interval {
             mode: self.mode,
             kind,
         }
+    }
+
+    /// The length of the fields in seconds, in floating point.
+    fn float_seconds(&self, schedule: &Schedule) -> f64 {
+        let (lengths, _) = self.lengths(schedule);
+        self.fields
+            .iter()
+            .zip(lengths)
+            .map(|(f, l)| *f as f64 * l)
+            .sum()
+    }
+
+    /// The lengths of the seven units in seconds, and the length of the day.
+    fn lengths(&self, schedule: &Schedule) -> ([f64; 7], f64) {
+        let ds = schedule.day_seconds as f64;
+        let wd = schedule.week_days as f64;
+        let (year, month, week, day) = match self.mode {
+            Mode::Standard => (31_556_952.0, 2_629_746.0, 604_800.0, 86_400.0),
+            Mode::Business => {
+                let year_days = 365.2425 * wd / 7.0;
+                (year_days * ds, year_days / 12.0 * ds, wd * ds, ds)
+            }
+        };
+        ([year, month, week, day, 3600.0, 60.0, 1.0], day)
     }
 
     /// Reads the fields through lengths in floating point days, then splits them again.
