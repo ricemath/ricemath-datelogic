@@ -876,7 +876,9 @@ impl State<'_> {
     fn expression(&self, original: &[String], low: &[&str]) -> Result<Part> {
         let mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
         // A language with its own day words does not accept the English day words.
+        // A language with word orders is rewritten before, and rejects English words there.
         if !self.words.extra.tomorrow.is_empty()
+            && self.words.extra.orders.is_empty()
             && low.iter().zip(&mapped).any(|(own, english)| {
                 own == english
                     && matches!(
