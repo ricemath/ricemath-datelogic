@@ -2,3 +2,4 @@ Plan: add Danish/Norwegian/Swedish tables following English (DL-40) pattern; run
 - 2026-12-25T11:35:05Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-e9c51bbdbac54c258a1467da35c4efbf.md.
 Plan detail: translation layer in language.rs (local phrase -> English tokens) used by parse_instant/duration/frequency; per-language files src/language/{danish,norwegian,swedish}.rs
 - 2026-12-25T11:37:06Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-e9c51bbdbac54c258a1467da35c4efbf.md.
+turn ~24: language.rs has Spec/OrdinalStyle/Extra fields; next: language/{danish,norwegian,swedish}.rs, to_english, format.rs %v %p %E, parse_instant+adapter hooks

@@ -381,6 +381,7 @@ impl WordTable {
                 hour_mark: "h",
                 clock_prefix: "",
                 ordinal_dot: false,
+                ..Extra::default()
             },
             "german" => Extra {
                 yesterday: "gestern",
@@ -427,6 +428,113 @@ impl WordTable {
             }
         }
         word
+    }
+
+    /// Translates a phrase of this language to English words for the English phrase grammar:
+    /// `3 dage siden` gives `3 days ago`. A table without a lexicon gives the text unchanged.
+    /// With `names` the month and weekday names become English too (for the grammars of
+    /// durations and repeating events); without it they stay, because the date parser reads
+    /// them with this table.
+    ///
+    /// # Errors
+    /// [`crate::Error::ParseUnrecognized`] for an English keyword of the grammar (`tomorrow`):
+    /// a word of another language is not a word of this one.
+    pub fn to_english(&self, text: &str, names: bool) -> crate::Result<String> {
+        const MONTHS: [&str; 12] = [
+            "january",
+            "february",
+            "march",
+            "april",
+            "may",
+            "june",
+            "july",
+            "august",
+            "september",
+            "october",
+            "november",
+            "december",
+        ];
+        const DAYS: [&str; 7] = [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+        ];
+        let lexicon = self.extra.lexicon;
+        if lexicon.is_empty() {
+            return Ok(text.to_owned());
+        }
+        let tokens: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
+        if !self.extra.last_word.is_empty() && !names {
+            if let [first, second] = tokens.as_slice() {
+                if first == self.extra.last_word && self.weekday_of(second).is_some() {
+                    return Ok(format!("last-year-week {second}"));
+                }
+            }
+        }
+        let mut out: Vec<String> = Vec::new();
+        let mut i = 0;
+        while i < tokens.len() {
+            let mut matched = None;
+            for len in (1..=3.min(tokens.len() - i)).rev() {
+                let key = tokens[i..i + len].join(" ");
+                if let Some((_, english)) = lexicon.iter().find(|(word, _)| *word == key) {
+                    matched = Some((len, *english));
+                    break;
+                }
+            }
+            if let Some((len, english)) = matched {
+                let english = if english == "in|of" {
+                    let number = tokens.get(i + len).is_some_and(|n| {
+                        n.chars().next().is_some_and(|c| c.is_ascii_digit())
+                            || lexicon.iter().any(|(w, e)| w == n && e.chars().all(char::is_alphabetic) && is_count_word(e))
+                    });
+                    if number { "in" } else { "of" }
+                } else {
+                    english
+                };
+                i += len;
+                if english == "every" && out.last().is_some_and(|w| self.weekday_of(w).is_some() || DAYS.contains(&w.as_str())) {
+                    out.push("of".to_owned());
+                }
+                out.push(english.to_owned());
+                continue;
+            }
+            let word = &tokens[i];
+            i += 1;
+            if let Some(n) = self.weekday_of(word).filter(|_| names) {
+                out.push(DAYS[usize::try_from(n - 1).unwrap_or(0)].to_owned());
+                continue;
+            }
+            if let Some(n) = self.month_of(word).filter(|_| names) {
+                out.push(MONTHS[usize::try_from(n - 1).unwrap_or(0)].to_owned());
+                continue;
+            }
+            let known = self.weekday_of(word).is_some() || self.month_of(word).is_some();
+            let english_keyword = lexicon.iter().any(|(_, e)| e.split(['|', ' ']).any(|k| k == word));
+            if english_keyword && !known {
+                return Err(crate::Error::ParseUnrecognized);
+            }
+            let after_every = out.last().is_some_and(|w| w == "every");
+            let after_clock = out.last().is_some_and(|w| w == "at");
+            let number_part = |suffix: &str| word.strip_suffix(suffix).filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+            let ordinal_suffix = match self.extra.ordinal {
+                OrdinalStyle::Dot => ".",
+                OrdinalStyle::SwedishColon => ":e",
+                _ => "\u{0}",
+            };
+            if after_every && let Some(n) = number_part(ordinal_suffix).and_then(|n| n.parse::<i64>().ok()) {
+                out.push(OrdinalStyle::English.text(n));
+            } else if after_clock && word.len() == 5 && word.as_bytes().get(2) == Some(&b'.') && word.chars().enumerate().all(|(k, c)| k == 2 || c.is_ascii_digit()) {
+                out.push(word.replace('.', ":"));
+            } else {
+                out.push(word.clone());
+            }
+        }
+        Ok(out.join(" "))
     }
 
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
@@ -537,4 +645,11 @@ mod selection_tests {
             assert!(day_ordinal("English", bad).is_err());
         }
     }
+}
+
+fn is_count_word(english: &str) -> bool {
+    matches!(
+        english,
+        "one" | "two" | "three" | "four" | "five" | "six" | "seven" | "eight" | "nine" | "ten" | "thirty"
+    )
 }
