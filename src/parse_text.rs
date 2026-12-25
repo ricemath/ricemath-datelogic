@@ -69,10 +69,16 @@ pub struct Parsed {
     pub utc: i64,
     /// The zone of the text, when the text has one.
     pub source: Option<Zone>,
+    /// Which of month, day, hour, minute and second the text supplied. A default that the form
+    /// fills from the clock counts as supplied; see [`supplied`].
+    pub supplied: [bool; 5],
 }
 
 #[path = "partial.rs"]
 pub mod partial;
+
+#[path = "supplied.rs"]
+pub mod supplied;
 
 type Hms = (i64, i64, i64);
 
@@ -137,6 +143,12 @@ fn number(s: &str) -> i64 {
 
 fn invalid<T>(_: T) -> Error {
     Error::ParseInvalidDate
+}
+
+/// True for `YYYY-MM-DD`.
+fn is_iso_calendar_date(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('-').collect();
+    matches!(parts.as_slice(), [y, m, d] if digits(y) && y.len() == 4 && digits(m) && m.len() == 2 && digits(d) && d.len() == 2)
 }
 
 fn normalize(text: &str) -> String {
@@ -378,9 +390,20 @@ impl State<'_> {
             return Err(Error::ParseUnrecognized);
         }
         let zone = self.extract_zone(&mut chunks)?;
+        let before_time = chunks.join(" ");
         let (rest, time) = self.extract_time(chunks)?;
         let part = self.date_part(&rest)?;
-        self.compose(part, time, &zone)
+        let iso = matches!(part, Part::Iso(_));
+        let [month, day] = if iso {
+            supplied::date_text_flags(&rest.join(" "))
+        } else {
+            [true; 2]
+        };
+        let [hour, minute, second] = match (time, iso) {
+            (Some(_), _) => supplied::time_text_flags(&before_time),
+            (None, iso) => [!iso; 3],
+        };
+        self.compose(part, time, &zone, [month, day, hour, minute, second])
     }
 
     fn extract_zone(&self, chunks: &mut Vec<String>) -> Result<Option<Zone>> {
@@ -501,6 +524,13 @@ impl State<'_> {
                         .filter(|n| digits(n) && n.len() <= 2)
                     {
                         time = Some(apm((number(n), 0, 0), lower.ends_with("pm"))?);
+                    } else if digits(w)
+                        && w.len() <= 2
+                        && next.is_empty()
+                        && out.last().is_some_and(|d| is_iso_calendar_date(d))
+                    {
+                        // `2040-02-29 16`: a bare hour after a full ISO calendar date.
+                        time = Some(valid_time((number(w), 0, 0))?);
                     } else if digits(w)
                         && w.len() == 6
                         && list.len() == 1
@@ -1003,6 +1033,7 @@ impl State<'_> {
         part: Part,
         time: Option<(i64, i64, i64)>,
         source: &Option<Zone>,
+        supplied: [bool; 5],
     ) -> Result<Parsed> {
         let policy_curr = self
             .ctx
@@ -1053,6 +1084,7 @@ impl State<'_> {
             source_zone,
             utc,
             source: source.clone(),
+            supplied,
         })
     }
 }
