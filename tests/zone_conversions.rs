@@ -44,9 +44,18 @@ fn conversion_failures_carry_the_protocol_codes() {
     let places = |a: &str, b: &str| {
         convert::convert_places(wall, &Place::Zone(a.into()), &Place::Zone(b.into()), false)
     };
-    assert_eq!(places("Nope/Zone", "Etc/UTC").unwrap_err(), Failure::UnknownSource);
-    assert_eq!(places("Etc/UTC", "Nope/Zone").unwrap_err(), Failure::UnknownTarget);
-    assert_eq!(Error::from(Failure::InvalidTime), Error::ConvertInvalidInZone);
+    assert_eq!(
+        places("Nope/Zone", "Etc/UTC").unwrap_err(),
+        Failure::UnknownSource
+    );
+    assert_eq!(
+        places("Etc/UTC", "Nope/Zone").unwrap_err(),
+        Failure::UnknownTarget
+    );
+    assert_eq!(
+        Error::from(Failure::InvalidTime),
+        Error::ConvertInvalidInZone
+    );
 }
 
 #[test]
@@ -63,7 +72,10 @@ fn a_far_offset_pair_and_odd_text_do_not_panic() {
 #[test]
 fn working_moves_return_typed_errors() {
     let c = calendar(&[("Mar 1", "A")]);
-    let hours = Hours { start: 9 * 3600, end: 17 * 3600 };
+    let hours = Hours {
+        start: 9 * 3600,
+        end: 17 * 3600,
+    };
     assert_eq!(
         working::step(&c, hours, [2040, 2, 30, 0, 0, 0], 1, false, true),
         Err(Error::ParseInvalidDate)
@@ -80,8 +92,13 @@ fn working_moves_return_typed_errors() {
 
 #[test]
 fn events_with_bad_definitions_are_skipped() {
-    let rows = [("", "x"), (";", "y"), ("Mar 1 ; 0 hours", "z"), ("Mar 1 ; 3 days", "ok")]
-        .map(|(d, n)| (d.to_owned(), n.to_owned()));
+    let rows = [
+        ("", "x"),
+        (";", "y"),
+        ("Mar 1 ; 0 hours", "z"),
+        ("Mar 1 ; 3 days", "ok"),
+    ]
+    .map(|(d, n)| (d.to_owned(), n.to_owned()));
     let list = events::load(&rows, &Context::fixed(), &WordTable::english());
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].end - list[0].start, 3 * 86_400);
