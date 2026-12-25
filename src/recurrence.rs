@@ -1907,11 +1907,7 @@ impl Recurrence {
             // A listing of the bounds had no event: no step finds one outside the bounds.
             return Ok(None);
         }
-        let bound = if forward {
-            self.lower
-        } else {
-            self.upper
-        };
+        let bound = if forward { self.lower } else { self.upper };
         let before = self.unmodified[usize::from(!forward)];
         let inside =
             |e: &Civil| self.lower.is_none_or(|l| *e >= l) && self.upper.is_none_or(|u| *e <= u);
