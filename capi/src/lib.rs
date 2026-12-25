@@ -23,6 +23,9 @@ use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+mod handles;
+pub use handles::*;
+
 /// The call worked.
 pub const RM_DATELOGIC_OK: i32 = 0;
 /// A pointer argument was null.
