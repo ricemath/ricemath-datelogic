@@ -309,10 +309,14 @@ fn run(
             Ok(Json::List(vec![int(y), int(m), int(d)]))
         }
         "weeks-in-year" => Ok(int((*rules)?.weeks_in_year(year(argument(args, 0)?)?)?)),
-        "leap-year" => Ok(int(calendar::is_leap_year(year_with(
-            argument(args, 0)?,
-            short,
-        )?))),
+        "leap-year" => {
+            // A fraction of a leap-year request is cut: a deliberate convention.
+            let value = match argument(args, 0)? {
+                Json::Float(f) if f.is_finite() => Json::Float(f.trunc()),
+                other => other.clone(),
+            };
+            Ok(int(calendar::is_leap_year(year_with(&value, short)?)))
+        }
         "days-in-year" => Ok(int(calendar::days_in_year(year_with(
             argument(args, 0)?,
             short,
