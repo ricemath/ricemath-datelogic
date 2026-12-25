@@ -50,6 +50,7 @@ pub fn table() -> WordTable {
 
 const PHRASES: &[(&str, &str)] = &[
     ("il y a", "ago"),
+    ("chaque mois", "every month"),
     ("aujourd'hui", "today"),
     ("hier", "yesterday"),
     ("demain", "tomorrow"),
