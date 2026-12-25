@@ -117,6 +117,9 @@ impl DateValue {
     /// # Errors
     /// [`Error::SetInvalidDate`] when the parsed fields give no instant.
     pub fn from_parsed(parsed: &Parsed) -> Result<Self> {
+        if let Some(crate::parse_text::Zone::Offset(offset)) = &parsed.source {
+            return Self::from_offset(parsed.utc, *offset);
+        }
         let wall = epoch_from_fields(&parsed.fields).map_err(|_| Error::SetInvalidDate)?;
         let local = period_at_wall(&parsed.zone, wall, true)
             .map_err(|_| Error::SetInvalidDate)?
@@ -135,6 +138,26 @@ impl DateValue {
         let zone = find_zone(zone).ok_or(Error::SetInvalidDate)?;
         let fields = fields_in(&zone, utc)?;
         Ok(Self { zone, fields, utc })
+    }
+
+    /// The instant `utc` as read with a numeric offset in seconds east of UTC: the zone is the
+    /// one that the name service finds for that offset and the local reading of the instant.
+    ///
+    /// # Errors
+    /// [`Error::SetInvalidDate`] when no zone has used the offset at that local time.
+    fn from_offset(utc: i64, offset: i64) -> Result<Self> {
+        let offset = i32::try_from(offset).map_err(|_| Error::SetInvalidDate)?;
+        let local = fields_of(utc + i64::from(offset));
+        let names = crate::zone::names::ZoneNames::new();
+        let args = [
+            crate::zone::names::Arg::Text(crate::zone::period::offset_compact(offset)),
+            crate::zone::names::Arg::Numbers(local.to_vec()),
+        ];
+        let zone = names
+            .resolve_first(&args)
+            .map_err(|_| Error::SetInvalidDate)?
+            .ok_or(Error::SetInvalidDate)?;
+        Self::from_utc(&zone, utc)
     }
 
     /// The same instant seen in another zone.

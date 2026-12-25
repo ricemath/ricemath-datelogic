@@ -569,20 +569,6 @@ impl ZoneNames {
         list.into_iter().map(|(_, _, n)| n.to_owned()).collect()
     }
 
-    fn ranked_plain(&self, select: &dyn Fn(i32, bool, &str) -> bool) -> Vec<String> {
-        let mut list: Vec<(usize, &str)> = Vec::new();
-        for z in &self.zones {
-            let count = type_sequence(z)
-                .filter(|t| select(t.utoff, t.is_dst, &t.abbr))
-                .count();
-            if count > 0 {
-                list.push((usize::MAX - count, &z.name));
-            }
-        }
-        list.sort();
-        list.into_iter().map(|(_, n)| n.to_owned()).collect()
-    }
-
     fn abbreviation_candidates(&self, abbr: &str, kind: Kind) -> Vec<String> {
         match self.abbr_prefs.get(&abbr.to_ascii_lowercase()) {
             Some(list) => list.clone(),
@@ -597,7 +583,7 @@ impl ZoneNames {
         if let Some(list) = self.offset_prefs.get(&(offset, Kind::Any)) {
             return list.clone();
         }
-        self.ranked_plain(&|o, d, _| o == offset && kind.allows(d))
+        self.ranked(&|o, d, _| o == offset && kind.allows(d))
     }
 
     fn offset_candidates(&self, offset: i32, kind: Kind, with_date: bool) -> Vec<String> {
