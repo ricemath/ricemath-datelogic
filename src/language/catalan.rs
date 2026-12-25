@@ -40,6 +40,7 @@ pub fn table() -> WordTable {
             ordinal: OrdinalStyle::Catalan,
             letters: ["Dl", "Dm", "Dc", "Dj", "Dv", "Ds", "Du"],
             phrases: PHRASES,
+            rewrite: true,
             orders: ORDERS,
             ..Extra::default()
         },

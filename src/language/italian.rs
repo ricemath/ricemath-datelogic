@@ -39,6 +39,7 @@ pub fn table() -> WordTable {
             ordinal: OrdinalStyle::Italian,
             letters: ["L", "Ma", "Me", "G", "V", "S", "D"],
             phrases: PHRASES,
+            rewrite: true,
             orders: ORDERS,
             ..Extra::default()
         },

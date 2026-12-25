@@ -43,6 +43,7 @@ pub fn table() -> WordTable {
             am: "du matin",
             pm: "du soir",
             phrases: PHRASES,
+            rewrite: true,
             orders: ORDERS,
             ..Extra::default()
         },

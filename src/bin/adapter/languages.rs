@@ -75,7 +75,7 @@ fn parse(context: &Context, input: &str) -> Json {
 fn parse_time(context: &Context, input: &str) -> Json {
     let words = words_of(context);
     // A language with word orders is read by the parser itself, with its own clock words.
-    let own = !words.extra.orders.is_empty();
+    let own = words.extra.rewrite;
     let english = if own {
         input.to_owned()
     } else {

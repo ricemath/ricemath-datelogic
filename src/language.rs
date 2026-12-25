@@ -74,6 +74,8 @@ pub struct Extra {
     pub letters: [&'static str; 7],
     /// The form of the day ordinal (`%E`).
     pub ordinal: OrdinalStyle,
+    /// The phrases are rewritten as English by [`WordTable::phrases_to_english`].
+    pub rewrite: bool,
     /// Word orders that differ from English, on the English words (`$1`: one word). A language
     /// with orders is rewritten by [`WordTable::phrases_to_english`].
     pub orders: &'static [(&'static str, &'static str)],
@@ -291,7 +293,7 @@ impl WordTable {
     /// language does not have.
     pub fn phrases_to_english(&self, text: &str) -> Option<String> {
         let e = &self.extra;
-        if e.orders.is_empty() {
+        if !e.rewrite {
             return Some(text.to_owned());
         }
         let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
@@ -349,7 +351,7 @@ impl WordTable {
     /// parser rejects the phrase. A phrase with the own word `ago_before` first (German `vor 3
     /// Tagen`) gets the word `ago` at the end.
     pub fn to_english(&self, phrase: &str) -> String {
-        if !self.extra.orders.is_empty() {
+        if self.extra.rewrite {
             return self
                 .phrases_to_english(phrase)
                 .map_or_else(|| "?".to_owned(), |english| self.english_names(&english));

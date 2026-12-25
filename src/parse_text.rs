@@ -878,7 +878,7 @@ impl State<'_> {
         // A language with its own day words does not accept the English day words.
         // A language with word orders is rewritten before, and rejects English words there.
         if !self.words.extra.tomorrow.is_empty()
-            && self.words.extra.orders.is_empty()
+            && !self.words.extra.rewrite
             && low.iter().zip(&mapped).any(|(own, english)| {
                 own == english
                     && matches!(
