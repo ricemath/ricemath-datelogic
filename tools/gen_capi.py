@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Write capi/include/ricemath_datelogic.h from capi/src/lib.rs.
 
 Usage: gen_capi.py            write the header

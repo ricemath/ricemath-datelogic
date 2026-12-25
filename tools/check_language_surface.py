@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fail when a public function of the crate is not a row of docs/language-surface.md.
 
 Usage: check_language_surface.py [--doc FILE] [--root DIR] [--list]
