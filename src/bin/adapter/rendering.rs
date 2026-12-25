@@ -91,7 +91,10 @@ fn render_session(request: &Json) -> Outcome {
                 Json::Null
             }
             Some("render") => {
-                let patterns = action.get("patterns").and_then(Json::as_list).unwrap_or(&[]);
+                let patterns = action
+                    .get("patterns")
+                    .and_then(Json::as_list)
+                    .unwrap_or(&[]);
                 texts(moment.as_ref(), patterns, &ctx, &words)
             }
             _ => return Outcome::NotImplemented,

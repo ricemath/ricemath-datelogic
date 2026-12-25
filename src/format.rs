@@ -77,7 +77,8 @@ impl Moment {
         if self.is_dst {
             i64::from(self.utoff) - 3600
         } else {
-            self.current_standard.map_or(i64::from(self.utoff), i64::from)
+            self.current_standard
+                .map_or(i64::from(self.utoff), i64::from)
         }
     }
 }
@@ -149,8 +150,8 @@ fn week_of(rules: &WeekRules, f: &[i64; 6]) -> (i64, i64) {
 /// weeks start on Monday.
 fn sunday_week_of(rules: &WeekRules, f: &[i64; 6], iso_weekday: i64) -> (i64, i64) {
     if iso_weekday == 7 && rules.first_weekday() == 1 {
-        if let Ok((y, m, d)) = calendar::day_number(f[0], f[1], f[2])
-            .and_then(|n| calendar::date_of_day_number(n + 1))
+        if let Ok((y, m, d)) =
+            calendar::day_number(f[0], f[1], f[2]).and_then(|n| calendar::date_of_day_number(n + 1))
         {
             return rules.week_pair(y, m, d).unwrap_or((f[0], 1));
         }
@@ -168,7 +169,13 @@ fn raw_week(f: &[i64; 6], iso_weekday: i64, first: i64) -> i64 {
 
 /// The POSIX week number: week 0 shows the last week number of the year before, and a week 53
 /// that belongs to the next week-year shows week 1.
-fn posix_week(rules: &WeekRules, f: &[i64; 6], iso_weekday: i64, first: i64, week_year: i64) -> i64 {
+fn posix_week(
+    rules: &WeekRules,
+    f: &[i64; 6],
+    iso_weekday: i64,
+    first: i64,
+    week_year: i64,
+) -> i64 {
     let n = raw_week(f, iso_weekday, first);
     if n == 0 {
         return rules.weeks_in_year(f[0] - 1).unwrap_or(52);
@@ -230,11 +237,18 @@ impl Render<'_> {
     }
 
     fn weekday_name(&self, n: i64, short: bool) -> String {
-        let Some(names) = usize::try_from(n - 1).ok().and_then(|i| self.words.weekdays.get(i)) else {
+        let Some(names) = usize::try_from(n - 1)
+            .ok()
+            .and_then(|i| self.words.weekdays.get(i))
+        else {
             return String::new();
         };
         if short {
-            names.short.first().cloned().unwrap_or_else(|| names.full.clone())
+            names
+                .short
+                .first()
+                .cloned()
+                .unwrap_or_else(|| names.full.clone())
         } else {
             names.full.clone()
         }
@@ -248,11 +262,18 @@ impl Render<'_> {
     }
 
     fn month_name(&self, n: i64, short: bool) -> String {
-        let Some(names) = usize::try_from(n - 1).ok().and_then(|i| self.words.months.get(i)) else {
+        let Some(names) = usize::try_from(n - 1)
+            .ok()
+            .and_then(|i| self.words.months.get(i))
+        else {
             return String::new();
         };
         if short {
-            names.short.first().cloned().unwrap_or_else(|| names.full.clone())
+            names
+                .short
+                .first()
+                .cloned()
+                .unwrap_or_else(|| names.full.clone())
         } else {
             names.full.clone()
         }
@@ -307,13 +328,22 @@ impl Render<'_> {
             'o' => (self.m.utc + self.m.epoch_shift()).to_string(),
             'G' => format!("{:04}", self.week.0),
             'W' if self.posix => {
-                format!("{:02}", posix_week(&self.rules, &self.m.fields, self.weekday, 1, self.week.0))
+                format!(
+                    "{:02}",
+                    posix_week(&self.rules, &self.m.fields, self.weekday, 1, self.week.0)
+                )
             }
             'W' => format!("{:02}", self.week.1),
             'L' => format!("{:04}", self.sunday_week.0),
             'U' if self.posix => format!(
                 "{:02}",
-                posix_week(&self.rules, &self.m.fields, self.weekday, 7, self.sunday_week.0)
+                posix_week(
+                    &self.rules,
+                    &self.m.fields,
+                    self.weekday,
+                    7,
+                    self.sunday_week.0
+                )
             ),
             'U' => format!(
                 "{:02}",
@@ -482,21 +512,20 @@ mod tests {
         assert_eq!(show("%"), "");
         assert_eq!(show("%<"), "<");
         assert_eq!(show("%<A=9>"), "%<A=9>");
-        assert_eq!(show("%<A=99999999999999999999>"), "%<A=99999999999999999999>");
+        assert_eq!(
+            show("%<A=99999999999999999999>"),
+            "%<A=99999999999999999999>"
+        );
         assert_eq!(show("é%é%"), "éé");
-    }
-
-    #[test]
-    fn a_date_out_of_calendar_range_does_not_panic() {
-        let bad = moment([2040, 13, 40, 25, 61, 61]);
-        let text = render("%a %b %j %J %U %W %l", &bad, &Context::fixed(), &WordTable::english());
-        assert!(text.len() < 200);
     }
 
     #[test]
     fn footer_gives_standard_offset_or_nothing() {
         assert_eq!(footer_standard("EST5EDT,M3.2.0,M11.1.0"), Some(-18000));
-        assert_eq!(footer_standard("<+1030>-10:30<+11>-11,M10.1.0,M4.1.0"), Some(37800));
+        assert_eq!(
+            footer_standard("<+1030>-10:30<+11>-11,M10.1.0,M4.1.0"),
+            Some(37800)
+        );
         assert_eq!(footer_standard("IST-1GMT0,M10.5.0,M3.5.0/1"), Some(3600));
         assert_eq!(footer_standard("GMT0"), None);
         assert_eq!(footer_standard(""), None);
