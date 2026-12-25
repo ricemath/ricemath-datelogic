@@ -1,5 +1,6 @@
 //! Operations of the family `zones-business`: the session of `spec/PROTOCOL.md`, section 4.14.
-//! The actions `parse`, `holiday`, `list-holidays`, `erase-holidays` and `working` have a
+//! The actions `parse`, `holiday`, `list-holidays`, `erase-holidays`, `working`, `next`,
+//! `previous` and `nearest` have a
 //! handler. The other actions are rejected.
 
 use crate::json::Json;
@@ -110,7 +111,12 @@ fn labels_json(labels: &[String]) -> Json {
     Json::List(labels.iter().map(|l| text(l)).collect())
 }
 
-fn act(session: &Session, holidays: &mut Vec<(String, String)>, action: &Json) -> Json {
+fn act(
+    session: &Session,
+    text_interface: bool,
+    holidays: &mut Vec<(String, String)>,
+    action: &Json,
+) -> Json {
     let Some(kind) = action.get("do").and_then(Json::as_text) else {
         return rejected();
     };
@@ -139,8 +145,7 @@ fn act(session: &Session, holidays: &mut Vec<(String, String)>, action: &Json) -
             }
         }
         "holiday" => {
-            let Some(f) = at else { return rejected() };
-            let labels = calendar.labels_on([f[0], f[1], f[2]]);
+            let labels = at.map_or(Vec::new(), |f| calendar.labels_on([f[0], f[1], f[2]]));
             value_record(Json::Object(vec![
                 member("first", labels.first().map_or(Json::Null, |l| text(l))),
                 member("holiday", Json::Bool(!labels.is_empty())),
@@ -171,21 +176,54 @@ fn act(session: &Session, holidays: &mut Vec<(String, String)>, action: &Json) -
             value_record(Json::Null)
         }
         "working" => {
-            if !matches!(action.get("check_time"), Some(Json::Int(0))) {
-                return rejected();
-            }
+            let check_time = match action.get("check_time") {
+                Some(Json::Int(0)) => false,
+                Some(Json::Int(1)) => true,
+                _ => return rejected(),
+            };
             let (working, status) = match at {
-                Some(f) => (
-                    Json::Int(i64::from(calendar.is_working_day([f[0], f[1], f[2]]))),
-                    0,
-                ),
+                Some(f) => match calendar.is_working_moment(f, check_time) {
+                    Ok(w) => (Json::Int(i64::from(w)), 0),
+                    Err(_) => (Json::Null, 1),
+                },
                 None => (Json::Null, 1),
             };
+            if text_interface {
+                let shown_value = if status == 0 { working } else { text("") };
+                return value_record(Json::Object(vec![member("working", shown_value)]));
+            }
             value_record(Json::Object(vec![
-                member("error", text("")),
+                member("error", text(if status == 0 { "" } else { "present" })),
                 member("parse_status", Json::Int(status)),
                 member("working", working),
             ]))
+        }
+        "next" | "previous" => {
+            let (Some(Json::Int(offset)), Some(Json::Int(check))) =
+                (action.get("offset"), action.get("check_time"))
+            else {
+                return rejected();
+            };
+            let (Ok(offset), true) = (u32::try_from(*offset), matches!(check, 0 | 1)) else {
+                return rejected();
+            };
+            let moved = at.and_then(|f| {
+                if kind == "next" {
+                    calendar.next(f, offset, *check == 1).ok()
+                } else {
+                    calendar.previous(f, offset, *check == 1).ok()
+                }
+            });
+            value_record(text(&moved.map_or(String::new(), |f| shown(&f))))
+        }
+        "nearest" => {
+            let later = match action.get("later") {
+                None | Some(Json::Null) => None,
+                Some(Json::Int(n)) => Some(*n != 0),
+                Some(_) => return rejected(),
+            };
+            let moved = at.and_then(|f| calendar.nearest(f, later).ok());
+            value_record(text(&moved.map_or(String::new(), |f| shown(&f))))
         }
         _ => rejected(),
     }
@@ -196,6 +234,7 @@ fn session(request: &Json) -> Outcome {
     let Some(actions) = request.get("actions").and_then(Json::as_list) else {
         return Outcome::NotImplemented;
     };
+    let text_interface = request.get("interface").and_then(Json::as_text) == Some("text");
     let mut session = Session::new(request);
     let mut holidays = pairs(request, "holidays");
     for (definition, name) in &holidays {
@@ -203,7 +242,7 @@ fn session(request: &Json) -> Outcome {
     }
     let records = actions
         .iter()
-        .map(|action| act(&session, &mut holidays, action))
+        .map(|action| act(&session, text_interface, &mut holidays, action))
         .collect();
     Outcome::Value(Json::List(records))
 }

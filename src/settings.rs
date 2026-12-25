@@ -631,6 +631,26 @@ impl Context {
         self.zone.as_deref()
     }
 
+    /// The first and the last day of the work week, 1 (Monday) to 7 (Sunday).
+    pub fn business_week(&self) -> (u8, u8) {
+        self.business_week
+    }
+
+    /// The start and the end of the working day.
+    pub fn business_day(&self) -> (TimeOfDay, TimeOfDay) {
+        self.business_day
+    }
+
+    /// Whether every hour of a working day is a working hour.
+    pub fn all_hours(&self) -> bool {
+        self.all_hours
+    }
+
+    /// Whether the nearest working day looks at the later day first in a tie.
+    pub fn nearest_prefers_later(&self) -> bool {
+        self.nearest_later
+    }
+
     /// The first weekday, 1 (Monday) to 7 (Sunday).
     pub fn first_weekday(&self) -> u8 {
         self.first_weekday
