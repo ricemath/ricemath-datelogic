@@ -475,7 +475,7 @@ Feature: Render directives at clock, calendar and syntax boundaries
       | pattern | text |
       | "%" | "" |
       | "%%%" | "%" |
-      | "a%%0" | "a%" |
+      | "a%%0" | "a%0" |
       | "%<>" | "<>" |
       | "%<" | "<" |
       | "%Ex" | "29thx" |
