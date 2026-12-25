@@ -580,6 +580,7 @@ impl Session {
             zone: None,
             tomorrow_first: true,
             holidays: None,
+            search_limit: 100,
             work_week: Env::MONDAY_TO_FRIDAY,
         };
         Calendar::new(&self.holidays, &self.context, &WordTable::english(), env)

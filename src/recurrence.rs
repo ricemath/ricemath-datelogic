@@ -39,6 +39,8 @@ pub struct Env {
     pub tomorrow_first: bool,
     /// The holidays: a day with a holiday is no working day.
     pub holidays: Option<std::rc::Rc<crate::business::Calendar>>,
+    /// The most empty intervals in a row that a search may pass; below zero, no search starts.
+    pub search_limit: i64,
 }
 
 impl Env {
@@ -1093,8 +1095,20 @@ impl Frequency {
             return Err(Error::DatesOutOfRange);
         }
         let mut out = Vec::new();
+        let mut empty_run = 0_i64;
+        if env.search_limit < 0 {
+            return Err(Error::DatesSearchLimit);
+        }
         for p in first..=last {
             let events = self.events_of_unit(level, base + p * step, env);
+            if events.iter().any(Option::is_some) {
+                empty_run = 0;
+            } else {
+                empty_run += 1;
+                if empty_run > env.search_limit {
+                    return Err(Error::DatesSearchLimit);
+                }
+            }
             if before_modifiers {
                 // The limits select whole periods: a period counts when it starts no later
                 // than the upper limit and its first event is not before the lower limit.
@@ -2021,6 +2035,7 @@ mod tests {
             work_week: Env::MONDAY_TO_FRIDAY,
             tomorrow_first: true,
             holidays: None,
+            search_limit: 100,
         }
     }
 

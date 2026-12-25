@@ -404,6 +404,7 @@ fn env_of(config: &Shared) -> Env {
         .try_borrow()
         .ok()
         .and_then(|c| c.context().zone().map(str::to_owned));
+    let search_limit = config.try_borrow().map_or(100, |c| c.search_limit());
     Env {
         rules: WeekRules::default(),
         now: [2040, 2, 28, 10, 20, 30],
@@ -412,6 +413,7 @@ fn env_of(config: &Shared) -> Env {
         work_week: Env::MONDAY_TO_FRIDAY,
         tomorrow_first: true,
         holidays: None,
+        search_limit,
     }
 }
 
