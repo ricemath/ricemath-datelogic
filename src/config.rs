@@ -275,10 +275,11 @@ impl Config {
             }
             "serializedform" => {
                 let v = value.trim();
-                let _ = self.ctx.set(
-                    "serializedform",
-                    if matches!(v, "1" | "2") { v } else { "0" },
-                );
+                if matches!(v, "0" | "1" | "2") {
+                    let _ = self.ctx.set("serializedform", v);
+                } else {
+                    report.diagnostics.push("invalid-value");
+                }
             }
             "repeatsearchlimit" => {
                 let v = value.trim();

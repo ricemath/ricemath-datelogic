@@ -361,7 +361,6 @@ fn set_time(value: &DateValue, args: &[SetArg]) -> Result<DateValue> {
     let flag = flag_of(args.get(1))?;
     let current = fields_in(&value.zone, value.utc)?;
     let clock = match &args[0] {
-        SetArg::Number(0) => [current[3], current[4], current[5]],
         SetArg::List(_) => {
             let n = number_list(
                 &args[0],
