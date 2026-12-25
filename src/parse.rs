@@ -401,7 +401,7 @@ pub fn parse_date_text_with(
                     let year = year_of(numbers[0], today_year, rule)?;
                     return month_year(year, month, first);
                 }
-                if shape != "Mn" {
+                if !matches!(shape.as_str(), "Mn" | "M n" | "n M") {
                     return Err(Error::ParseUnrecognized);
                 }
             }
