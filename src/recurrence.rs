@@ -893,7 +893,10 @@ impl Frequency {
         for y in years {
             for day in self.year_days(y, env).into_iter().flatten() {
                 for (h, m, s) in &times {
-                    out.extend(civil_of_day(day, *h, *m, *s));
+                    // A local time that the zone skips is left out.
+                    out.extend(
+                        civil_of_day(day, *h, *m, *s).filter(|c| env.gap_shift(c).is_none()),
+                    );
                 }
             }
         }

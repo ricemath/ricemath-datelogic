@@ -903,6 +903,7 @@ fn run(request: &Json) -> Outcome {
         .and_then(Json::as_text)
         .map(str::to_owned);
     let mut defs = Defs::default();
+    let mut links: Vec<(String, String, String)> = Vec::new();
     let mut records = Vec::with_capacity(actions.len());
     for action in actions {
         let record = match action.get("do").and_then(Json::as_text) {
@@ -951,7 +952,35 @@ fn run(request: &Json) -> Outcome {
                 reply(Json::Null)
             }
             Some("functions") => reply(Json::Null),
-            Some(_) => act(&mut items, &defs, action),
+            Some(what) => {
+                let on = action.get("on").and_then(Json::as_text).unwrap_or("");
+                let record = act(&mut items, &defs, action);
+                // A date given as `{"value": name}` is shared: when it changes later, the
+                // recurrence that holds it reads the new state.
+                if matches!(what, "base" | "range-start" | "range-end") {
+                    let shared = action
+                        .get("args")
+                        .and_then(Json::as_list)
+                        .and_then(|a| a.first())
+                        .and_then(|a| a.get("value"))
+                        .and_then(Json::as_text);
+                    if let Some(date) = shared {
+                        links.retain(|l| !(l.0 == on && l.1 == what));
+                        links.push((on.to_owned(), what.to_owned(), date.to_owned()));
+                    }
+                } else if !links.is_empty() {
+                    for (rec, field, date) in &links {
+                        if date == on && rec != on {
+                            let args = [Json::Object(vec![(
+                                "value".to_owned(),
+                                Json::Text(date.clone()),
+                            )])];
+                            let _ = recurrence_action(&mut items, rec, field, &args);
+                        }
+                    }
+                }
+                record
+            }
             None => rejected(),
         };
         records.push(record);
