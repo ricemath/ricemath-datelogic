@@ -14,7 +14,7 @@ use ricemath_datelogic::value::Instant;
 use std::collections::HashMap;
 
 /// The operations of this family.
-pub const OPERATIONS: Operations = &[("session", session as Handler)];
+pub const OPERATIONS: Operations = &[("arithmetic.session", session as Handler)];
 
 /// A named interval: the value or the error of the last read, and the text of the last parse.
 struct IntervalSlot {
