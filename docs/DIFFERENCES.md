@@ -711,3 +711,15 @@ zone name or a bare abbreviation takes the standard reading.
 - The filters `ibd`, `nbd` and `iw1` to `iw7` exist now because the scenarios of DL-27 use them. They read the work week of the settings; holidays and all other modifiers belong to DL-28 and DL-29.
 - A first `next` or `previous` that starts at a stored bound must end inside the bounds; otherwise the lookup is refused (`dates/out-of-range`).
 - An interval event before the anchor has no event when the anchor day does not exist in that month; after the anchor the day is clamped.
+
+## DL-28 decisions
+
+- A holiday definition is a date with a year, a date without a year, or a recurrence `FREQUENCY*MODIFIERS*RANGE*START*END`. A definition that no form reads is skipped.
+- Recurrence modifiers in holiday definitions: `ibd`, `nbd`, `iw1` to `iw7` filter; `dwd` moves the event to the nearest working day, and a tie goes to the earlier day. Another name makes the definition unusable. These modifiers count only the work week and the holidays without modifiers as non-working days, so a holiday never depends on itself.
+- `RANGE` is not read. `START` and `END` bound a recurrence only when both are dates. A bounded recurrence is read over its own dates once for each of the years from one before to two after the listed year (so the scenario with `***` shows four labels).
+- The list of a year reads recurrences one year before and after, because a modifier can move an event over a year boundary. A recurrence with modifiers or bounds that needs a year above 9999 gives no holiday (year 9999).
+- Years 1 and below, and 10000 and above, give an empty list. The library function `Calendar::list` answers a year outside 1 to 9999 with `dates/out-of-range`; year 1 gives an empty list.
+- A dated holiday replaces a yearly or recurring holiday of the same non-empty name in the same year; two dated holidays of the same name in one year keep the first.
+- A year argument that is a fraction or a non-empty text is rejected (`@undecided` scenarios). Year `0`, `null`, `""` or no argument use the year of the stored date, or the year of the clock when the date is missing or invalid.
+- A holiday name stands for its date in a parse, also with the year before the name (`2042 Launch Day`).
+- The action `working` with a time check is not implemented yet (DL-33).

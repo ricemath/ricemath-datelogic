@@ -962,6 +962,12 @@ impl State<'_> {
             }
             let year = if lower == name {
                 None
+            } else if let Some(y) = lower.strip_suffix(&format!(" {name}")) {
+                if digits(y) && y.len() == 4 {
+                    Some(number(y))
+                } else {
+                    continue;
+                }
             } else if let Some(y) = lower.strip_prefix(&format!("{name} ")) {
                 if digits(y) && y.len() == 4 {
                     Some(number(y))
