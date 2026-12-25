@@ -74,13 +74,18 @@ fn parse(context: &Context, input: &str) -> Json {
 /// A time of day on the date of the clock.
 fn parse_time(context: &Context, input: &str) -> Json {
     let words = words_of(context);
-    let english = english_of(&words, input);
-    match parse_instant(
-        &english,
-        context,
-        &WordTable::english(),
-        &Options::default(),
-    ) {
+    // A table with a lexicon (Danish, Norwegian, Swedish) is translated inside `parse_instant`.
+    let result = if words.extra.lexicon.is_empty() {
+        parse_instant(
+            &english_of(&words, input),
+            context,
+            &WordTable::english(),
+            &Options::default(),
+        )
+    } else {
+        parse_instant(input, context, &words, &Options::default())
+    };
+    match result {
         Ok(found) => object(vec![("value", text(&shown_fields(found.fields)))]),
         Err(_) => rejected(),
     }
