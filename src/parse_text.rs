@@ -874,6 +874,17 @@ impl State<'_> {
     }
 
     fn expression(&self, original: &[String], low: &[&str]) -> Result<Part> {
+        // A language with its own day words does not accept the English ones.
+        if self.words.extra.vocab.is_some()
+            && low.iter().any(|w| {
+                matches!(
+                    *w,
+                    "today" | "tomorrow" | "yesterday" | "overmorrow" | "ereyesterday"
+                )
+            })
+        {
+            return Err(Error::ParseUnrecognized);
+        }
         let mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
         // A language with its own day words does not accept the English day words.
         // A language with word orders is rewritten before, and rejects English words there.

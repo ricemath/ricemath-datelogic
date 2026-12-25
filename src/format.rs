@@ -260,7 +260,12 @@ impl Render<'_> {
             .filter(|t| !t.is_empty());
         usize::try_from(n - 1)
             .ok()
-            .and_then(|i| WEEKDAY_LETTERS.get(i))
+            .and_then(|i| {
+                self.words
+                    .extra
+                    .weekday_letters
+                    .map_or(WEEKDAY_LETTERS.get(i), |list| list.get(i))
+            })
             .map_or_else(String::new, |t| own.unwrap_or(t).to_string())
     }
 
