@@ -72,7 +72,9 @@ pub fn time_text_flags(text: &str) -> [bool; 3] {
     for chunk in &chunks {
         let lower = chunk.to_lowercase();
         let digits = lower.trim_end_matches("am").trim_end_matches("pm");
-        if all_digits(digits) && digits.len() <= 2 && (digits.len() != lower.len() || chunks.len() > 1)
+        if all_digits(digits)
+            && digits.len() <= 2
+            && (digits.len() != lower.len() || chunks.len() > 1)
         {
             return [true, false, false];
         }

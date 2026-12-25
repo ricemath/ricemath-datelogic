@@ -145,6 +145,12 @@ fn invalid<T>(_: T) -> Error {
     Error::ParseInvalidDate
 }
 
+/// True for `YYYY-MM-DD`.
+fn is_iso_calendar_date(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('-').collect();
+    matches!(parts.as_slice(), [y, m, d] if digits(y) && y.len() == 4 && digits(m) && m.len() == 2 && digits(d) && d.len() == 2)
+}
+
 fn normalize(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
@@ -518,6 +524,13 @@ impl State<'_> {
                         .filter(|n| digits(n) && n.len() <= 2)
                     {
                         time = Some(apm((number(n), 0, 0), lower.ends_with("pm"))?);
+                    } else if digits(w)
+                        && w.len() <= 2
+                        && next.is_empty()
+                        && out.last().is_some_and(|d| is_iso_calendar_date(d))
+                    {
+                        // `2040-02-29 16`: a bare hour after a full ISO calendar date.
+                        time = Some(valid_time((number(w), 0, 0))?);
                     } else if digits(w)
                         && w.len() == 6
                         && list.len() == 1
