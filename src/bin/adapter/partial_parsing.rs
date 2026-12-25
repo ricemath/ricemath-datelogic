@@ -30,21 +30,32 @@ struct Slot {
     /// The last complete parse failed with an invalid date: a read keeps that error, and after
     /// the error is cleared a read finds no value and changes nothing.
     invalid_date: bool,
+    /// The converted readings (local, UTC) that were read: the fields and a flag. A successful
+    /// partial parse flips the flag; a read gives the kept fields while the flag is down.
+    snapshots: [Option<([i64; 6], bool)>; 2],
 }
 
 /// The context of a session. The settings `language` and `encoding` are kept only for English.
 fn context(config: Option<&Json>) -> Option<Context> {
+    context_and_words(config).map(|(context, _)| context)
+}
+
+/// The context and the word table of the language setting.
+fn context_and_words(config: Option<&Json>) -> Option<(Context, WordTable)> {
+    let mut words = WordTable::english();
     let mut kept = Vec::new();
     if let Some(Json::Object(members)) = config {
         for (name, value) in members {
             match (name.as_str(), value.as_text()) {
                 ("language", Some("English")) | ("encoding", Some("ascii" | "utf-8")) => {}
+                ("language", Some("French")) => words = WordTable::french(),
                 ("language" | "encoding", _) => return None,
                 _ => kept.push((name.clone(), value.clone())),
             }
         }
     }
-    super::parsing::context(Some(&Json::Object(kept)))
+    let context = super::parsing::context(Some(&Json::Object(kept)))?;
+    Some((context, words))
 }
 
 fn options_of(action: &Json) -> Option<Options> {
@@ -63,13 +74,12 @@ fn text_of(action: &Json) -> Option<&str> {
 
 /// One session (`spec/PROTOCOL.md`, section 3).
 pub fn session(request: &Json) -> Outcome {
-    let Some(context) = context(request.get("config")) else {
+    let Some((context, words)) = context_and_words(request.get("config")) else {
         return Outcome::NotImplemented;
     };
     let Some(actions) = request.get("actions").and_then(Json::as_list) else {
         return Outcome::NotImplemented;
     };
-    let words = WordTable::english();
     let mut slots: Vec<(String, Slot)> = Vec::new();
     let mut records = Vec::with_capacity(actions.len());
     for action in actions {
@@ -229,6 +239,7 @@ fn full(
             slot.value = Some(Stored::from_parsed(&parsed));
             slot.supplied = Some(parsed.supplied);
             slot.invalid_date = false;
+            slot.snapshots = [None; 2];
             slot.source = text.to_owned();
             slot.error.clear();
             true
@@ -239,6 +250,7 @@ fn full(
             slot.source.clear();
             slot.error = e.code().to_owned();
             slot.invalid_date = slot.error == "parse/invalid-date";
+            slot.snapshots = [None; 2];
             false
         }
     }
@@ -281,6 +293,7 @@ fn changed(slot: &mut Slot, result: Result<Stored, Error>) -> Json {
     match result {
         Ok(value) => {
             slot.value = Some(value);
+            slot.snapshots = [None; 2];
             slot.source.clear();
             slot.error.clear();
             status(true)
@@ -323,6 +336,9 @@ fn keep(slot: &mut Slot, result: Result<Stored, Error>) -> bool {
     match result {
         Ok(value) => {
             slot.value = Some(value);
+            for (_, dirty) in slot.snapshots.iter_mut().flatten() {
+                *dirty = !*dirty;
+            }
             slot.source.clear();
             slot.error.clear();
             true
@@ -359,16 +375,28 @@ fn read(slot: &mut Slot, action: &Json, context: &Context) -> Option<Json> {
     if !slot.error.is_empty() {
         return Some(Json::Text(String::new()));
     }
-    let fields = match action
+    let zone = action
         .get("zone")
         .and_then(Json::as_text)
-        .unwrap_or("parsed")
-    {
+        .unwrap_or("parsed");
+    let fields = match zone {
         "parsed" => value.civil()?,
-        "utc" => value.utc_fields(),
-        "local" => value
-            .local_fields(context.zone().unwrap_or("Etc/UTC"))
-            .ok()?,
+        "utc" | "local" => {
+            let at = usize::from(zone == "utc");
+            let fresh = if at == 1 {
+                value.utc_fields()
+            } else {
+                value
+                    .local_fields(context.zone().unwrap_or("Etc/UTC"))
+                    .ok()?
+            };
+            let kept = match slot.snapshots[at] {
+                Some((kept, false)) => kept,
+                _ => fresh,
+            };
+            slot.snapshots[at] = Some((kept, false));
+            kept
+        }
         _ => return None,
     };
     if action.get("form").and_then(Json::as_text) == Some("fields") {

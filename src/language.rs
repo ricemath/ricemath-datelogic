@@ -67,6 +67,37 @@ impl WordTable {
         }
     }
 
+    /// The French table, from the Unicode CLDR 49.1.0 (`data/cldr-49.1.0/fr/ca-gregorian.json`,
+    /// formatting names, wide and abbreviated, without the final period).
+    pub fn french() -> Self {
+        let month = |full, short| Names::new(full, &[short]);
+        Self {
+            months: [
+                month("janvier", "janv"),
+                month("février", "févr"),
+                month("mars", "mars"),
+                month("avril", "avr"),
+                month("mai", "mai"),
+                month("juin", "juin"),
+                month("juillet", "juil"),
+                month("août", "août"),
+                month("septembre", "sept"),
+                month("octobre", "oct"),
+                month("novembre", "nov"),
+                month("décembre", "déc"),
+            ],
+            weekdays: [
+                month("lundi", "lun"),
+                month("mardi", "mar"),
+                month("mercredi", "mer"),
+                month("jeudi", "jeu"),
+                month("vendredi", "ven"),
+                month("samedi", "sam"),
+                month("dimanche", "dim"),
+            ],
+        }
+    }
+
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
     pub fn month_of(&self, word: &str) -> Option<i64> {
         let word = word.to_lowercase();
@@ -99,5 +130,15 @@ mod tests {
         assert_eq!(table.weekday_of("Sun"), Some(7));
         assert_eq!(table.weekday_of("monday"), Some(1));
         assert_eq!(table.weekday_of("Mond"), None);
+    }
+
+    #[test]
+    fn french_words_give_numbers() {
+        let table = WordTable::french();
+        assert_eq!(table.month_of("février"), Some(2));
+        assert_eq!(table.month_of("FÉVR"), Some(2));
+        assert_eq!(table.month_of("february"), None);
+        assert_eq!(table.weekday_of("dimanche"), Some(7));
+        assert_eq!(table.weekday_of(""), None);
     }
 }
