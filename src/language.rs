@@ -449,7 +449,14 @@ impl WordTable {
     pub fn ordinal(&self, n: i64) -> String {
         match self.extra.ordinal {
             OrdinalStyle::English => english_ordinal(n),
-            OrdinalStyle::Dutch => format!("{n}{}", if n == 1 || n == 8 || n >= 20 { "ste" } else { "de" }),
+            OrdinalStyle::Dutch => format!(
+                "{n}{}",
+                if n == 1 || n == 8 || n >= 20 {
+                    "ste"
+                } else {
+                    "de"
+                }
+            ),
             OrdinalStyle::Period => polish::ordinal(n),
             OrdinalStyle::Plain => russian::ordinal(n),
             OrdinalStyle::TurkishWords => turkish::ordinal(n).unwrap_or_else(|| n.to_string()),
