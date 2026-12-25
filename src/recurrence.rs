@@ -1991,8 +1991,8 @@ mod tests {
 
     #[test]
     fn a_far_forward_move_beyond_the_calendar_gives_no_event() {
-        assert_eq!(event(&["fd1000000"], [2040, 4, 13, 1, 2, 3]), None);
-        assert_eq!(event(&["bd1000000"], [2040, 4, 13, 1, 2, 3]), None);
+        assert_eq!(event(&["fd1000000"], [9000, 4, 13, 1, 2, 3]), None);
+        assert_eq!(event(&["bd1000000"], [1000, 4, 13, 1, 2, 3]), None);
         assert_eq!(event(&["fw100000"], [9990, 4, 13, 1, 2, 3]), None);
     }
 
