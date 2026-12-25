@@ -489,6 +489,9 @@ fn zone_name(action: &Json) -> Result<Json, Error> {
         let t = hint.as_text().ok_or(Error::SetInvalidArguments)?;
         args.push(match period::parse_shown(t) {
             Ok(seconds) => Arg::Numbers(period::fields_of(seconds).to_vec()),
+            Err(_) if t.len() <= 2 && !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit()) => {
+                Arg::Text(format!("+{t:0>2}"))
+            }
             Err(_) => Arg::Text(t.to_owned()),
         });
     }
