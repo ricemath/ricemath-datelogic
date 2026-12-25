@@ -5,3 +5,4 @@ Start: run DL-37 scenarios, see failures, implement settings/config-files ops in
 - 255 fail: config-files/configuration adapter families have no handlers. Plan: library config_file loader + adapter handlers using existing parse/format/business/recurrence.
 - 2026-12-25T10:50:18Z launcher: no commit for 61 s; 367 s elapsed. Files changed so far: docs/worker-notes/demand-2304f4cfd4d746a8af366cdfaca7351b.md, src/arithmetic.rs, src/bin/adapter/arithmetic.rs, src/business.rs, src/business_arith.rs, src/lib.rs, tests/dst_and_business_in.rs, tools/spec-enabled/DL-34.txt.
 - 2026-12-25T10:51:20Z launcher: no commit for 60 s; 428 s elapsed. Files changed so far: docs/worker-notes/demand-2304f4cfd4d746a8af366cdfaca7351b.md, src/arithmetic.rs, src/bin/adapter/arithmetic.rs, src/business.rs, src/business_arith.rs, src/lib.rs, tests/dst_and_business_in.rs, tools/spec-enabled/DL-34.txt.
+- added src/config.rs, adapter config_files/configuration (apply). next: run, then sessions
