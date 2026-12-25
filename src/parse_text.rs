@@ -1206,6 +1206,19 @@ impl State<'_> {
                 if time.is_some() {
                     return Err(Error::ParseUnrecognized);
                 }
+                // An abbreviation that the zone does not use at that instant is refused.
+                if let Some(Zone::Named {
+                    name,
+                    abbr: Some(abbr),
+                }) = source
+                {
+                    let period = period_at_utc(name, utc)
+                        .map_err(|_| Error::ParseUnknownZone)?
+                        .ok_or(Error::ParseUnknownZone)?;
+                    if !period.abbreviation.eq_ignore_ascii_case(abbr) {
+                        return Err(Error::ParseUnrecognized);
+                    }
+                }
                 utc
             }
             Part::Full(fields) => {
