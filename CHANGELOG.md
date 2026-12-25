@@ -12,4 +12,4 @@ API.
 - The executable specification (`spec/`): 5496 scenarios and the adapter protocol.
 - The zone data (IANA release 2026c) and the language data (Unicode CLDR 49.1.0) in `data/`.
 - The structure of the crate and an adapter that answers `not-implemented` to each operation.
-- DL-39 (in progress): the actions of the mixed scripts for dates, durations, recurrences, zones, events and the one-call functions (`ValueItem::parse_pattern`, `occurrences`, `occurrence`, `occurrence_step`, `set_date_value`, `civil`, `read_civil`, `store_error_code`). 123 of 178 scenarios of the family pass; `tools/spec-enabled/DL-39.txt` is not added yet.
+- DL-39: the actions of the mixed scripts for dates, durations, recurrences, zones, events and the one-call functions (`ValueItem::parse_pattern`, `occurrences`, `occurrence`, `occurrence_step`, `set_date_value`, `civil`, `read_civil`, `store_error_code`). 177 of 178 scenarios pass; SCR-ARI-007 is undecided. `tools/spec-enabled/DL-39.txt` is added.

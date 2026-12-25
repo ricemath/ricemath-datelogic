@@ -24,6 +24,7 @@ fi
 # run yet: one pytest node id for each task. The expected number falls by the number of ids.
 declare -A undecided=(
   [DL-19]='test_arithmetic.py::test_convert_every_field_of_text_to_kind[estimated-1:2:3:4:5:6:7 business-1:2:3:4:5:6:6-business]'
+  [DL-39]='test_scripted_cases.py::test_scrari007_business_month_and_week_found_after_several_steps'
   [DL-43]='test_languages.py::test_french_dates_and_relative_days'
 )
 

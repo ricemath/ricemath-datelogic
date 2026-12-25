@@ -811,6 +811,10 @@ zone name or a bare abbreviation takes the standard reading.
 
 - The scenario 'French dates and relative days' (`spec/features/languages/phrases.feature`, `lundi dernier`) is @undecided by the owner (question 85a9a753-f74a-49e4-97cf-af24bd68c63b). `tools/spec_enabled.sh` deselects it for DL-43 and expects 152 scenarios. No rule for a weekday plus the word for last is implemented.
 
+## DL-39 decisions
+
+- The scenario SCR-ARI-007 (`spec/features/scripted-cases/date-arithmetic.feature`) is @undecided by the owner. `tools/spec_enabled.sh` deselects it for DL-39 and expects 177 scenarios. Input: add(business 0:1:1:0:0:0:0, 2) on 2041-04-03 12:00:00. Answer of the scenario: 2041-02-27 08:00:00. Answer of the library: 2041-02-27 12:00:00. Reason: 2041-02-27 12:00:00 adds forward to 2041-04-03 12:00:00 exactly. The library keeps its answer.
+
 ## 4. Decisions of 2026-12-25
 
 The owner decided: fix bugs, keep habits. Clear faults and silent acceptance of bad input become

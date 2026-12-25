@@ -991,7 +991,9 @@ impl State<'_> {
 
     fn duration_unit(&self, low: &[&str]) -> Option<Unit> {
         match low {
-            ["in", n, unit @ ..] if count_word(n).or_else(|| ordinal_suffix(n)).is_some() => unit_of(unit),
+            ["in", n, unit @ ..] if count_word(n).or_else(|| ordinal_suffix(n)).is_some() => {
+                unit_of(unit)
+            }
             [n, unit @ .., "ago"] if count_word(n).is_some() => unit_of(unit),
             [n, unit @ .., "from", "now"] if count_word(n).is_some() => unit_of(unit),
             _ => None,
@@ -1187,7 +1189,9 @@ impl State<'_> {
             let found = parse_date_text_with(date, self.today(), self.ctx, self.words, true)?;
             let mut day = found.date;
             // A holiday that is defined for one year is not found in another year.
-            let fixed_year = date.split(|c: char| !c.is_ascii_digit()).any(|p| p.len() == 4);
+            let fixed_year = date
+                .split(|c: char| !c.is_ascii_digit())
+                .any(|p| p.len() == 4);
             if fixed_year && year.is_some_and(|y| y != day[0]) {
                 continue;
             }
