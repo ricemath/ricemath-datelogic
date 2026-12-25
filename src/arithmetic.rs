@@ -293,8 +293,11 @@ pub fn invert_business(
     if moved == calendar {
         candidates.push(calendar);
     } else {
-        let end = add_business(calendar, &zero, true, day_start, schedule)?;
-        let start = (end.epoch_seconds() - 1).div_euclid(86_400) * 86_400 + day_start;
+        let mut day = calendar.epoch_seconds().div_euclid(86_400);
+        while (day - 4).rem_euclid(7) >= i64::from(schedule.week_days()) {
+            day -= 1;
+        }
+        let start = day * 86_400 + day_start;
         candidates.push(moved);
         candidates.push(Instant::from_epoch_seconds(start)?);
     }
