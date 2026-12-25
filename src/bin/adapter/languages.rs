@@ -5,11 +5,7 @@ use super::rendering::{moment_of, texts};
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::interval::{Interval, ParseOptions, Schedule};
-<<<<<<< HEAD
 use ricemath_datelogic::language::{PhraseKind, WordTable};
-=======
-use ricemath_datelogic::language::WordTable;
->>>>>>> origin/dev-001
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::recurrence::{Env, Recurrence, shown};
 use ricemath_datelogic::settings::{Context, RepeatRange};
@@ -40,51 +36,43 @@ fn shown_fields([y, m, d, h, mi, s]: [i64; 6]) -> String {
     format!("{y:04}-{m:02}-{d:02} {h:02}:{mi:02}:{s:02}")
 }
 
-<<<<<<< HEAD
-/// The phrase in English words for the parsers, with the English table; `None` when the
-/// language does not know a word of the phrase.
+/// The phrase as English words when the table is not the English one: by the phrase words of
+/// the language when it has them (`None` when a word is not known), else by `to_english`.
 fn english_of(words: &WordTable, input: &str, kind: PhraseKind) -> Option<String> {
-    words.translate(input, kind)
-=======
-/// The phrase as English words when the table is not the English one.
-fn english_of(words: &WordTable, input: &str) -> String {
-    if words == &WordTable::english() {
-        input.to_owned()
+    if words.extra.vocab.is_some() {
+        words.translate(input, kind)
+    } else if words == &WordTable::english() {
+        Some(input.to_owned())
     } else {
-        words.to_english(input)
+        Some(words.to_english(input))
     }
->>>>>>> origin/dev-001
 }
 
 fn parse(context: &Context, input: &str) -> Json {
     let words = words_of(context);
-<<<<<<< HEAD
-    let Some(input) = english_of(&words, input, PhraseKind::Date) else {
-        return object(vec![
-            ("status", Json::Int(1)),
-            ("value", text("")),
-            ("error", text("parse/unrecognized")),
-        ]);
-    };
-    let words = if words.extra.vocab.is_some() {
-        WordTable::english()
+    let result = if words.extra.vocab.is_some() {
+        match english_of(&words, input, PhraseKind::Date) {
+            Some(english) => parse_instant(
+                &english,
+                context,
+                &WordTable::english(),
+                &Options::default(),
+            ),
+            None => Err(ricemath_datelogic::Error::ParseUnrecognized),
+        }
     } else {
-        words
-    };
-    match parse_instant(&input, context, &words, &Options::default()) {
-=======
-    let native = parse_instant(input, context, &words, &Options::default());
-    let result = match native {
-        Err(_) if words != WordTable::english() => parse_instant(
-            &english_of(&words, input),
-            context,
-            &WordTable::english(),
-            &Options::default(),
-        ),
-        other => other,
+        let native = parse_instant(input, context, &words, &Options::default());
+        match native {
+            Err(_) if words != WordTable::english() => parse_instant(
+                &words.to_english(input),
+                context,
+                &WordTable::english(),
+                &Options::default(),
+            ),
+            other => other,
+        }
     };
     match result {
->>>>>>> origin/dev-001
         Ok(found) => object(vec![
             ("status", Json::Int(0)),
             ("value", text(&shown_fields(found.fields))),

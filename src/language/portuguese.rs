@@ -8,7 +8,7 @@
 //! scenarios.
 
 use super::vocab::Vocab;
-use super::{Extra, Names, WordTable};
+use super::{Extra, Names, OrdinalStyle, WordTable};
 
 static VOCAB: Vocab = Vocab {
     words: &[
@@ -91,7 +91,7 @@ pub(super) fn table() -> WordTable {
         ],
         extra: Extra {
             weekday_letters: Some(&LETTERS),
-            ordinal: Some(("", "º")),
+            ordinal: OrdinalStyle::Marks("", "º"),
             vocab: Some(&VOCAB),
             ..Extra::default()
         },

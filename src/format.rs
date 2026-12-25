@@ -260,18 +260,13 @@ impl Render<'_> {
             .filter(|t| !t.is_empty());
         usize::try_from(n - 1)
             .ok()
-<<<<<<< HEAD
             .and_then(|i| {
                 self.words
                     .extra
                     .weekday_letters
-                    .map_or(WEEKDAY_LETTERS.get(i), |own| own.get(i))
+                    .map_or(WEEKDAY_LETTERS.get(i), |list| list.get(i))
             })
-            .map_or_else(String::new, |t| (*t).to_owned())
-=======
-            .and_then(|i| WEEKDAY_LETTERS.get(i))
             .map_or_else(String::new, |t| own.unwrap_or(t).to_string())
->>>>>>> origin/dev-001
     }
 
     fn month_name(&self, n: i64, short: bool) -> String {
@@ -326,11 +321,7 @@ impl Render<'_> {
             'a' => self.weekday_name(self.weekday, true),
             'A' => self.weekday_name(self.weekday, false),
             'w' => self.weekday.to_string(),
-<<<<<<< HEAD
-            'E' => self.words.ordinal_text(d),
-=======
             'E' => self.words.extra.ordinal.text(d),
->>>>>>> origin/dev-001
             'H' => format!("{h:02}"),
             'k' => format!("{h:2}"),
             'i' => format!("{:2}", self.hour12()),
@@ -431,13 +422,8 @@ impl Render<'_> {
             "v" => Some(self.weekday_letter(in_range(7)?)),
             "B" => Some(self.month_name(in_range(12)?, false)),
             "b" => Some(self.month_name(in_range(12)?, true)),
-<<<<<<< HEAD
-            "p" => Some(if in_range(2)? == 1 { "AM" } else { "PM" }.to_owned()),
-            "E" => Some(self.words.ordinal_text(in_range(53)?)),
-=======
             "p" => Some(self.am_pm_text(in_range(2)? == 2).to_owned()),
             "E" => Some(self.words.extra.ordinal.text(in_range(53)?)),
->>>>>>> origin/dev-001
             _ => None,
         }
     }
