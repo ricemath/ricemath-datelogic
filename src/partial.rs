@@ -66,6 +66,48 @@ impl Stored {
         Some(fields_of(self.utc + offset))
     }
 
+    /// The value with one civil field replaced, in the zone of the value. The fields are `y`, `m`,
+    /// `d`, `h`, `mn` and `s`.
+    ///
+    /// # Errors
+    /// [`Error::SetUnknownField`] for another name, [`Error::ValueNoValue`] when the zone has no
+    /// period, [`Error::SetInvalidDate`] for a date or time that does not exist or that the zone
+    /// skips.
+    pub fn with_field(&self, field: &str, value: i64) -> Result<Stored> {
+        let index = match field {
+            "y" => 0,
+            "m" => 1,
+            "d" => 2,
+            "h" => 3,
+            "mn" => 4,
+            "s" => 5,
+            _ => return Err(Error::SetUnknownField),
+        };
+        let mut fields = self.civil().ok_or(Error::ValueNoValue)?;
+        fields[index] = value;
+        let wall = epoch_from_fields(&fields).map_err(|_| Error::SetInvalidDate)?;
+        if fields_of(wall) != fields {
+            return Err(Error::SetInvalidDate);
+        }
+        let utc = resolve(&self.zone, wall).map_err(|_| Error::SetInvalidDate)?;
+        Ok(Stored {
+            utc,
+            zone: self.zone.clone(),
+        })
+    }
+
+    /// The same instant, shown in the zone `zone`.
+    ///
+    /// # Errors
+    /// [`Error::ConvertUnknownZone`] for a zone without data.
+    pub fn converted(&self, zone: &str) -> Result<Stored> {
+        load_zone(zone).map_err(|_| Error::ConvertUnknownZone)?;
+        Ok(Stored {
+            utc: self.utc,
+            zone: local_named(zone),
+        })
+    }
+
     /// The civil fields in UTC.
     pub fn utc_fields(&self) -> [i64; 6] {
         fields_of(self.utc)
