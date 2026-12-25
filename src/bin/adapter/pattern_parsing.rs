@@ -55,7 +55,12 @@ impl Session {
     /// The record of one action, or `None` when this version cannot answer it.
     fn act(&mut self, action: &Json) -> Option<Json> {
         let ret = |value: Json| Some(Json::Object(vec![("ret".to_owned(), value)]));
-        let rejected = || Some(Json::Object(vec![("rejected".to_owned(), Json::Bool(true))]));
+        let rejected = || {
+            Some(Json::Object(vec![(
+                "rejected".to_owned(),
+                Json::Bool(true),
+            )]))
+        };
         match action.get("do").and_then(Json::as_text)? {
             "new" => {
                 if action.get("text").is_some() {
@@ -111,13 +116,18 @@ impl Session {
                 match parse_with_pattern(pattern, text, &self.ctx, &self.words) {
                     Err(Failure::InvalidRegex) => rejected(),
                     Ok(value) => ret(Json::Text(
-                        local_fields(&self.ctx, value.utc).map(shown).unwrap_or_default(),
+                        local_fields(&self.ctx, value.utc)
+                            .map(shown)
+                            .unwrap_or_default(),
                     )),
                     Err(_) => ret(Json::Text(String::new())),
                 }
             }
             "read" => {
-                let zone = action.get("zone").and_then(Json::as_text).unwrap_or("parsed");
+                let zone = action
+                    .get("zone")
+                    .and_then(Json::as_text)
+                    .unwrap_or("parsed");
                 let fields = match action.get("form").and_then(Json::as_text) {
                     None | Some("text" | "fields") => action.get("form").and_then(Json::as_text),
                     Some(_) => return None,
@@ -226,6 +236,5 @@ mod tests {
             panic!("no value")
         };
         assert!(value.to_string().contains("pattern-error/date-incomplete"));
-        
     }
 }

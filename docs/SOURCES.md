@@ -126,3 +126,11 @@ further source with its licence.
   `data/cldr-49.1.0/en/ca-gregorian.json`, formatting names (Unicode License v3).
 * The forms of numeric and named dates are taken from the scenarios of `parsing/date-text` and
   `parsing/date-text-truncated`.
+
+## DL-18: pattern parsing
+
+* The month and weekday names of French, German and Spanish in `WordTable::for_language` come from
+  the Unicode CLDR 49.1.0, `data/cldr-49.1.0/{fr,de,es}/ca-gregorian.json`, formatting names, wide
+  and abbreviated, without the final period (Unicode License v3).
+* The letters for unknown zone words follow the military zone table of RFC 822, section 5.1.
+* ISO 8601 week dates for `%G`, `%W` and `%J`.

@@ -540,7 +540,11 @@ impl Matcher<'_> {
                     .words
                     .months
                     .iter()
-                    .map(|n| std::iter::once(n.full.clone()).chain(n.short.clone()).collect())
+                    .map(|n| {
+                        std::iter::once(n.full.clone())
+                            .chain(n.short.clone())
+                            .collect()
+                    })
                     .collect();
                 self.names(pos, &list)
                     .into_iter()
@@ -552,7 +556,11 @@ impl Matcher<'_> {
                     .words
                     .weekdays
                     .iter()
-                    .map(|n| std::iter::once(n.full.clone()).chain(n.short.clone()).collect())
+                    .map(|n| {
+                        std::iter::once(n.full.clone())
+                            .chain(n.short.clone())
+                            .collect()
+                    })
                     .collect();
                 self.names(pos, &list)
                     .into_iter()
@@ -660,7 +668,9 @@ impl Matcher<'_> {
         match node {
             Node::Char(c) => self.text.get(pos) == Some(c) && k(pos + 1, caps),
             Node::Any => self.text.get(pos).is_some_and(|&c| c != '\n') && k(pos + 1, caps),
-            Node::Class(class) => self.text.get(pos).is_some_and(|&c| class.has(c)) && k(pos + 1, caps),
+            Node::Class(class) => {
+                self.text.get(pos).is_some_and(|&c| class.has(c)) && k(pos + 1, caps)
+            }
             Node::Start => pos == 0 && k(pos, caps),
             Node::End => pos == self.text.len() && k(pos, caps),
             Node::Alt(branches) => branches
@@ -816,7 +826,11 @@ fn evaluate(caps: &Caps, ctx: &Context) -> Result<PatternValue, Error> {
     } else if caps[SUN_YEAR].set {
         week_date(&week_rules(ctx, 7)?, caps[SUN_YEAR].n, caps[SUN_WEEK].n)?
     } else if caps[YDAY].set {
-        let length = if calendar::is_leap_year(year) { 366 } else { 365 };
+        let length = if calendar::is_leap_year(year) {
+            366
+        } else {
+            365
+        };
         let j = caps[YDAY].n;
         if !(1..=length).contains(&j) {
             return Err(Error::PatternInvalidDate);
