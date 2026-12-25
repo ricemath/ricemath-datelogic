@@ -31,13 +31,17 @@ impl Names {
     }
 
     fn matches(&self, word: &str) -> bool {
-        self.full.to_lowercase() == word || self.short.iter().any(|s| s.to_lowercase() == word)
+        let folded = fold(word);
+        fold(&self.full) == folded || self.short.iter().any(|s| fold(s) == folded)
     }
 }
 
+mod catalan;
 mod dutch;
 mod finnish;
+mod french;
 mod german;
+mod italian;
 
 /// The month and weekday names of one language.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -91,7 +95,16 @@ pub struct Extra {
     pub letters: [&'static str; 7],
     /// The form of the day ordinal (`%E`).
     pub ordinal: OrdinalStyle,
+<<<<<<< HEAD
     /// Word pairs (own word, English word) for phrases, see [`WordTable::to_english_phrase`].
+=======
+    /// The phrases are rewritten as English by [`WordTable::phrases_to_english`].
+    pub rewrite: bool,
+    /// Word orders that differ from English, on the English words (`$1`: one word). A language
+    /// with orders is rewritten by [`WordTable::phrases_to_english`].
+    pub orders: &'static [(&'static str, &'static str)],
+    /// Word pairs (own word, English word) for phrases, see [`WordTable::to_english`].
+>>>>>>> origin/dev-001
     pub phrases: &'static [(&'static str, &'static str)],
     /// The own word before a number that makes a time in the past (German `vor`).
     pub ago_before: &'static str,
@@ -103,12 +116,21 @@ pub enum OrdinalStyle {
     /// `1st`, `2nd`.
     #[default]
     English,
+<<<<<<< HEAD
     /// The number and a period: `2.`.
     Dot,
     /// Words: `første`, `andre`.
     NorwegianWords,
     /// The number, a colon and a letter: `1:a`, `3:e`.
     SwedishColon,
+=======
+    /// `1er`, `2e`.
+    French,
+    /// `1o`.
+    Italian,
+    /// `1er`, `2n`, `3r`, `4t`, `5è`.
+    Catalan,
+>>>>>>> origin/dev-001
     /// The number and a period: `1.`.
     Period,
     /// `1ste`, `2de`, `8ste`, `20ste`.
@@ -118,6 +140,7 @@ pub enum OrdinalStyle {
 }
 
 impl OrdinalStyle {
+<<<<<<< HEAD
     /// The text of a day ordinal. A number outside 1 to 31 has no word form and gives the
     /// number with a period.
     pub fn text(self, day: i64) -> String {
@@ -167,6 +190,28 @@ impl OrdinalStyle {
                 format!("{day}{suffix}")
             }
             Self::Dot | Self::Period => format!("{day}."),
+=======
+    /// The ordinal text of a number.
+    pub fn text(self, n: i64) -> String {
+        let suffix = match self {
+            Self::Marks(before, after) => return format!("{before}{n}{after}"),
+            Self::Period => ".",
+            Self::French => {
+                if n == 1 {
+                    "er"
+                } else {
+                    "e"
+                }
+            }
+            Self::Italian => "o",
+            Self::Catalan => match n {
+                1 => "er",
+                2 => "n",
+                3 => "r",
+                4 => "t",
+                _ => "è",
+            },
+>>>>>>> origin/dev-001
             Self::Dutch => {
                 let suffix = if day == 1 || day == 8 || day >= 20 {
                     "ste"
@@ -310,6 +355,7 @@ impl WordTable {
             "dutch" => return Some(dutch::table()),
             "german" => return Some(german::table()),
             "finnish" => return Some(finnish::table()),
+<<<<<<< HEAD
             "french" => (
                 &[
                     ("janvier", "janv"),
@@ -333,6 +379,34 @@ impl WordTable {
                     ("vendredi", "ven"),
                     ("samedi", "sam"),
                     ("dimanche", "dim"),
+=======
+            "french" => return Some(french::table()),
+            "catalan" => return Some(catalan::table()),
+            "italian" => return Some(italian::table()),
+            "swedish" => (
+                &[
+                    ("januari", "jan"),
+                    ("februari", "feb"),
+                    ("mars", "mars"),
+                    ("april", "apr"),
+                    ("maj", "maj"),
+                    ("juni", "juni"),
+                    ("juli", "juli"),
+                    ("augusti", "aug"),
+                    ("september", "sep"),
+                    ("oktober", "okt"),
+                    ("november", "nov"),
+                    ("december", "dec"),
+                ],
+                &[
+                    ("måndag", "mån"),
+                    ("tisdag", "tis"),
+                    ("onsdag", "ons"),
+                    ("torsdag", "tors"),
+                    ("fredag", "fre"),
+                    ("lördag", "lör"),
+                    ("söndag", "sön"),
+>>>>>>> origin/dev-001
                 ],
             ),
             _ => return None,
@@ -343,6 +417,7 @@ impl WordTable {
                 .collect()
         };
         let extra = match name.to_lowercase().as_str() {
+<<<<<<< HEAD
             "french" => Extra {
                 yesterday: "hier",
                 today: "aujourd’hui",
@@ -351,6 +426,10 @@ impl WordTable {
                 hour_mark: "h",
                 clock_prefix: "",
                 ordinal_dot: false,
+=======
+            "swedish" => Extra {
+                clock_prefix: "kl",
+>>>>>>> origin/dev-001
                 ..Extra::default()
             },
             _ => Extra::default(),
@@ -364,21 +443,21 @@ impl WordTable {
 
     /// The French table (see [`Self::for_language`]).
     pub fn french() -> Self {
-        Self::for_language("french").unwrap_or_else(Self::english)
+        french::table()
     }
 
     /// The English word for a day word of this language (`demain` gives `tomorrow`), or the
     /// word itself.
     pub fn relative_day<'a>(&self, word: &'a str) -> &'a str {
         let e = &self.extra;
-        let lower = word.to_lowercase();
+        let lower = fold(word);
         let pairs = [
             (e.yesterday, "yesterday"),
             (e.today, "today"),
             (e.tomorrow, "tomorrow"),
         ];
         for (own, english) in pairs {
-            if !own.is_empty() && lower == own {
+            if !own.is_empty() && lower == fold(own) {
                 return english;
             }
         }
@@ -392,6 +471,7 @@ impl WordTable {
         word
     }
 
+<<<<<<< HEAD
     /// Translates a phrase of this language to English words for the English phrase grammar:
     /// `3 dage siden` gives `3 days ago`. A table without a lexicon translates by [`Self::to_english_phrase`]; the English table gives the text unchanged.
     /// With `names` the month and weekday names become English too (for the grammars of
@@ -521,6 +601,63 @@ impl WordTable {
             }
         }
         Ok(out.join(" "))
+=======
+    /// The text rewritten with English words, for a language that has phrase words. A language
+    /// without them gives the text itself. A language without orders gives the text itself. `None`: the text has an English key word that this
+    /// language does not have.
+    pub fn phrases_to_english(&self, text: &str) -> Option<String> {
+        let e = &self.extra;
+        if !e.rewrite {
+            return Some(text.to_owned());
+        }
+        let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
+        let first = rewrite(&tokens, e.phrases);
+        for word in &tokens {
+            let folded = fold(word);
+            if FOREIGN.contains(&folded.as_str())
+                && !e.phrases.iter().any(|(own, _)| fold(own) == folded)
+            {
+                return None;
+            }
+        }
+        let mut second = rewrite(&first, e.orders);
+        // `every 3 days` is `every 3rd day` in English.
+        if let [every, count, unit] = second.as_mut_slice() {
+            let single = unit.strip_suffix('s').map(str::to_owned);
+            if every == "every" && !count.is_empty() && count.bytes().all(|b| b.is_ascii_digit()) {
+                if let (Some(single), Ok(n)) = (single, count.parse::<i64>()) {
+                    *count = OrdinalStyle::English.text(n);
+                    *unit = single;
+                }
+            }
+        }
+        Some(second.join(" "))
+    }
+
+    /// The text with the month and weekday names of this language changed to English names.
+    pub fn english_names(&self, text: &str) -> String {
+        let english = Self::english();
+        text.split_whitespace()
+            .map(|word| {
+                if FOREIGN.contains(&fold(word).as_str()) {
+                    word.to_owned()
+                } else if let Some(i) = self
+                    .weekday_of(word)
+                    .and_then(|n| usize::try_from(n - 1).ok())
+                {
+                    english.weekdays[i].full.clone()
+                } else if let Some(i) = self
+                    .month_of(word)
+                    .and_then(|n| usize::try_from(n - 1).ok())
+                {
+                    english.months[i].full.clone()
+                } else {
+                    word.to_owned()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+>>>>>>> origin/dev-001
     }
 
     /// A phrase of this language written as English words, ready for the English parsers.
@@ -528,7 +665,16 @@ impl WordTable {
     /// English ones. A word that this table does not know stays as it is, so that the English
     /// parser rejects the phrase. A phrase with the own word `ago_before` first (German `vor 3
     /// Tagen`) gets the word `ago` at the end.
+<<<<<<< HEAD
     pub fn to_english_phrase(&self, phrase: &str) -> String {
+=======
+    pub fn to_english(&self, phrase: &str) -> String {
+        if self.extra.rewrite {
+            return self
+                .phrases_to_english(phrase)
+                .map_or_else(|| "?".to_owned(), |english| self.english_names(&english));
+        }
+>>>>>>> origin/dev-001
         let english = Self::english();
         let mut out: Vec<String> = Vec::new();
         let mut ago = false;
@@ -676,6 +822,87 @@ mod extra_tests {
         let swedish = WordTable::for_language("Swedish");
         assert_eq!(swedish.and_then(|t| t.weekday_of("söndag")), Some(7));
     }
+}
+
+/// English key words that a language with phrase words must not accept as its own.
+const FOREIGN: &[&str] = &[
+    "tomorrow",
+    "yesterday",
+    "today",
+    "overmorrow",
+    "ereyesterday",
+    "ago",
+    "last",
+    "next",
+    "noon",
+    "midnight",
+    "every",
+    "now",
+    "in",
+    "at",
+    "from",
+];
+
+/// The word without letter case, accents and typographic apostrophes.
+pub(crate) fn fold(word: &str) -> String {
+    word.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'à' | 'á' | 'â' | 'ä' => 'a',
+            'è' | 'é' | 'ê' | 'ë' => 'e',
+            'ì' | 'í' | 'î' | 'ï' => 'i',
+            'ò' | 'ó' | 'ô' | 'ö' => 'o',
+            'ù' | 'ú' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            '’' => '\'',
+            other => other,
+        })
+        .collect()
+}
+
+/// Applies the rules, first match first, from left to right. A rule has words that are
+/// compared folded; `$1` and `$2` in the first part match any word, and the second part
+/// gives them back.
+fn rewrite(tokens: &[String], rules: &[(&str, &str)]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::with_capacity(tokens.len());
+    let mut i = 0;
+    'next: while i < tokens.len() {
+        for (from, to) in rules {
+            let pattern: Vec<&str> = from.split(' ').collect();
+            if i + pattern.len() > tokens.len() {
+                continue;
+            }
+            let mut captured: [&str; 2] = ["", ""];
+            let mut ok = true;
+            for (k, part) in pattern.iter().enumerate() {
+                let token = &tokens[i + k];
+                match *part {
+                    "$1" => captured[0] = token,
+                    "$2" => captured[1] = token,
+                    _ => {
+                        if fold(part) != fold(token) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if ok {
+                for word in to.split(' ') {
+                    out.push(match word {
+                        "$1" => captured[0].to_owned(),
+                        "$2" => captured[1].to_owned(),
+                        other => other.to_owned(),
+                    });
+                }
+                i += pattern.len();
+                continue 'next;
+            }
+        }
+        out.push(tokens[i].clone());
+        i += 1;
+    }
+    out
 }
 
 /// The text of a day of the month with its ordinal suffix, for example `22nd`, in the selected

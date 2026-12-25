@@ -794,3 +794,7 @@ zone name or a bare abbreviation takes the standard reading.
   German `%p` is `FM`/`EM` and `%b` of January is `Jän`; the letters of `%v` follow the scenarios.
 - A weekday followed by a month or `every` in a phrase gets the word `of` when the language has
   no word for it (Finnish `viimeinen perjantai joka kuukausi`).
+
+## DL-43 decisions
+
+- The scenario 'French dates and relative days' (`spec/features/languages/phrases.feature`, `lundi dernier`) is @undecided by the owner (question 85a9a753-f74a-49e4-97cf-af24bd68c63b). `tools/spec_enabled.sh` deselects it for DL-43 and expects 152 scenarios. No rule for a weekday plus the word for last is implemented.
