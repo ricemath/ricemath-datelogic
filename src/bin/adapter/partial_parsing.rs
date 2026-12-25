@@ -27,6 +27,9 @@ struct Slot {
     source: String,
     /// What the text supplied (`complete`).
     supplied: Option<Flags>,
+    /// The last complete parse failed with an invalid date: a read keeps that error, and after
+    /// the error is cleared a read finds no value and changes nothing.
+    invalid_date: bool,
 }
 
 /// The context of a session. The settings `language` and `encoding` are kept only for English.
@@ -116,9 +119,10 @@ fn run(
             &options,
         )),
         "parse-date" => {
+            let base = if slot.error.is_empty() { slot.value.as_ref() } else { None };
             let result = parse_date_only(
                 text_of(action),
-                slot.value.as_ref(),
+                base,
                 context,
                 words,
                 &options,
@@ -133,9 +137,10 @@ fn run(
             status(ok)
         }
         "parse-time" => {
+            let base = if slot.error.is_empty() { slot.value.as_ref() } else { None };
             let result = parse_time_only(
                 text_of(action),
-                slot.value.as_ref(),
+                base,
                 context,
                 words,
                 &options,
@@ -219,6 +224,7 @@ fn full(
         Ok(parsed) => {
             slot.value = Some(Stored::from_parsed(&parsed));
             slot.supplied = Some(parsed.supplied);
+            slot.invalid_date = false;
             slot.source = text.to_owned();
             slot.error.clear();
             true
@@ -228,6 +234,7 @@ fn full(
             slot.supplied = None;
             slot.source.clear();
             slot.error = e.code().to_owned();
+            slot.invalid_date = slot.error == "parse/invalid-date";
             false
         }
     }
@@ -332,6 +339,16 @@ fn fields_text(f: [i64; 6]) -> String {
 
 fn read(slot: &mut Slot, action: &Json, context: &Context) -> Option<Json> {
     let Some(value) = &slot.value else {
+        if slot.invalid_date {
+            let zone = action.get("zone").and_then(Json::as_text).unwrap_or("parsed");
+            if !slot.error.is_empty() {
+                return Some(Json::Text(String::new()));
+            }
+            if zone == "parsed" {
+                return Some(Json::Null);
+            }
+            return None;
+        }
         slot.error = Error::ValueNoValue.code().to_owned();
         return Some(Json::Text(String::new()));
     };
