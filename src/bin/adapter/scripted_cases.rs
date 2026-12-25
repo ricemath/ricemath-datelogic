@@ -379,6 +379,108 @@ fn calculate(
     Some((text("value"), text("error")))
 }
 
+/// Calls a one-call function of another family: the value of its record.
+fn one_call(family: &str, op: &str, action: Vec<(String, Json)>) -> Option<Json> {
+    let request = Json::Object(vec![member("actions", Json::List(vec![Json::Object(action)]))]);
+    match crate::table::lookup(family, op).map(|h| h(&request)) {
+        Some(Outcome::Value(Json::List(mut v))) if !v.is_empty() => Some(v.remove(0)),
+        _ => None,
+    }
+}
+
+fn function_arg(arg: &Json) -> Json {
+    match arg {
+        Json::Object(_) => Json::Null,
+        other => other.clone(),
+    }
+}
+
+/// A date made from a text with the default configuration.
+fn temporary_date(text: &str) -> Option<[i64; 6]> {
+    let mut item = Item::create(Via::Constructor, Some(ItemKind::Value(Kind::Date)), None, None, &[
+        ("numericdateorder".to_owned(), "other".to_owned()),
+    ])
+    .ok()?;
+    let value = item.as_value_mut()?;
+    value.parse(text).ok()?;
+    <[i64; 6]>::try_from(value.fields(None)).ok()
+}
+
+/// The one-call functions.
+fn function(what: &str, args: &[Json]) -> Json {
+    let text_args = |a: &[Json]| -> Option<Vec<String>> {
+        a.iter().map(|x| x.as_text().map(str::to_owned)).collect()
+    };
+    match what {
+        "parse" | "parse-text" => match args.first().and_then(Json::as_text) {
+            Some(t) => reply(Json::Text(temporary_date(t).map_or_else(String::new, |f| {
+                format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", f[0], f[1], f[2], f[3], f[4], f[5])
+            }))),
+            None => reply(Json::Text(String::new())),
+        },
+        "format" => match args.first() {
+            None => reply(Json::Null),
+            Some(_) => rejected(),
+        },
+        "compare" => match (
+            args.first().and_then(Json::as_text).and_then(temporary_date),
+            args.get(1).and_then(Json::as_text).and_then(temporary_date),
+        ) {
+            (Some(a), Some(b)) => reply(Json::Int(match a.cmp(&b) {
+                std::cmp::Ordering::Less => -1,
+                std::cmp::Ordering::Equal => 0,
+                std::cmp::Ordering::Greater => 1,
+            })),
+            _ => reply(Json::Null),
+        },
+        "difference" | "duration-format" => {
+            let name = if what == "difference" { "calculate" } else { "format interval" };
+            let action = vec![
+                member("do", Json::Text("function".to_owned())),
+                member("profile", Json::Text("text".to_owned())),
+                member("function", Json::Text(name.to_owned())),
+                member("args", Json::List(args.iter().map(function_arg).collect())),
+            ];
+            let record = one_call("arithmetic", "arithmetic.session", action);
+            match (what, record) {
+                ("difference", Some(r)) => reply(r.get("value").cloned().unwrap_or(Json::Null)),
+                (_, Some(r)) => reply(r.get("list").cloned().unwrap_or(Json::Null)),
+                _ => rejected(),
+            }
+        }
+        "change-zone" => {
+            let (Some(text), Some(from), Some(to)) = (
+                args.first().and_then(Json::as_text),
+                args.get(1).and_then(Json::as_text),
+                args.get(2).and_then(Json::as_text),
+            ) else {
+                return reply(Json::Text(String::new()));
+            };
+            let wall = temporary_date(text).and_then(|f| period::epoch_from_fields(&f).ok());
+            let out = wall
+                .and_then(|w| convert::convert_zones(w, from, to, false).ok())
+                .map_or_else(String::new, |c| period::shown(c.wall));
+            reply(Json::Text(out))
+        }
+        "recurrence" => {
+            let Some(list) = text_args(args) else {
+                return rejected();
+            };
+            let action = vec![
+                member("do", Json::Text("function".to_owned())),
+                member("profile", Json::Text("text".to_owned())),
+                member("list", Json::Bool(false)),
+                member("args", Json::List(list.into_iter().map(Json::Text).collect())),
+            ];
+            match one_call("recurrence", "recurrence.session", action) {
+                Some(r) => reply(r.get("value").cloned().unwrap_or(Json::Null)),
+                None => rejected(),
+            }
+        }
+        _ => rejected(),
+    }
+}
+
 /// Runs one action on a named value.
 fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
     let Some(name) = action.get("on").and_then(Json::as_text) else {
@@ -386,6 +488,9 @@ fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
     };
     let what = action.get("do").and_then(Json::as_text).unwrap_or("");
     let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
+    if name == "functions" {
+        return function(what, args);
+    }
     if name == "root" {
         return match what {
             "configure" | "setting" => {

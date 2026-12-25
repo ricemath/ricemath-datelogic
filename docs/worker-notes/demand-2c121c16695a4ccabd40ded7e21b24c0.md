@@ -5,3 +5,4 @@ Added recurrence actions (occurrences, base, range-*, following..), lifecycle me
 Added root actions (zone-*, period-at, configure). Next: duration/date actions (assign,sum,add,difference,replace,format,events,parse-format,parse-time), functions
 parse-format done (84/178). next add/difference/sum/assign/replace/format/events/functions
 93/178 after add/difference/sum via arithmetic.session
+107/178 after one-call functions. next: events/define/event-list, assign, replace, parse-time, format
