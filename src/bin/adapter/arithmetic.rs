@@ -349,7 +349,11 @@ impl Session {
                 let (a, b) = (self.parse_date(a).value, self.parse_date(b).value);
                 let shown = match (a, b, mode) {
                     (Some(a), Some(b), "exact" | "semi") => {
-                        let kind = if mode == "exact" { Kind::Exact } else { Kind::Semi };
+                        let kind = if mode == "exact" {
+                            Kind::Exact
+                        } else {
+                            Kind::Semi
+                        };
                         let seconds = b.epoch_seconds().checked_sub(a.epoch_seconds())?;
                         let (h, m, s) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
                         Interval::new([0, 0, 0, 0, h, m, s], Mode::Standard, Kind::Exact)
@@ -363,7 +367,10 @@ impl Session {
             "format interval" => {
                 let mut rest = args.get(1..)?;
                 let mut calc = Calc::Exact;
-                if let Some(found) = rest.first().and_then(Json::as_text).and_then(Calc::from_name)
+                if let Some(found) = rest
+                    .first()
+                    .and_then(Json::as_text)
+                    .and_then(Calc::from_name)
                 {
                     calc = found;
                     rest = &rest[1..];
@@ -500,7 +507,13 @@ impl Session {
                     return Some(none_record());
                 };
                 let moved = if interval.mode() == Mode::Business {
-                    add_business(date, &interval, subtract != 0, self.day_start, &self.schedule)
+                    add_business(
+                        date,
+                        &interval,
+                        subtract != 0,
+                        self.day_start,
+                        &self.schedule,
+                    )
                 } else {
                     add_interval(date, &interval, subtract != 0)
                 };

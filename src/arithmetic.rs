@@ -227,12 +227,7 @@ mod tests {
     #[test]
     fn business_time_moves_along_working_hours() {
         let week = Schedule::standard_week();
-        let business = Interval::parse(
-            "1 business day",
-            &ParseOptions::default(),
-            &week,
-        )
-        .unwrap();
+        let business = Interval::parse("1 business day", &ParseOptions::default(), &week).unwrap();
         // Sunday 10:00 minus one business day is Friday 09:00.
         let sunday = Instant::parse_shown_utc("2040-03-04 10:00:00 Etc/UTC").unwrap();
         let back = add_business(sunday, &business, true, 32_400, &week).unwrap();

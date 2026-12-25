@@ -812,7 +812,11 @@ impl Interval {
         let mut result = Self {
             fields,
             mode,
-            kind: if fractional { Kind::Estimated } else { self.kind },
+            kind: if fractional {
+                Kind::Estimated
+            } else {
+                self.kind
+            },
         };
         if changed_list {
             result.kind = default_kind(&fields, mode);
