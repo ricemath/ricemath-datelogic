@@ -237,7 +237,7 @@ fn act(
                 _ => return None,
             };
             match recurrence.nth(index, env) {
-                Err(Error::DatesSearchLimit) => rejected(),
+                Err(Error::DatesSearchLimit) if recurrence.error().is_none() => rejected(),
                 result => event_record(recurrence, result),
             }
         }
