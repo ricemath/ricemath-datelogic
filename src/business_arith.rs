@@ -17,12 +17,9 @@ use crate::value::Instant;
 const LIMIT_DAYS: i64 = 400_000;
 
 fn date_of(number: i64) -> Result<[i64; 3]> {
-    let (y, m, d) = calendar::date_of_day_number(number)?;
-    if (1..=9999).contains(&y) {
-        Ok([y, m, d])
-    } else {
-        Err(Error::SetInvalidArguments)
-    }
+    let seconds = number.checked_mul(86_400).ok_or(Error::SetInvalidArguments)?;
+    let [y, m, d, ..] = calendar::civil_from_epoch(seconds)?;
+    Ok([y, m, d])
 }
 
 fn working(cal: &Calendar, number: i64) -> Result<bool> {
