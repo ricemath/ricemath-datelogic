@@ -257,7 +257,7 @@ impl Modifier {
             }),
             Self::Easter => {
                 let (month, date) = easter_month_day(c[0])?;
-                Some([c[0], month, date, 0, 0, 0])
+                Some([c[0], month, date, c[3], c[4], c[5]])
             }
         }
     }
@@ -1945,5 +1945,107 @@ mod tests {
         );
         assert_eq!(r.nth(0, &env()), Ok(None));
         assert_eq!(r.step(true, &env()), Ok(Some([2040, 4, 16, 0, 0, 0])));
+    }
+
+    fn texts(values: &[&str]) -> Vec<String> {
+        values.iter().map(|v| (*v).to_owned()).collect()
+    }
+
+    fn event(modifiers: &[&str], anchor: Civil) -> Option<Civil> {
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &env()), Ok(()));
+        assert_eq!(r.set_modifiers(&texts(modifiers)), Ok(()));
+        assert_eq!(r.set_field(Field::Anchor, Ok(anchor)), Ok(()));
+        r.nth(0, &env()).unwrap()
+    }
+
+    #[test]
+    fn modifier_counts_out_of_range_are_typed_errors_and_never_panic() {
+        for bad in [
+            "pd0", "pd8", "iw0", "iw8", "fd", "wd8", "xx", "fd-1", "fd+1", "fd1.5", "fd99999999999999999999",
+            "fd1000001", "fw100001", "é", "p", "easter1", "cwd1", "",
+        ] {
+            let mut r = Recurrence::new();
+            let result = r.set_modifiers(&texts(&["fd1", "x"][..0]));
+            assert_eq!(result, Err(Error::ModifiersUnknownModifier));
+            let result = r.set_modifiers(&texts(&[bad]));
+            if bad.is_empty() {
+                assert_eq!(result, Ok(()));
+            } else {
+                assert_eq!(result, Err(Error::ModifiersUnknownModifier), "{bad}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_far_forward_move_beyond_the_calendar_gives_no_event() {
+        assert_eq!(event(&["fd1000000"], [2040, 4, 13, 1, 2, 3]), None);
+        assert_eq!(event(&["bd1000000"], [2040, 4, 13, 1, 2, 3]), None);
+        assert_eq!(event(&["fw100000"], [9990, 4, 13, 1, 2, 3]), None);
+    }
+
+    #[test]
+    fn weekday_moves_keep_the_time_of_day() {
+        assert_eq!(
+            event(&["pd1"], [2040, 4, 13, 12, 34, 56]),
+            Some([2040, 4, 9, 12, 34, 56])
+        );
+        assert_eq!(
+            event(&["nt5"], [2040, 4, 14, 12, 34, 56]),
+            Some([2040, 4, 20, 12, 34, 56])
+        );
+        assert_eq!(
+            event(&["wd7"], [2040, 4, 13, 12, 34, 56]),
+            Some([2040, 4, 15, 12, 34, 56])
+        );
+    }
+
+    #[test]
+    fn easter_follows_the_gregorian_rule_and_never_panics() {
+        assert_eq!(easter_month_day(2040), Some((4, 1)));
+        assert_eq!(easter_month_day(1583), Some((4, 10)));
+        assert_eq!(easter_month_day(9999), Some((3, 28)));
+        assert_eq!(easter_month_day(0), None);
+        assert_eq!(easter_month_day(-5), None);
+        assert_eq!(easter_month_day(i64::MAX / 1000), easter_month_day(i64::MAX / 1000));
+    }
+
+    #[test]
+    fn modifier_lists_append_replace_and_clear() {
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_modifiers(&texts(&["FD1,ND2"])), Ok(()));
+        assert_eq!(r.modifier_text(), "fd1, nd2");
+        assert_eq!(r.set_modifiers(&texts(&["+", "bd2"])), Ok(()));
+        assert_eq!(r.modifier_text(), "fd1, nd2, bd2");
+        assert_eq!(r.set_modifiers(&texts(&["+,ibd"])), Ok(()));
+        assert_eq!(r.modifier_text(), "fd1, nd2, bd2, ibd");
+        assert_eq!(r.set_modifiers(&[]), Err(Error::ModifiersUnknownModifier));
+        assert_eq!(r.modifier_text(), "fd1, nd2, bd2, ibd");
+        assert_eq!(
+            r.set_modifiers(&texts(&["fd1", "nd2"])),
+            Err(Error::ModifiersUnknownModifier)
+        );
+        assert_eq!(r.modifier_text(), "");
+        assert_eq!(r.set_modifiers(&texts(&[""])), Ok(()));
+        assert_eq!(r.modifier_text(), "");
+    }
+
+    #[test]
+    fn a_working_day_move_skips_holidays_of_the_calendar() {
+        use crate::business::Calendar;
+        use crate::language::WordTable;
+        use crate::settings::Context;
+        let rows = [("2040-04-16".to_owned(), "Off".to_owned())];
+        let mut with = env();
+        let calendar = Calendar::new(&rows, &Context::fixed(), &WordTable::english(), env());
+        with.holidays = Some(std::rc::Rc::new(calendar));
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &with), Ok(()));
+        assert_eq!(r.set_modifiers(&texts(&["fw1"])), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([2040, 4, 13, 0, 0, 0])),
+            Ok(())
+        );
+        assert_eq!(r.nth(0, &with), Ok(Some([2040, 4, 17, 0, 0, 0])));
     }
 }
