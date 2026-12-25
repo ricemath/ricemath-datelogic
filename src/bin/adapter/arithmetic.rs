@@ -6,16 +6,25 @@ use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
 use ricemath_datelogic::arithmetic::{
-    CalcMode, add_business, add_interval, check_size, civil, difference, invert_business,
-    invert_interval, range_interrupts,
+    CalcMode, add_interval_in_zone, check_size, civil, difference, instant_of_wall,
+    invert_interval_in_zone, range_interrupts, wall_of,
 };
+use ricemath_datelogic::business::Calendar;
+use ricemath_datelogic::business_arith::{add_business_in, invert_business_in};
 use ricemath_datelogic::format::Moment;
 use ricemath_datelogic::interval::{Calc, Entry, Interval, Kind, Mode, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
+use ricemath_datelogic::one_call::{
+    check_interval_mode, check_operand, convert_named, date_mode, read_interval,
+    read_interval_words,
+};
 use ricemath_datelogic::parse::parse_date_text;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
+use ricemath_datelogic::recurrence::Env;
 use ricemath_datelogic::settings::Context;
+use ricemath_datelogic::settings::RepeatRange;
 use ricemath_datelogic::value::Instant;
+use ricemath_datelogic::week::WeekRules;
 use std::collections::HashMap;
 
 /// The operations of this family.
@@ -30,10 +39,20 @@ struct IntervalSlot {
     carry: bool,
 }
 
+const UTC: &str = "Etc/UTC";
+
 /// A named date.
 struct DateSlot {
     value: Option<Instant>,
     error: Option<Error>,
+    /// The zone in which the date is shown and calculated.
+    zone: String,
+}
+
+/// One text of a one-call function: a date with its zone, or an interval.
+enum Operand {
+    Date(Instant, String),
+    Interval(Interval),
 }
 
 enum Slot {
@@ -135,7 +154,8 @@ fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
 
 fn date_record(slot: &DateSlot) -> Json {
     let value = slot.value.map(|i| {
-        let [y, mo, d, h, mi, s] = i.utc_fields();
+        let shown = wall_of(&slot.zone, i).unwrap_or(i);
+        let [y, mo, d, h, mi, s] = shown.utc_fields();
         format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}")
     });
     let ok = value.is_some();
@@ -197,6 +217,7 @@ struct Session {
     day_start: i64,
     slots: HashMap<String, Slot>,
     context: Context,
+    holidays: Vec<(String, String)>,
 }
 
 impl Session {
@@ -225,14 +246,35 @@ impl Session {
             parse_instant(input, &self.context, &words, &Options::default())
                 .ok()
                 .and_then(|p| Moment::from_parsed(&p).ok().map(|_| p))
-                .and_then(|p| Instant::from_epoch_seconds(p.utc).ok())
         } else {
             None
         };
-        if let Some(value) = with_clock {
-            return DateSlot {
-                value: Some(value),
-                error: None,
+        if let Some(parsed) = with_clock {
+            let zone = parsed.source_zone.clone().unwrap_or(parsed.zone.clone());
+            // A wall-clock time that the zone shows twice is the later one.
+            let value = Instant::from_epoch_seconds(parsed.utc)
+                .ok()
+                .and_then(|v| wall_of(&zone, v).ok())
+                .and_then(|w| instant_of_wall(&zone, w, true, false).ok());
+            // A wall-clock time that the zone skips is not a date.
+            let shown = value.and_then(|v| wall_of(&zone, v).ok());
+            let mut local = self.context.clone();
+            let _ = local.set("tz", &zone);
+            let entered = parse_instant(input, &local, &words, &Options::default())
+                .map(|p| p.fields)
+                .unwrap_or(parsed.fields);
+            let skipped = shown.is_some_and(|w| w.utc_fields() != entered);
+            return match (value, skipped) {
+                (Some(value), false) => DateSlot {
+                    value: Some(value),
+                    error: None,
+                    zone,
+                },
+                _ => DateSlot {
+                    value: None,
+                    error: Some(Error::ParseInvalidInZone),
+                    zone,
+                },
             };
         }
         let found = parse_date_text(input, [2040, 2, 28], &self.context, &WordTable::english())
@@ -251,10 +293,12 @@ impl Session {
             Ok(value) => DateSlot {
                 value: Some(value),
                 error: None,
+                zone: UTC.to_owned(),
             },
             Err(error) => DateSlot {
                 value: None,
                 error: Some(error),
+                zone: UTC.to_owned(),
             },
         }
     }
@@ -299,7 +343,10 @@ impl Session {
                 let slot = self.parse_interval(input, &args[1..]);
                 Some(self.store_interval(name, slot))
             }
-            "read_value" => Some(interval_record(self.interval(name)?, None)),
+            "read_value" => match self.slots.get(name)? {
+                Slot::Interval(slot) => Some(interval_record(slot, None)),
+                Slot::Date(slot) => Some(date_record(slot)),
+            },
             "reconfigure" => {
                 let slot = self.interval(name)?;
                 let key = args.first().and_then(Json::as_text)?;
@@ -340,6 +387,8 @@ impl Session {
                 ]))
             }
             "calculate" => self.calculate(action, name, args),
+            "business_check" => Some(self.business_check(action, name)),
+            "business_move" => Some(self.business_move(action, name, args)),
             "function" => self.function(action),
             "civil" => {
                 let function = action.get("function").and_then(Json::as_text)?;
@@ -360,29 +409,40 @@ impl Session {
         let args = action.get("args").and_then(Json::as_list)?;
         match action.get("function").and_then(Json::as_text)? {
             "calculate" => {
-                let (a, b) = (args.first()?.as_text()?, args.get(1)?.as_text()?);
-                let mode = args.get(2).and_then(Json::as_text).unwrap_or("exact");
-                let (a, b) = (self.parse_date(a).value, self.parse_date(b).value);
-                let shown = match (a, b, mode) {
-                    (Some(a), Some(b), "exact" | "semi") => {
-                        let kind = if mode == "exact" {
-                            Kind::Exact
-                        } else {
-                            Kind::Semi
-                        };
-                        let seconds = b.epoch_seconds().checked_sub(a.epoch_seconds())?;
-                        let (h, m, s) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
-                        Interval::new([0, 0, 0, 0, h, m, s], Mode::Standard, Kind::Exact)
-                            .map(|v| v.convert(kind, &self.schedule).field_text())
-                            .unwrap_or_default()
-                    }
-                    _ => String::new(),
+                let want = action
+                    .get("want_status")
+                    .is_some_and(|w| !matches!(w, Json::Bool(false) | Json::Null));
+                let (status, shown) = match self.text_calculate(args) {
+                    Ok(shown) => (0, shown),
+                    Err(status) => (status, String::new()),
                 };
-                Some(Json::Object(vec![member("value", Json::Text(shown))]))
+                let mut members = vec![member("value", Json::Text(shown))];
+                if want {
+                    members.push(member("status", Json::Text(status.to_string())));
+                }
+                Some(Json::Object(members))
+            }
+            "parse interval" => {
+                let text = args.first()?.as_text()?;
+                let convert = args.get(1).and_then(Json::as_text);
+                let mut members = Vec::new();
+                let read = if action.get("shape").and_then(Json::as_text) == Some("word list") {
+                    let words: Vec<&str> = text.split_whitespace().collect();
+                    read_interval_words(&words, &self.schedule).and_then(|(value, rest)| {
+                        members.push(member("rest", Json::Text(rest)));
+                        convert_named(value, convert, &self.schedule)
+                    })
+                } else {
+                    read_interval(text, convert, &self.schedule)
+                };
+                let shown = read.map(|v| v.field_text()).unwrap_or_default();
+                members.insert(0, member("value", Json::Text(shown)));
+                Some(Json::Object(members))
             }
             "format interval" => {
                 let mut rest = args.get(1..)?;
                 let mut calc = Calc::Exact;
+                let mut decimals = 0;
                 if let Some(found) = rest
                     .first()
                     .and_then(Json::as_text)
@@ -390,15 +450,23 @@ impl Session {
                 {
                     calc = found;
                     rest = &rest[1..];
-                }
-                let mut decimals = 0;
-                match rest.first() {
-                    Some(Json::Null) => rest = &rest[1..],
-                    Some(Json::Int(n)) => {
+                    // A type word always takes the next argument as the precision, also when
+                    // that argument is a pattern.
+                    if let Some(Json::Int(n)) = rest.first() {
                         decimals = usize::try_from(*n).unwrap_or(0).min(100);
+                    }
+                    if !rest.is_empty() {
                         rest = &rest[1..];
                     }
-                    _ => {}
+                } else {
+                    match rest.first() {
+                        Some(Json::Null) => rest = &rest[1..],
+                        Some(Json::Int(n)) => {
+                            decimals = usize::try_from(*n).unwrap_or(0).min(100);
+                            rest = &rest[1..];
+                        }
+                        _ => {}
+                    }
                 }
                 let value = Interval::parse(
                     args.first()?.as_text()?,
@@ -423,6 +491,170 @@ impl Session {
             }
             _ => None,
         }
+    }
+
+    /// The text profile `calculate`: two texts, each a date or an interval, and an optional mode.
+    /// The error is the status of the function: 1 the first text cannot be used, 2 the second
+    /// text cannot be used, 3 the mode or the combination cannot be used.
+    fn text_calculate(&self, args: &[Json]) -> Result<String, u8> {
+        let first = self
+            .operand(args.first().and_then(Json::as_text))
+            .ok_or(1_u8)?;
+        let second = self
+            .operand(args.get(1).and_then(Json::as_text))
+            .ok_or(2_u8)?;
+        for (operand, status) in [(&first, 1_u8), (&second, 2_u8)] {
+            if let Operand::Interval(v) = operand {
+                check_operand(v).map_err(|_| status)?;
+            }
+        }
+        let mode: Option<String> = match args.get(2..).unwrap_or_default() {
+            [] => None,
+            [Json::Int(n)] => Some(n.to_string()),
+            [Json::Text(t)] => Some(t.clone()),
+            _ => return Err(3),
+        };
+        let mode = mode.as_deref();
+        let zone_error = |_: Error| 3_u8;
+        match (first, second) {
+            (Operand::Date(a, za), Operand::Date(b, zb)) => {
+                let name = match date_mode(mode).map_err(zone_error)? {
+                    CalcMode::Exact => "exact",
+                    CalcMode::Semi => "semi",
+                    CalcMode::Approx => "approx",
+                    CalcMode::Business => "business",
+                    CalcMode::BusinessSemi => "bsemi",
+                    CalcMode::BusinessApprox => "bapprox",
+                };
+                self.date_difference(a, b, (&za, &zb), &[Json::Text(name.to_owned())])
+                    .map(|v| v.text_carry())
+                    .map_err(zone_error)
+            }
+            (Operand::Date(date, zone), Operand::Interval(i))
+            | (Operand::Interval(i), Operand::Date(date, zone)) => {
+                check_interval_mode(mode, &[i.mode()]).map_err(zone_error)?;
+                check_size(&i).map_err(zone_error)?;
+                let moved = if i.mode() == Mode::Business {
+                    self.calculate_business(&zone, date, &i, 0)
+                } else {
+                    add_interval_in_zone(&zone, date, &i, false)
+                }
+                .map_err(zone_error)?;
+                let shown = wall_of(&zone, moved).map_err(zone_error)?;
+                let [y, mo, d, h, mi, s] = shown.utc_fields();
+                Ok(format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}"))
+            }
+            (Operand::Interval(a), Operand::Interval(b)) => {
+                check_interval_mode(mode, &[a.mode(), b.mode()]).map_err(zone_error)?;
+                a.combine(&b, false, true, &self.schedule)
+                    .map(|v| v.field_text())
+                    .map_err(zone_error)
+            }
+        }
+    }
+
+    /// A text of the one-call functions as a date or as an interval.
+    fn operand(&self, text: Option<&str>) -> Option<Operand> {
+        let text = text?;
+        let date = self.parse_date(text);
+        if let Some(value) = date.value {
+            return Some(Operand::Date(value, date.zone));
+        }
+        Interval::parse(text, &ParseOptions::default(), &self.schedule)
+            .ok()
+            .map(Operand::Interval)
+    }
+
+    fn zone_of(&self, name: &str) -> &str {
+        match self.slots.get(name) {
+            Some(Slot::Date(slot)) => &slot.zone,
+            _ => UTC,
+        }
+    }
+
+    fn business_calendar(&self) -> Calendar {
+        let env = Env {
+            rules: WeekRules::default(),
+            now: [2040, 2, 28, 10, 20, 30],
+            range: RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+        };
+        Calendar::new(&self.holidays, &self.context, &WordTable::english(), env)
+    }
+
+    /// Whether a named date is a business day; the answer is `null` for an invalid date.
+    fn business_check(&self, action: &Json, name: &str) -> Json {
+        let check_time = action.get("check_time") == Some(&Json::Bool(true));
+        let answer = match self.slots.get(name) {
+            Some(Slot::Date(DateSlot {
+                value: Some(instant),
+                ..
+            })) => self
+                .business_calendar()
+                .is_working_moment(
+                    wall_of(self.zone_of(name), *instant)
+                        .unwrap_or(*instant)
+                        .utc_fields(),
+                    check_time,
+                )
+                .ok()
+                .map(|w| Json::Text(if w { "yes" } else { "no" }.to_owned())),
+            _ => None,
+        };
+        Json::Object(vec![member("answer", answer.unwrap_or(Json::Null))])
+    }
+
+    /// Moves a named date to a business day. An invalid date stays invalid and a move that has
+    /// no answer leaves the date as it is.
+    fn business_move(&mut self, action: &Json, name: &str, args: &[Json]) -> Json {
+        let way = action.get("way").and_then(Json::as_text).unwrap_or("");
+        let current = match self.slots.get(name) {
+            Some(Slot::Date(slot)) => slot.value,
+            _ => None,
+        };
+        let zone = self.zone_of(name).to_owned();
+        let moved = current.and_then(|instant| {
+            let fields = wall_of(&zone, instant).ok()?.utc_fields();
+            let calendar = self.business_calendar();
+            let flag = |index: usize| match args.get(index) {
+                Some(Json::Int(n)) => Some(*n != 0),
+                _ => None,
+            };
+            let count = match args.first() {
+                Some(Json::Int(n)) => u32::try_from(*n).ok(),
+                _ => None,
+            };
+            let result = match way {
+                "next" => calendar.next(fields, count?, flag(1)?),
+                "previous" => calendar.previous(fields, count?, flag(1)?),
+                "nearest" => calendar.nearest(fields, flag(0)),
+                _ => return None,
+            };
+            let [y, mo, d, h, mi, s] = result.ok()?;
+            let wall = Instant::from_epoch_seconds(
+                ricemath_datelogic::calendar::epoch_seconds(y, mo, d, h, mi, s).ok()?,
+            )
+            .ok()?;
+            instant_of_wall(&zone, wall, true, false).ok()
+        });
+        let slot = DateSlot {
+            value: moved.or(current),
+            error: if current.is_some() {
+                None
+            } else {
+                Some(Error::CalculateUnusableOperand)
+            },
+            zone,
+        };
+        let mut record = date_record(&slot);
+        if let Json::Object(members) = &mut record {
+            members.push(member("returned", Json::Int(0)));
+        }
+        self.slots.insert(name.to_owned(), Slot::Date(slot));
+        record
     }
 
     fn set(&mut self, name: &str, args: &[Json]) -> Option<Json> {
@@ -517,7 +749,7 @@ impl Session {
             }
             (Some(Slot::Date(a)), Some(Slot::Date(b))) => {
                 let result = match (a.value, b.value) {
-                    (Some(a), Some(b)) => self.date_difference(a, b, args),
+                    (Some(x), Some(y)) => self.date_difference(x, y, (&a.zone, &b.zone), args),
                     _ => Err(Error::CalculateUnusableOperand),
                 };
                 self.store_result(name, result)
@@ -530,6 +762,7 @@ impl Session {
                         let slot = DateSlot {
                             value: None,
                             error: Some(Error::CalculateUnusableOperand),
+                            zone: d.zone.clone(),
                         };
                         let record = date_record(&slot);
                         self.slots.insert(name.to_owned(), Slot::Date(slot));
@@ -537,21 +770,20 @@ impl Session {
                     }
                     return Some(none_record());
                 };
+                let zone = d.zone.clone();
                 if args.len() > 1 {
-                    return Some(self.store_date(name, Err(Error::CalculateUnusableOperand)));
+                    return Some(self.store_date(name, Err(Error::CalculateUnusableOperand), zone));
                 }
                 if let Err(error) = check_size(&interval) {
-                    return Some(self.store_date(name, Err(error)));
+                    return Some(self.store_date(name, Err(error), zone));
                 }
                 let subtract = direction == 1;
-                let moved = if direction == 2 && interval.mode() == Mode::Business {
-                    invert_business(date, &interval, self.day_start, &self.schedule)
+                let moved = if interval.mode() == Mode::Business {
+                    self.calculate_business(&zone, date, &interval, direction)
                 } else if direction == 2 {
-                    invert_interval(date, &interval)
-                } else if interval.mode() == Mode::Business {
-                    add_business(date, &interval, subtract, self.day_start, &self.schedule)
+                    invert_interval_in_zone(&zone, date, &interval)
                 } else {
-                    add_interval(date, &interval, subtract)
+                    add_interval_in_zone(&zone, date, &interval, subtract)
                 };
                 if moved.is_err()
                     && direction != 2
@@ -560,22 +792,49 @@ impl Session {
                 {
                     return Some(Json::Object(vec![member("rejected", Json::Bool(true))]));
                 }
-                self.store_date(name, moved)
+                self.store_date(name, moved, zone)
             }
             _ => none_record(),
         };
         Some(record)
     }
 
-    fn store_date(&mut self, name: &str, result: Result<Instant, Error>) -> Json {
+    /// A business interval added to a date: the work time is that of the wall clock in the zone.
+    fn calculate_business(
+        &self,
+        zone: &str,
+        date: Instant,
+        interval: &Interval,
+        direction: i64,
+    ) -> Result<Instant, Error> {
+        let wall = wall_of(zone, date)?;
+        let calendar = self.business_calendar();
+        let moved = if direction == 2 {
+            invert_business_in(&calendar, wall, interval, self.day_start, &self.schedule)
+        } else {
+            add_business_in(
+                &calendar,
+                wall,
+                interval,
+                direction == 1,
+                self.day_start,
+                &self.schedule,
+            )
+        }?;
+        instant_of_wall(zone, moved, direction != 1, false)
+    }
+
+    fn store_date(&mut self, name: &str, result: Result<Instant, Error>, zone: String) -> Json {
         let slot = match result {
             Ok(value) => DateSlot {
                 value: Some(value),
                 error: None,
+                zone,
             },
             Err(error) => DateSlot {
                 value: None,
                 error: Some(error),
+                zone,
             },
         };
         let record = date_record(&slot);
@@ -603,7 +862,13 @@ impl Session {
 
     /// The interval from one date to another. The options are an optional direction (0 add, 1
     /// subtract, 2 inverse) and an optional mode name; the inverse needs a mode.
-    fn date_difference(&self, a: Instant, b: Instant, args: &[Json]) -> Result<Interval, Error> {
+    fn date_difference(
+        &self,
+        a: Instant,
+        b: Instant,
+        zones: (&str, &str),
+        args: &[Json],
+    ) -> Result<Interval, Error> {
         let mut rest = args;
         let mut direction = 0;
         if let Some(Json::Int(n)) = rest.first() {
@@ -628,6 +893,20 @@ impl Session {
             },
         };
         let (from, to) = if direction == 2 { (b, a) } else { (a, b) };
+        let (from, to) = if zones.0 != zones.1 {
+            // Business time has one zone; other modes count the elapsed time.
+            if matches!(
+                mode,
+                CalcMode::Business | CalcMode::BusinessSemi | CalcMode::BusinessApprox
+            ) {
+                return Err(Error::CalculateUnusableOperand);
+            }
+            (from, to)
+        } else if mode == CalcMode::Exact {
+            (from, to)
+        } else {
+            (wall_of(zones.0, from)?, wall_of(zones.0, to)?)
+        };
         let value = difference(from, to, mode, &self.schedule, self.day_start)?;
         if direction == 1 {
             let mut fields = value.fields();
@@ -638,6 +917,47 @@ impl Session {
         }
         Ok(value)
     }
+}
+
+/// The holiday definitions of a session: a list of [date, name].
+fn pairs(list: Option<&Json>) -> Vec<(String, String)> {
+    let rows = list.and_then(Json::as_list).unwrap_or(&[]);
+    rows.iter()
+        .filter_map(|row| match row.as_list()? {
+            [date, label] => Some((date.as_text()?.to_owned(), label.as_text()?.to_owned())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The setting text of a `yes` or `no` configuration value.
+fn flag_number(word: &str) -> &'static str {
+    if word.eq_ignore_ascii_case("yes") {
+        "1"
+    } else {
+        "0"
+    }
+}
+
+/// The fixed context with the business settings of the configuration.
+fn business_context(config: Option<&Json>) -> Context {
+    let mut context = Context::fixed();
+    let get = |name: &str| config.and_then(|c| c.get(name)).and_then(Json::as_text);
+    if let Some((first, last)) = get("work week").and_then(|w| w.split_once('-')) {
+        let _ = context.set("BusinessWeekStart", first);
+        let _ = context.set("BusinessWeekEnd", last);
+    }
+    if let Some((start, end)) = get("work hours").and_then(|h| h.split_once('-')) {
+        let _ = context.set("BusinessDayStart", start);
+        let _ = context.set("BusinessDayEnd", end);
+    }
+    if let Some(flag) = get("all-day work") {
+        let _ = context.set("BusinessDayAllHours", flag_number(flag));
+    }
+    if let Some(flag) = get("tomorrow first") {
+        let _ = context.set("NearestPrefersLater", flag_number(flag));
+    }
+    context
 }
 
 /// One session (`spec/PROTOCOL.md`, section 4.1).
@@ -652,8 +972,12 @@ fn session(request: &Json) -> Outcome {
         schedule,
         day_start: day_start(request.get("config")),
         slots: HashMap::new(),
-        context: Context::fixed(),
+        context: business_context(request.get("config")),
+        holidays: pairs(request.get("holidays")),
     };
+    for (date, label) in &session.holidays {
+        session.context.add_holiday(date, label);
+    }
     let mut records = Vec::with_capacity(actions.len());
     for action in actions {
         match session.act(action) {

@@ -206,6 +206,11 @@ impl Calendar {
         }
     }
 
+    /// The start and the end of the working day, in seconds after midnight.
+    pub fn hours(&self) -> (i64, i64) {
+        self.hours
+    }
+
     /// The number of usable definitions.
     pub fn len(&self) -> usize {
         self.items.len()
