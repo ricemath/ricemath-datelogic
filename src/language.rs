@@ -363,7 +363,17 @@ impl WordTable {
                 return None;
             }
         }
-        let second = rewrite(&first, e.orders);
+        let mut second = rewrite(&first, e.orders);
+        // `every 3 days` is `every 3rd day` in English.
+        if let [every, count, unit] = second.as_mut_slice() {
+            let single = unit.strip_suffix('s').map(str::to_owned);
+            if every == "every" && !count.is_empty() && count.bytes().all(|b| b.is_ascii_digit()) {
+                if let (Some(single), Ok(n)) = (single, count.parse::<i64>()) {
+                    *count = WordTable::english().ordinal(n);
+                    *unit = single;
+                }
+            }
+        }
         Some(second.join(" "))
     }
 
