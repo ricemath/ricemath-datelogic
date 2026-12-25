@@ -67,6 +67,8 @@ pub struct Parsed {
     pub source_zone: Option<String>,
 }
 
+type Hms = (i64, i64, i64);
+
 enum Zone {
     Offset(i64),
     Named { name: String, abbr: Option<String> },
@@ -265,7 +267,7 @@ fn day_number(date: [i64; 3]) -> Result<i64> {
 }
 
 fn date_of(number: i64, range_error: Error) -> Result<[i64; 3]> {
-    let (y, m, d) = calendar::date_of_day_number(number).map_err(|_| range_error.clone())?;
+    let (y, m, d) = calendar::date_of_day_number(number).map_err(|_| range_error)?;
     if (1..=9999).contains(&y) {
         Ok([y, m, d])
     } else {
@@ -428,7 +430,7 @@ impl State<'_> {
         Ok(None)
     }
 
-    fn extract_time(&self, chunks: Vec<String>) -> Result<(Vec<String>, Option<(i64, i64, i64)>)> {
+    fn extract_time(&self, chunks: Vec<String>) -> Result<(Vec<String>, Option<Hms>)> {
         let mut list: Vec<Tok> = Vec::new();
         for chunk in chunks {
             let (date, time) = self.split_compound(&chunk);
