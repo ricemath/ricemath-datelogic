@@ -25,5 +25,7 @@ pub mod serialized;
 pub mod settings;
 pub mod value;
 pub mod week;
+pub mod working;
 pub mod zone;
+pub mod zone_events;
 pub use error::{Error, Result};
