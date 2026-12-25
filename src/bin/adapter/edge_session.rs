@@ -372,15 +372,23 @@ impl State {
             "describe" => return self.describe(action),
             "epoch seconds" => value(Json::Int(self.named(action)?.epoch_seconds())),
             "compare" => {
-                let a = self.named(action)?.epoch_seconds();
+                let first = self.named(action)?;
+                let a = first.epoch_seconds();
                 let other = str_of(action, "other")?;
-                let b = self
+                let second = self
                     .values
                     .get(other)
                     .and_then(Option::as_ref)
-                    .ok_or(Error::ValueNoValue)?
-                    .epoch_seconds();
-                value(text(match a.cmp(&b) {
+                    .ok_or(Error::ValueNoValue)?;
+                let b = second.epoch_seconds();
+                // Two readings in one zone are compared by the local clock, so the two readings of
+                // a repeated hour are equal; readings in two zones are compared by instant.
+                let order = if first.zone() == second.zone() {
+                    first.fields().cmp(&second.fields())
+                } else {
+                    a.cmp(&b)
+                };
+                value(text(match order {
                     std::cmp::Ordering::Less => "earlier",
                     std::cmp::Ordering::Equal => "equal",
                     std::cmp::Ordering::Greater => "later",
@@ -513,7 +521,7 @@ fn zone_name(action: &Json) -> Result<Json, Error> {
                 && hints[0]
                     .as_text()
                     .and_then(ricemath_datelogic::zone::names::parse_offset_text)
-                    .is_some();
+                    .is_some_and(|o| o % 900 == 0 && o.abs() <= 14 * 3600);
             if known_form { Ok(value(Json::Null)) } else { Err(e) }
         }
     }
