@@ -72,12 +72,11 @@ Feature: Calculate typed dates and intervals in named modes
       | ARITH-SHORT-ADD-APPROX  | 2040-02-28 10:20:30 | 2040-03-01 10:20:30 | add,approx        | 0:1:-3:6:0:0:0      | approx | standard |
 
   @ARITH-UPPERCASE-MODE @undecided
-  Scenario: An uppercase mode name is accepted and gives an empty difference
+  Scenario: An uppercase mode name is rejected
     Given date "a" is parsed from "2040-02-28 10:20:30"
     And date "b" is parsed from "2040-03-01 10:20:30"
     When "r" is calculated from "a" and "b" using "EXACT"
-    Then "r" is accepted
-    And the text of "r" is "0:0:0:0:0:0:0"
+    Then "r" is rejected
 
   @ARITH-DATE-DATE-REJECTED
   Scenario Outline: Refuse an unusable date difference for <case>
