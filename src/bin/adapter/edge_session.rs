@@ -5,6 +5,9 @@ use super::configuration::words_of;
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
+use ricemath_datelogic::arithmetic::{CalcMode, difference, wall_of};
+use ricemath_datelogic::interval::{Interval, Schedule};
+use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::config::{Config, Report};
 use ricemath_datelogic::date_set::{Current, DateValue, SetArg, replace};
 use ricemath_datelogic::edge_calendar as edge;
@@ -285,6 +288,36 @@ impl State {
         self.store(action, made)
     }
 
+    fn difference(&self, action: &Json) -> Result<Json, Error> {
+        let first = self.named(action)?;
+        let other = str_of(action, "other")?;
+        let second = self
+            .values
+            .get(other)
+            .and_then(Option::as_ref)
+            .ok_or(Error::ValueNoValue)?;
+        let mode = CalcMode::from_name(str_of(action, "mode")?).ok_or(Error::CalculateUnusableOperand)?;
+        let (a, b) = match str_of(action, "how")? {
+            "inverse" => (second, first),
+            _ => (first, second),
+        };
+        let instant = |v: &DateValue| Instant::from_epoch_seconds(v.epoch_seconds());
+        let (mut from, mut to) = (instant(a)?, instant(b)?);
+        if a.zone() == b.zone() && mode != CalcMode::Exact {
+            from = wall_of(a.zone(), from)?;
+            to = wall_of(b.zone(), to)?;
+        }
+        let schedule = Schedule::standard_week();
+        let found = difference(from, to, mode, &schedule, 0)?;
+        let mut fields = found.fields();
+        if str_of(action, "how")? == "subtract" {
+            for f in &mut fields {
+                *f = -*f;
+            }
+        }
+        Ok(value(text(&Interval::new(fields, found.mode(), found.kind())?.field_text())))
+    }
+
     fn show(&self, action: &Json) -> Result<Json, Error> {
         let v = self.named(action)?;
         let fields = match str_of(action, "as")? {
@@ -353,6 +386,7 @@ impl State {
                     std::cmp::Ordering::Greater => "later",
                 }))
             }
+            "difference" => self.difference(action)?,
             "zone name" => zone_name(action)?,
             "convert" => convert(action)?,
             "period" => period_rule(action)?,
@@ -459,10 +493,35 @@ fn zone_name(action: &Json) -> Result<Json, Error> {
         });
     }
     let context = ZoneContext::new();
-    Ok(match context.names().resolve_first(&args)? {
-        Some(zone) => value(text(&zone)),
-        None => value(Json::Null),
-    })
+    let names = context.names();
+    // A bare number is an offset in whole hours; `GMT+5` is a name of the Etc area.
+    if let [Arg::Text(t)] = args.as_slice() {
+        if let Some(zone) = etc_name(t) {
+            return Ok(value(text(&zone)));
+        }
+    }
+    match names.resolve_first(&args) {
+        Ok(Some(zone)) => Ok(value(text(&zone))),
+        Ok(None) => Err(Error::ParseUnrecognized),
+        Err(e) => {
+            // An offset in the right form that no zone has used is an absent answer.
+            let single = hints.len() == 1;
+            let known_form = single
+                && hints[0]
+                    .as_text()
+                    .and_then(ricemath_datelogic::zone::names::parse_offset_text)
+                    .is_some();
+            if known_form { Ok(value(Json::Null)) } else { Err(e) }
+        }
+    }
+}
+
+fn etc_name(t: &str) -> Option<String> {
+    let rest = t.strip_prefix("GMT")?;
+    let candidate = format!("Etc/GMT{rest}");
+    ricemath_datelogic::zone::data::load_zone(&candidate)
+        .ok()
+        .map(|z| z.name)
 }
 
 fn flag(action: &Json) -> bool {
