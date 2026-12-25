@@ -5,6 +5,7 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
+use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::arithmetic::{
     CalcMode, add_business, add_interval, check_size, civil, difference, invert_business,
     invert_interval, range_interrupts,
@@ -14,6 +15,9 @@ use ricemath_datelogic::interval::{Calc, Entry, Interval, Kind, Mode, ParseOptio
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse::parse_date_text;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
+use ricemath_datelogic::recurrence::Env;
+use ricemath_datelogic::settings::RepeatRange;
+use ricemath_datelogic::week::WeekRules;
 use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::value::Instant;
 use std::collections::HashMap;
@@ -197,6 +201,7 @@ struct Session {
     day_start: i64,
     slots: HashMap<String, Slot>,
     context: Context,
+    holidays: Vec<(String, String)>,
 }
 
 impl Session {
@@ -340,6 +345,8 @@ impl Session {
                 ]))
             }
             "calculate" => self.calculate(action, name, args),
+            "business_check" => Some(self.business_check(action, name)),
+            "business_move" => Some(self.business_move(action, name, args)),
             "function" => self.function(action),
             "civil" => {
                 let function = action.get("function").and_then(Json::as_text)?;
@@ -423,6 +430,81 @@ impl Session {
             }
             _ => None,
         }
+    }
+
+    fn business_calendar(&self) -> Calendar {
+        let env = Env {
+            rules: WeekRules::default(),
+            now: [2040, 2, 28, 10, 20, 30],
+            range: RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
+        };
+        Calendar::new(&self.holidays, &self.context, &WordTable::english(), env)
+    }
+
+    /// Whether a named date is a business day; the answer is `null` for an invalid date.
+    fn business_check(&self, action: &Json, name: &str) -> Json {
+        let check_time = action.get("check_time") == Some(&Json::Bool(true));
+        let answer = match self.slots.get(name) {
+            Some(Slot::Date(DateSlot {
+                value: Some(instant),
+                ..
+            })) => self
+                .business_calendar()
+                .is_working_moment(instant.utc_fields(), check_time)
+                .ok()
+                .map(|w| Json::Text(if w { "yes" } else { "no" }.to_owned())),
+            _ => None,
+        };
+        Json::Object(vec![member("answer", answer.unwrap_or(Json::Null))])
+    }
+
+    /// Moves a named date to a business day. An invalid date stays invalid and a move that has
+    /// no answer leaves the date as it is.
+    fn business_move(&mut self, action: &Json, name: &str, args: &[Json]) -> Json {
+        let way = action.get("way").and_then(Json::as_text).unwrap_or("");
+        let current = match self.slots.get(name) {
+            Some(Slot::Date(slot)) => slot.value,
+            _ => None,
+        };
+        let moved = current.and_then(|instant| {
+            let fields = instant.utc_fields();
+            let calendar = self.business_calendar();
+            let flag = |index: usize| match args.get(index) {
+                Some(Json::Int(n)) => Some(*n != 0),
+                _ => None,
+            };
+            let count = match args.first() {
+                Some(Json::Int(n)) => u32::try_from(*n).ok(),
+                _ => None,
+            };
+            let result = match way {
+                "next" => calendar.next(fields, count?, flag(1)?),
+                "previous" => calendar.previous(fields, count?, flag(1)?),
+                "nearest" => calendar.nearest(fields, flag(0)),
+                _ => return None,
+            };
+            let [y, mo, d, h, mi, s] = result.ok()?;
+            Instant::from_epoch_seconds(
+                ricemath_datelogic::calendar::epoch_seconds(y, mo, d, h, mi, s).ok()?,
+            )
+            .ok()
+        });
+        let slot = DateSlot {
+            value: moved.or(current),
+            error: if current.is_some() {
+                None
+            } else {
+                Some(Error::CalculateUnusableOperand)
+            },
+        };
+        let mut record = date_record(&slot);
+        if let Json::Object(members) = &mut record {
+            members.push(member("returned", Json::Int(0)));
+        }
+        self.slots.insert(name.to_owned(), Slot::Date(slot));
+        record
     }
 
     fn set(&mut self, name: &str, args: &[Json]) -> Option<Json> {
@@ -640,6 +722,38 @@ impl Session {
     }
 }
 
+/// The holiday definitions of a session: a list of [date, name].
+fn pairs(list: Option<&Json>) -> Vec<(String, String)> {
+    let rows = list.and_then(Json::as_list).unwrap_or(&[]);
+    rows.iter()
+        .filter_map(|row| match row.as_list()? {
+            [date, label] => Some((date.as_text()?.to_owned(), label.as_text()?.to_owned())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The fixed context with the business settings of the configuration.
+fn business_context(config: Option<&Json>) -> Context {
+    let mut context = Context::fixed();
+    let get = |name: &str| config.and_then(|c| c.get(name)).and_then(Json::as_text);
+    if let Some((first, last)) = get("work week").and_then(|w| w.split_once('-')) {
+        let _ = context.set("BusinessWeekStart", first);
+        let _ = context.set("BusinessWeekEnd", last);
+    }
+    if let Some((start, end)) = get("work hours").and_then(|h| h.split_once('-')) {
+        let _ = context.set("BusinessDayStart", start);
+        let _ = context.set("BusinessDayEnd", end);
+    }
+    if let Some(flag) = get("all-day work") {
+        let _ = context.set("BusinessDayAllHours", flag);
+    }
+    if let Some(flag) = get("tomorrow first") {
+        let _ = context.set("NearestPrefersLater", flag);
+    }
+    context
+}
+
 /// One session (`spec/PROTOCOL.md`, section 4.1).
 fn session(request: &Json) -> Outcome {
     let Some(schedule) = schedule(request.get("config")) else {
@@ -652,8 +766,12 @@ fn session(request: &Json) -> Outcome {
         schedule,
         day_start: day_start(request.get("config")),
         slots: HashMap::new(),
-        context: Context::fixed(),
+        context: business_context(request.get("config")),
+        holidays: pairs(request.get("holidays")),
     };
+    for (date, label) in &session.holidays {
+        session.context.add_holiday(date, label);
+    }
     let mut records = Vec::with_capacity(actions.len());
     for action in actions {
         match session.act(action) {
