@@ -414,6 +414,9 @@ impl Calendar {
         let number = calendar::day_number(date[0], date[1], date[2])?;
         let (y, m, d) =
             calendar::date_of_day_number(number.checked_add(days).ok_or(Error::DatesOutOfRange)?)?;
+        if !(1..=9999).contains(&y) {
+            return Err(Error::DatesOutOfRange);
+        }
         Ok([y, m, d])
     }
 
