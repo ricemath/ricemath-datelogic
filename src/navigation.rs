@@ -10,7 +10,8 @@
 //!   (first field is the minute) or every minute (first field is the second); one step is enough
 //!   to pass the start.
 //! * With a weekday the search looks at the 8 days from the start day in the direction.
-//! * Inclusion mode 0 is strict. Mode 1 accepts the start itself. Mode 2 is the same as mode 1
+//! * Inclusion mode 0 is strict. Mode 1 accepts the start itself; with a weekday it accepts the
+//!   start day at any time. Mode 2 is the same as mode 1
 //!   without a weekday, and the same as mode 0 with a weekday (the same day only at another
 //!   time, in the direction of the search).
 //! * The hour 24 is allowed with minute and second 0, and stays `24:00:00` of its day.
@@ -109,6 +110,9 @@ fn weekday_of_day(day: i64) -> i64 {
 }
 
 fn accepted(direction: Direction, mode: i64, weekday: bool, candidate: i64, now: i64) -> bool {
+    if weekday && mode == 1 && candidate.div_euclid(DAY) == now.div_euclid(DAY) {
+        return true;
+    }
     let inclusive = mode == 1 || (mode == 2 && !weekday);
     match direction {
         Direction::Next => candidate > now || (inclusive && candidate == now),

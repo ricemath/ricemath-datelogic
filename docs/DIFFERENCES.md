@@ -608,3 +608,16 @@ current week, `---DD` (two digits) is a day of the current month.
 - `now` and `epoch N` ignore a zone suffix; all other forms read their wall time in the zone of the suffix.
 - `Sunday 15th` and `22nd Sunday` are the Nth such weekday of the year. ISO week 53 is always accepted and rolls into the next year.
 - A repeated local time is read as daylight time first.
+
+## DL-24: navigation
+
+- The first given clock field decides the step: hour = one day, minute = one hour, second = one
+  minute. Fields before it keep the start value; fields after it are 0. A clock with no field and
+  no weekday steps to the next or previous whole minute.
+- Mode 1 with a weekday accepts the start day at any clock time. Mode 2 without a weekday
+  accepts the start itself. Mode 2 with a weekday needs another time on the same day in the
+  direction of the move.
+- A stored value needs a clock list of three items when it has no weekday. A text request accepts
+  fewer items and, as its only clock argument, a text such as `18:15` or an hour as `0`.
+- A result that the zone skips, or at or before `0001-01-01 00:00:00`, is an error. A repeated
+  wall time gives the later (standard time) instant.
