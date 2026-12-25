@@ -301,6 +301,9 @@ fn run(request: &Json) -> Outcome {
             Some(_) => act(&mut items, action),
             None => rejected(),
         };
+        if std::path::Path::new("/tmp/dldebug.txt").exists() && record.get("rejected").is_some() {
+            let _ = std::fs::OpenOptions::new().append(true).open("/tmp/dldebug.txt").map(|mut f| std::io::Write::write_all(&mut f, format!("{action}\n").as_bytes()));
+        }
         records.push(record);
     }
     Outcome::Value(Json::List(records))
