@@ -9,10 +9,10 @@
 //! `missing-file`; a line without `=` in a section of holidays or events is an invalid line like
 //! one in the section `Conf`; the number of lines is not limited.
 
+use crate::Error;
 use crate::settings::{Clock, ClockSetting, Context, DstMode, Outcome};
 use crate::zone::data::load_zone;
 use crate::zone::period::{epoch_from_fields, period_at_wall};
-use crate::Error;
 
 /// Why a file could not be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,8 +55,17 @@ pub struct Report {
 
 const MAX_DEPTH: usize = 16;
 const ENCODINGS: &[&str] = &[
-    "utf-8", "utf8", "ascii", "us-ascii", "iso-8859-1", "latin1", "iso-8859-15", "windows-1252",
-    "utf-16", "utf-16le", "utf-16be",
+    "utf-8",
+    "utf8",
+    "ascii",
+    "us-ascii",
+    "iso-8859-1",
+    "latin1",
+    "iso-8859-15",
+    "windows-1252",
+    "utf-16",
+    "utf-16le",
+    "utf-16be",
 ];
 
 /// A context with the texts that the settings show.
@@ -229,9 +238,10 @@ impl Config {
             }
             "serializedform" => {
                 let v = value.trim();
-                let _ = self
-                    .ctx
-                    .set("serializedform", if matches!(v, "1" | "2") { v } else { "0" });
+                let _ = self.ctx.set(
+                    "serializedform",
+                    if matches!(v, "1" | "2") { v } else { "0" },
+                );
             }
             "repeatsearchlimit" => {
                 let v = value.trim();

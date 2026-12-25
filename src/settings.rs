@@ -301,6 +301,24 @@ fn zone_text(v: &str) -> Result<String> {
 /// Parse `YYYY-MM-DD[ HH:MM[:SS]]` (also with `T`).
 fn clock_date(v: &str) -> Result<[i32; 6]> {
     let v = v.trim();
+    // `YYYY-MM-DD-HH:MM:SS` and `YYYYMMDDHH:MM:SS` are the stored forms of a date.
+    let owned;
+    let v = if v.len() >= 11
+        && v.is_char_boundary(10)
+        && v.as_bytes()[10] == b'-'
+        && v.as_bytes()[4] == b'-'
+    {
+        owned = format!("{} {}", &v[..10], &v[11..]);
+        owned.as_str()
+    } else if v.len() >= 10
+        && v.is_char_boundary(8)
+        && v.bytes().take(8).all(|b| b.is_ascii_digit())
+    {
+        owned = format!("{}-{}-{} {}", &v[..4], &v[4..6], &v[6..8], &v[8..]);
+        owned.as_str()
+    } else {
+        v
+    };
     let (d, t) = match v.find([' ', 'T']) {
         Some(i) => (&v[..i], Some(v[i + 1..].trim())),
         None => (v, None),
