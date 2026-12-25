@@ -5,8 +5,11 @@
 
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
+use ricemath_datelogic::Error;
 use ricemath_datelogic::lifecycle::{Item, ItemKind, Via};
-use ricemath_datelogic::recurrence::Field;
+use ricemath_datelogic::lifecycle::ValueItem;
+use ricemath_datelogic::recurrence::{Civil, Field, shown};
+use ricemath_datelogic::value::Kind;
 use ricemath_datelogic::zone::period;
 use std::collections::HashMap;
 
@@ -97,6 +100,103 @@ fn root(what: &str, args: &[Json]) -> Json {
     }
 }
 
+/// A date argument: a text, or the value of a named date. A date without a value gives `error`.
+fn date_arg(
+    items: &HashMap<String, Item>,
+    owner: &ValueItem,
+    arg: &Json,
+    error: Error,
+) -> Result<Civil, Error> {
+    match arg {
+        Json::Text(t) => owner.read_civil(t),
+        Json::Object(_) => {
+            let name = arg.get("value").and_then(Json::as_text).ok_or(error)?;
+            items
+                .get(name)
+                .and_then(Item::as_value)
+                .ok_or(error)?
+                .civil()
+                .map_err(|_| error)
+        }
+        _ => Err(error),
+    }
+}
+
+fn shown_list(list: &[Civil]) -> Json {
+    Json::List(list.iter().map(|c| Json::Text(shown(c))).collect())
+}
+
+fn lookup_pair(result: Result<Option<Civil>, Error>) -> Json {
+    match result {
+        Ok(d) => reply(Json::List(vec![
+            d.map_or(Json::Null, |c| Json::Text(shown(&c))),
+            Json::Int(0),
+        ])),
+        Err(e) => reply(Json::List(vec![
+            Json::Null,
+            Json::Text(e.code().to_owned()),
+        ])),
+    }
+}
+
+/// Actions on a recurrence that need other named values.
+fn recurrence_action(
+    items: &mut HashMap<String, Item>,
+    name: &str,
+    what: &str,
+    args: &[Json],
+) -> Option<Json> {
+    let mut item = items.remove(name)?;
+    let out = recurrence_on(items, item.as_value_mut()?, what, args);
+    items.insert(name.to_owned(), item);
+    out
+}
+
+fn recurrence_on(
+    items: &HashMap<String, Item>,
+    value: &mut ValueItem,
+    what: &str,
+    args: &[Json],
+) -> Option<Json> {
+    if value.kind() != Kind::Recurrence {
+        return None;
+    }
+    let field = |field, error| {
+        let date = date_arg(items, value, args.first()?, error);
+        Some((field, date))
+    };
+    match what {
+        "base" | "range-start" | "range-end" => {
+            let (f, e) = match what {
+                "base" => (Field::Anchor, Error::OccurrenceInvalidBase),
+                "range-start" => (Field::Lower, Error::OccurrenceInvalidStart),
+                _ => (Field::Upper, Error::OccurrenceInvalidEnd),
+            };
+            let (f, date) = field(f, e)?;
+            Some(status(value.set_date_value(f, date)))
+        }
+        "occurrences" => {
+            let low = date_arg(items, value, args.first()?, Error::DatesOutOfRange);
+            let high = args
+                .get(1)
+                .map(|a| date_arg(items, value, a, Error::DatesOutOfRange));
+            let before = matches!(args.get(2), Some(Json::Int(1)));
+            let (Ok(low), Some(Ok(high))) = (low, high) else {
+                return Some(reply(Json::List(Vec::new())));
+            };
+            let list = value.occurrences(Some(low), Some(high), before);
+            Some(reply(shown_list(&list.unwrap_or_default())))
+        }
+        "occurrence" => match args.first() {
+            Some(Json::Int(n)) => Some(lookup_pair(value.occurrence(*n))),
+            _ => None,
+        },
+        "following" => Some(lookup_pair(value.occurrence_step(true))),
+        "preceding" => Some(lookup_pair(value.occurrence_step(false))),
+        _ => None,
+    }
+}
+
 /// Runs one action on a named value.
 fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
     let Some(name) = action.get("on").and_then(Json::as_text) else {
@@ -106,6 +206,9 @@ fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
     let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
     if name == "root" {
         return root(what, args);
+    }
+    if let Some(done) = recurrence_action(items, name, what, args) {
+        return done;
     }
     let Some(item) = items.get_mut(name) else {
         return rejected();

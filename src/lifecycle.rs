@@ -386,12 +386,16 @@ fn civil_of(config: &Shared, text: &str) -> Result<Civil> {
     Ok(DateValue::from_parsed(&parsed)?.fields())
 }
 
-fn env_of(_config: &Shared) -> Env {
+fn env_of(config: &Shared) -> Env {
+    let zone = config
+        .try_borrow()
+        .ok()
+        .and_then(|c| c.context().zone().map(str::to_owned));
     Env {
         rules: WeekRules::default(),
         now: [2040, 2, 28, 10, 20, 30],
         range: RepeatRange::None,
-        zone: None,
+        zone,
         work_week: Env::MONDAY_TO_FRIDAY,
         tomorrow_first: true,
         holidays: None,
@@ -660,6 +664,67 @@ impl ValueItem {
     pub fn set_date_field(&mut self, field: Field, text: &str) -> Result<()> {
         let date = civil_of(&self.config, text);
         self.recurrence_mut()?.set_field(field, date)
+    }
+
+    /// Sets the start, the end or the base from a date that is already read; a failed read
+    /// stores its error in the recurrence.
+    ///
+    /// # Errors
+    /// The error of the date, and [`Error::SetInvalidArguments`] (not a recurrence).
+    pub fn set_date_value(&mut self, field: Field, date: Result<Civil>) -> Result<()> {
+        self.recurrence_mut()?.set_field(field, date)
+    }
+
+    /// The date of a date value as read fields, or the error of the value.
+    ///
+    /// # Errors
+    /// [`Error::ValueNoValue`] when the date has no value.
+    pub fn civil(&self) -> Result<Civil> {
+        match &self.body {
+            Body::Date(d) => d.readings.map(|r| r[0]).ok_or(Error::ValueNoValue),
+            _ => Err(Error::SetInvalidArguments),
+        }
+    }
+
+    /// Reads a date text with the configuration of the value.
+    ///
+    /// # Errors
+    /// The parse error of the text.
+    pub fn read_civil(&self, text: &str) -> Result<Civil> {
+        civil_of(&self.config, text)
+    }
+
+    /// The dates of a recurrence between two limits (see [`Recurrence::dates`]). The stored
+    /// error of the search stays in the recurrence.
+    ///
+    /// # Errors
+    /// The error of the search.
+    pub fn occurrences(
+        &mut self,
+        low: Option<Civil>,
+        high: Option<Civil>,
+        before_modifiers: bool,
+    ) -> Result<Vec<Civil>> {
+        let env = env_of(&self.config);
+        self.recurrence_mut()?.dates(low, high, before_modifiers, &env)
+    }
+
+    /// The event with an index (see [`Recurrence::nth`]).
+    ///
+    /// # Errors
+    /// The error of the search.
+    pub fn occurrence(&self, n: i64) -> Result<Option<Civil>> {
+        let env = env_of(&self.config);
+        self.recurrence()?.nth(n, &env)
+    }
+
+    /// The next or the previous event (see [`Recurrence::step`]).
+    ///
+    /// # Errors
+    /// The error of the search.
+    pub fn occurrence_step(&mut self, forward: bool) -> Result<Option<Civil>> {
+        let env = env_of(&self.config);
+        self.recurrence_mut()?.step(forward, &env)
     }
 
     /// Sets the modifiers.
