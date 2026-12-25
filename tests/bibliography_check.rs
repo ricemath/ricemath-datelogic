@@ -137,21 +137,27 @@ fn with_ref(reference: &str) -> String {
 
 #[test]
 fn ref_to_unknown_work_fails() {
-    let bad = with_ref("{ work = \"nobody\", locator = \"p. 1\", read = \"direct\", role = \"formula\" }");
+    let bad = with_ref(
+        "{ work = \"nobody\", locator = \"p. 1\", read = \"direct\", role = \"formula\" }",
+    );
     let sample = Sample::new("nowork", &bad, "", "");
     assert!(failure(&sample).contains("names work `nobody`"));
 }
 
 #[test]
 fn via_without_via_key_fails() {
-    let bad = with_ref("{ work = \"brent1973\", locator = \"p. 1\", read = \"via\", role = \"formula\" }");
+    let bad = with_ref(
+        "{ work = \"brent1973\", locator = \"p. 1\", read = \"via\", role = \"formula\" }",
+    );
     let sample = Sample::new("novia", &bad, "", "");
     assert!(failure(&sample).contains("write `via`"));
 }
 
 #[test]
 fn direct_ref_without_locator_fails() {
-    let bad = with_ref("{ work = \"brent1973\", locator = \"missing\", read = \"direct\", role = \"formula\" }");
+    let bad = with_ref(
+        "{ work = \"brent1973\", locator = \"missing\", read = \"direct\", role = \"formula\" }",
+    );
     let sample = Sample::new("nolocator", &bad, "", "");
     assert!(failure(&sample).contains("needs a locator"));
 }
@@ -206,7 +212,10 @@ fn functions_of_this_part_have_entries_and_sections() {
         "compare",
         "config",
     ] {
-        assert!(functions.contains(&format!("[\"{module}::")), "{module}: no entry");
+        assert!(
+            functions.contains(&format!("[\"{module}::")),
+            "{module}: no entry"
+        );
         assert!(
             root.join(format!("docs/methods/{module}.md")).exists(),
             "{module}: no method file"
