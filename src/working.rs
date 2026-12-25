@@ -45,7 +45,10 @@ impl Hours {
     /// The hours of the settings. A setting that cannot be read gives `09:00` to `17:00`.
     pub fn from_context(ctx: &Context) -> Self {
         if ctx.get("BusinessDayAllHours").is_ok_and(|v| v == "1") {
-            return Self { start: 0, end: DAY - 1 };
+            return Self {
+                start: 0,
+                end: DAY - 1,
+            };
         }
         let read = |name: &str, fallback: i64| {
             ctx.get(name)
@@ -209,11 +212,17 @@ mod tests {
             zone: None,
             work_week: Env::MONDAY_TO_FRIDAY,
         };
-        let rows = vec![("Mar 1".to_owned(), "A".to_owned()), ("Mar 2".to_owned(), "B".to_owned())];
+        let rows = vec![
+            ("Mar 1".to_owned(), "A".to_owned()),
+            ("Mar 2".to_owned(), "B".to_owned()),
+        ];
         Calendar::new(&rows, &Context::fixed(), &WordTable::english(), env)
     }
 
-    const HOURS: Hours = Hours { start: 9 * 3600, end: 17 * 3600 };
+    const HOURS: Hours = Hours {
+        start: 9 * 3600,
+        end: 17 * 3600,
+    };
 
     #[test]
     fn hours_are_inclusive() {
@@ -227,17 +236,38 @@ mod tests {
     fn moves_skip_closures() {
         let c = calendar();
         let go = |f, n, p, t| step(&c, HOURS, f, n, p, t);
-        assert_eq!(go([2040, 3, 1, 10, 0, 0], 0, false, true), Ok([2040, 3, 5, 9, 0, 0]));
-        assert_eq!(go([2040, 3, 5, 10, 0, 0], 1, true, false), Ok([2040, 2, 29, 10, 0, 0]));
-        assert_eq!(nearest(&c, [2040, 3, 3, 10, 0, 0], true), Ok([2040, 3, 5, 10, 0, 0]));
+        assert_eq!(
+            go([2040, 3, 1, 10, 0, 0], 0, false, true),
+            Ok([2040, 3, 5, 9, 0, 0])
+        );
+        assert_eq!(
+            go([2040, 3, 5, 10, 0, 0], 1, true, false),
+            Ok([2040, 2, 29, 10, 0, 0])
+        );
+        assert_eq!(
+            nearest(&c, [2040, 3, 3, 10, 0, 0], true),
+            Ok([2040, 3, 5, 10, 0, 0])
+        );
     }
 
     #[test]
     fn bad_input_is_a_typed_error() {
         let c = calendar();
-        assert_eq!(step(&c, HOURS, [2040, 2, 30, 0, 0, 0], 1, false, false), Err(Error::ParseInvalidDate));
-        assert_eq!(step(&c, HOURS, [2040, 3, 5, 0, 0, 0], -1, false, false), Err(Error::SetInvalidArguments));
-        assert_eq!(step(&c, HOURS, [9999, 12, 31, 10, 0, 0], 5, false, false), Err(Error::DatesOutOfRange));
-        assert_eq!(nearest(&c, [2040, 13, 1, 0, 0, 0], true), Err(Error::ParseInvalidDate));
+        assert_eq!(
+            step(&c, HOURS, [2040, 2, 30, 0, 0, 0], 1, false, false),
+            Err(Error::ParseInvalidDate)
+        );
+        assert_eq!(
+            step(&c, HOURS, [2040, 3, 5, 0, 0, 0], -1, false, false),
+            Err(Error::SetInvalidArguments)
+        );
+        assert_eq!(
+            step(&c, HOURS, [9999, 12, 31, 10, 0, 0], 5, false, false),
+            Err(Error::DatesOutOfRange)
+        );
+        assert_eq!(
+            nearest(&c, [2040, 13, 1, 0, 0, 0], true),
+            Err(Error::ParseInvalidDate)
+        );
     }
 }

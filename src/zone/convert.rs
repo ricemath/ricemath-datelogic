@@ -5,7 +5,7 @@
 //! time that a zone shows twice uses the standard (later) reading unless the caller prefers the
 //! daylight reading; two equal place texts give the time unchanged.
 
-use super::names::{Arg, ZoneNames, parse_offset_text};
+use super::names::{Arg, Resolution, ZoneNames, parse_offset_text};
 use super::period::{period_at_utc, period_at_wall};
 use crate::error::Error;
 
@@ -60,7 +60,12 @@ fn known(zone: &str) -> bool {
 /// Converts a wall time between two named zones.
 ///
 /// Equal texts give the time unchanged, with the period data of the zone when it is known.
-pub fn convert_zones(wall: i64, from: &str, to: &str, prefer_dst: bool) -> Result<Converted, Failure> {
+pub fn convert_zones(
+    wall: i64,
+    from: &str,
+    to: &str,
+    prefer_dst: bool,
+) -> Result<Converted, Failure> {
     if from == to {
         let found = period_at_wall(from, wall, prefer_dst).ok().flatten();
         return Ok(Converted {
@@ -127,7 +132,11 @@ pub fn convert_places(
 
 /// The place that a text names: empty text is the `local` zone, an offset such as `-0500` is a
 /// fixed place, any other text is a zone name, an alias or an abbreviation. `None` when unknown.
-pub fn place_of(text: &str, names: &ZoneNames, local: &str) -> Option<Place> {
+///
+/// An abbreviation selects the first of its matching zones that uses the abbreviation at the
+/// wall time `wall` (for `CST` in July: a zone that has `CST` then). When no zone uses it then
+/// (for `EDT` in January), the first matching zone is used.
+pub fn place_of(text: &str, names: &ZoneNames, local: &str, wall: i64) -> Option<Place> {
     if text.is_empty() {
         return Some(Place::Zone(local.to_owned()));
     }
@@ -137,10 +146,16 @@ pub fn place_of(text: &str, names: &ZoneNames, local: &str) -> Option<Place> {
     if let Some(zone) = names.lookup_name(text) {
         return Some(Place::Zone(zone));
     }
-    match names.resolve_first(&[Arg::Text(text.to_owned())]) {
-        Ok(Some(zone)) => Some(Place::Zone(zone)),
-        _ => None,
-    }
+    let Resolution::Zones(zones) = names.resolve_all(&[Arg::Text(text.to_owned())]) else {
+        return None;
+    };
+    let in_use = zones.iter().find(|z| {
+        period_at_wall(z, wall, false)
+            .ok()
+            .flatten()
+            .is_some_and(|p| p.abbreviation == text)
+    });
+    in_use.or_else(|| zones.first()).cloned().map(Place::Zone)
 }
 
 /// Converts a wall time between two place texts. `None` for an unknown place or a time that the
@@ -152,7 +167,10 @@ pub fn convert_text(
     names: &ZoneNames,
     local: &str,
 ) -> Option<i64> {
-    let (from, to) = (place_of(from, names, local)?, place_of(to, names, local)?);
+    let (from, to) = (
+        place_of(from, names, local, wall)?,
+        place_of(to, names, local, wall)?,
+    );
     convert_places(wall, &from, &to, false).ok().map(|c| c.wall)
 }
 
@@ -181,9 +199,18 @@ mod tests {
             go("2040-03-11 02:30:00", "America/New_York", "Etc/UTC", false),
             Err(Failure::InvalidTime)
         );
-        assert_eq!(go("2040-03-11 12:00:00", "No/Zone", "Etc/UTC", false), Err(Failure::UnknownSource));
-        assert_eq!(go("2040-03-11 12:00:00", "Etc/UTC", "No/Zone", false), Err(Failure::UnknownTarget));
-        assert_eq!(go("2040-03-11 12:00:00", "No/Zone", "No/Zone", false).unwrap(), "2040-03-11 12:00:00");
+        assert_eq!(
+            go("2040-03-11 12:00:00", "No/Zone", "Etc/UTC", false),
+            Err(Failure::UnknownSource)
+        );
+        assert_eq!(
+            go("2040-03-11 12:00:00", "Etc/UTC", "No/Zone", false),
+            Err(Failure::UnknownTarget)
+        );
+        assert_eq!(
+            go("2040-03-11 12:00:00", "No/Zone", "No/Zone", false).unwrap(),
+            "2040-03-11 12:00:00"
+        );
     }
 
     #[test]
@@ -199,6 +226,9 @@ mod tests {
         let wall = parse_shown("2040-03-10 12:00:00").unwrap();
         let got = convert_text(wall, "-0500", "+0530", &names, "Etc/UTC").map(shown);
         assert_eq!(got.as_deref(), Some("2040-03-10 22:30:00"));
-        assert_eq!(convert_text(wall, "bogus/zone", "", &names, "Etc/UTC"), None);
+        assert_eq!(
+            convert_text(wall, "bogus/zone", "", &names, "Etc/UTC"),
+            None
+        );
     }
 }

@@ -4,18 +4,18 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::business::Calendar;
-use ricemath_datelogic::events::{self, Event};
-use ricemath_datelogic::working::{self, Hours};
-use ricemath_datelogic::zone::context::{UNIVERSAL_ZONE, ZoneContext};
-use ricemath_datelogic::zone::convert::{self, Place};
-use ricemath_datelogic::zone::names::{Arg, Item, SetOutcome};
-use ricemath_datelogic::zone::period;
 use ricemath_datelogic::date_set::DateValue;
+use ricemath_datelogic::events::{self, Event};
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::recurrence::{Env, shown};
 use ricemath_datelogic::settings::{Context, RepeatRange};
 use ricemath_datelogic::week::WeekRules;
+use ricemath_datelogic::working::{self, Hours};
+use ricemath_datelogic::zone::context::{UNIVERSAL_ZONE, ZoneContext};
+use ricemath_datelogic::zone::convert::{self, Place};
+use ricemath_datelogic::zone::names::{Arg, Item, SetOutcome};
+use ricemath_datelogic::zone::period;
 
 /// The operations of this family.
 pub const OPERATIONS: Operations = &[("calendar.session", session as Handler)];
@@ -72,6 +72,8 @@ impl Session {
                 }
             }
         }
+        let mut zones = ZoneContext::new();
+        zones.set_environment("TZ", context.zone().unwrap_or("Etc/UTC"));
         let env = Env {
             rules: WeekRules::default(),
             now: [2040, 2, 28, 10, 20, 30],
@@ -83,7 +85,7 @@ impl Session {
         let events = events::load(&pairs(request, "events"), &context, &words);
         Self {
             text_profile: request.get("interface").and_then(Json::as_text) == Some("text"),
-            zones: ZoneContext::new(),
+            zones,
             events,
             context,
             words,
@@ -214,7 +216,11 @@ fn act(session: &mut Session, holidays: &mut Vec<(String, String)>, action: &Jso
             if session.text_profile {
                 return value_record(Json::Object(vec![member("working", working)]));
             }
-            let error = if status == 0 { "" } else { "parse/unrecognized" };
+            let error = if status == 0 {
+                ""
+            } else {
+                "parse/unrecognized"
+            };
             value_record(Json::Object(vec![
                 member("error", text(error)),
                 member("parse_status", Json::Int(status)),
@@ -235,7 +241,10 @@ fn act(session: &mut Session, holidays: &mut Vec<(String, String)>, action: &Jso
             let Some(f) = at else { return rejected() };
             let later = match action.get("later") {
                 Some(Json::Int(n)) => *n != 0,
-                _ => session.context.get("NearestPrefersLater").map_or(true, |v| v != "0"),
+                _ => session
+                    .context
+                    .get("NearestPrefersLater")
+                    .map_or(true, |v| v != "0"),
             };
             let moved = working::nearest(&calendar, f, later);
             value_record(text(&moved.map_or(String::new(), |m| shown(&m))))
@@ -277,7 +286,12 @@ fn act(session: &mut Session, holidays: &mut Vec<(String, String)>, action: &Jso
             } else {
                 names.set_offset_preference(&args)
             };
-            value_record(Json::List(preference_result(outcome)))
+            let mut result = preference_result(outcome);
+            // The offset form of this interface answers 0 for a stored preference.
+            if kind == "offset-preference" && result.is_empty() {
+                result.push(Json::Int(0));
+            }
+            value_record(Json::List(result))
         }
         "resolve" => {
             let name = action.get("name").and_then(Json::as_text).unwrap_or("");
@@ -293,7 +307,10 @@ fn act(session: &mut Session, holidays: &mut Vec<(String, String)>, action: &Jso
         "period" => {
             let (Some(zone), Some(wall)) = (
                 action.get("zone").and_then(Json::as_text),
-                action.get("at").and_then(Json::as_text).and_then(|a| session.wall(a)),
+                action
+                    .get("at")
+                    .and_then(Json::as_text)
+                    .and_then(|a| session.wall(a)),
             ) else {
                 return rejected();
             };
@@ -308,9 +325,10 @@ fn act(session: &mut Session, holidays: &mut Vec<(String, String)>, action: &Jso
             })
         }
         "period-starts" => {
-            let (Some(zone), Some(Json::Int(year))) =
-                (action.get("zone").and_then(Json::as_text), action.get("year"))
-            else {
+            let (Some(zone), Some(Json::Int(year))) = (
+                action.get("zone").and_then(Json::as_text),
+                action.get("year"),
+            ) else {
                 return rejected();
             };
             let list = period::periods_beginning(zone, Some(*year), *year).unwrap_or_default();
@@ -398,7 +416,9 @@ fn status_only(code: i64) -> Json {
 }
 
 fn conversion(wall: Option<i64>, from: &str, to: &str, prefer_dst: bool) -> Json {
-    let Some(wall) = wall else { return status_only(4) };
+    let Some(wall) = wall else {
+        return status_only(4);
+    };
     match convert::convert_zones(wall, from, to, prefer_dst) {
         Ok(c) => converted(&c),
         Err(failure) => status_only(failure.code()),
@@ -407,9 +427,16 @@ fn conversion(wall: Option<i64>, from: &str, to: &str, prefer_dst: bool) -> Json
 
 fn converted(c: &convert::Converted) -> Json {
     Json::Object(vec![
-        member("abbreviation", c.abbreviation.as_deref().map_or(Json::Null, text)),
+        member(
+            "abbreviation",
+            c.abbreviation.as_deref().map_or(Json::Null, text),
+        ),
         member("dst", c.dst.map_or(Json::Null, |d| Json::Int(i64::from(d)))),
-        member("offset", c.offset.map_or(Json::Null, |o| text(&period::offset_text(o)))),
+        member(
+            "offset",
+            c.offset
+                .map_or(Json::Null, |o| text(&period::offset_text(o))),
+        ),
         member("result", text(&period::shown(c.wall))),
         member("status", Json::Int(0)),
     ])
@@ -437,7 +464,11 @@ fn convert_with(session: &Session, action: &Json) -> Json {
     if matches!(action.get("as_text"), Some(Json::Bool(true))) {
         return record(status_only(4));
     }
-    let Some(wall) = action.get("at").and_then(Json::as_text).and_then(|a| session.wall(a)) else {
+    let Some(wall) = action
+        .get("at")
+        .and_then(Json::as_text)
+        .and_then(|a| session.wall(a))
+    else {
         return record(status_only(4));
     };
     let local = session.local();
@@ -450,10 +481,12 @@ fn convert_with(session: &Session, action: &Json) -> Json {
         "from-local" => (local.clone(), chosen(&universal)),
         _ => return rejected(),
     };
-    record(match convert::convert_places(wall, &Place::Zone(from), &Place::Zone(to), prefer_dst) {
-        Ok(c) => converted(&c),
-        Err(failure) => status_only(failure.code()),
-    })
+    record(
+        match convert::convert_places(wall, &Place::Zone(from), &Place::Zone(to), prefer_dst) {
+            Ok(c) => converted(&c),
+            Err(failure) => status_only(failure.code()),
+        },
+    )
 }
 
 fn change_zone(session: &Session, action: &Json) -> Json {
@@ -470,7 +503,9 @@ fn change_zone(session: &Session, action: &Json) -> Json {
     let parsed = parse_instant(at, &session.context, &session.words, &Options::default())
         .ok()
         .and_then(|p| DateValue::from_parsed(&p).ok());
-    let Some(value) = parsed else { return fail("parse/unrecognized") };
+    let Some(value) = parsed else {
+        return fail("parse/unrecognized");
+    };
     let zone = session
         .zones
         .names()
@@ -505,7 +540,10 @@ fn event_action(session: &Session, action: &Json) -> Json {
         },
         _ => return rejected(),
     };
-    if action.get("total").is_some_and(|t| !matches!(t, Json::Null)) {
+    if action
+        .get("total")
+        .is_some_and(|t| !matches!(t, Json::Null))
+    {
         return rejected();
     }
     let list: Vec<Json> = if matches!(action.get("changes"), Some(Json::Bool(true))) {

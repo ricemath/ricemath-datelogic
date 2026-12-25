@@ -6,10 +6,10 @@
 //! that no form reads is skipped. The end of an event is inclusive in the shown records: an event
 //! from 10:00 for one hour ends at 10:59:59.
 
+use crate::date_set::DateValue;
 use crate::language::WordTable;
 use crate::parse_text::{Options, parse_instant};
 use crate::settings::Context;
-use crate::date_set::DateValue;
 use crate::zone::period::{epoch_from_fields, fields_of};
 
 /// One event. `end` is the first second after the event. Times are local seconds.
@@ -101,7 +101,10 @@ pub fn changes(events: &[Event], from: i64, to: i64) -> Vec<(i64, Vec<String>)> 
     let mut previous: Vec<String> = Vec::new();
     let mut result = Vec::new();
     for t in times {
-        let names: Vec<String> = active_at(events, t).iter().map(|e| e.name.clone()).collect();
+        let names: Vec<String> = active_at(events, t)
+            .iter()
+            .map(|e| e.name.clone())
+            .collect();
         if names != previous {
             result.push((t, names.clone()));
         }
