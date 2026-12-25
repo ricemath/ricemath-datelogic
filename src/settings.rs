@@ -538,6 +538,11 @@ impl Context {
         Ok(outcome)
     }
 
+    /// Go back to the system clock (no fixed or running clock).
+    pub fn use_system_clock(&mut self) {
+        self.clock = Clock::System;
+    }
+
     /// Add a holiday (date text and name). Dates are checked by a later task.
     pub fn add_holiday(&mut self, date: &str, name: &str) {
         self.holidays.push((date.to_string(), name.to_string()));
