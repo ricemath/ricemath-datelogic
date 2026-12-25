@@ -17,6 +17,7 @@ pub mod offset_text;
 pub mod parse;
 pub mod parse_text;
 pub mod recurrence;
+pub mod serialized;
 pub mod settings;
 pub mod value;
 pub mod week;

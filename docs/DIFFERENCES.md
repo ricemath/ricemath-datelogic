@@ -635,6 +635,15 @@ Else use the numeric form. An offset that no zone has used, and that is a multip
 within 14 hours, is supported and labelled `GMT` and the signed hours. A repeated local hour in a
 zone name or a bare abbreviation takes the standard reading.
 
+## DL-25 decisions (serialized values)
+
+- Business durations carry days to weeks only when the weeks field is not zero (scenarios
+  `VSE-BUSINESS-SPLIT-HOUR-CARRY` and `VSE-BUSINESS-SPLIT-DAY-NOT-TO-WEEK`). Standard durations always
+  carry days to weeks.
+- A duration read as a value keeps hours as written (no carry to days), unlike split and join.
+- The option `mode` of a split or join of a `delta` is ignored; only the kind `business` selects
+  business units.
+
 ## DL-14 open points
 
 - Eight scenarios of date-only and time-only parsing in French, German, Swedish and Dutch need the
