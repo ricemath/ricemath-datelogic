@@ -7,6 +7,7 @@ use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::lifecycle::{Item, ItemKind, Via};
 use ricemath_datelogic::recurrence::Field;
+use ricemath_datelogic::zone::period;
 use std::collections::HashMap;
 
 /// The operations of this family.
@@ -62,6 +63,31 @@ fn root(what: &str, args: &[Json]) -> Json {
             }
             let op = if what == "split" { "value.split-fields" } else { "value.join-fields" };
             delegate("value-serialization", op, members)
+        }
+        "year-periods" => {
+            let (Some(Json::Text(zone)), Some(Json::Int(start))) = (args.first(), args.get(1))
+            else {
+                return rejected();
+            };
+            let end = match args.get(2) {
+                Some(Json::Int(e)) => *e,
+                _ => *start,
+            };
+            match period::periods_beginning(zone, Some(*start), end) {
+                Ok(list) => reply(Json::List(
+                    list.iter()
+                        .map(|p| {
+                            Json::Text(format!(
+                                "{} {} {}",
+                                period::shown(p.wall_start()),
+                                period::offset_text(p.utoff),
+                                p.abbreviation
+                            ))
+                        })
+                        .collect(),
+                )),
+                Err(_) => reply(Json::List(Vec::new())),
+            }
         }
         _ => rejected(),
     }
