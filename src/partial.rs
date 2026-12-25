@@ -115,7 +115,7 @@ fn resolve(zone: &Zone, wall: i64) -> std::result::Result<i64, Wall> {
     };
     match chosen {
         Some(p) => Ok(wall - i64::from(p.utoff)),
-        None if abbr.is_some() && found.is_empty() => Err(Wall::Gap),
+        None if found.is_empty() => Err(Wall::Gap),
         None => Err(Wall::Unknown),
     }
 }
@@ -215,6 +215,13 @@ pub fn parse_time_only(
         })
         .collect();
     if chunks.is_empty() {
+        return Err(Error::TimeOnlyUnrecognized);
+    }
+    if opts.other
+        && chunks
+            .iter()
+            .any(|c| matches!(c.to_lowercase().as_str(), "noon" | "midnight"))
+    {
         return Err(Error::TimeOnlyUnrecognized);
     }
     let zone = state.extract_zone(&mut chunks).map_err(unrecognized)?;
