@@ -244,7 +244,13 @@ impl Session {
             let value = Instant::from_epoch_seconds(parsed.utc).ok();
             // A wall-clock time that the zone skips is not a date.
             let shown = value.and_then(|v| wall_of(&zone, v).ok());
-            let skipped = shown.is_some_and(|w| w.utc_fields() != parsed.fields);
+            let mut local = self.context.clone();
+            let _ = local.set("zone", &zone);
+            let entered = parse_instant(input, &local, &words, &Options::default())
+                .map(|p| p.fields)
+                .unwrap_or(parsed.fields);
+            eprintln!("DBG {:?} {:?} {:?} {:?}", parsed.fields, entered, shown.map(|w| w.utc_fields()), parsed.utc);
+            let skipped = shown.is_some_and(|w| w.utc_fields() != entered);
             return match (value, skipped) {
                 (Some(value), false) => DateSlot {
                     value: Some(value),
