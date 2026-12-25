@@ -396,25 +396,19 @@ pub fn parse_date_text_with(
         }
         Some(month) => {
             let four = numbers.len() == 1 && first_len == 4;
-            if four && matches!(shape.as_str(), "M/n" | "nM" | "n/M" | "Mn") {
+            if four && matches!(shape.as_str(), "M/n" | "nM" | "n/M" | "Mn" | "M n" | "n M") {
                 if let Some(first) = context.month_year_order() {
                     let year = year_of(numbers[0], today_year, rule)?;
                     return month_year(year, month, first);
                 }
-                if shape != "Mn" {
+                if !matches!(shape.as_str(), "Mn" | "M n" | "n M") {
                     return Err(Error::ParseUnrecognized);
                 }
             }
-            // A month name, a blank and a four-digit year alone (`Feb 2040`) is the first day of
-            // that month in the default mode too: the scenarios do not define another reading.
-            if four
-                && matches!(shape.as_str(), "M n" | "n M")
-                && context.month_year_order().is_none()
-            {
-                let year = year_of(numbers[0], today_year, rule)?;
-                return month_year(year, month, true);
-            }
-            if shape == "Mn" && first_len > 2 {
+            // Without `MonthYearOrder`, digits that follow a month name are a day and a year:
+            // `Jun 2040` is June 20, year 40.
+            let joined = shape == "Mn" || (four && matches!(shape.as_str(), "M n" | "n M"));
+            if joined && first_len > 2 {
                 // Joined digits: day of two digits, then a year of two or four digits.
                 let (day, year) = numbers[0].split_at(2);
                 let year = year_of(year, today_year, rule)?;

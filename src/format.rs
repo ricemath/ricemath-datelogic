@@ -222,6 +222,7 @@ impl Render<'_> {
     }
 
     fn am_pm(&self) -> &'static str {
+<<<<<<< HEAD
         let own = self.words.extra.am_pm[usize::from(self.m.fields[3] >= 12)];
         if !own.is_empty() {
             own
@@ -229,6 +230,18 @@ impl Render<'_> {
             "AM"
         } else {
             "PM"
+=======
+        self.am_pm_text(self.m.fields[3] >= 12)
+    }
+
+    fn am_pm_text(&self, pm: bool) -> &'static str {
+        let extra = &self.words.extra;
+        match (pm, extra.am.is_empty(), extra.pm.is_empty()) {
+            (false, true, _) => "AM",
+            (false, false, _) => extra.am,
+            (true, _, true) => "PM",
+            (true, _, false) => extra.pm,
+>>>>>>> origin/dev-001
         }
     }
 
@@ -251,13 +264,20 @@ impl Render<'_> {
     }
 
     fn weekday_letter(&self, n: i64) -> String {
+<<<<<<< HEAD
         if self.words.extra.prefix_letters {
             return self.unique_prefix(n);
         }
+=======
+        let own = usize::try_from(n - 1)
+            .ok()
+            .and_then(|i| self.words.extra.letters.get(i))
+            .filter(|t| !t.is_empty());
+>>>>>>> origin/dev-001
         usize::try_from(n - 1)
             .ok()
             .and_then(|i| WEEKDAY_LETTERS.get(i))
-            .map_or_else(String::new, |t| (*t).to_owned())
+            .map_or_else(String::new, |t| own.unwrap_or(t).to_string())
     }
 
     /// The shortest start of a weekday name that no other weekday name has.
@@ -439,11 +459,15 @@ impl Render<'_> {
             "v" => Some(self.weekday_letter(in_range(7)?)),
             "B" => Some(self.month_name(in_range(12)?, false)),
             "b" => Some(self.month_name(in_range(12)?, true)),
+<<<<<<< HEAD
             "p" => {
                 let own = self.words.extra.am_pm[usize::from(in_range(2)? == 2)];
                 let default = if n == 1 { "AM" } else { "PM" };
                 Some(if own.is_empty() { default } else { own }.to_owned())
             }
+=======
+            "p" => Some(self.am_pm_text(in_range(2)? == 2).to_owned()),
+>>>>>>> origin/dev-001
             "E" => Some(self.words.extra.ordinal.text(in_range(53)?)),
             _ => None,
         }

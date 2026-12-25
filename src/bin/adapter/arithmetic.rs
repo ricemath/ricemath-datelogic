@@ -578,9 +578,9 @@ impl Session {
             now: [2040, 2, 28, 10, 20, 30],
             range: RepeatRange::None,
             zone: None,
-            work_week: Env::MONDAY_TO_FRIDAY,
             tomorrow_first: true,
             holidays: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
         };
         Calendar::new(&self.holidays, &self.context, &WordTable::english(), env)
     }

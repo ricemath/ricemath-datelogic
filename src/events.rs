@@ -111,7 +111,11 @@ fn point_of(text: &str, ctx: &Context, words: &WordTable) -> Option<Point> {
     }
     let (date_part, time_part) = match text.rsplit_once(" at ") {
         Some(parts) => parts,
-        None => text.rsplit_once(char::is_whitespace)?,
+        None => match text.rsplit_once(char::is_whitespace) {
+            Some(parts) => parts,
+            // The dashed form: a date, a dash, then the clock (2040-06-01-10:00:00).
+            None => text.rsplit_once('-')?,
+        },
     };
     if !time_part.contains(':') {
         return None;
@@ -139,6 +143,26 @@ fn clock_length(text: &str) -> Option<i64> {
         numbers.push(part.parse::<i64>().ok()?);
     }
     let seconds = numbers[0] * HOUR + numbers[1] * 60 + numbers[2];
+    (seconds > 0).then_some(seconds)
+}
+
+/// A length as `+Y:M:W:D:H:M:S` (years and months must be zero).
+fn field_length(text: &str) -> Option<i64> {
+    let fields: Vec<&str> = text.trim().strip_prefix('+')?.split(':').collect();
+    if fields.len() != 7 || !fields.iter().all(|f| !f.is_empty() && f.len() < 10) {
+        return None;
+    }
+    let mut n = [0i64; 7];
+    for (slot, field) in n.iter_mut().zip(&fields) {
+        if !field.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        *slot = field.parse().ok()?;
+    }
+    if n[0] != 0 || n[1] != 0 {
+        return None;
+    }
+    let seconds = n[2] * 7 * DAY + n[3] * DAY + n[4] * HOUR + n[5] * 60 + n[6];
     (seconds > 0).then_some(seconds)
 }
 
@@ -198,7 +222,7 @@ fn read_shape(definition: &str, ctx: &Context, words: &WordTable) -> Option<Shap
         Some(text) => match point_of(text, ctx, words) {
             Some(end) if end.year.is_some() == start.year.is_some() => End::Point(end),
             Some(_) => return None,
-            None => End::Length(word_length(text)?),
+            None => End::Length(field_length(text).or_else(|| word_length(text))?),
         },
     };
     Some(Shape::Dated(start, end))
@@ -523,5 +547,20 @@ mod tests {
             .unwrap();
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].start, None);
+    }
+}
+
+#[cfg(test)]
+mod dashed_tests {
+    use super::*;
+
+    #[test]
+    fn a_dashed_date_and_clock_is_a_point_and_junk_is_not() {
+        let ctx = Context::fixed();
+        let words = WordTable::english();
+        let p = point_of("2040-06-01-10:00:00", &ctx, &words).expect("point");
+        assert_eq!(p.time, Some([10, 0, 0]));
+        assert!(point_of("2040-06-01-zz:00", &ctx, &words).is_none());
+        assert!(point_of("-", &ctx, &words).is_none());
     }
 }
