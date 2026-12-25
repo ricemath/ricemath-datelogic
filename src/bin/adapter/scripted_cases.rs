@@ -481,14 +481,160 @@ fn function(what: &str, args: &[Json]) -> Json {
     }
 }
 
+/// The definitions of the script: events and holidays as `(definition, name)` pairs.
+#[derive(Default)]
+struct Defs {
+    events: Vec<(String, String)>,
+    holidays: Vec<(String, String)>,
+}
+
+impl Defs {
+    /// Adds the lines of a configuration text; a line `*Events` or `*Holidays` selects a part.
+    fn load(&mut self, text: &str) {
+        let mut events = true;
+        for line in text.lines() {
+            let line = line.trim();
+            if let Some(header) = line.strip_prefix('*') {
+                events = header.trim().eq_ignore_ascii_case("events");
+            } else if let Some((definition, name)) = line.split_once(" = ") {
+                let pair = (definition.trim().to_owned(), name.trim().to_owned());
+                if events {
+                    self.events.push(pair);
+                } else {
+                    self.holidays.push(pair);
+                }
+            }
+        }
+    }
+
+    fn pairs(list: &[(String, String)]) -> Json {
+        Json::List(
+            list.iter()
+                .map(|(d, n)| Json::List(vec![Json::Text(d.clone()), Json::Text(n.clone())]))
+                .collect(),
+        )
+    }
+
+    /// One `events` action of the business calendar family; the value of its record.
+    fn ask(&self, members: Vec<(String, Json)>) -> Option<Json> {
+        let mut action = vec![member("do", Json::Text("events".to_owned()))];
+        action.extend(members);
+        let request = Json::Object(vec![
+            member("interface", Json::Text("value".to_owned())),
+            member("events", Self::pairs(&self.events)),
+            member("holidays", Self::pairs(&self.holidays)),
+            member("actions", Json::List(vec![Json::Object(action)])),
+        ]);
+        match crate::table::lookup("zones-business", "calendar.session").map(|h| h(&request)) {
+            Some(Outcome::Value(Json::List(v))) => v.first()?.get("value").cloned(),
+            _ => None,
+        }
+    }
+}
+
+/// `[time, [names]]` pairs as `[time, names...]`.
+fn flatten_states(value: Json) -> Json {
+    match value {
+        Json::List(states) => Json::List(
+            states
+                .into_iter()
+                .map(|state| match state {
+                    Json::List(mut pair) if pair.len() == 2 => {
+                        let names = pair.pop();
+                        let mut row = pair;
+                        if let Some(Json::List(n)) = names {
+                            row.extend(n);
+                        }
+                        Json::List(row)
+                    }
+                    other => other,
+                })
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
+fn events_action(items: &mut HashMap<String, Item>, defs: &Defs, name: &str, args: &[Json]) -> Json {
+    let Some(at) = items
+        .get_mut(name)
+        .and_then(Item::as_value_mut)
+        .map(calc_text)
+    else {
+        return rejected();
+    };
+    let dates = args.iter().any(|a| a.as_text() == Some("dates"));
+    let mut members = vec![member("at", Json::Text(at))];
+    match args.first() {
+        Some(Json::Object(_)) => {
+            let end = args
+                .first()
+                .and_then(|a| a.get("value"))
+                .and_then(Json::as_text)
+                .and_then(|n| items.get_mut(n))
+                .and_then(Item::as_value_mut)
+                .map(calc_text);
+            let Some(end) = end else { return rejected() };
+            members.push(member("span", Json::Text("interval".to_owned())));
+            members.push(member("end", Json::Text(end)));
+        }
+        Some(Json::Int(_)) => members.push(member("span", Json::Text("day".to_owned()))),
+        _ => members.push(member("span", Json::Text("instant".to_owned()))),
+    }
+    members.push(member("changes", Json::Bool(dates)));
+    match defs.ask(members) {
+        Some(v) if dates => reply(flatten_states(v)),
+        Some(v) => reply(v),
+        None => rejected(),
+    }
+}
+
+fn event_list(defs: &Defs, args: &[Json]) -> Json {
+    let empty = || reply(Json::List(Vec::new()));
+    let Some(start) = args.first().and_then(Json::as_text) else {
+        return empty();
+    };
+    let mut members = vec![member("at", Json::Text(start.to_owned()))];
+    let form = match (args.get(1), args.get(2)) {
+        (Some(Json::Text(end)), form) => {
+            members.push(member("span", Json::Text("interval".to_owned())));
+            members.push(member("end", Json::Text(end.clone())));
+            form.cloned().unwrap_or(Json::Int(0))
+        }
+        (Some(form @ Json::Int(_)), _) => {
+            members.push(member("span", Json::Text("day".to_owned())));
+            form.clone()
+        }
+        _ => return empty(),
+    };
+    match form {
+        Json::Int(0) => members.push(member("changes", Json::Bool(true))),
+        Json::Int(n) => members.push(member("total", Json::Int(n))),
+        _ => return empty(),
+    }
+    match defs.ask(members) {
+        Some(Json::List(rows)) if args.len() < 4 => {
+            reply(Json::List(rows.into_iter().flat_map(|r| match r {
+                Json::List(pair) => pair,
+                other => vec![other],
+            }).collect()))
+        }
+        Some(v) => reply(v),
+        None => empty(),
+    }
+}
+
 /// Runs one action on a named value.
-fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
+fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
     let Some(name) = action.get("on").and_then(Json::as_text) else {
         return rejected();
     };
     let what = action.get("do").and_then(Json::as_text).unwrap_or("");
     let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
     if name == "functions" {
+        if what == "event-list" {
+            return event_list(defs, args);
+        }
         return function(what, args);
     }
     if name == "root" {
@@ -504,6 +650,9 @@ fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
     }
     if let Some(done) = recurrence_action(items, name, what, args) {
         return done;
+    }
+    if what == "events" {
+        return events_action(items, defs, name, args);
     }
     if matches!(what, "add" | "difference" | "sum") {
         let Some(right) = args.first() else {
@@ -593,6 +742,7 @@ fn run(request: &Json) -> Outcome {
         return Outcome::Rejected("value/invalid-request".to_owned());
     };
     let mut items: HashMap<String, Item> = HashMap::new();
+    let mut defs = Defs::default();
     let mut records = Vec::with_capacity(actions.len());
     for action in actions {
         let record = match action.get("do").and_then(Json::as_text) {
@@ -619,8 +769,14 @@ fn run(request: &Json) -> Outcome {
                     None => rejected(),
                 }
             }
-            Some("define" | "functions") => reply(Json::Null),
-            Some(_) => act(&mut items, action),
+            Some("define") => {
+                if let Some(text) = action.get("text").and_then(Json::as_text) {
+                    defs.load(text);
+                }
+                reply(Json::Null)
+            }
+            Some("functions") => reply(Json::Null),
+            Some(_) => act(&mut items, &defs, action),
             None => rejected(),
         };
         if std::path::Path::new("/tmp/dldebug.txt").exists() && record.get("rejected").is_some() {
