@@ -859,6 +859,7 @@ fn run(request: &Json) -> Outcome {
         return Outcome::Rejected("value/invalid-request".to_owned());
     };
     let mut items: HashMap<String, Item> = HashMap::new();
+    let local_zone = request.get("zone").and_then(Json::as_text).map(str::to_owned);
     let mut defs = Defs::default();
     let mut records = Vec::with_capacity(actions.len());
     for action in actions {
@@ -876,7 +877,12 @@ fn run(request: &Json) -> Outcome {
                     .and_then(|(n, k)| {
                         Item::create(Via::Constructor, Some(k), None, None, &[])
                             .ok()
-                            .map(|i| (n.to_owned(), i))
+                            .map(|i| {
+                                if let Some(zone) = &local_zone {
+                                    let _ = i.configure("tz", zone);
+                                }
+                                (n.to_owned(), i)
+                            })
                     });
                 match made {
                     Some((n, i)) => {

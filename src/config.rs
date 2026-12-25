@@ -438,16 +438,16 @@ impl Config {
         }
     }
 
-    /// A setting as text, as the interfaces show it. Names that only act read as an empty text.
-    ///
-    /// # Errors
-    ///
-    /// [`Error::SetUnknownOption`] for a name that is not a setting.
     /// The attempt limit: the stored text as a number; 100 when it is no number.
     pub fn search_limit(&self) -> i64 {
         self.limit_text.trim().parse().unwrap_or(100)
     }
 
+    /// A setting as text, as the interfaces show it. Names that only act read as an empty text.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::SetUnknownOption`] for a name that is not a setting.
     pub fn get_text(&self, name: &str) -> crate::Result<String> {
         let key = name.trim().to_ascii_lowercase();
         if let Some((_, text)) = self.raw.iter().find(|(k, _)| *k == key) {
