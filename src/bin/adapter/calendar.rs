@@ -527,4 +527,49 @@ mod tests {
             "[2039,12,31,0,0,0]"
         );
     }
+
+    #[test]
+    fn a_fraction_in_a_length_or_nth_weekday_request_is_rejected() {
+        assert_eq!(
+            ask("days-in-year", "calendar", "[2040.5]"),
+            "set/invalid-arguments"
+        );
+        assert_eq!(
+            ask("days-in-month", "calendar", "[2040,2.5]"),
+            "set/invalid-arguments"
+        );
+        assert_eq!(
+            ask("nth-weekday", "calendar", "[2040,1.5,2,4]"),
+            "set/invalid-arguments"
+        );
+        assert_eq!(ask("days-in-year", "calendar", "[2040.0]"), "366");
+    }
+
+    #[test]
+    fn a_fraction_of_a_leap_year_request_is_cut() {
+        assert_eq!(ask("leap-year", "calendar", "[2000.5]"), "1");
+    }
+
+    #[test]
+    fn the_century_rule_sets_the_year_of_a_short_year_text() {
+        let args = Json::parse("[\"00\"]").unwrap();
+        let rules = WeekRules::new(1, WeekOneRule::January(4));
+        let run_with = |rule| {
+            run(
+                "days-in-year",
+                "calendar",
+                args.as_list().unwrap(),
+                &rules,
+                rule,
+            )
+        };
+        assert_eq!(
+            run_with(ShortYearRule::Century(19)).unwrap().to_string(),
+            "365"
+        );
+        assert_eq!(
+            run_with(ShortYearRule::Century(20)).unwrap().to_string(),
+            "366"
+        );
+    }
 }
