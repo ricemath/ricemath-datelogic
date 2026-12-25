@@ -363,7 +363,7 @@ wrong, do not change the scenario. Report it.
     (SCR-REC-017). Decided in DL-68.
 13. A recurrence with an interval of zero in all fields has no end. No scenario has this case.
     Reject it.
-14. The week date `-9-W02-3` is rejected with `parse/unrecognized` (SCR-PAR-049). Decided in DL-68.
+14. The week date `-9-W02-3` is rejected with `parse/unrecognized` (SCR-PAR-049); a one-digit year must be the digit of the current year. Decided in DL-68.
 15. Some phrases of the languages give surprising results. For example, the Russian phrases for "3
     days later" have the time 15:00, because a part of the word is also read as a time.
 16. The text `next week Sunday` gives the Sunday of next week when weeks start on Sunday, with the
