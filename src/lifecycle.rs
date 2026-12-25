@@ -333,6 +333,13 @@ impl Item {
         }
     }
 
+    /// Adds a holiday (date text and name) to the configuration of the item.
+    pub fn add_holiday(&self, date: &str, name: &str) {
+        if let Ok(mut config) = config_of(self).try_borrow_mut() {
+            config.context_mut().add_holiday(date, name);
+        }
+    }
+
     /// Changes a setting of the shared configuration.
     ///
     /// # Errors

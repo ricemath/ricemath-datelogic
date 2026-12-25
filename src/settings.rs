@@ -699,14 +699,6 @@ impl Context {
         self.week_one
     }
 
-    /// A copy that reads numeric dates month first, as the dates of holiday definitions do.
-    #[must_use]
-    pub fn with_month_first(&self) -> Context {
-        let mut copy = self.clone();
-        copy.us_order = true;
-        copy
-    }
-
     /// `true` when `1/2/2040` reads month first (the setting `NumericDateOrder` is `US`).
     pub fn us_order(&self) -> bool {
         self.us_order
