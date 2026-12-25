@@ -219,9 +219,7 @@ impl OrdinalStyle {
             Self::Dot => format!("{day}."),
             Self::Period => polish::ordinal(day),
             Self::Plain => russian::ordinal(day),
-            Self::TurkishWords => {
-                turkish::ordinal(day).unwrap_or_else(|| day.to_string())
-            }
+            Self::TurkishWords => turkish::ordinal(day).unwrap_or_else(|| day.to_string()),
             Self::French => format!("{day}{}", if day == 1 { "er" } else { "e" }),
             Self::Italian => format!("{day}o"),
             Self::Catalan => format!(
