@@ -2,7 +2,8 @@
 
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
-use ricemath_datelogic::parse::parse_iso_date;
+use ricemath_datelogic::language::WordTable;
+use ricemath_datelogic::parse::parse_date_text;
 use ricemath_datelogic::settings::{Clock, Context};
 use ricemath_datelogic::value::UTC_ZONE;
 
@@ -32,6 +33,7 @@ fn context(config: Option<&Json>) -> Option<Context> {
             "default_time" => ("omittedtime", text),
             "two_digit_year" => ("shortyearrule", text),
             "month_year" if text == "default" => continue,
+            "month_year" => ("monthyearorder", text),
             _ => return None,
         };
         context.set(setting, text).ok()?;
@@ -69,7 +71,7 @@ fn date_from_text(context: &Context, action: &Json) -> Option<Json> {
     let is_value = action.get("profile").and_then(Json::as_text) == Some("value");
     let result = match action.get("text") {
         Some(Json::Text(text)) => {
-            parse_iso_date(text, [year, month, day], context.short_year_rule())
+            parse_date_text(text, [year, month, day], context, &WordTable::english())
         }
         _ => Err(ricemath_datelogic::Error::ParseEmpty),
     };
@@ -78,8 +80,11 @@ fn date_from_text(context: &Context, action: &Json) -> Option<Json> {
         .ok()?
         .eq_ignore_ascii_case("curr");
     let (time, value, error) = match result {
-        Ok([y, m, d]) => {
-            let (h, mi, s) = if current {
+        Ok(found) => {
+            let [y, m, d] = found.date;
+            let (h, mi, s) = if found.end_of_day {
+                (23, 59, 59)
+            } else if current {
                 (hour, minute, second)
             } else {
                 (0, 0, 0)

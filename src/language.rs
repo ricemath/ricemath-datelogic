@@ -77,7 +77,10 @@ impl WordTable {
     /// The ISO weekday number (1 Monday to 7 Sunday) of a word, ignoring letter case, or `None`.
     pub fn weekday_of(&self, word: &str) -> Option<i64> {
         let word = word.to_lowercase();
-        let index = self.weekdays.iter().position(|names| names.matches(&word))?;
+        let index = self
+            .weekdays
+            .iter()
+            .position(|names| names.matches(&word))?;
         i64::try_from(index + 1).ok()
     }
 }
