@@ -7,3 +7,4 @@ DL-27 89/89 pass; enable file added; gate running. Added modifiers ibd/nbd/iwN m
 - 2026-12-25T08:20:13Z launcher: no commit for 60 s; 669 s elapsed. Files changed so far: docs/worker-notes/demand-b16c770f52ae43d4833c6d4bae5c5ba0.md, src/bin/adapter/recurrence.rs, src/recurrence.rs, tools/spec-enabled/DL-27.txt.
 - 2026-12-25T08:21:13Z launcher: no commit for 60 s; 729 s elapsed. Files changed so far: docs/worker-notes/demand-b16c770f52ae43d4833c6d4bae5c5ba0.md, src/bin/adapter/recurrence.rs, src/recurrence.rs, tools/spec-enabled/DL-27.txt.
 - 2026-12-25T08:22:14Z launcher: no commit for 60 s; 790 s elapsed. Files changed so far: docs/worker-notes/demand-b16c770f52ae43d4833c6d4bae5c5ba0.md, src/bin/adapter/recurrence.rs, src/recurrence.rs, tools/spec-enabled/DL-27.txt.
+Gate green. Done.
