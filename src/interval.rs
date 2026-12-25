@@ -433,9 +433,9 @@ impl Interval {
             if tokens.len() != 1 {
                 return Err(bad);
             }
-            Self::read_colons(tokens[0], &mut whole)?;
+            Self::read_colons(tokens[0], &mut whole, &mut frac)?;
         } else if tokens.len() == 1 && read_number(tokens[0]).is_some_and(|n| n.frac == 0.0) {
-            Self::read_colons(tokens[0], &mut whole)?;
+            Self::read_colons(tokens[0], &mut whole, &mut frac)?;
         } else {
             Self::read_words(&tokens, &mut whole, &mut frac)?;
         }
@@ -464,7 +464,7 @@ impl Interval {
         Ok(interval)
     }
 
-    fn read_colons(token: &str, whole: &mut [i64; 7]) -> Result<()> {
+    fn read_colons(token: &str, whole: &mut [i64; 7], frac: &mut [f64; 7]) -> Result<()> {
         let parts: Vec<&str> = token.split(':').collect();
         if parts.len() > 7 {
             return Err(Error::ParseInvalidDuration);
@@ -476,8 +476,7 @@ impl Interval {
             if part.is_empty() {
                 continue;
             }
-            let number = read_number(part)
-                .filter(|n| n.frac == 0.0 && part.chars().any(|c| c.is_ascii_digit()));
+            let number = read_number(part).filter(|_| part.chars().any(|c| c.is_ascii_digit()));
             let Some(number) = number else {
                 return Err(Error::ParseInvalidDuration);
             };
@@ -492,6 +491,7 @@ impl Interval {
             } else {
                 number.whole
             };
+            frac[offset + index] = if negative { -number.frac } else { number.frac };
             any = true;
         }
         if any {
@@ -1055,7 +1055,11 @@ impl Interval {
             (Calc::Exact, Mode::Business) => &[&[0, 1], &[2], &[3, 4, 5, 6]],
             (Calc::Semi, Mode::Business) => &[&[0, 1], &[2, 3, 4, 5, 6]],
         };
-        let group = groups.iter().find(|g| g.contains(&first)).copied().unwrap_or(&[]);
+        let group = groups
+            .iter()
+            .find(|g| g.contains(&first))
+            .copied()
+            .unwrap_or(&[]);
         let sum: i128 = group
             .iter()
             .filter(|&&i| match kind {
