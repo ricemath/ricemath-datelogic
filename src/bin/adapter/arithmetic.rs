@@ -42,10 +42,6 @@ fn member(name: &str, value: Json) -> (String, Json) {
     (name.to_owned(), value)
 }
 
-fn rejected() -> Json {
-    Json::Object(vec![member("rejected", Json::Bool(true))])
-}
-
 fn none_record() -> Json {
     Json::Object(vec![member("kind", text("none"))])
 }
@@ -160,8 +156,7 @@ struct Session {
 
 impl Session {
     fn parse_interval(&self, input: &str, args: &[Json]) -> IntervalSlot {
-        let result = parse_options(args)
-            .and_then(|o| Interval::parse(input, &o, &self.schedule));
+        let result = parse_options(args).and_then(|o| Interval::parse(input, &o, &self.schedule));
         match result {
             Ok(value) => IntervalSlot {
                 value: Some(value),
@@ -180,7 +175,11 @@ impl Session {
         let found = parse_date_text(input, [2040, 2, 28], &self.context, &WordTable::english())
             .and_then(|d| {
                 let [y, m, day] = d.date;
-                let (h, mi, s) = if d.end_of_day { (23, 59, 59) } else { (0, 0, 0) };
+                let (h, mi, s) = if d.end_of_day {
+                    (23, 59, 59)
+                } else {
+                    (0, 0, 0)
+                };
                 Instant::from_epoch_seconds(ricemath_datelogic::calendar::epoch_seconds(
                     y, m, day, h, mi, s,
                 )?)
@@ -241,8 +240,8 @@ impl Session {
                 let slot = self.interval(name)?;
                 let key = args.first().and_then(Json::as_text)?;
                 let value = args.get(1).and_then(Json::as_text)?;
-                let known = key.eq_ignore_ascii_case("language")
-                    && value.eq_ignore_ascii_case("english");
+                let known =
+                    key.eq_ignore_ascii_case("language") && value.eq_ignore_ascii_case("english");
                 let status = (!known).then_some(Error::SetUnknownOption);
                 Some(interval_record(slot, status))
             }
@@ -339,9 +338,10 @@ impl Session {
             Some(Json::Int(n)) => *n,
             _ => 0,
         };
-        let normalize = !args
-            .iter()
-            .any(|a| a.as_text().is_some_and(|t| t.eq_ignore_ascii_case("nonormalize")));
+        let normalize = !args.iter().any(|a| {
+            a.as_text()
+                .is_some_and(|t| t.eq_ignore_ascii_case("nonormalize"))
+        });
         if action.get("raw_right") == Some(&Json::Bool(true)) {
             return Some(none_record());
         }
@@ -416,9 +416,4 @@ fn session(request: &Json) -> Outcome {
         }
     }
     Outcome::Value(Json::List(records))
-}
-
-#[allow(dead_code)] // The record of a rejected action is used by later actions.
-fn _unused() -> Json {
-    rejected()
 }

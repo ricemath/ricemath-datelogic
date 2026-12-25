@@ -423,7 +423,8 @@ impl Interval {
                 Some(_) => Mode::Business,
             }
         };
-        let no_normalize = options.no_normalize || options.mode_word.as_deref() == Some("nonormalize");
+        let no_normalize =
+            options.no_normalize || options.mode_word.as_deref() == Some("nonormalize");
         let mut fields = Self::spread_fractions(whole, frac, mode, schedule)?;
         if negate {
             for f in &mut fields {
@@ -451,7 +452,8 @@ impl Interval {
             if part.is_empty() {
                 continue;
             }
-            let number = read_number(part).filter(|n| n.frac == 0.0 && part.chars().any(|c| c.is_ascii_digit()));
+            let number = read_number(part)
+                .filter(|n| n.frac == 0.0 && part.chars().any(|c| c.is_ascii_digit()));
             let Some(number) = number else {
                 return Err(Error::ParseInvalidDuration);
             };
@@ -461,10 +463,18 @@ impl Interval {
             if let Some(sign) = number.sign {
                 negative = sign;
             }
-            whole[offset + index] = if negative { -number.whole } else { number.whole };
+            whole[offset + index] = if negative {
+                -number.whole
+            } else {
+                number.whole
+            };
             any = true;
         }
-        if any { Ok(()) } else { Err(Error::ParseInvalidDuration) }
+        if any {
+            Ok(())
+        } else {
+            Err(Error::ParseInvalidDuration)
+        }
     }
 
     fn read_words(tokens: &[&str], whole: &mut [i64; 7], frac: &mut [f64; 7]) -> Result<()> {
@@ -526,7 +536,9 @@ impl Interval {
             }
             let t = target[i];
             let step = moved.trunc();
-            whole[t] = whole[t].checked_add(step as i64).ok_or(Error::ParseInvalidDuration)?;
+            whole[t] = whole[t]
+                .checked_add(step as i64)
+                .ok_or(Error::ParseInvalidDuration)?;
             frac[t] += moved - step;
         }
         Ok(whole)
@@ -683,18 +695,15 @@ impl Interval {
                 }
             }
         }
-        match list_named {
-            Some(word @ ("business" | "standard")) => {
-                if mode_named {
-                    return Err(Error::SetInvalidArguments);
-                }
-                mode = if word == "business" {
-                    Mode::Business
-                } else {
-                    Mode::Standard
-                };
+        if let Some(word @ ("business" | "standard")) = list_named {
+            if mode_named {
+                return Err(Error::SetInvalidArguments);
             }
-            _ => {}
+            mode = if word == "business" {
+                Mode::Business
+            } else {
+                Mode::Standard
+            };
         }
         within(&fields)?;
         let mut result = Self {
@@ -875,7 +884,12 @@ impl Interval {
         out
     }
 
-    fn directive(&self, chars: &[char], start: usize, schedule: &Schedule) -> Option<(String, usize)> {
+    fn directive(
+        &self,
+        chars: &[char],
+        start: usize,
+        schedule: &Schedule,
+    ) -> Option<(String, usize)> {
         let mut at = start;
         let mut plus = false;
         let mut side = None;
@@ -945,7 +959,10 @@ impl Interval {
             } else {
                 ""
             };
-            return Some((style.finish(sign, &value.unsigned_abs().to_string(), true), at + 2));
+            return Some((
+                style.finish(sign, &value.unsigned_abs().to_string(), true),
+                at + 2,
+            ));
         }
         let (from, to) = (unit(1)?, unit(2)?);
         if from > to {
@@ -1032,7 +1049,12 @@ impl Style {
 }
 
 /// The digits of a non-negative number for a range pattern.
-fn number_body(value: f64, precision: Option<usize>, width: Option<usize>, sign_length: usize) -> String {
+fn number_body(
+    value: f64,
+    precision: Option<usize>,
+    width: Option<usize>,
+    sign_length: usize,
+) -> String {
     if let Some(p) = precision {
         return format!("{value:.p$}");
     }
@@ -1093,13 +1115,24 @@ mod tests {
     fn words_and_signs() {
         assert_eq!(parse("two days").unwrap().field_text(), "0:0:0:2:0:0:0");
         assert_eq!(parse("2 days ago").unwrap().field_text(), "0:0:0:-2:0:0:0");
-        assert_eq!(parse("-1 year 2 days").unwrap().field_text(), "-1:0:0:2:0:0:0");
+        assert_eq!(
+            parse("-1 year 2 days").unwrap().field_text(),
+            "-1:0:0:2:0:0:0"
+        );
         assert_eq!(parse("1.5 days").unwrap().field_text(), "0:0:0:1:12:0:0");
     }
 
     #[test]
     fn bad_text_is_a_typed_error() {
-        for text in ["", "junk", "+", "1:2:3:4:5:6:7:8", "1 day 2 day", "1 year 2:3", "x"] {
+        for text in [
+            "",
+            "junk",
+            "+",
+            "1:2:3:4:5:6:7:8",
+            "1 day 2 day",
+            "1 year 2:3",
+            "x",
+        ] {
             assert!(parse(text).is_err(), "{text}");
         }
         assert_eq!(parse(""), Err(Error::ParseEmptyDuration));
@@ -1111,8 +1144,14 @@ mod tests {
     fn conversions_and_patterns() {
         let a = parse("1:2:3:4:5:6:7").unwrap();
         let schedule = Schedule::standard_week();
-        assert_eq!(a.convert(Kind::Exact, &schedule).field_text(), "0:0:0:0:10831:53:31");
-        assert_eq!(a.render("%syy|%Dt|%.2sym", &schedule), "31556952|+1:2:+3:4:+5:6:7|38994804.00");
+        assert_eq!(
+            a.convert(Kind::Exact, &schedule).field_text(),
+            "0:0:0:0:10831:53:31"
+        );
+        assert_eq!(
+            a.render("%syy|%Dt|%.2sym", &schedule),
+            "31556952|+1:2:+3:4:+5:6:7|38994804.00"
+        );
         assert_eq!(a.render("%q %hsy %", &schedule), "%q %hsy %");
     }
 
@@ -1121,19 +1160,32 @@ mod tests {
         let schedule = Schedule::standard_week();
         let a = parse("1:2:3:4:5:6:7").unwrap();
         let bad = [("type".to_owned(), Entry::Text("exact".to_owned()))];
-        assert_eq!(a.change(&bad, false, &schedule), Err(Error::SetInvalidArguments));
+        assert_eq!(
+            a.change(&bad, false, &schedule),
+            Err(Error::SetInvalidArguments)
+        );
         let twice = [
             ("year".to_owned(), Entry::Int(1)),
             ("Year".to_owned(), Entry::Int(2)),
         ];
         assert!(a.change(&twice, false, &schedule).is_err());
         let text = [("year".to_owned(), Entry::Text("x".to_owned()))];
-        assert_eq!(a.change(&text, false, &schedule), Err(Error::SetNonNumericField));
+        assert_eq!(
+            a.change(&text, false, &schedule),
+            Err(Error::SetNonNumericField)
+        );
     }
 
     #[test]
     fn too_large_fields_are_refused() {
-        assert!(Interval::new([MAX_FIELD + 1, 0, 0, 0, 0, 0, 0], Mode::Standard, Kind::Approx).is_err());
+        assert!(
+            Interval::new(
+                [MAX_FIELD + 1, 0, 0, 0, 0, 0, 0],
+                Mode::Standard,
+                Kind::Approx
+            )
+            .is_err()
+        );
         assert!(Schedule::new(0, 5).is_err());
     }
 }

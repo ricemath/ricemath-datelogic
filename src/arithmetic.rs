@@ -24,7 +24,8 @@ pub fn add_interval(instant: Instant, interval: &Interval, subtract: bool) -> Re
     let [year, month, day, hour, minute, second] = instant.utc_fields();
     let index = i128::from(year) * 12 + i128::from(month - 1) + f[0] * 12 + f[1];
     let new_year = i64::try_from(index.div_euclid(12)).map_err(|_| Error::SetInvalidArguments)?;
-    let new_month = i64::try_from(index.rem_euclid(12)).map_err(|_| Error::SetInvalidArguments)? + 1;
+    let new_month =
+        i64::try_from(index.rem_euclid(12)).map_err(|_| Error::SetInvalidArguments)? + 1;
     if !(1..=9999).contains(&new_year) {
         return Err(Error::SetInvalidArguments);
     }
