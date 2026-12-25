@@ -668,7 +668,11 @@ pub fn instant_of_wall(zone: &str, wall: Instant, later: bool, strict: bool) -> 
     } else if strict {
         return Err(Error::CalculateUnusableOperand);
     } else {
-        let probe = if later { seconds - 86_400 } else { seconds + 86_400 };
+        let probe = if later {
+            seconds - 86_400
+        } else {
+            seconds + 86_400
+        };
         let period = period_at_utc(zone, probe)?.ok_or(Error::DatesOutOfRange)?;
         seconds - i64::from(period.utoff)
     };
@@ -714,7 +718,12 @@ pub fn add_interval_in_zone(
         let start = wall_of(zone, instant)?;
         let wall = add_fields(start, [f[0], f[1], f[2], f[3], 0, 0, 0], subtract)?;
         // A skipped time moves in the direction of the movement.
-        instant_of_wall(zone, wall, wall.epoch_seconds() >= start.epoch_seconds(), false)?
+        instant_of_wall(
+            zone,
+            wall,
+            wall.epoch_seconds() >= start.epoch_seconds(),
+            false,
+        )?
     };
     shift_utc(moved, elapsed_seconds(f)?, subtract)
 }

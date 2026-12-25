@@ -17,7 +17,9 @@ use crate::value::Instant;
 const LIMIT_DAYS: i64 = 400_000;
 
 fn date_of(number: i64) -> Result<[i64; 3]> {
-    let seconds = number.checked_mul(86_400).ok_or(Error::SetInvalidArguments)?;
+    let seconds = number
+        .checked_mul(86_400)
+        .ok_or(Error::SetInvalidArguments)?;
     let [y, m, d, ..] = calendar::civil_from_epoch(seconds)?;
     Ok([y, m, d])
 }
@@ -110,7 +112,10 @@ fn walk(cal: &Calendar, date: Instant, amount: i128) -> Result<Instant> {
 
 fn parts(interval: &Interval) -> Result<([i64; 7], [i64; 7])> {
     let f = interval.fields();
-    Ok(([f[0], f[1], 0, 0, 0, 0, 0], [0, 0, f[2], f[3], f[4], f[5], f[6]]))
+    Ok((
+        [f[0], f[1], 0, 0, 0, 0, 0],
+        [0, 0, f[2], f[3], f[4], f[5], f[6]],
+    ))
 }
 
 fn move_working(
@@ -203,7 +208,10 @@ pub fn invert_business_in(
                 }
                 day -= 1;
             }
-            candidates.push(instant_at(found.ok_or(Error::SetInvalidArguments)?, cal.hours().0)?);
+            candidates.push(instant_at(
+                found.ok_or(Error::SetInvalidArguments)?,
+                cal.hours().0,
+            )?);
         }
     }
     let target = position(cal, date)?;

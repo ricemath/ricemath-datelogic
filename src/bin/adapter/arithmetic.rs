@@ -5,23 +5,22 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
+use ricemath_datelogic::arithmetic::{
+    CalcMode, add_interval_in_zone, check_size, civil, difference, instant_of_wall,
+    invert_interval_in_zone, range_interrupts, wall_of,
+};
 use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::business_arith::{add_business_in, invert_business_in};
-use ricemath_datelogic::arithmetic::{
-    CalcMode, add_interval_in_zone, check_size, civil, difference,
-    instant_of_wall, invert_interval_in_zone, range_interrupts,
-    wall_of,
-};
 use ricemath_datelogic::format::Moment;
 use ricemath_datelogic::interval::{Calc, Entry, Interval, Kind, Mode, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse::parse_date_text;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::recurrence::Env;
-use ricemath_datelogic::settings::RepeatRange;
-use ricemath_datelogic::week::WeekRules;
 use ricemath_datelogic::settings::Context;
+use ricemath_datelogic::settings::RepeatRange;
 use ricemath_datelogic::value::Instant;
+use ricemath_datelogic::week::WeekRules;
 use std::collections::HashMap;
 
 /// The operations of this family.
@@ -670,11 +669,7 @@ impl Session {
                 };
                 let zone = d.zone.clone();
                 if args.len() > 1 {
-                    return Some(self.store_date(
-                        name,
-                        Err(Error::CalculateUnusableOperand),
-                        zone,
-                    ));
+                    return Some(self.store_date(name, Err(Error::CalculateUnusableOperand), zone));
                 }
                 if let Err(error) = check_size(&interval) {
                     return Some(self.store_date(name, Err(error), zone));
@@ -834,7 +829,11 @@ fn pairs(list: Option<&Json>) -> Vec<(String, String)> {
 
 /// The setting text of a `yes` or `no` configuration value.
 fn flag_number(word: &str) -> &'static str {
-    if word.eq_ignore_ascii_case("yes") { "1" } else { "0" }
+    if word.eq_ignore_ascii_case("yes") {
+        "1"
+    } else {
+        "0"
+    }
 }
 
 /// The fixed context with the business settings of the configuration.
