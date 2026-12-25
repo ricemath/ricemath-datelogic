@@ -991,6 +991,7 @@ impl State<'_> {
             }
             [n, unit @ .., "ago"] if count_word(n).is_some() => unit_of(unit),
             [n, unit @ .., "from", "now"] if count_word(n).is_some() => unit_of(unit),
+            ["next" | "last", "week"] => Some(Unit::Week),
             _ => None,
         }
     }
