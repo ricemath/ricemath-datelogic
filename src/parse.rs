@@ -137,7 +137,7 @@ fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 
     };
     let iso = WeekRules::new(1, WeekOneRule::January(4)).map_err(invalid)?;
     let week_start = |week_year: i64, week: i64| -> Result<[i64; 3]> {
-        if week < 1 || week > iso.weeks_in_year(week_year).map_err(invalid)? {
+        if !(1..=53).contains(&week) {
             return Err(Error::ParseInvalidDate);
         }
         let (y, m, d) = iso.week_start(week_year, week).map_err(invalid)?;
@@ -273,7 +273,16 @@ fn named_roles(shape: &str, first_len: usize) -> Option<&'static str> {
                 "dy"
             }
         }
-        "n M/n" | "n nM" | "n n/M" => "yd",
+        "n M/n" | "n nM" | "n n/M" | "n n M" => "yd",
+        "M n" | "n M" => "d",
+        "M n n" => "dy",
+        "n M n" => {
+            if year_first {
+                "yd"
+            } else {
+                "dy"
+            }
+        }
         // A two-digit year before a month name that is joined to its day is not a form.
         "n Mn" if year_first => "yd",
         _ => return None,
@@ -320,6 +329,20 @@ pub fn parse_date_text(
     context: &Context,
     words: &WordTable,
 ) -> Result<DateText> {
+    parse_date_text_with(text, today, context, words, true)
+}
+
+/// Like [`parse_date_text`]; with `allow_iso` false the ISO 8601 forms are not tried first.
+///
+/// # Errors
+/// The errors of [`parse_date_text`].
+pub fn parse_date_text_with(
+    text: &str,
+    today: [i64; 3],
+    context: &Context,
+    words: &WordTable,
+    allow_iso: bool,
+) -> Result<DateText> {
     let rule = context.short_year_rule();
     let plain = |date| DateText {
         date,
@@ -328,8 +351,10 @@ pub fn parse_date_text(
     if text.is_empty() {
         return Err(Error::ParseEmpty);
     }
-    if let Ok(date) = parse_iso_date(text, today, rule) {
-        return Ok(plain(date));
+    if allow_iso {
+        if let Ok(date) = parse_iso_date(text, today, rule) {
+            return Ok(plain(date));
+        }
     }
     let (pieces, shape) = tokenize(text, words)?;
     let numbers: Vec<&str> = pieces
@@ -453,7 +478,8 @@ mod tests {
         assert_eq!(read("20é0"), Err(Error::ParseUnrecognized));
         assert_eq!(read("2041-02-29"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2041-366"), Err(Error::ParseInvalidDate));
-        assert_eq!(read("2041-W53-1"), Err(Error::ParseInvalidDate));
+        assert_eq!(read("2041-W53-1"), Ok([2041, 12, 30]));
+        assert_eq!(read("2041-W54-1"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2040-W09-8"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2040-13-01"), Err(Error::ParseInvalidDate));
     }
@@ -494,11 +520,19 @@ mod tests {
     }
 
     #[test]
+    fn month_name_with_blank_forms() {
+        let day = |r: Result<DateText>| r.map(|d| d.date);
+        assert_eq!(day(text("Feb 29", "", true)), Ok([2040, 2, 29]));
+        assert_eq!(day(text("29 Feb 2040", "", true)), Ok([2040, 2, 29]));
+        assert_eq!(day(text("2040 Dec 1", "", true)), Ok([2040, 12, 1]));
+        assert_eq!(text("Mar 2040 1", "", true), Err(Error::ParseUnrecognized));
+    }
+
+    #[test]
     fn bad_date_text_is_a_typed_error_and_never_a_panic() {
         assert_eq!(text("", "", true), Err(Error::ParseEmpty));
         for bad in [
             "Feb",
-            "Feb 29",
             "Feb//29",
             " ",
             "/",

@@ -600,3 +600,11 @@ current week, `---DD` (two digits) is a day of the current month.
 * Without `MonthYearOrder`, `Feb2040` reads day 20 and year 40 (scenario with the tag
   `@undecided`); `2040Feb`, `Feb/2040` and `2040/Feb` are rejected. With `first` or `last` a month
   name with a four-digit number alone is a month and year. `last` gives 23:59:59 of the last day.
+
+## DL-12: decisions for text forms
+
+- A number alone that is no ISO date and no `HHMMSS` clock is read as a count of seconds after the clock (`1`, `02292040`); the text `0` is empty.
+- A decimal hour (`16.05`) is a fraction of the hour (16:03:00) unless `PeriodTimeSeparator` is `1`.
+- `now` and `epoch N` ignore a zone suffix; all other forms read their wall time in the zone of the suffix.
+- `Sunday 15th` and `22nd Sunday` are the Nth such weekday of the year. ISO week 53 is always accepted and rolls into the next year.
+- A repeated local time is read as daylight time first.
