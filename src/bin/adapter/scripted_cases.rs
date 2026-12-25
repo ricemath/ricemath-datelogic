@@ -873,7 +873,10 @@ fn run(request: &Json) -> Outcome {
         return Outcome::Rejected("value/invalid-request".to_owned());
     };
     let mut items: HashMap<String, Item> = HashMap::new();
-    let local_zone = request.get("zone").and_then(Json::as_text).map(str::to_owned);
+    let local_zone = request
+        .get("zone")
+        .and_then(Json::as_text)
+        .map(str::to_owned);
     let mut defs = Defs::default();
     let mut records = Vec::with_capacity(actions.len());
     for action in actions {

@@ -1968,6 +1968,18 @@ impl Recurrence {
         let Some(frequency) = self.frequency.clone() else {
             return Ok(Vec::new());
         };
+        if frequency.sel[0]
+            .0
+            .iter()
+            .any(|i| matches!(i, Item::Span(0, _)))
+        {
+            self.error = Some(Error::DatesOutOfRange);
+            return Err(Error::DatesOutOfRange);
+        }
+        if frequency.sel[4..].iter().any(Sel::has_span) {
+            self.error = Some(Error::DatesReversedRange);
+            return Err(Error::DatesReversedRange);
+        }
         let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
         let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
         if low > high {
