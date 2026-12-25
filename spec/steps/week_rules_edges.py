@@ -100,10 +100,16 @@ def week_number(state, year, month, day, override):
         request["override_shape"] = "absent"
     else:
         request.update(override_shape="value", first_weekday=json.loads(override))
-    state["number"] = one({"op": "calendar.week-number-override",
-                           **state["profile"], **request})
+    (result,) = adapter.run(FAMILY, [{"op": "calendar.week-number-override",
+                                      **state["profile"], **request}])
+    state["number"] = result["value"] if result["completed"] else "rejected"
 
 
 @then(parsers.parse("the week number is {expected:d}"))
 def resulting_number(state, expected):
     assert state["number"] == expected
+
+
+@then("the week number request is rejected")
+def _number_rejected(state):
+    assert state["number"] == "rejected"

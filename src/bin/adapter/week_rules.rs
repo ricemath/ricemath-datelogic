@@ -331,7 +331,8 @@ pub fn week_setting(request: &Json) -> Outcome {
 }
 
 /// `calendar.week-number-override`: the week number of a date with an explicit first weekday.
-/// An omitted, absent or invalid override uses the configured first weekday.
+/// An omitted, absent or empty override uses the configured first weekday; an invalid one is
+/// rejected.
 pub fn week_number_override(request: &Json) -> Outcome {
     done((|| {
         let rule = match request.get("rule") {
@@ -342,10 +343,14 @@ pub fn week_number_override(request: &Json) -> Outcome {
             .get("configured_first")
             .ok_or(Error::SetUnknownOption)
             .and_then(weekday_setting)?;
+        // A value that is not 1 to 7 is rejected (decision of 2026-12-25); an omitted or empty
+        // override uses the configured first weekday.
         let override_value = match request.get("override_shape").and_then(Json::as_text) {
-            Some("value") => request
-                .get("first_weekday")
-                .and_then(|v| weekday_setting(v).ok()),
+            Some("value") => match request.get("first_weekday") {
+                None | Some(Json::Null) => None,
+                Some(Json::Text(text)) if text.is_empty() => None,
+                Some(value) => Some(weekday_setting(value)?),
+            },
             _ => None,
         };
         let rules = WeekRules::new(override_value.unwrap_or(configured), rule)?;

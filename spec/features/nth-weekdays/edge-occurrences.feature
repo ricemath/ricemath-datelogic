@@ -27,7 +27,7 @@ Feature: Weekday occurrences at boundaries
 
     Examples:
       | case           | function    | arguments          | value         |
-      | FRACTION-FIRST | nth-weekday | [2040, 1.5, 2, 4]  | [2040, 4, 3]  |
-      | FRACTION-LAST  | nth-weekday | [2040, -1.5, 2, 4] | [2040, 4, 24] |
+      | FRACTION-FIRST | nth-weekday | [2040, 1.5, 2, 4]  | rejected |
+      | FRACTION-LAST  | nth-weekday | [2040, -1.5, 2, 4] | rejected |
       | NEGATIVE-ZERO  | nth-weekday | [2040, -0.0, 2, 4] | rejected      |
-      | FRACTION-YEAR  | nth-weekday | [2040, 2.5, 2]     | [2040, 1, 10] |
+      | FRACTION-YEAR  | nth-weekday | [2040, 2.5, 2]     | rejected |

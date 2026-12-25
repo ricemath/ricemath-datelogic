@@ -17,14 +17,14 @@ Feature: Calendar lengths for unusual and invalid arguments
       | CL-CAL-M0-2040-SCALAR | calendar | default setting | calendar.days-in-month | [2040,0] | the request is rejected | month-zero-scalar |
       | CL-CAL-SHORT-M-DEFAULT | calendar | default setting | calendar.days-in-month | ["00",2] | number 29 | short-year |
       | CL-CAL-SHORT-Y-DEFAULT | calendar | default setting | calendar.days-in-year | ["00"] | number 366 | short-year |
-      | CL-CAL-SHORT-M-C19 | calendar | C19 | calendar.days-in-month | ["00",2] | number 29 | short-year |
-      | CL-CAL-SHORT-Y-C19 | calendar | C19 | calendar.days-in-year | ["00"] | number 366 | short-year |
+      | CL-CAL-SHORT-M-C19 | calendar | C19 | calendar.days-in-month | ["00",2] | number 28 | short-year |
+      | CL-CAL-SHORT-Y-C19 | calendar | C19 | calendar.days-in-year | ["00"] | number 365 | short-year |
       | CL-CAL-SHORT-M-C20 | calendar | C20 | calendar.days-in-month | ["00",2] | number 29 | short-year |
       | CL-CAL-SHORT-Y-C20 | calendar | C20 | calendar.days-in-year | ["00"] | number 366 | short-year |
       | CL-CAL-INVALID-M-OMITTED | calendar | default setting | calendar.days-in-month | [] | the request is rejected | invalid-month |
       | CL-CAL-INVALID-M-ABSENT | calendar | default setting | calendar.days-in-month | [2040,null] | the request is rejected | invalid-month |
       | CL-CAL-INVALID-M-TEXT | calendar | default setting | calendar.days-in-month | [2040,"x"] | the request is rejected | invalid-month |
-      | CL-CAL-INVALID-M-FRACTION | calendar | default setting | calendar.days-in-month | [2040,2.5] | number 29 | invalid-month |
+      | CL-CAL-INVALID-M-FRACTION | calendar | default setting | calendar.days-in-month | [2040,2.5] | the request is rejected | invalid-month |
       | CL-CAL-INVALID-M-NEGATIVE | calendar | default setting | calendar.days-in-month | [2040,-1] | the request is rejected | invalid-month |
       | CL-CAL-INVALID-M-HIGH | calendar | default setting | calendar.days-in-month | [2040,13] | the request is rejected | invalid-month |
       | CL-CAL-INVALID-M-YEAR-OMITTED | calendar | default setting | calendar.days-in-month | [2040] | the request is rejected | invalid-year-for-month |
@@ -35,7 +35,7 @@ Feature: Calendar lengths for unusual and invalid arguments
       | CL-CAL-INVALID-Y-OMITTED | calendar | default setting | calendar.days-in-year | [] | the request is rejected | invalid-year |
       | CL-CAL-INVALID-Y-ABSENT | calendar | default setting | calendar.days-in-year | [null] | the request is rejected | invalid-year |
       | CL-CAL-INVALID-Y-TEXT | calendar | default setting | calendar.days-in-year | ["x"] | the request is rejected | invalid-year |
-      | CL-CAL-INVALID-Y-FRACTION | calendar | default setting | calendar.days-in-year | [2040.5] | number 366 | invalid-year |
+      | CL-CAL-INVALID-Y-FRACTION | calendar | default setting | calendar.days-in-year | [2040.5] | the request is rejected | invalid-year |
       | CL-CAL-INVALID-Y-ZERO | calendar | default setting | calendar.days-in-year | [0] | number 366 | invalid-year |
       | CL-CAL-INVALID-Y-NEGATIVE | calendar | default setting | calendar.days-in-year | [-1] | number 365 | invalid-year |
       | CL-CAL-INVALID-Y-HIGH | calendar | default setting | calendar.days-in-year | [10000] | number 366 | invalid-year |
@@ -45,14 +45,14 @@ Feature: Calendar lengths for unusual and invalid arguments
       | CL-TEXT-M0-2040-SCALAR | text | default setting | calendar.days-in-month | [0,2040] | the request is rejected | month-zero-scalar |
       | CL-TEXT-SHORT-M-DEFAULT | text | default setting | calendar.days-in-month | [2,"00"] | number 29 | short-year |
       | CL-TEXT-SHORT-Y-DEFAULT | text | default setting | calendar.days-in-year | ["00"] | number 366 | short-year |
-      | CL-TEXT-SHORT-M-C19 | text | C19 | calendar.days-in-month | [2,"00"] | number 29 | short-year |
-      | CL-TEXT-SHORT-Y-C19 | text | C19 | calendar.days-in-year | ["00"] | number 366 | short-year |
+      | CL-TEXT-SHORT-M-C19 | text | C19 | calendar.days-in-month | [2,"00"] | number 28 | short-year |
+      | CL-TEXT-SHORT-Y-C19 | text | C19 | calendar.days-in-year | ["00"] | number 365 | short-year |
       | CL-TEXT-SHORT-M-C20 | text | C20 | calendar.days-in-month | [2,"00"] | number 29 | short-year |
       | CL-TEXT-SHORT-Y-C20 | text | C20 | calendar.days-in-year | ["00"] | number 366 | short-year |
       | CL-TEXT-INVALID-M-OMITTED | text | default setting | calendar.days-in-month | [] | the request is rejected | invalid-month |
       | CL-TEXT-INVALID-M-ABSENT | text | default setting | calendar.days-in-month | [null,2040] | the request is rejected | invalid-month |
       | CL-TEXT-INVALID-M-TEXT | text | default setting | calendar.days-in-month | ["x",2040] | the request is rejected | invalid-month |
-      | CL-TEXT-INVALID-M-FRACTION | text | default setting | calendar.days-in-month | [2.5,2040] | number 29 | invalid-month |
+      | CL-TEXT-INVALID-M-FRACTION | text | default setting | calendar.days-in-month | [2.5,2040] | the request is rejected | invalid-month |
       | CL-TEXT-INVALID-M-NEGATIVE | text | default setting | calendar.days-in-month | [-1,2040] | the request is rejected | invalid-month |
       | CL-TEXT-INVALID-M-HIGH | text | default setting | calendar.days-in-month | [13,2040] | the request is rejected | invalid-month |
       | CL-TEXT-INVALID-M-YEAR-OMITTED | text | default setting | calendar.days-in-month | [2] | the request is rejected | invalid-year-for-month |
@@ -63,7 +63,7 @@ Feature: Calendar lengths for unusual and invalid arguments
       | CL-TEXT-INVALID-Y-OMITTED | text | default setting | calendar.days-in-year | [] | the request is rejected | invalid-year |
       | CL-TEXT-INVALID-Y-ABSENT | text | default setting | calendar.days-in-year | [null] | the request is rejected | invalid-year |
       | CL-TEXT-INVALID-Y-TEXT | text | default setting | calendar.days-in-year | ["x"] | the request is rejected | invalid-year |
-      | CL-TEXT-INVALID-Y-FRACTION | text | default setting | calendar.days-in-year | [2040.5] | number 366 | invalid-year |
+      | CL-TEXT-INVALID-Y-FRACTION | text | default setting | calendar.days-in-year | [2040.5] | the request is rejected | invalid-year |
       | CL-TEXT-INVALID-Y-ZERO | text | default setting | calendar.days-in-year | [0] | number 366 | invalid-year |
       | CL-TEXT-INVALID-Y-NEGATIVE | text | default setting | calendar.days-in-year | [-1] | number 365 | invalid-year |
       | CL-TEXT-INVALID-Y-HIGH | text | default setting | calendar.days-in-year | [10000] | number 366 | invalid-year |

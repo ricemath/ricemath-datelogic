@@ -77,7 +77,7 @@ fn read_template(template: &str, text: &str) -> Option<Parts> {
 }
 
 /// The year of a two-digit text under a short-year rule.
-pub(crate) fn short_year(two: i64, rule: ShortYearRule, current_year: i64) -> i64 {
+pub fn short_year(two: i64, rule: ShortYearRule, current_year: i64) -> i64 {
     let window = |start: i64| start + (two - start).rem_euclid(100);
     match rule {
         ShortYearRule::Window(n) => window(current_year - i64::from(n)),
