@@ -16,6 +16,7 @@ pub mod navigation;
 pub mod offset_text;
 pub mod parse;
 pub mod parse_text;
+pub mod pattern;
 pub mod recurrence;
 pub mod serialized;
 pub mod settings;

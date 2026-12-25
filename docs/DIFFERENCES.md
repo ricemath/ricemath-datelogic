@@ -640,6 +640,21 @@ no case is stored.
 | Unknown selector | A well-formed selector `%<X=N>` outside its domain stays as written. |
 | Repeated local hour | A local time that the zone shows twice renders in standard time when the text has no zone name. |
 
+## DL-18: pattern parsing decisions
+
+`src/pattern.rs` follows these rules. No case is stored.
+
+| Topic | Rule |
+| --- | --- |
+| Directives | Letters that are no directive (`%l`, `%n`, `%<A=3>`) stay as written and match as text. A percent sign before another sign is that sign. A percent sign at the end is dropped. |
+| Completeness | A date needs month and day, or a day of the year. A year alone is accepted and not used (the date is the date of the clock). A time needs hour and minute. A week date needs year and week. Incomplete patterns are reported before repeated fields. |
+| Repeated fields | The ISO week year and the Sunday week year count as the year. The ISO week and the Sunday week count as the month. |
+| Week dates | The week gives its first day. A weekday of the pattern must be that day, so `%L-%U-%w` with weekday 1 gives `pattern/wrong-weekday`. |
+| Epoch | `%s` is an instant and `%o` is a local time in seconds. `%s` with `%Z` is `pattern-error/unknown-zone`. The text `0` is empty. |
+| Unknown zone word | A word of capital letters that no zone knows is read by its first letter, with the table of military zone letters in RFC 822, section 5.1 (signs as in that text). The word `XYZ` gives +11:00. |
+| Meridiem | Only English has `%p` words. |
+| Regular expressions | `^`, `$`, `.`, classes, groups, alternation and the quantifiers `* + ? {n,m}` (also lazy). An invalid expression is rejected before any text is read. A search that needs more than 400000 steps does not match. |
+
 ## DL-13: offsets in date text
 
 The module `src/offset_text.rs` reads `YYYY-MM-DD HH:MM:SS` and one zone part. The scenarios do not

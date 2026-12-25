@@ -67,35 +67,105 @@ impl WordTable {
         }
     }
 
-    /// The French table, from the Unicode CLDR 49.1.0 (`data/cldr-49.1.0/fr/ca-gregorian.json`,
-    /// formatting names, wide and abbreviated, without the final period).
+    /// The table of a language, by its English name (`French`, `German`, `Spanish`), ignoring
+    /// letter case. Names come from the Unicode CLDR 49.1.0, `ca-gregorian.json` of the language
+    /// (formatting names, wide and abbreviated, without the final period). `None` for another
+    /// language.
+    pub fn for_language(name: &str) -> Option<Self> {
+        type Pairs<'a> = &'a [(&'a str, &'a str)];
+        let (months, weekdays): (Pairs, Pairs) = match name.to_lowercase().as_str() {
+            "english" => return Some(Self::english()),
+            "french" => (
+                &[
+                    ("janvier", "janv"),
+                    ("février", "févr"),
+                    ("mars", "mars"),
+                    ("avril", "avr"),
+                    ("mai", "mai"),
+                    ("juin", "juin"),
+                    ("juillet", "juil"),
+                    ("août", "août"),
+                    ("septembre", "sept"),
+                    ("octobre", "oct"),
+                    ("novembre", "nov"),
+                    ("décembre", "déc"),
+                ],
+                &[
+                    ("lundi", "lun"),
+                    ("mardi", "mar"),
+                    ("mercredi", "mer"),
+                    ("jeudi", "jeu"),
+                    ("vendredi", "ven"),
+                    ("samedi", "sam"),
+                    ("dimanche", "dim"),
+                ],
+            ),
+            "german" => (
+                &[
+                    ("Januar", "Jan"),
+                    ("Februar", "Feb"),
+                    ("März", "März"),
+                    ("April", "Apr"),
+                    ("Mai", "Mai"),
+                    ("Juni", "Juni"),
+                    ("Juli", "Juli"),
+                    ("August", "Aug"),
+                    ("September", "Sept"),
+                    ("Oktober", "Okt"),
+                    ("November", "Nov"),
+                    ("Dezember", "Dez"),
+                ],
+                &[
+                    ("Montag", "Mo"),
+                    ("Dienstag", "Di"),
+                    ("Mittwoch", "Mi"),
+                    ("Donnerstag", "Do"),
+                    ("Freitag", "Fr"),
+                    ("Samstag", "Sa"),
+                    ("Sonntag", "So"),
+                ],
+            ),
+            "spanish" => (
+                &[
+                    ("enero", "ene"),
+                    ("febrero", "feb"),
+                    ("marzo", "mar"),
+                    ("abril", "abr"),
+                    ("mayo", "may"),
+                    ("junio", "jun"),
+                    ("julio", "jul"),
+                    ("agosto", "ago"),
+                    ("septiembre", "sept"),
+                    ("octubre", "oct"),
+                    ("noviembre", "nov"),
+                    ("diciembre", "dic"),
+                ],
+                &[
+                    ("lunes", "lun"),
+                    ("martes", "mar"),
+                    ("miércoles", "mié"),
+                    ("jueves", "jue"),
+                    ("viernes", "vie"),
+                    ("sábado", "sáb"),
+                    ("domingo", "dom"),
+                ],
+            ),
+            _ => return None,
+        };
+        let names = |list: &[(&str, &str)]| -> Vec<Names> {
+            list.iter()
+                .map(|(full, short)| Names::new(full, &[short]))
+                .collect()
+        };
+        Some(Self {
+            months: names(months).try_into().ok()?,
+            weekdays: names(weekdays).try_into().ok()?,
+        })
+    }
+
+    /// The French table (see [`Self::for_language`]).
     pub fn french() -> Self {
-        let month = |full, short| Names::new(full, &[short]);
-        Self {
-            months: [
-                month("janvier", "janv"),
-                month("février", "févr"),
-                month("mars", "mars"),
-                month("avril", "avr"),
-                month("mai", "mai"),
-                month("juin", "juin"),
-                month("juillet", "juil"),
-                month("août", "août"),
-                month("septembre", "sept"),
-                month("octobre", "oct"),
-                month("novembre", "nov"),
-                month("décembre", "déc"),
-            ],
-            weekdays: [
-                month("lundi", "lun"),
-                month("mardi", "mar"),
-                month("mercredi", "mer"),
-                month("jeudi", "jeu"),
-                month("vendredi", "ven"),
-                month("samedi", "sam"),
-                month("dimanche", "dim"),
-            ],
-        }
+        Self::for_language("french").unwrap_or_else(Self::english)
     }
 
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
