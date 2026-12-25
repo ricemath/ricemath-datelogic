@@ -1,0 +1,3 @@
+# worker notes demand-37dbfb6b9aae47f3aa65daf2690e0692
+- Plan: rewrite .github/workflows/release-ci.yml (native/musl/emulated jobs, pinned actions), add tests/ci_workflows.rs, check tests/ for Command/system-file use (SKIP pattern).
+- Found: release-ci.yml calls ricemath/ uses; tests have no Command::new (only src/zone/context.rs, not in scope); no /usr/share in tests.
