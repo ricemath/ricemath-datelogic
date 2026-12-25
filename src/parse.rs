@@ -494,7 +494,7 @@ mod tests {
     }
 
     #[test]
-    fn bad_text_is_a_typed_error_and_never_a_panic() {
+    fn bad_date_text_is_a_typed_error_and_never_a_panic() {
         assert_eq!(text("", "", true), Err(Error::ParseEmpty));
         for bad in [
             "Feb",
