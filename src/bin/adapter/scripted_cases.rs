@@ -65,6 +65,15 @@ fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
                 ("error", _) => reply(Json::Text(
                     value.take_error(false).map_or("", |e| e.code()).to_owned(),
                 )),
+                ("value", _) => {
+                    let f = value.fields(None);
+                    match f.as_slice() {
+                        [y, mo, d, h, mi, sec] => reply(Json::Text(format!(
+                            "{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{sec:02}"
+                        ))),
+                        _ => reply(Json::Null),
+                    }
+                }
                 ("amount", _) => reply(Json::Text(value.serialized(None))),
                 ("frequency", Some(t)) => status(value.set_frequency(t)),
                 ("base", Some(t)) => status(value.set_date_field(Field::Anchor, t)),
