@@ -16,6 +16,7 @@ use crate::language::WordTable;
 use crate::parse_text::Parsed;
 use crate::settings::{Clock, Context, WeekOneRule as SettingsRule};
 use crate::week::{WeekOneRule, WeekRules};
+use crate::zone::data::load_zone;
 use crate::zone::period::{epoch_from_fields, period_at_utc, period_at_wall};
 
 /// A date with its zone fields, ready to render.
@@ -31,6 +32,9 @@ pub struct Moment {
     pub is_dst: bool,
     /// The zone abbreviation.
     pub abbreviation: String,
+    /// The standard offset of the zone today, in seconds east of UTC, for a zone that uses
+    /// daylight saving time. `None` for any other zone.
+    pub current_standard: Option<i32>,
 }
 
 impl Moment {
@@ -59,8 +63,46 @@ impl Moment {
             utoff: period.utoff,
             is_dst: period.is_dst,
             abbreviation: period.abbreviation,
+            current_standard: load_zone(&parsed.zone)
+                .ok()
+                .and_then(|data| data.footer)
+                .and_then(|footer| footer_standard(&footer)),
         })
     }
+
+    /// The offset that `%o` adds to the instant: the offset of the period without its
+    /// daylight saving hour; outside daylight saving time, the standard offset of the zone today
+    /// when the zone uses daylight saving time, and the offset of the period otherwise.
+    fn epoch_shift(&self) -> i64 {
+        if self.is_dst {
+            i64::from(self.utoff) - 3600
+        } else {
+            self.current_standard.map_or(i64::from(self.utoff), i64::from)
+        }
+    }
+}
+
+/// The standard offset (seconds east of UTC) of a POSIX TZ text that has a daylight saving part.
+fn footer_standard(footer: &str) -> Option<i32> {
+    let rest = if let Some(inner) = footer.strip_prefix('<') {
+        inner.split_once('>')?.1
+    } else {
+        footer.trim_start_matches(|c: char| c.is_ascii_alphabetic())
+    };
+    let end = rest.find(|c: char| c.is_ascii_alphabetic() || c == '<')?;
+    let mut sign = -1;
+    let mut text = &rest[..end];
+    if let Some(t) = text.strip_prefix('-') {
+        sign = 1;
+        text = t;
+    } else if let Some(t) = text.strip_prefix('+') {
+        text = t;
+    }
+    let mut seconds = 0_i32;
+    for (part, unit) in text.split(':').zip([3600, 60, 1]) {
+        seconds = seconds.checked_add(part.parse::<i32>().ok()?.checked_mul(unit)?)?;
+    }
+    Some(sign * seconds)
 }
 
 const WEEKDAY_LETTERS: [&str; 7] = ["M", "T", "W", "Th", "F", "Sa", "S"];
@@ -262,8 +304,7 @@ impl Render<'_> {
             'z' => offset_text(self.m.utoff, false),
             'N' => offset_text(self.m.utoff, true),
             's' => self.m.utc.to_string(),
-            'o' => (self.m.utc + i64::from(self.m.utoff) - if self.m.is_dst { 3600 } else { 0 })
-                .to_string(),
+            'o' => (self.m.utc + self.m.epoch_shift()).to_string(),
             'G' => format!("{:04}", self.week.0),
             'W' if self.posix => {
                 format!("{:02}", posix_week(&self.rules, &self.m.fields, self.weekday, 1, self.week.0))
@@ -417,6 +458,7 @@ mod tests {
             utoff: 0,
             is_dst: false,
             abbreviation: "UTC".to_owned(),
+            current_standard: None,
         }
     }
 
@@ -449,6 +491,16 @@ mod tests {
         let bad = moment([2040, 13, 40, 25, 61, 61]);
         let text = render("%a %b %j %J %U %W %l", &bad, &Context::fixed(), &WordTable::english());
         assert!(text.len() < 200);
+    }
+
+    #[test]
+    fn footer_gives_standard_offset_or_nothing() {
+        assert_eq!(footer_standard("EST5EDT,M3.2.0,M11.1.0"), Some(-18000));
+        assert_eq!(footer_standard("<+1030>-10:30<+11>-11,M10.1.0,M4.1.0"), Some(37800));
+        assert_eq!(footer_standard("IST-1GMT0,M10.5.0,M3.5.0/1"), Some(3600));
+        assert_eq!(footer_standard("GMT0"), None);
+        assert_eq!(footer_standard(""), None);
+        assert_eq!(footer_standard("<"), None);
     }
 
     #[test]
