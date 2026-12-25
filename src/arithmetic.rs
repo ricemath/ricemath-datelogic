@@ -289,8 +289,10 @@ pub fn invert_business(
     let early = add_business(date, &rest, true, day_start, schedule)?;
     let calendar = add_fields(early, months, true)?;
     let moved = add_business(calendar, &zero, false, day_start, schedule)?;
-    let mut candidates = vec![calendar];
-    if moved != calendar {
+    let mut candidates = Vec::new();
+    if moved == calendar {
+        candidates.push(calendar);
+    } else {
         let end = add_business(calendar, &zero, true, day_start, schedule)?;
         let start = (end.epoch_seconds() - 1).div_euclid(86_400) * 86_400 + day_start;
         candidates.push(moved);
