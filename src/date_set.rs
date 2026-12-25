@@ -255,12 +255,7 @@ fn number_list(arg: &SetArg, count: usize, bad: Error, long: Error) -> Result<Ve
 }
 
 fn date_list(arg: &SetArg) -> Result<[i64; 6]> {
-    let n = number_list(
-        arg,
-        6,
-        Error::SetInvalidDateArgument,
-        Error::SetInvalidDate,
-    )?;
+    let n = number_list(arg, 6, Error::SetInvalidDateArgument, Error::SetInvalidDate)?;
     let f = [n[0], n[1], n[2], n[3], n[4], n[5]];
     if !valid_date(f[0], f[1], f[2]) || !valid_clock(f[3], f[4], f[5], true) {
         return Err(Error::SetInvalidDateArgument);
@@ -452,10 +447,7 @@ mod tests {
             go(Some("zone"), &[SetArg::Text("Not/A_Zone".into())]),
             Err(Error::SetInvalidDate)
         );
-        assert_eq!(
-            go(Some("zdate"), &[]),
-            Err(Error::SetInvalidArguments)
-        );
+        assert_eq!(go(Some("zdate"), &[]), Err(Error::SetInvalidArguments));
     }
 
     #[test]
@@ -465,7 +457,12 @@ mod tests {
             Ok(None)
         );
         assert_eq!(
-            replace(Current::Failed(Error::ParseUnrecognized), Some("h"), &[n(1)], "Etc/UTC"),
+            replace(
+                Current::Failed(Error::ParseUnrecognized),
+                Some("h"),
+                &[n(1)],
+                "Etc/UTC"
+            ),
             Err(Error::ParseUnrecognized)
         );
     }
@@ -473,9 +470,41 @@ mod tests {
     #[test]
     fn overlap_flags() {
         let v = DateValue::from_civil("America/New_York", [2024, 11, 3, 0, 30, 0], true).unwrap();
-        let hour = |flag: Option<i64>| {
-            v.with_field("h", 1, flag).unwrap().utc_fields()[3]
-        };
+        let hour = |flag: Option<i64>| v.with_field("h", 1, flag).unwrap().utc_fields()[3];
         assert_eq!((hour(None), hour(Some(0)), hour(Some(1))), (5, 6, 5));
+    }
+}
+
+#[cfg(test)]
+mod text_tests {
+    use super::*;
+
+    #[test]
+    fn text_field_ranges_and_hour_24() {
+        let v = DateValue::from_civil("Etc/UTC", [2040, 2, 29, 16, 5, 9], true).unwrap();
+        assert_eq!(
+            v.with_field_text("h", 24, None).unwrap().compact(),
+            "2040022924:05:09"
+        );
+        assert_eq!(
+            v.with_field_text("y", 2041, None).unwrap().compact(),
+            "2041022916:05:09"
+        );
+        assert_eq!(
+            v.with_field_text("d", 31, None),
+            Err(Error::SetInvalidDateArgument)
+        );
+        assert_eq!(
+            v.with_field_text("m", 13, None),
+            Err(Error::SetInvalidDateArgument)
+        );
+        assert_eq!(
+            v.with_field_text("mn", i64::MAX, None),
+            Err(Error::SetInvalidDateArgument)
+        );
+        assert_eq!(
+            v.with_field_text("zz", 1, None),
+            Err(Error::SetUnknownField)
+        );
     }
 }
