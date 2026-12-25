@@ -7,3 +7,4 @@ parse-format done (84/178). next add/difference/sum/assign/replace/format/events
 93/178 after add/difference/sum via arithmetic.session
 107/178 after one-call functions. next: events/define/event-list, assign, replace, parse-time, format
 119/178 after events. remaining: assign/replace/parse-time/format/occurrence-ends/search-limit/engine diffs
+tests/dl39_value_actions.rs added; running gate next; DL-39.txt NOT added (123/178)
