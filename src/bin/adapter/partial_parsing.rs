@@ -271,6 +271,7 @@ fn pattern(
             slot.value = Some(Stored::from_parsed(&parsed));
             slot.supplied = Some(parsed.supplied);
             slot.source = text.to_owned();
+            slot.snapshots = [None; 2];
             slot.error.clear();
             Some(status(true))
         }
