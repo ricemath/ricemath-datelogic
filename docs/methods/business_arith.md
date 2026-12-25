@@ -1,0 +1,27 @@
+# Methods: business_arith
+
+Source: `src/business_arith.rs`. Business arithmetic with a holiday calendar. `hs` and `he` are the
+start and the end of the working day in seconds after midnight (`Calendar::hours`).
+
+## add_business_in
+
+Calculates: a business interval added to a wall-clock date, or subtracted. Steps:
+1. Reject a standard interval or `day_start` outside 0 to 86399 (`CalculateUnusableOperand`).
+2. Years and months (`f0`, `f1`) move first with `add_fields`.
+3. The rest (weeks, days, clock) is a length in working seconds. With no usable holiday the function
+   uses `add_business`; otherwise it walks: adding moves a time before `hs` to `hs`, a time after `he` to
+   the next working day at `hs`, and a non-working day to the next working day at `hs`; then each day
+   gives `he − time` seconds; the walk stops in the day where the rest is smaller than what is left of
+   the day. Subtracting is the mirror (the walk goes back and uses `time − hs`).
+4. At most `LIMIT_DAYS` days are walked; then `SetInvalidArguments`.
+Errors: `CalculateUnusableOperand`, `SetInvalidArguments`. Gap: the behaviour outside working time is
+set by the scenarios; there is no published source.
+
+## invert_business_in
+
+Calculates: the date that gives `date` when the business interval is added. Steps: the date must be a
+working moment (else `CalculateUnusableOperand`); take the rest away in working time; take years and
+months away in the calendar; when there are months and the candidate is not in working time, also try the
+start of the earlier working day; check each candidate by adding the interval again; it is the answer
+when the day is the same as `date` or the position on the working-time line is the same (the end of a work
+day is the start of the next). Else `CalculateUnusableOperand`. Gap: set by the scenarios.
