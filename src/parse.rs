@@ -137,7 +137,10 @@ fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 
     };
     let iso = WeekRules::new(1, WeekOneRule::January(4)).map_err(invalid)?;
     let week_start = |week_year: i64, week: i64| -> Result<[i64; 3]> {
-        if week < 1 || week > iso.weeks_in_year(week_year).map_err(invalid)? {
+        if !(1..=53).contains(&week) {
+            return Err(Error::ParseUnrecognized);
+        }
+        if week > iso.weeks_in_year(week_year).map_err(invalid)? {
             return Err(Error::ParseInvalidDate);
         }
         let (y, m, d) = iso.week_start(week_year, week).map_err(invalid)?;
@@ -152,7 +155,10 @@ fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 
         Ok([y, m, d])
     };
     if let Some(ordinal) = parts.ordinal {
-        if ordinal < 1 || ordinal > i64::from(calendar::days_in_year(year)) {
+        if ordinal < 1 {
+            return Err(Error::ParseUnrecognized);
+        }
+        if ordinal > i64::from(calendar::days_in_year(year)) {
             return Err(Error::ParseInvalidDate);
         }
         let (month, day) = calendar::date_of_ordinal(year, ordinal).map_err(invalid)?;
@@ -273,7 +279,16 @@ fn named_roles(shape: &str, first_len: usize) -> Option<&'static str> {
                 "dy"
             }
         }
-        "n M/n" | "n nM" | "n n/M" => "yd",
+        "n M/n" | "n nM" | "n n/M" | "n n M" => "yd",
+        "M n" | "n M" => "d",
+        "M n n" => "dy",
+        "n M n" => {
+            if year_first {
+                "yd"
+            } else {
+                "dy"
+            }
+        }
         // A two-digit year before a month name that is joined to its day is not a form.
         "n Mn" if year_first => "yd",
         _ => return None,
@@ -320,6 +335,20 @@ pub fn parse_date_text(
     context: &Context,
     words: &WordTable,
 ) -> Result<DateText> {
+    parse_date_text_with(text, today, context, words, true)
+}
+
+/// Like [`parse_date_text`]; with `allow_iso` false the ISO 8601 forms are not tried first.
+///
+/// # Errors
+/// The errors of [`parse_date_text`].
+pub fn parse_date_text_with(
+    text: &str,
+    today: [i64; 3],
+    context: &Context,
+    words: &WordTable,
+    allow_iso: bool,
+) -> Result<DateText> {
     let rule = context.short_year_rule();
     let plain = |date| DateText {
         date,
@@ -328,8 +357,10 @@ pub fn parse_date_text(
     if text.is_empty() {
         return Err(Error::ParseEmpty);
     }
-    if let Ok(date) = parse_iso_date(text, today, rule) {
-        return Ok(plain(date));
+    if allow_iso {
+        if let Ok(date) = parse_iso_date(text, today, rule) {
+            return Ok(plain(date));
+        }
     }
     let (pieces, shape) = tokenize(text, words)?;
     let numbers: Vec<&str> = pieces
