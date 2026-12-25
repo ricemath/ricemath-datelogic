@@ -80,12 +80,12 @@ further source with its licence.
 ### Portuguese
 
 - CLDR: `data/cldr-49.1.0/pt/`.
-- Further sources: none.
+- Further sources: none. Word table: `src/language/portuguese.rs`. The short weekday names (`segunda`, `terça`, `quarta`, `quinta`, `sexta`), the capital first letter of months, the weekday letters, the phrase words and the accent-free spellings come from the scenarios.
 
 ### Romanian
 
 - CLDR: `data/cldr-49.1.0/ro/`.
-- Further sources: none.
+- Further sources: none. Word table: `src/language/romanian.rs`. The short month `mart`, the weekday letters, the ordinal form `a 5-a`, the phrase words and the `î` and accent-free spellings come from the scenarios.
 
 ### Russian
 
@@ -98,7 +98,7 @@ further source with its licence.
 ### Spanish
 
 - CLDR: `data/cldr-49.1.0/es/`.
-- Further sources: none.
+- Further sources: none. Word table: `src/language/spanish.rs`. The capital first letters, the weekday letters, the phrase words and the accent-free spellings come from the scenarios.
 
 ### Swedish
 

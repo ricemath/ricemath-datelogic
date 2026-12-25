@@ -3,7 +3,15 @@
 //! A [`WordTable`] is plain data: the names of the twelve months and the seven weekdays, each
 //! with a full form and a list of short forms. Another language fills the same structure.
 //! The English table comes from the Unicode CLDR 49.1.0 (`data/cldr-49.1.0/en/ca-gregorian.json`,
-//! formatting names, wide and abbreviated).
+//! formatting names, wide and abbreviated). The tables of Portuguese, Romanian and Spanish are in
+//! their own files in `src/language/`.
+
+mod portuguese;
+mod romanian;
+mod spanish;
+mod vocab;
+
+pub use vocab::{PhraseKind, Vocab};
 
 mod polish;
 mod russian;
@@ -41,7 +49,7 @@ pub struct Names {
 }
 
 impl Names {
-    fn new(full: &str, short: &[&str]) -> Self {
+    pub(crate) fn new(full: &str, short: &[&str]) -> Self {
         Self {
             full: full.to_owned(),
             short: short.iter().map(|s| (*s).to_owned()).collect(),
@@ -96,6 +104,8 @@ pub struct Extra {
     /// The names of the months by themselves (`%<B=N>`), January first. Empty texts: the
     /// month names of the table.
     pub months_alone: [&'static str; 12],
+    /// The phrase words of the language. `None`: phrases are not translated by a vocabulary.
+    pub vocab: Option<&'static Vocab>,
     /// The words for before and after noon. Empty texts: `AM` and `PM`.
     pub am: &'static str,
     /// The word for after noon.
@@ -144,6 +154,8 @@ pub enum OrdinalStyle {
     Dutch,
     /// `bir`, `iki` (Turkish number words up to 31).
     TurkishWords,
+    /// The text before and after the number (`5º`, `a 5-a`).
+    Marks(&'static str, &'static str),
 }
 
 impl WordTable {
@@ -195,6 +207,9 @@ impl WordTable {
             "polish" => return Some(polish::table()),
             "russian" => return Some(russian::table()),
             "turkish" => return Some(turkish::table()),
+            "spanish" => return Some(spanish::table()),
+            "portuguese" => return Some(portuguese::table()),
+            "romanian" => return Some(romanian::table()),
             "dutch" => return Some(dutch::table()),
             "german" => return Some(german::table()),
             "finnish" => return Some(finnish::table()),
@@ -221,31 +236,6 @@ impl WordTable {
                     ("vendredi", "ven"),
                     ("samedi", "sam"),
                     ("dimanche", "dim"),
-                ],
-            ),
-            "spanish" => (
-                &[
-                    ("enero", "ene"),
-                    ("febrero", "feb"),
-                    ("marzo", "mar"),
-                    ("abril", "abr"),
-                    ("mayo", "may"),
-                    ("junio", "jun"),
-                    ("julio", "jul"),
-                    ("agosto", "ago"),
-                    ("septiembre", "sept"),
-                    ("octubre", "oct"),
-                    ("noviembre", "nov"),
-                    ("diciembre", "dic"),
-                ],
-                &[
-                    ("lunes", "lun"),
-                    ("martes", "mar"),
-                    ("miércoles", "mié"),
-                    ("jueves", "jue"),
-                    ("viernes", "vie"),
-                    ("sábado", "sáb"),
-                    ("domingo", "dom"),
                 ],
             ),
             "swedish" => (
@@ -334,6 +324,13 @@ impl WordTable {
         for (own, english) in pairs {
             if !own.is_empty() && lower == fold(own) {
                 return english;
+            }
+        }
+        if let Some(vocab) = e.vocab {
+            for (own, english) in vocab.words {
+                if *own == lower && ["yesterday", "today", "tomorrow"].contains(english) {
+                    return english;
+                }
             }
         }
         word
@@ -460,6 +457,7 @@ impl WordTable {
             OrdinalStyle::Period => polish::ordinal(n),
             OrdinalStyle::Plain => russian::ordinal(n),
             OrdinalStyle::TurkishWords => turkish::ordinal(n).unwrap_or_else(|| n.to_string()),
+            OrdinalStyle::Marks(before, after) => format!("{before}{n}{after}"),
         }
     }
 
@@ -650,7 +648,8 @@ mod extra_tests {
 }
 
 /// The text of a day of the month with its ordinal suffix, for example `22nd`, in the selected
-/// language. English has suffixes, Polish a final period, Russian the plain number and Turkish number words; a language that is not available
+/// language. English has suffixes, Polish a final period, Russian the plain number, Turkish number
+/// words, Portuguese, Romanian and Spanish their own marks; a language that is not available
 /// keeps the English text.
 ///
 /// # Errors

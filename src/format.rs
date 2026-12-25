@@ -267,7 +267,7 @@ impl Render<'_> {
         usize::try_from(n - 1)
             .ok()
             .and_then(|i| WEEKDAY_LETTERS.get(i))
-            .map_or_else(String::new, |t| own.unwrap_or(t).to_string())
+            .map_or_else(String::new, |t| (*t).to_string())
     }
 
     fn month_name(&self, n: i64, short: bool) -> String {
