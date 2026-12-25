@@ -1,3 +1,1254 @@
 //! Recurring dates and their frequencies.
 //!
-//! This module has no function yet. A later task fills it.
+//! A frequency has seven slots: year, month, week, day, hour, minute and second. The text form
+//! is `A:B:C:D:E:F:G`. A `*` splits the slots. The slots before it are an interval (a count of
+//! units); the slots after it select fields inside each period of that interval. A text that
+//! starts with `*` has no interval: all seven slots select fields of a fixed date.
+//!
+//! Decisions where the scenarios are silent: a text is rejected when it is not covered by a
+//! scenario form (a `*` with an interval of zero, a `*` after the last slot, a negative interval,
+//! a list that mixes `0` with other numbers in the year, month, week or day slot, a mixed-sign
+//! range outside the day slot). Every input gives a typed error, never a panic.
+
+use crate::calendar;
+use crate::error::{Error, Result};
+use crate::language::WordTable;
+use crate::settings::RepeatRange;
+use crate::week::WeekRules;
+
+/// A date and time: year, month, day, hour, minute, second.
+pub type Civil = [i64; 6];
+
+const SCAN_LIMIT: i64 = 20_000;
+const ENUMERATE_LIMIT: i64 = 2_000_000;
+
+/// The settings that a recurrence reads.
+#[derive(Clone, Debug)]
+pub struct Env {
+    /// Week rules (first weekday and week one).
+    pub rules: WeekRules,
+    /// The fixed "now".
+    pub now: Civil,
+    /// The default range of a recurrence.
+    pub range: RepeatRange,
+}
+
+// ---------------------------------------------------------------- small helpers
+
+fn day_of(c: &Civil) -> Option<i64> {
+    calendar::day_number(c[0], c[1], c[2]).ok()
+}
+
+fn civil_of_day(day: i64, h: i64, mi: i64, s: i64) -> Option<Civil> {
+    let (y, m, d) = calendar::date_of_day_number(day).ok()?;
+    if (1..=9999).contains(&y) {
+        Some([y, m, d, h, mi, s])
+    } else {
+        None
+    }
+}
+
+fn seconds_of(c: &Civil) -> Option<i64> {
+    calendar::epoch_seconds(c[0], c[1], c[2], c[3], c[4], c[5]).ok()
+}
+
+fn civil_of_seconds(s: i64) -> Option<Civil> {
+    calendar::civil_from_epoch(s).ok()
+}
+
+/// Weekday of a day number: 1 Monday to 7 Sunday. Day 1 (0001-01-01) is a Monday.
+fn weekday_of_day(day: i64) -> i64 {
+    (day - 1).rem_euclid(7) + 1
+}
+
+fn month_length(year: i64, month: i64) -> i64 {
+    calendar::days_in_month(year, month).map_or(31, i64::from)
+}
+
+fn ceil_div(a: i64, b: i64) -> i64 {
+    -((-a).div_euclid(b))
+}
+
+/// The shown form `YYYY-MM-DD HH:MM:SS`.
+pub fn shown(c: &Civil) -> String {
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
+        c[0], c[1], c[2], c[3], c[4], c[5]
+    )
+}
+
+// ---------------------------------------------------------------- selectors
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Item {
+    Value(i64),
+    Span(i64, i64),
+}
+
+/// A list of numbers and ranges for one slot.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Sel(Vec<Item>);
+
+fn read_int(text: &str) -> Option<i64> {
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    if digits.is_empty() || digits.len() > 9 || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    text.parse().ok()
+}
+
+fn order_key(item: &Item) -> (i64, i64) {
+    match *item {
+        Item::Value(0) => (0, 0),
+        Item::Value(v) if v > 0 => (1, v),
+        Item::Value(v) => (2, v),
+        Item::Span(a, _) => (3, a),
+    }
+}
+
+impl Sel {
+    fn zero() -> Sel {
+        Sel(vec![Item::Value(0)])
+    }
+
+    fn is_zero(&self) -> bool {
+        self.0 == [Item::Value(0)]
+    }
+
+    fn has_span(&self) -> bool {
+        self.0.iter().any(|i| matches!(i, Item::Span(..)))
+    }
+
+    fn values(&self) -> Vec<i64> {
+        self.0
+            .iter()
+            .filter_map(|i| match i {
+                Item::Value(v) => Some(*v),
+                Item::Span(..) => None,
+            })
+            .collect()
+    }
+
+    fn text(&self) -> String {
+        let parts: Vec<String> = self
+            .0
+            .iter()
+            .map(|i| match i {
+                Item::Value(v) => v.to_string(),
+                Item::Span(a, b) => format!("{a}-{b}"),
+            })
+            .collect();
+        parts.join(",")
+    }
+
+    fn parse(text: &str, signed: bool) -> Result<Sel> {
+        if text.is_empty() {
+            return Ok(Sel::zero());
+        }
+        let bad = Error::ParseInvalidFrequency;
+        let mut items = Vec::new();
+        for part in text.split(',') {
+            if let Some(v) = read_int(part) {
+                if v < 0 && !signed {
+                    return Err(bad);
+                }
+                items.push(Item::Value(v));
+                continue;
+            }
+            let cut = part
+                .char_indices()
+                .skip(1)
+                .find(|(_, c)| *c == '-')
+                .map(|(i, _)| i)
+                .ok_or(bad)?;
+            let a = read_int(&part[..cut]).ok_or(bad)?;
+            let b = read_int(&part[cut + 1..]).ok_or(bad)?;
+            if a == 0 || b == 0 || (!signed && (a < 0 || b < 0)) {
+                return Err(bad);
+            }
+            if (a > 0) == (b > 0) {
+                if a > b || b - a > 10_000 {
+                    return Err(bad);
+                }
+                items.extend((a..=b).map(Item::Value));
+            } else if a > 0 {
+                items.push(Item::Span(a, b));
+            } else {
+                return Err(bad);
+            }
+        }
+        items.sort_by_key(order_key);
+        items.dedup();
+        Ok(Sel(items))
+    }
+
+    /// Every number and range end is between `low` and `high`.
+    fn within(&self, low: i64, high: i64) -> bool {
+        self.0.iter().all(|i| match *i {
+            Item::Value(v) => (low..=high).contains(&v),
+            Item::Span(a, b) => (low..=high).contains(&a) && (low..=high).contains(&b),
+        })
+    }
+
+    fn zero_alone(&self) -> bool {
+        !self.0.contains(&Item::Value(0)) || self.0.len() == 1
+    }
+}
+
+// ---------------------------------------------------------------- frequency
+
+/// The interval and the fixed fields of a frequency.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Frequency {
+    interval: [i64; 7],
+    sel: [Sel; 7],
+    /// The first slot that selects a field: 0 for a fixed date, 7 for a pure interval.
+    first_fixed: usize,
+}
+
+fn interval_number(text: &str) -> Result<i64> {
+    if text.is_empty() {
+        return Ok(0);
+    }
+    if text.len() > 9 || !text.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Error::ParseInvalidFrequency);
+    }
+    text.parse().map_err(|_| Error::ParseInvalidFrequency)
+}
+
+impl Frequency {
+    /// Reads the numeric form.
+    ///
+    /// # Errors
+    /// [`Error::ParseInvalidFrequency`] for a text that is not a frequency.
+    pub fn parse(text: &str) -> Result<Frequency> {
+        let bad = Error::ParseInvalidFrequency;
+        let stars = text.matches('*').count();
+        let slots: Vec<String>;
+        let mut first_fixed;
+        if stars == 0 {
+            let tokens: Vec<&str> = text.split(':').collect();
+            if tokens.len() != 7 {
+                return Err(bad);
+            }
+            slots = tokens.iter().map(|t| (*t).to_owned()).collect();
+            first_fixed = 7;
+        } else if stars > 1 {
+            return Err(bad);
+        } else if let Some(rest) = text.strip_prefix('*') {
+            let tokens: Vec<&str> = rest.split(':').collect();
+            if tokens.len() != 7 {
+                return Err(bad);
+            }
+            slots = tokens.iter().map(|t| (*t).to_owned()).collect();
+            first_fixed = 0;
+        } else {
+            let tokens: Vec<&str> = text.split(':').collect();
+            if tokens.len() != 6 {
+                return Err(bad);
+            }
+            let at = tokens.iter().position(|t| t.contains('*')).ok_or(bad)?;
+            let (left, right) = tokens[at].split_once('*').ok_or(bad)?;
+            let mut all: Vec<String> = tokens[..at].iter().map(|t| (*t).to_owned()).collect();
+            all.push(left.to_owned());
+            all.push(right.to_owned());
+            all.extend(tokens[at + 1..].iter().map(|t| (*t).to_owned()));
+            slots = all;
+            first_fixed = at + 1;
+        }
+        let mut interval = [0_i64; 7];
+        for (i, slot) in slots.iter().enumerate().take(first_fixed) {
+            interval[i] = interval_number(slot)?;
+        }
+        if first_fixed == 7 {
+            if interval.iter().all(|v| *v == 0) {
+                interval[6] = 1;
+            }
+        } else if first_fixed > 0 {
+            let last = interval.iter().rposition(|v| *v != 0).ok_or(bad)?;
+            first_fixed = last + 1;
+        }
+        let mut sel: [Sel; 7] = std::array::from_fn(|_| Sel::zero());
+        for (i, slot) in slots.iter().enumerate().skip(first_fixed) {
+            sel[i] = Sel::parse(slot, i == 2 || i == 3)?;
+        }
+        let frequency = Frequency {
+            interval,
+            sel,
+            first_fixed,
+        };
+        frequency.check()?;
+        Ok(frequency)
+    }
+
+    fn check(&self) -> Result<()> {
+        let bad = Error::ParseInvalidFrequency;
+        let f = self.first_fixed;
+        let sel = &self.sel;
+        if f == 7 {
+            return Ok(());
+        }
+        if f == 0 && !sel[0].within(0, 9999) {
+            return Err(bad);
+        }
+        for s in sel.iter().take(4).skip(f) {
+            if !s.zero_alone() {
+                return Err(bad);
+            }
+        }
+        if f <= 1 && !sel[1].within(0, 12) {
+            return Err(bad);
+        }
+        let in_month = f == 2 || (f <= 1 && !sel[1].is_zero());
+        if f <= 2 {
+            let max_week = if in_month { 5 } else { 53 };
+            if sel[2].has_span() || !sel[2].within(-max_week, max_week) {
+                return Err(bad);
+            }
+            if sel[2].is_zero() {
+                let max_day = if in_month { 31 } else { 366 };
+                if !sel[3].within(-max_day, max_day) {
+                    return Err(bad);
+                }
+            } else if sel[3].has_span() || !sel[3].within(0, 7) {
+                return Err(bad);
+            }
+        } else if f == 3 && (sel[3].has_span() || !sel[3].within(0, 7)) {
+            return Err(bad);
+        }
+        if f <= 4 && !sel[4].within(0, 23) {
+            return Err(bad);
+        }
+        if f <= 5 && !sel[5].within(0, 59) {
+            return Err(bad);
+        }
+        if f <= 6 && !sel[6].within(0, 59) {
+            return Err(bad);
+        }
+        Ok(())
+    }
+
+    /// The normalised text.
+    pub fn text(&self) -> String {
+        let join = |from: usize, to: usize, sel: bool| -> String {
+            let parts: Vec<String> = (from..to)
+                .map(|i| {
+                    if sel {
+                        self.sel[i].text()
+                    } else {
+                        self.interval[i].to_string()
+                    }
+                })
+                .collect();
+            parts.join(":")
+        };
+        match self.first_fixed {
+            7 => join(0, 7, false),
+            0 => format!("*{}", join(0, 7, true)),
+            f => format!("{}*{}", join(0, f, false), join(f, 7, true)),
+        }
+    }
+
+    /// Whether the frequency is a fixed date (no interval).
+    pub fn is_fixed_date(&self) -> bool {
+        self.first_fixed == 0
+    }
+
+    fn level(&self) -> Option<usize> {
+        (1..=6)
+            .contains(&self.first_fixed)
+            .then(|| self.first_fixed - 1)
+    }
+
+    fn step(&self, level: usize) -> i64 {
+        self.interval[level] * if level == 2 { 7 } else { 1 }
+    }
+
+    // ------------------------------------------------------------ period contents
+
+    fn times(&self, hour: Option<i64>, minute: Option<i64>) -> Vec<(i64, i64, i64)> {
+        let hours = hour.map_or_else(|| self.sel[4].values(), |h| vec![h]);
+        let minutes = minute.map_or_else(|| self.sel[5].values(), |m| vec![m]);
+        let seconds = self.sel[6].values();
+        let mut out = Vec::new();
+        for h in &hours {
+            for m in &minutes {
+                for s in &seconds {
+                    out.push((*h, *m, *s));
+                }
+            }
+        }
+        out
+    }
+
+    fn unit_value(&self, level: usize, c: &Civil, env: &Env) -> Option<i64> {
+        Some(match level {
+            0 => c[0],
+            1 => c[0] * 12 + c[1] - 1,
+            2 => week_start(day_of(c)?, env),
+            3 => day_of(c)?,
+            4 => seconds_of(c)?.div_euclid(3600),
+            _ => seconds_of(c)?.div_euclid(60),
+        })
+    }
+
+    fn events_of_unit(&self, level: usize, unit: i64, env: &Env) -> Vec<Option<Civil>> {
+        let mut out = Vec::new();
+        let dates: Vec<Option<i64>> = match level {
+            0 => self.year_days(unit, env),
+            1 => {
+                let year = unit.div_euclid(12);
+                let month = unit.rem_euclid(12) + 1;
+                self.month_days(year, month, env)
+            }
+            2 => {
+                let mut offsets: Vec<i64> = self.sel[3]
+                    .values()
+                    .iter()
+                    .map(|d| {
+                        if *d == 0 {
+                            0
+                        } else {
+                            (d - i64::from(env.rules.first_weekday())).rem_euclid(7)
+                        }
+                    })
+                    .collect();
+                offsets.sort_unstable();
+                offsets.iter().map(|o| Some(unit + o)).collect()
+            }
+            3 => vec![Some(unit)],
+            _ => Vec::new(),
+        };
+        if level <= 3 {
+            let times = self.times(None, None);
+            for day in dates {
+                for (h, m, s) in &times {
+                    out.push(day.and_then(|d| civil_of_day(d, *h, *m, *s)));
+                }
+            }
+            return out;
+        }
+        let Some(start) = unit
+            .checked_mul(if level == 4 { 3600 } else { 60 })
+            .and_then(civil_of_seconds)
+        else {
+            return out;
+        };
+        let Some(day) = day_of(&start) else {
+            return out;
+        };
+        let times = if level == 4 {
+            self.times(Some(start[3]), None)
+        } else {
+            self.times(Some(start[3]), Some(start[4]))
+        };
+        for (h, m, s) in times {
+            out.push(civil_of_day(day, h, m, s));
+        }
+        out
+    }
+
+    fn year_days(&self, year: i64, env: &Env) -> Vec<Option<i64>> {
+        let mut out = Vec::new();
+        let months: Vec<i64> = self.sel[1]
+            .values()
+            .into_iter()
+            .filter(|m| *m != 0)
+            .collect();
+        if !months.is_empty() {
+            for m in months {
+                out.extend(self.month_days(year, m, env));
+            }
+            return out;
+        }
+        let Some(first) = calendar::day_number(year, 1, 1).ok() else {
+            return out;
+        };
+        let length = i64::from(calendar::days_in_year(year));
+        let (week, day) = (&self.sel[2], &self.sel[3]);
+        if week.is_zero() {
+            return day_items(day, length)
+                .into_iter()
+                .map(|d| d.map(|d| first + d - 1))
+                .collect();
+        }
+        let weeks = env.rules.weeks_in_year(year).unwrap_or(52);
+        let year_start = env.rules.week_year_start_number(year).unwrap_or(first);
+        for w in week.values() {
+            for d in day.values() {
+                if d == 0 {
+                    let n = if w > 0 { w } else { weeks + w + 1 };
+                    out.push((1..=weeks).contains(&n).then(|| year_start + (n - 1) * 7));
+                } else {
+                    out.push(nth_in_range(first, first + length - 1, d, w));
+                }
+            }
+        }
+        out
+    }
+
+    fn month_days(&self, year: i64, month: i64, env: &Env) -> Vec<Option<i64>> {
+        let mut out = Vec::new();
+        let Some(first) = calendar::day_number(year, month, 1).ok() else {
+            return out;
+        };
+        let length = month_length(year, month);
+        let (week, day) = (&self.sel[2], &self.sel[3]);
+        if week.is_zero() {
+            return day_items(day, length)
+                .into_iter()
+                .map(|d| d.map(|d| first + d - 1))
+                .collect();
+        }
+        let first_weekday = i64::from(env.rules.first_weekday());
+        for w in week.values() {
+            for d in day.values() {
+                let wd = if d == 0 { first_weekday } else { d };
+                out.push(nth_in_range(first, first + length - 1, wd, w));
+            }
+        }
+        out
+    }
+
+    // ------------------------------------------------------------ events
+
+    fn interval_event(&self, n: i64, anchor: &Civil) -> Option<Civil> {
+        let months = 12 * self.interval[0] + self.interval[1];
+        let total = (anchor[0] * 12 + anchor[1] - 1).checked_add(n.checked_mul(months)?)?;
+        let (y, m) = (total.div_euclid(12), total.rem_euclid(12) + 1);
+        if !(1..=9999).contains(&y) {
+            return None;
+        }
+        let d = anchor[2].min(month_length(y, m));
+        let base = calendar::epoch_seconds(y, m, d, anchor[3], anchor[4], anchor[5]).ok()?;
+        let days = 7 * self.interval[2] + self.interval[3];
+        let secs = self.interval[4] * 3600 + self.interval[5] * 60 + self.interval[6];
+        let delta = n.checked_mul(days * 86_400 + secs)?;
+        civil_of_seconds(base.checked_add(delta)?)
+    }
+
+    fn fixed_events(&self, default_year: i64, env: &Env) -> Vec<Civil> {
+        let mut years = self.sel[0].values();
+        if years.contains(&0) {
+            years = vec![default_year];
+        }
+        let times = self.times(None, None);
+        let mut out = Vec::new();
+        for y in years {
+            for day in self.year_days(y, env).into_iter().flatten() {
+                for (h, m, s) in &times {
+                    out.extend(civil_of_day(day, *h, *m, *s));
+                }
+            }
+        }
+        out
+    }
+
+    /// Whether the fixed fields can never name a date (for example February 30).
+    fn impossible(&self) -> bool {
+        if self.first_fixed != 1 || !self.sel[2].is_zero() || self.sel[1].is_zero() {
+            return false;
+        }
+        let days = self.sel[3].values();
+        if days.is_empty() {
+            return false;
+        }
+        self.sel[1].values().iter().all(|m| {
+            days.iter()
+                .all(|d| d.abs() > if *m == 2 { 29 } else { month_length(2041, *m) })
+        })
+    }
+
+    /// The `n`th event counted from the period of the anchor.
+    fn nth(&self, n: i64, anchor: &Civil, env: &Env) -> Option<Civil> {
+        let Some(level) = self.level() else {
+            return if self.is_fixed_date() {
+                let list = self.fixed_events(anchor[0], env);
+                usize::try_from(n).ok().and_then(|i| list.get(i).copied())
+            } else {
+                self.interval_event(n, anchor)
+            };
+        };
+        let base = self.unit_value(level, anchor, env)?;
+        let step = self.step(level);
+        let at = |p: i64| -> Option<Vec<Option<Civil>>> {
+            let unit = base.checked_add(p.checked_mul(step)?)?;
+            Some(self.events_of_unit(level, unit, env))
+        };
+        if !self.sel[3].has_span() {
+            let count = i64::try_from(at(0)?.len()).ok()?;
+            if count == 0 {
+                return None;
+            }
+            let events = at(n.div_euclid(count))?;
+            return events
+                .get(usize::try_from(n.rem_euclid(count)).ok()?)
+                .copied()
+                .flatten();
+        }
+        if n >= 0 {
+            let (mut left, mut p) = (n, 0);
+            for _ in 0..SCAN_LIMIT {
+                let events = at(p)?;
+                let len = i64::try_from(events.len()).ok()?;
+                if left < len {
+                    return events.get(usize::try_from(left).ok()?).copied().flatten();
+                }
+                left -= len;
+                p += 1;
+            }
+        } else {
+            let (mut left, mut p) = (-n - 1, -1);
+            for _ in 0..SCAN_LIMIT {
+                let events = at(p)?;
+                let len = i64::try_from(events.len()).ok()?;
+                if left < len {
+                    let i = usize::try_from(len - 1 - left).ok()?;
+                    return events.get(i).copied().flatten();
+                }
+                left -= len;
+                p -= 1;
+            }
+        }
+        None
+    }
+
+    /// The first event after (or, with `forward` false, before) `cursor`.
+    fn neighbour(
+        &self,
+        cursor: &Civil,
+        anchor: &Civil,
+        forward: bool,
+        env: &Env,
+    ) -> Result<Option<Civil>> {
+        if self.impossible() {
+            return Err(Error::DatesSearchLimit);
+        }
+        let Some(level) = self.level() else {
+            let list = self.fixed_events(anchor[0], env);
+            return Ok(if forward {
+                list.into_iter().find(|e| e > cursor)
+            } else {
+                list.into_iter().rev().find(|e| e < cursor)
+            });
+        };
+        let (Some(base), Some(here)) = (
+            self.unit_value(level, anchor, env),
+            self.unit_value(level, cursor, env),
+        ) else {
+            return Ok(None);
+        };
+        let step = self.step(level);
+        let start = (here - base).div_euclid(step);
+        for k in 0..SCAN_LIMIT {
+            let p = if forward {
+                start - 1 + k
+            } else {
+                start + 1 - k
+            };
+            let Some(unit) = p.checked_mul(step).and_then(|v| v.checked_add(base)) else {
+                break;
+            };
+            let events = self.events_of_unit(level, unit, env);
+            let mut found = events
+                .into_iter()
+                .flatten()
+                .filter(|e| if forward { e > cursor } else { e < cursor });
+            let hit = if forward {
+                found.next()
+            } else {
+                found.next_back()
+            };
+            if hit.is_some() {
+                return Ok(hit);
+            }
+        }
+        Ok(None)
+    }
+
+    fn enumerate(
+        &self,
+        low: &Civil,
+        high: &Civil,
+        anchor: &Civil,
+        env: &Env,
+    ) -> Result<Vec<Civil>> {
+        if self.impossible() {
+            return Err(Error::DatesSearchLimit);
+        }
+        let inside = |e: &Civil| e >= low && e <= high;
+        let Some(level) = self.level() else {
+            if self.is_fixed_date() {
+                return Ok(self
+                    .fixed_events(anchor[0], env)
+                    .into_iter()
+                    .filter(inside)
+                    .collect());
+            }
+            return self.enumerate_interval(low, high, anchor);
+        };
+        let (Some(base), Some(from), Some(to)) = (
+            self.unit_value(level, anchor, env),
+            self.unit_value(level, low, env),
+            self.unit_value(level, high, env),
+        ) else {
+            return Err(Error::DatesOutOfRange);
+        };
+        let step = self.step(level);
+        let first = ceil_div(from - base, step) - 1;
+        let last = (to - base).div_euclid(step) + 1;
+        if last - first > ENUMERATE_LIMIT {
+            return Err(Error::DatesOutOfRange);
+        }
+        let mut out = Vec::new();
+        for p in first..=last {
+            out.extend(
+                self.events_of_unit(level, base + p * step, env)
+                    .into_iter()
+                    .flatten()
+                    .filter(inside),
+            );
+        }
+        Ok(out)
+    }
+
+    fn enumerate_interval(&self, low: &Civil, high: &Civil, anchor: &Civil) -> Result<Vec<Civil>> {
+        let (Some(a), Some(l)) = (seconds_of(anchor), seconds_of(low)) else {
+            return Err(Error::DatesOutOfRange);
+        };
+        let months = 12 * self.interval[0] + self.interval[1];
+        let exact = (7 * self.interval[2] + self.interval[3]) * 86_400
+            + self.interval[4] * 3600
+            + self.interval[5] * 60
+            + self.interval[6];
+        let approx = (months * 2_629_746 + exact).max(1);
+        let mut n = (l - a).div_euclid(approx) - 2;
+        let mut out = Vec::new();
+        let mut guard = 0_i64;
+        loop {
+            guard += 1;
+            if guard > ENUMERATE_LIMIT {
+                return Err(Error::DatesOutOfRange);
+            }
+            let Some(e) = self.interval_event(n, anchor) else {
+                if n < 0 {
+                    n += 1;
+                    continue;
+                }
+                break;
+            };
+            if &e > high {
+                break;
+            }
+            if &e >= low {
+                out.push(e);
+            }
+            n += 1;
+        }
+        Ok(out)
+    }
+}
+
+fn week_start(day: i64, env: &Env) -> i64 {
+    day - (weekday_of_day(day) - i64::from(env.rules.first_weekday())).rem_euclid(7)
+}
+
+/// Days of a month or a year from a selector. `0` is the first day.
+fn day_items(sel: &Sel, length: i64) -> Vec<Option<i64>> {
+    let resolve = |v: i64| if v > 0 { v } else { length + v + 1 };
+    let mut out = Vec::new();
+    for item in &sel.0 {
+        match *item {
+            Item::Value(0) => out.push(Some(1)),
+            Item::Value(v) => {
+                let d = resolve(v);
+                out.push((1..=length).contains(&d).then_some(d));
+            }
+            Item::Span(a, b) => {
+                for d in resolve(a).max(1)..=resolve(b).min(length) {
+                    out.push(Some(d));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The `n`th (negative: from the end) day with weekday `wd` between two day numbers.
+fn nth_in_range(first: i64, last: i64, wd: i64, n: i64) -> Option<i64> {
+    let start = first + (wd - weekday_of_day(first)).rem_euclid(7);
+    if start > last || n == 0 {
+        return None;
+    }
+    let count = (last - start) / 7 + 1;
+    if n > 0 {
+        (n <= count).then(|| start + 7 * (n - 1))
+    } else {
+        (-n <= count).then(|| start + 7 * (count + n))
+    }
+}
+
+// ---------------------------------------------------------------- written forms
+
+fn ordinal_word(token: &str) -> Option<i64> {
+    match token {
+        "first" => Some(1),
+        "second" => Some(2),
+        "third" => Some(3),
+        "fourth" => Some(4),
+        "fifth" => Some(5),
+        "last" => Some(-1),
+        _ => count_word(token),
+    }
+}
+
+/// A number, with or without an ordinal ending.
+fn count_word(token: &str) -> Option<i64> {
+    let digits = token
+        .strip_suffix("st")
+        .or_else(|| token.strip_suffix("nd"))
+        .or_else(|| token.strip_suffix("rd"))
+        .or_else(|| token.strip_suffix("th"))
+        .unwrap_or(token);
+    if digits.is_empty() || digits.len() > 6 || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok().filter(|n| *n > 0)
+}
+
+fn year_word(token: &str, now_year: i64) -> Result<i64> {
+    let bad = Error::ParseInvalidFrequency;
+    if !token.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(bad);
+    }
+    let value: i64 = token.parse().map_err(|_| bad)?;
+    match token.len() {
+        4 if value >= 1 => Ok(value),
+        2 => calendar::expand_short_year(value, now_year).map_err(|_| bad),
+        _ => Err(bad),
+    }
+}
+
+fn year_tail(rest: &[&str], now_year: i64) -> Result<Option<i64>> {
+    match rest {
+        [] => Ok(None),
+        ["in", year] => Ok(Some(year_word(year, now_year)?)),
+        _ => Err(Error::ParseInvalidFrequency),
+    }
+}
+
+/// Reads an English phrase. The result is the frequency and the year of the phrase, if it has one.
+///
+/// # Errors
+/// [`Error::ParseInvalidFrequency`] for a phrase that is not one of the forms.
+pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)> {
+    let bad = Error::ParseInvalidFrequency;
+    let lower = text.to_lowercase();
+    let t: Vec<&str> = lower.split_whitespace().collect();
+    let words = WordTable::english();
+    let weekday = |w: &str| words.weekday_of(w).filter(|d| (1..=7).contains(d));
+    let month = |w: &str| words.month_of(w).filter(|m| (1..=12).contains(m));
+    let daily = |n: i64| format!("0:0:0:{n}*0:0:0");
+    let (numeric, year) = match t.as_slice() {
+        ["each", "day"] => (daily(1), None),
+        ["every", "day", "of", "every", "month", rest @ ..] => {
+            (daily(1), year_tail(rest, now_year)?)
+        }
+        ["every", "day", rest @ ..] => (daily(1), year_tail(rest, now_year)?),
+        ["every", n, "day" | "days", rest @ ..] => {
+            (daily(count_word(n).ok_or(bad)?), year_tail(rest, now_year)?)
+        }
+        [ord, "day", "of", "every", "month", rest @ ..] => (
+            format!("0:1*0:{}:0:0:0", ordinal_word(ord).ok_or(bad)?),
+            year_tail(rest, now_year)?,
+        ),
+        ["every", wd, "in" | "of", mo, rest @ ..]
+            if weekday(wd).is_some() && month(mo).is_some() =>
+        {
+            let year = match rest {
+                [] => None,
+                [y] => Some(year_word(y, now_year)?),
+                _ => return Err(bad),
+            };
+            (
+                format!(
+                    "1*{}:1,2,3,4,5:{}:0:0:0",
+                    month(mo).ok_or(bad)?,
+                    weekday(wd).ok_or(bad)?
+                ),
+                year,
+            )
+        }
+        ["every", wd, "of", "every", "month", rest @ ..] if weekday(wd).is_some() => (
+            format!("0:1*1,2,3,4,5:{}:0:0:0", weekday(wd).ok_or(bad)?),
+            year_tail(rest, now_year)?,
+        ),
+        [ord, wd, "in" | "of", mo, rest @ ..] if weekday(wd).is_some() && month(mo).is_some() => {
+            let year = match rest {
+                [] => None,
+                [y] => Some(year_word(y, now_year)?),
+                _ => return Err(bad),
+            };
+            (
+                format!(
+                    "1*{}:{}:{}:0:0:0",
+                    month(mo).ok_or(bad)?,
+                    ordinal_word(ord).ok_or(bad)?,
+                    weekday(wd).ok_or(bad)?
+                ),
+                year,
+            )
+        }
+        [ord, wd, "of", "every", "month", rest @ ..] if weekday(wd).is_some() => (
+            format!(
+                "0:1*{}:{}:0:0:0",
+                ordinal_word(ord).ok_or(bad)?,
+                weekday(wd).ok_or(bad)?
+            ),
+            year_tail(rest, now_year)?,
+        ),
+        _ => return Err(bad),
+    };
+    Ok((Frequency::parse(&numeric)?, year))
+}
+
+// ---------------------------------------------------------------- the recurrence
+
+/// A date field of a recurrence.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Field {
+    /// The anchor.
+    Anchor,
+    /// The lower bound.
+    Lower,
+    /// The upper bound.
+    Upper,
+}
+
+/// A recurrence: a frequency, an anchor and bounds.
+#[derive(Clone, Debug, Default)]
+pub struct Recurrence {
+    frequency: Option<Frequency>,
+    anchor: Option<Civil>,
+    lower: Option<Civil>,
+    upper: Option<Civil>,
+    error: Option<Error>,
+    index: i64,
+    cursor: Option<Civil>,
+}
+
+impl Recurrence {
+    /// An empty recurrence.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The normalised frequency text, or `""`.
+    pub fn frequency_text(&self) -> String {
+        self.frequency
+            .as_ref()
+            .map_or_else(String::new, Frequency::text)
+    }
+
+    /// The stored error.
+    pub fn error(&self) -> Option<Error> {
+        self.error
+    }
+
+    /// A date field.
+    pub fn field(&self, field: Field) -> Option<Civil> {
+        match field {
+            Field::Anchor => self.anchor,
+            Field::Lower => self.lower,
+            Field::Upper => self.upper,
+        }
+    }
+
+    /// The anchor in use: the anchor, or else the lower bound.
+    pub fn effective_anchor(&self) -> Option<Civil> {
+        self.anchor.or(self.lower)
+    }
+
+    /// Sets the frequency from the numeric form or from an English phrase. An English phrase
+    /// with a year also sets the bounds to that year. A rejected text clears the frequency and
+    /// stores the error.
+    ///
+    /// # Errors
+    /// [`Error::ParseInvalidFrequency`] for a text that is no frequency.
+    pub fn set_frequency(&mut self, text: &str, env: &Env) -> Result<()> {
+        let numeric = text.contains(':') || text.starts_with('*');
+        let parsed = if numeric {
+            Frequency::parse(text).map(|f| (f, None))
+        } else {
+            parse_words(text, env.now[0])
+        };
+        match parsed {
+            Ok((frequency, year)) => {
+                self.frequency = Some(frequency);
+                self.error = None;
+                self.index = 0;
+                self.cursor = None;
+                if let Some(y) = year {
+                    self.lower = Some([y, 1, 1, 0, 0, 0]);
+                    self.upper = Some([y, 12, 31, 23, 59, 59]);
+                }
+                Ok(())
+            }
+            Err(error) => {
+                self.frequency = None;
+                self.error = Some(error);
+                Err(error)
+            }
+        }
+    }
+
+    /// Like [`Recurrence::set_frequency`]; a recurrence without bounds also gets the default
+    /// range of the settings.
+    ///
+    /// # Errors
+    /// [`Error::ParseInvalidFrequency`] for a text that is no frequency.
+    pub fn parse(&mut self, text: &str, env: &Env) -> Result<()> {
+        self.set_frequency(text, env)?;
+        if self.lower.is_none() && self.upper.is_none() {
+            if let Some((low, high)) = default_range(env) {
+                self.lower = Some(low);
+                self.upper = Some(high);
+            }
+        }
+        Ok(())
+    }
+
+    /// Sets a date field. A failed value clears the field and stores the error.
+    ///
+    /// # Errors
+    /// The error of the value.
+    pub fn set_field(&mut self, field: Field, value: Result<Civil>) -> Result<()> {
+        let slot = match field {
+            Field::Anchor => &mut self.anchor,
+            Field::Lower => &mut self.lower,
+            Field::Upper => &mut self.upper,
+        };
+        match value {
+            Ok(date) => {
+                *slot = Some(date);
+                self.index = 0;
+                self.cursor = None;
+                Ok(())
+            }
+            Err(error) => {
+                *slot = None;
+                self.error = Some(error);
+                Err(error)
+            }
+        }
+    }
+
+    fn ready(&self) -> Result<(&Frequency, Civil)> {
+        if let Some(error) = self.error {
+            return Err(error);
+        }
+        let frequency = self.frequency.as_ref().ok_or(Error::ParseEmpty)?;
+        let anchor = self
+            .effective_anchor()
+            .or_else(|| frequency.is_fixed_date().then_some([0; 6]))
+            .ok_or(Error::DatesOutOfRange)?;
+        Ok((frequency, anchor))
+    }
+
+    fn fixed_anchor(&self, anchor: Civil, env: &Env) -> Civil {
+        if anchor[0] == 0 {
+            [env.now[0], 1, 1, 0, 0, 0]
+        } else {
+            anchor
+        }
+    }
+
+    /// The `n`th event counted from the period of the anchor. `Ok(None)` means no event.
+    ///
+    /// # Errors
+    /// An error when the recurrence cannot answer: a stored error, no frequency, or no anchor
+    /// and no bounds.
+    pub fn nth(&self, n: i64, env: &Env) -> Result<Option<Civil>> {
+        let (frequency, anchor) = self.ready()?;
+        let anchor = self.fixed_anchor(anchor, env);
+        Ok(frequency.nth(n, &anchor, env))
+    }
+
+    /// Moves to the next (or previous) event. The first move starts at the anchor.
+    ///
+    /// # Errors
+    /// [`Error::DatesSearchLimit`] when the search does not end; other errors as for
+    /// [`Recurrence::nth`].
+    pub fn step(&mut self, forward: bool, env: &Env) -> Result<Option<Civil>> {
+        let (frequency, anchor) = self.ready()?;
+        let anchor = self.fixed_anchor(anchor, env);
+        if frequency.level().is_none() && !frequency.is_fixed_date() {
+            let index = self.index + if forward { 1 } else { -1 };
+            let event = frequency.interval_event(index, &anchor);
+            if event.is_some() {
+                self.index = index;
+            }
+            return Ok(event);
+        }
+        let cursor = self.cursor.unwrap_or(anchor);
+        let event = frequency.neighbour(&cursor, &anchor, forward, env)?;
+        if event.is_some() {
+            self.cursor = event;
+        }
+        Ok(event)
+    }
+
+    /// The events between two limits; a missing limit is the stored bound. An error that ends
+    /// the search is stored.
+    ///
+    /// # Errors
+    /// The error of the search, or [`Error::DatesOutOfRange`] when a limit is missing.
+    pub fn dates(
+        &mut self,
+        low: Option<Civil>,
+        high: Option<Civil>,
+        env: &Env,
+    ) -> Result<Vec<Civil>> {
+        let result = (|| {
+            let (frequency, anchor) = self.ready()?;
+            let anchor = self.fixed_anchor(anchor, env);
+            let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
+            let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
+            frequency.enumerate(&low, &high, &anchor, env)
+        })();
+        if let Err(error) = result {
+            self.error = Some(error);
+        }
+        result
+    }
+}
+
+/// The default range of the settings around "now".
+fn default_range(env: &Env) -> Option<(Civil, Civil)> {
+    let [y, m, d, ..] = env.now;
+    let end = |y, m, d| [y, m, d, 23, 59, 59];
+    match env.range {
+        RepeatRange::None => None,
+        RepeatRange::Year => Some(([y, 1, 1, 0, 0, 0], end(y, 12, 31))),
+        RepeatRange::Month => Some(([y, m, 1, 0, 0, 0], end(y, m, month_length(y, m)))),
+        RepeatRange::Day => Some(([y, m, d, 0, 0, 0], end(y, m, d))),
+        RepeatRange::All => Some(([1, 2, 1, 0, 0, 0], end(9999, 11, 30))),
+        RepeatRange::Week => {
+            let start = week_start(calendar::day_number(y, m, d).ok()?, env);
+            let low = civil_of_day(start, 0, 0, 0)?;
+            let high = civil_of_day(start + 6, 23, 59, 59)?;
+            Some((low, high))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn env() -> Env {
+        Env {
+            rules: WeekRules::default(),
+            now: [2040, 2, 28, 10, 20, 30],
+            range: RepeatRange::None,
+        }
+    }
+
+    #[test]
+    fn bad_texts_give_a_typed_error() {
+        for text in [
+            "",
+            ":::::::",
+            "0:0:0:bad:0:0:0",
+            "0:0:0:1:0:0",
+            "0:0*0:1*0:0:0:0",
+            "0:0:1*9:0:0:0",
+            "1*13:0:1:0:0:0",
+            "*10000:1:0:1:0:0:0",
+            "1*5-3:0:1:0:0:0",
+            "1*0:0:1,x:0:0:0",
+            ":1:*1,2:0:0:0:0",
+            "0:0:0:1:0:0:0*",
+            "*",
+            "0*1:0:0:0:0:0",
+            "-1:0:0:0:0:0:0",
+        ] {
+            assert_eq!(
+                Frequency::parse(text),
+                Err(Error::ParseInvalidFrequency),
+                "{text}"
+            );
+        }
+        for text in [
+            "every",
+            "every week",
+            "tuesday",
+            "every day in 040",
+            "on the of",
+        ] {
+            assert_eq!(
+                parse_words(text, 2040).err(),
+                Some(Error::ParseInvalidFrequency),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn texts_are_normalised() {
+        let text = |t: &str| Frequency::parse(t).map(|f| f.text());
+        assert_eq!(text("0:0:0:0:0:0:0").as_deref(), Ok("0:0:0:0:0:0:1"));
+        assert_eq!(text("1:0*0:1:0:0:0").as_deref(), Ok("1*0:0:1:0:0:0"));
+        assert_eq!(
+            text("0:1*0:-3--1:0:0:0").as_deref(),
+            Ok("0:1*0:-3,-2,-1:0:0:0")
+        );
+        assert_eq!(text("*:6:0:1:0:0:0").as_deref(), Ok("*0:6:0:1:0:0:0"));
+    }
+
+    #[test]
+    fn monthly_events_count_slots() {
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("0:1*0:31:0:0:0", &env()), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([2040, 4, 13, 12, 34, 56])),
+            Ok(())
+        );
+        assert_eq!(r.nth(0, &env()), Ok(None));
+        assert_eq!(r.nth(1, &env()), Ok(Some([2040, 5, 31, 0, 0, 0])));
+        assert_eq!(r.nth(-1, &env()), Ok(Some([2040, 3, 31, 0, 0, 0])));
+    }
+
+    #[test]
+    fn a_lookup_without_frequency_or_anchor_is_refused() {
+        let mut r = Recurrence::new();
+        assert!(r.nth(0, &env()).is_err());
+        assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &env()), Ok(()));
+        assert!(r.nth(0, &env()).is_err());
+    }
+
+    #[test]
+    fn an_impossible_selection_hits_the_search_limit() {
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("1*2:0:30:0:0:0", &env()), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([2040, 2, 1, 0, 0, 0])),
+            Ok(())
+        );
+        assert_eq!(r.step(true, &env()), Err(Error::DatesSearchLimit));
+    }
+
+    #[test]
+    fn written_forms_have_numeric_forms() {
+        let text = |t: &str| parse_words(t, 2040).map(|(f, y)| (f.text(), y));
+        assert_eq!(
+            text("last Tuesday in June 2040"),
+            Ok(("1*6:-1:2:0:0:0".to_owned(), Some(2040)))
+        );
+        assert_eq!(
+            text("every 3rd day"),
+            Ok(("0:0:0:3*0:0:0".to_owned(), None))
+        );
+        assert_eq!(text("every Monday in June 99").map(|r| r.1), Ok(Some(1999)));
+    }
+}

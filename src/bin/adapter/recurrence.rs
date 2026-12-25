@@ -1,7 +1,275 @@
-//! Operations of the family `recurrence`. No operation has a handler yet.
+//! Operations of the family `recurrence`: the session (`spec/PROTOCOL.md`, section 4.2).
+//! The actions `create`, `frequency`, `field`, `parse`, `read`, `nth`, `next`, `previous` and
+//! `dates` have a handler. The others answer `not-implemented`.
 
-#[allow(unused_imports)]
-use crate::outcome::{Handler, Operations};
+use crate::json::Json;
+use crate::outcome::{Handler, Operations, Outcome};
+use ricemath_datelogic::Error;
+use ricemath_datelogic::date_set::DateValue;
+use ricemath_datelogic::language::WordTable;
+use ricemath_datelogic::parse_text::{Options, parse_instant};
+use ricemath_datelogic::recurrence::{Civil, Env, Field, Recurrence, shown};
+use ricemath_datelogic::settings::{Context, RepeatRange};
+use ricemath_datelogic::week::{WeekOneRule, WeekRules};
+use std::collections::HashMap;
 
 /// The operations of this family.
-pub const OPERATIONS: Operations = &[];
+pub const OPERATIONS: Operations = &[("recurrence.session", session as Handler)];
+
+fn text(value: &str) -> Json {
+    Json::Text(value.to_owned())
+}
+
+fn member(name: &str, value: Json) -> (String, Json) {
+    (name.to_owned(), value)
+}
+
+fn date_json(date: Option<Civil>) -> Json {
+    date.map_or(Json::Null, |d| text(&shown(&d)))
+}
+
+fn code(error: Option<Error>) -> Json {
+    text(error.map_or("", Error::code))
+}
+
+/// The settings of a session: the environment of the recurrences and the date reader.
+struct Settings {
+    env: Env,
+    context: Context,
+    limit: u32,
+}
+
+fn weekday_number(name: &str) -> Option<i64> {
+    WordTable::english().weekday_of(&name.to_lowercase())
+}
+
+fn read_now(value: &str) -> Option<Civil> {
+    let (date, clock) = value.split_once(' ')?;
+    let d: Vec<i64> = date
+        .split('-')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
+    let c: Vec<i64> = clock
+        .split(':')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
+    (d.len() == 3 && c.len() == 3).then(|| [d[0], d[1], d[2], c[0], c[1], c[2]])
+}
+
+fn settings(config: Option<&Json>) -> Option<Settings> {
+    let mut env = Env {
+        rules: WeekRules::default(),
+        now: [2040, 2, 28, 10, 20, 30],
+        range: RepeatRange::None,
+    };
+    let mut context = Context::fixed();
+    let mut limit = 100;
+    if let Some(Json::Object(members)) = config {
+        for (name, value) in members {
+            let value = value.as_text()?;
+            match name.as_str() {
+                "now" => env.now = read_now(value)?,
+                "first weekday" => {
+                    env.rules =
+                        WeekRules::new(weekday_number(value)?, WeekOneRule::January(4)).ok()?;
+                }
+                "date order" => {
+                    context
+                        .set(
+                            "numericdateorder",
+                            if value == "month-day" { "US" } else { "other" },
+                        )
+                        .ok()?;
+                }
+                "recurrence range" => {
+                    env.range = match value {
+                        "none" => RepeatRange::None,
+                        "year" => RepeatRange::Year,
+                        "month" => RepeatRange::Month,
+                        "week" => RepeatRange::Week,
+                        "day" => RepeatRange::Day,
+                        "all" => RepeatRange::All,
+                        _ => return None,
+                    };
+                }
+                "maximum attempts" => limit = value.parse().ok()?,
+                _ => {}
+            }
+        }
+    }
+    Some(Settings {
+        env,
+        context,
+        limit,
+    })
+}
+
+/// Reads a date text with the settings of the session.
+fn read_date(settings: &Settings, value: &str) -> Result<Civil, Error> {
+    let words = WordTable::english();
+    let parsed = parse_instant(value, &settings.context, &words, &Options::default())?;
+    let date = DateValue::from_parsed(&parsed)?;
+    Ok(date.fields())
+}
+
+fn state_record(recurrence: &Recurrence, status: Option<i64>) -> Json {
+    let mut members = vec![
+        member("recurrence", Json::Bool(true)),
+        member("error", code(recurrence.error())),
+        member("frequency", text(&recurrence.frequency_text())),
+        member("modifiers", text("")),
+        member("start", date_json(recurrence.field(Field::Lower))),
+        member("end", date_json(recurrence.field(Field::Upper))),
+        member("anchor", date_json(recurrence.field(Field::Anchor))),
+        member("effective", date_json(recurrence.effective_anchor())),
+    ];
+    if let Some(status) = status {
+        members.push(member("status", Json::Int(status)));
+    }
+    Json::Object(members)
+}
+
+fn event_record(recurrence: &Recurrence, result: Result<Option<Civil>, Error>) -> Json {
+    let (event, lookup) = match result {
+        Ok(event) => (event, None),
+        Err(error) => (None, Some(error)),
+    };
+    Json::Object(vec![
+        member("event", date_json(event)),
+        member("lookup", code(lookup)),
+        member("error", code(recurrence.error())),
+    ])
+}
+
+fn rejected() -> Json {
+    Json::Object(vec![member("rejected", Json::Bool(true))])
+}
+
+fn field_of(name: &str) -> Option<Field> {
+    match name {
+        "anchor" => Some(Field::Anchor),
+        "lower bound" => Some(Field::Lower),
+        "upper bound" => Some(Field::Upper),
+        _ => None,
+    }
+}
+
+fn act(
+    settings: &Settings,
+    values: &mut HashMap<String, Recurrence>,
+    action: &Json,
+) -> Option<Json> {
+    let kind = action.get("do").and_then(Json::as_text)?;
+    let name = action.get("name").and_then(Json::as_text)?.to_owned();
+    let env = &settings.env;
+    if kind == "create" {
+        if action.get("args").is_some() {
+            return None;
+        }
+        let recurrence = Recurrence::new();
+        let record = state_record(&recurrence, None);
+        values.insert(name, recurrence);
+        return Some(record);
+    }
+    let recurrence = values.entry(name).or_default();
+    let argument = |key: &str| action.get(key).and_then(Json::as_text);
+    Some(match kind {
+        "frequency" => {
+            let status = recurrence.set_frequency(argument("text")?, env);
+            state_record(recurrence, Some(i64::from(status.is_err())))
+        }
+        "parse" => {
+            if action
+                .get("args")
+                .and_then(Json::as_list)
+                .is_some_and(|a| !a.is_empty())
+            {
+                return None;
+            }
+            let status = recurrence.parse(argument("text")?, env);
+            state_record(recurrence, Some(i64::from(status.is_err())))
+        }
+        "field" => {
+            let field = field_of(argument("field")?)?;
+            let value = match action.get("shape").and_then(Json::as_text) {
+                Some("unusable value") => Err(Error::ParseUnrecognized),
+                _ => read_date(settings, argument("value").unwrap_or("")),
+            };
+            let status = recurrence.set_field(field, value);
+            state_record(recurrence, Some(i64::from(status.is_err())))
+        }
+        "read" => state_record(recurrence, None),
+        "nth" => {
+            let index = match action.get("index") {
+                Some(Json::Int(n)) => *n,
+                _ => return None,
+            };
+            let result = recurrence.nth(index, env);
+            event_record(recurrence, result)
+        }
+        "next" | "previous" => match recurrence.step(kind == "next", env) {
+            Err(Error::DatesSearchLimit) => rejected(),
+            result => event_record(recurrence, result),
+        },
+        "dates" => {
+            let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
+            if args.len() > 2 {
+                return None;
+            }
+            let shape = action.get("shape").and_then(Json::as_text);
+            let mut limits = [None, None];
+            for (slot, arg) in limits.iter_mut().zip(args) {
+                if let Some(value) = arg.as_text() {
+                    let date = if shape == Some("unusable value") {
+                        Err(Error::ParseUnrecognized)
+                    } else {
+                        read_date(settings, value)
+                    };
+                    match date {
+                        Ok(d) => *slot = Some(d),
+                        Err(_) => {
+                            let events = Json::List(Vec::new());
+                            return Some(Json::Object(vec![
+                                member("events", events),
+                                member("error", text(Error::DatesOutOfRange.code())),
+                            ]));
+                        }
+                    }
+                }
+            }
+            let events = recurrence
+                .dates(limits[0], limits[1], env)
+                .unwrap_or_default();
+            Json::Object(vec![
+                member(
+                    "events",
+                    Json::List(events.iter().map(|e| text(&shown(e))).collect()),
+                ),
+                member("error", code(recurrence.error())),
+            ])
+        }
+        _ => return None,
+    })
+}
+
+/// One session.
+fn session(request: &Json) -> Outcome {
+    let Some(settings) = settings(request.get("config")) else {
+        return Outcome::NotImplemented;
+    };
+    let Some(actions) = request.get("actions").and_then(Json::as_list) else {
+        return Outcome::NotImplemented;
+    };
+    let _ = settings.limit;
+    let mut values = HashMap::new();
+    let mut records = Vec::with_capacity(actions.len());
+    for action in actions {
+        match act(&settings, &mut values, action) {
+            Some(record) => records.push(record),
+            None => return Outcome::NotImplemented,
+        }
+    }
+    Outcome::Value(Json::List(records))
+}
