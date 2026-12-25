@@ -8,3 +8,4 @@ Start: resolve merge conflict in docs/DIFFERENCES.md keeping both sides, then as
 - 121/156 pass after fixing Env init in adapter/working.rs + tables. Next: parsing/rendering failures.
 - 132/156. Now Turkish '29.' parse + rendering (%v %E %p %<B=2> etc).
 - 144/156. Left: phrase scenarios (dates/relative, times, durations, repeat) x3 langs. Trying times of day first.
+- Added tests/language_pl_ru_tr.rs, SOURCES, DIFFERENCES; cargo test green. Running all enabled specs for regression.
