@@ -1074,3 +1074,10 @@ Calls that are not certain (reason in brackets):
 - Rejected working-day words (not in any list; `Werktage` also includes Saturday in Germany): DE-DUR-017/018, ES-DUR-017/018, CA-DUR-017, PT-DUR-017, NO-DUR-017, PL-DUR-017, TR-DUR-017, FI-DUR-017/018, FR-DUR-018.
 - Rejected although a native speaker uses them daily: DE täglich, alle 3 Tage, kommenden, vorigen; NL aanstaande, iedere dag; FI kuluttua, seuraava; PT daqui a, atrás, semana que vem, ano que vem, todos os dias; ES todos los días, antes de ayer; IT tutti i giorni, ieri l'altro; RU ежедневно; SV var tredje dag; all Polish and Turkish repetitions.
 - Accepted although one part is not listed exactly: EN day after tomorrow and day before yesterday (CLDR English has no such phrase); NO idag, imorgen, igår; DA/NO/SV overmorgen, forgårs, övermorgon, förrgår without the preposition; SV förra måndagen; RO luni viitoare; CA vinent (CLDR has it only for a quarter); NO sist (CLDR short form "sist man.").
+
+### DL-64 correction: short-year setting 0 in leap-year requests
+
+The short-year setting 0 is a window that starts 0 years before this year, so `00` is 2100. 2100 is
+not a leap year. The expected flag of `LY-SHORT-0-BASE` and `LY-SHORT-0-TEXT` in
+`spec/features/leap-years/short-years.feature` is 0, and `tools/spec-changes/DL-64.patch` has the
+same change. No other expectation changed.
