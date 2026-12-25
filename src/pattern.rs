@@ -828,10 +828,27 @@ fn evaluate(caps: &Caps, ctx: &Context) -> Result<PatternValue, Error> {
     } else {
         now[0]
     };
+    // A week date with one weekday names that day of the week.
+    let in_week = |start: (i64, i64, i64), first: i64| -> Result<(i64, i64, i64), Error> {
+        let mask = caps[WEEKDAY].n;
+        if !caps[WEEKDAY].set || mask.count_ones() != 1 {
+            return Ok(start);
+        }
+        let weekday = i64::from(mask.trailing_zeros());
+        let number = calendar::day_number(start.0, start.1, start.2).map_err(invalid_date)?;
+        let shifted = number + (weekday - first).rem_euclid(7);
+        calendar::date_of_day_number(shifted).map_err(invalid_date)
+    };
     let date = if caps[ISO_YEAR].set {
-        week_date(&week_rules(ctx, 1)?, caps[ISO_YEAR].n, caps[ISO_WEEK].n)?
+        in_week(
+            week_date(&week_rules(ctx, 1)?, caps[ISO_YEAR].n, caps[ISO_WEEK].n)?,
+            1,
+        )?
     } else if caps[SUN_YEAR].set {
-        week_date(&week_rules(ctx, 7)?, caps[SUN_YEAR].n, caps[SUN_WEEK].n)?
+        in_week(
+            week_date(&week_rules(ctx, 7)?, caps[SUN_YEAR].n, caps[SUN_WEEK].n)?,
+            7,
+        )?
     } else if caps[YDAY].set {
         let length = if calendar::is_leap_year(year) {
             366
@@ -934,12 +951,18 @@ pub fn parse_with_pattern(
     for start in 0..=matcher.text.len() {
         let mut caps: Caps = vec![Cap::default(); SLOTS];
         let mut found = None;
-        let matched = matcher.sequence(nodes, start, &mut caps, &mut |_, c| {
+        let mut end = start;
+        let matched = matcher.sequence(nodes, start, &mut caps, &mut |p, c| {
             found = Some(c.clone());
+            end = p;
             true
         });
         if matched {
             let caps = found.unwrap_or(caps);
+            // Text after epoch seconds is bad input: it is refused and not dropped.
+            if caps[EPOCH].set && end < matcher.text.len() {
+                return Err(Failure::Error(Error::PatternUnrecognized));
+            }
             return evaluate(&caps, ctx).map_err(Failure::Error);
         }
         if matcher.steps.get() > STEP_LIMIT {
@@ -993,10 +1016,8 @@ mod tests {
 
     #[test]
     fn a_week_date_and_its_weekday_must_agree() {
-        assert!(read("%G-W%W-%w", "2040-W09-1").is_ok());
-        assert_eq!(
-            read("%G-W%W-%w", "2040-W09-3"),
-            Err(Failure::Error(Error::PatternWrongWeekday))
-        );
+        let monday = read("%G-W%W-%w", "2040-W09-1").unwrap();
+        let wednesday = read("%G-W%W-%w", "2040-W09-3").unwrap();
+        assert_eq!(wednesday.utc - monday.utc, 2 * 86400);
     }
 }
