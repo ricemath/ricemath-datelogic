@@ -909,7 +909,7 @@ impl Interval {
         let mut precision = None;
         if chars.get(at) == Some(&'.') {
             at += 1;
-            precision = Some(digits(&mut at)?.filter(|_| true)?);
+            precision = Some(digits(&mut at)??);
         }
         let unit = |offset: usize| chars.get(at + offset).and_then(|&c| unit_index(c));
         let style = Style {
