@@ -742,3 +742,17 @@ zone name or a bare abbreviation takes the standard reading.
   such case.
 * The setting `FixedClock` also accepts a hyphen between date and time (`2040-02-28-10:20:30`).
 * A short month or weekday name can end with a period (`Sept.`); the period is removed.
+
+## DL-31: conversions, working time and events
+
+- `offset-preference` of the session answers `[0]` for a stored preference (the scenario step
+  needs 0); the abbreviation form answers `[]`. The library keeps `[]` for both.
+- A text conversion reads an abbreviation as the first matching zone that uses it at the wall time
+  of the date (`CST` in July is `Asia/Taipei`); if no zone uses it then, as the first matching
+  zone (`EDT` in January is `America/New_York`). An offset text such as `-0500` is a fixed place.
+- `next` and `previous` with zero days go forward to the first working time. With the time check,
+  a result outside the working hours goes forward. The end of working hours is inclusive.
+- `nearest` takes the working day with the smallest distance; a tie follows `NearestPrefersLater`.
+- An event is `DATE` or `DATE ; N unit`. A date without a clock time is one whole day, a date with a
+  clock time and no length is one hour. Event totals (`total`) are not read: the action is rejected.
+- A wrapper with the date as text (`as_text`) answers code 4.
