@@ -246,6 +246,26 @@ fn meridiem(h: i64, pm: bool) -> Result<i64> {
     })
 }
 
+/// `16h30` and `16h` for the hour mark `h`: hours, and optional two-digit minutes.
+fn hour_mark_time(word: &str, mark: &str) -> Option<(i64, i64, i64)> {
+    if mark.is_empty() {
+        return None;
+    }
+    let (hours, minutes) = word.split_once(mark)?;
+    if !digits(hours)
+        || hours.len() > 2
+        || !(minutes.is_empty() || (digits(minutes) && minutes.len() == 2))
+    {
+        return None;
+    }
+    let m = if minutes.is_empty() {
+        0
+    } else {
+        number(minutes)
+    };
+    Some((number(hours), m, 0))
+}
+
 fn ordinal_suffix(w: &str) -> Option<i64> {
     let lower = w.to_lowercase();
     let at = lower.find(|c: char| !c.is_ascii_digit())?;
@@ -506,8 +526,19 @@ impl State<'_> {
                     let base = clock_of(w, self.period_sep)
                         .filter(|_| w.contains(':') || (self.period_sep && w.contains('.')))
                         .or_else(|| (!self.period_sep).then(|| decimal_hours(w)).flatten());
-                    if lower == "noon" {
+                    if !self.words.extra.clock_prefix.is_empty()
+                        && lower == self.words.extra.clock_prefix
+                        && matches!(list.get(i + 1), Some(Tok::W(n)) if clock_of(n, false).is_some())
+                    {
+                        i += 1;
+                        continue;
+                    }
+                    if lower == "noon"
+                        || (!self.words.extra.noon.is_empty() && lower == self.words.extra.noon)
+                    {
                         time = Some((12, 0, 0));
+                    } else if let Some(t) = hour_mark_time(&lower, self.words.extra.hour_mark) {
+                        time = Some(valid_time(t)?);
                     } else if lower == "midnight" {
                         time = Some((0, 0, 0));
                     } else if let Some(t) = base.filter(|_| matches!(next.as_str(), "am" | "pm")) {
@@ -794,6 +825,8 @@ impl State<'_> {
     }
 
     fn expression(&self, original: &[String], low: &[&str]) -> Result<Part> {
+        let mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
+        let low = &mapped[..];
         let today = self.today();
         let limit = |skip: bool| {
             if skip {

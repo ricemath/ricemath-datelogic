@@ -196,7 +196,10 @@ pub fn parse_date_only(
     let state = state_for(ctx, words, &forced).map_err(unrecognized)?;
     let mut chunks: Vec<String> = normalize(text)
         .split_whitespace()
-        .map(str::to_owned)
+        .map(|c| match c.strip_suffix('.') {
+            Some(day) if words.extra.ordinal_dot && digits(day) && day.len() <= 2 => day.to_owned(),
+            _ => c.to_owned(),
+        })
         .collect();
     if chunks.is_empty() {
         return Err(Error::DateOnlyUnrecognized);
@@ -415,8 +418,34 @@ pub fn parse_prefix(
         if let Ok(parsed) = parse_instant(&joined.join(" "), ctx, words, opts) {
             return (Some(parsed), count);
         }
+        if let Some(offset) = joined.first().and_then(|t| letter_zone(t)) {
+            if count >= 2 {
+                let text = format!("{} {offset}", joined[1..].join(" "));
+                if let Ok(parsed) = parse_instant(&text, ctx, words, opts) {
+                    return (Some(parsed), count);
+                }
+            }
+        }
     }
     (None, 0)
+}
+
+/// A first token of one letter, read as a zone with the table of military zone letters of
+/// RFC 822, section 5.1 (signs as in `docs/DIFFERENCES.md`: `x` is +11:00). The offset as text.
+fn letter_zone(token: &str) -> Option<String> {
+    let mut chars = token.chars();
+    let (Some(letter), None) = (chars.next(), chars.next()) else {
+        return None;
+    };
+    let hours = match letter.to_ascii_uppercase() {
+        b @ 'A'..='I' => -i64::from(b as u8 - b'A' + 1),
+        b @ 'K'..='M' => -i64::from(b as u8 - b'K' + 10),
+        b @ 'N'..='Y' => i64::from(b as u8 - b'N' + 1),
+        'Z' => 0,
+        _ => return None,
+    };
+    let sign = if hours < 0 { '-' } else { '+' };
+    Some(format!("{sign}{:02}:00", hours.abs()))
 }
 
 #[cfg(test)]
