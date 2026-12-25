@@ -35,6 +35,10 @@ pub struct Env {
     pub zone: Option<String>,
     /// The working days, Monday first.
     pub work_week: [bool; 7],
+    /// The setting `tomorrow first`: of two equally near working days, the later one wins.
+    pub tomorrow_first: bool,
+    /// The holidays: a day with a holiday is no working day.
+    pub holidays: Option<std::rc::Rc<crate::business::Calendar>>,
 }
 
 impl Env {
@@ -56,7 +60,18 @@ impl Env {
     }
 }
 
-/// A filter on the events of a recurrence.
+/// Which day wins when two working days are equally near.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Tie {
+    /// The setting `tomorrow first`.
+    Setting,
+    /// The later day.
+    Later,
+    /// The earlier day.
+    Earlier,
+}
+
+/// A modifier of a recurrence: a filter or a move of each event.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Modifier {
     /// `ibd`: a working day.
@@ -65,18 +80,76 @@ enum Modifier {
     NonBusiness,
     /// `iw1` to `iw7`: Monday to Sunday.
     Weekday(i64),
+    /// `nw1` to `nw7`: any day but this weekday.
+    NotWeekday(i64),
+    /// `pd1` to `pd7`: the weekday before the event.
+    PreviousDay(i64),
+    /// `pt1` to `pt7`: the weekday before the event, or the event.
+    PreviousOrThis(i64),
+    /// `nd1` to `nd7`: the weekday after the event.
+    NextDay(i64),
+    /// `nt1` to `nt7`: the weekday after the event, or the event.
+    NextOrThis(i64),
+    /// `wd1` to `wd7`: the weekday in the week of the event.
+    WeekDay(i64),
+    /// `fdN`: N days forward.
+    Forward(i64),
+    /// `bdN`: N days back.
+    Backward(i64),
+    /// `fwN`: N working days forward.
+    ForwardWork(i64),
+    /// `bwN`: N working days back.
+    BackwardWork(i64),
+    /// `cwd`, `cwn`, `cwp`: the closest other working day.
+    Closest(Tie),
+    /// `dwd`: the closest working day, the event itself when it works.
+    NearestWork,
+    /// `nwd`: the event or the next working day.
+    NextWork,
+    /// `pwd`: the event or the previous working day.
+    PreviousWork,
+    /// `easter`: Easter Sunday of the year of the event.
+    Easter,
 }
+
+const MAX_DAYS: i64 = 1_000_000;
+const MAX_WORK_DAYS: i64 = 100_000;
+const WORK_SEARCH: i64 = 4_000;
 
 impl Modifier {
     fn parse(token: &str) -> Result<Self> {
+        let unknown = Error::ModifiersUnknownModifier;
         match token {
-            "ibd" => Ok(Self::Business),
-            "nbd" => Ok(Self::NonBusiness),
-            "iw1" | "iw2" | "iw3" | "iw4" | "iw5" | "iw6" | "iw7" => token[2..]
-                .parse()
-                .map(Self::Weekday)
-                .map_err(|_| Error::ModifiersUnknownModifier),
-            _ => Err(Error::ModifiersUnknownModifier),
+            "ibd" => return Ok(Self::Business),
+            "nbd" => return Ok(Self::NonBusiness),
+            "cwd" => return Ok(Self::Closest(Tie::Setting)),
+            "cwn" => return Ok(Self::Closest(Tie::Later)),
+            "cwp" => return Ok(Self::Closest(Tie::Earlier)),
+            "dwd" => return Ok(Self::NearestWork),
+            "nwd" => return Ok(Self::NextWork),
+            "pwd" => return Ok(Self::PreviousWork),
+            "easter" => return Ok(Self::Easter),
+            _ => {}
+        }
+        let (name, digits) = token.split_at_checked(2).ok_or(unknown)?;
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(unknown);
+        }
+        let n: i64 = digits.parse().map_err(|_| unknown)?;
+        let weekday = (1..=7).contains(&n);
+        match name {
+            "iw" if weekday => Ok(Self::Weekday(n)),
+            "nw" if weekday => Ok(Self::NotWeekday(n)),
+            "pd" if weekday => Ok(Self::PreviousDay(n)),
+            "pt" if weekday => Ok(Self::PreviousOrThis(n)),
+            "nd" if weekday => Ok(Self::NextDay(n)),
+            "nt" if weekday => Ok(Self::NextOrThis(n)),
+            "wd" if weekday => Ok(Self::WeekDay(n)),
+            "fd" if n <= MAX_DAYS => Ok(Self::Forward(n)),
+            "bd" if n <= MAX_DAYS => Ok(Self::Backward(n)),
+            "fw" if n <= MAX_WORK_DAYS => Ok(Self::ForwardWork(n)),
+            "bw" if n <= MAX_WORK_DAYS => Ok(Self::BackwardWork(n)),
+            _ => Err(unknown),
         }
     }
 
@@ -85,24 +158,177 @@ impl Modifier {
             Self::Business => "ibd".to_owned(),
             Self::NonBusiness => "nbd".to_owned(),
             Self::Weekday(d) => format!("iw{d}"),
+            Self::NotWeekday(d) => format!("nw{d}"),
+            Self::PreviousDay(d) => format!("pd{d}"),
+            Self::PreviousOrThis(d) => format!("pt{d}"),
+            Self::NextDay(d) => format!("nd{d}"),
+            Self::NextOrThis(d) => format!("nt{d}"),
+            Self::WeekDay(d) => format!("wd{d}"),
+            Self::Forward(n) => format!("fd{n}"),
+            Self::Backward(n) => format!("bd{n}"),
+            Self::ForwardWork(n) => format!("fw{n}"),
+            Self::BackwardWork(n) => format!("bw{n}"),
+            Self::Closest(Tie::Setting) => "cwd".to_owned(),
+            Self::Closest(Tie::Later) => "cwn".to_owned(),
+            Self::Closest(Tie::Earlier) => "cwp".to_owned(),
+            Self::NearestWork => "dwd".to_owned(),
+            Self::NextWork => "nwd".to_owned(),
+            Self::PreviousWork => "pwd".to_owned(),
+            Self::Easter => "easter".to_owned(),
+        }
+    }
+
+    /// An upper bound, in days, of how far this modifier moves an event.
+    fn reach(self) -> i64 {
+        match self {
+            Self::Business | Self::NonBusiness | Self::Weekday(_) | Self::NotWeekday(_) => 0,
+            Self::PreviousDay(_)
+            | Self::PreviousOrThis(_)
+            | Self::NextDay(_)
+            | Self::NextOrThis(_)
+            | Self::WeekDay(_) => 7,
+            Self::Forward(n) | Self::Backward(n) => n,
+            Self::ForwardWork(n) | Self::BackwardWork(n) => n.saturating_mul(7).saturating_add(60),
+            Self::Closest(_) | Self::NearestWork | Self::NextWork | Self::PreviousWork => 60,
+            Self::Easter => 400,
+        }
+    }
+
+    /// The event after this modifier, or `None` when the modifier refuses it.
+    fn apply(self, c: &Civil, env: &Env) -> Option<Civil> {
+        let day = day_of(c)?;
+        let weekday = weekday_of_day(day);
+        let at = |d: i64| civil_of_day(d, c[3], c[4], c[5]);
+        let working_here = working(day, env);
+        match self {
+            Self::Business => working_here.then_some(*c),
+            Self::NonBusiness => (!working_here).then_some(*c),
+            Self::Weekday(d) => (weekday == d).then_some(*c),
+            Self::NotWeekday(d) => (weekday != d).then_some(*c),
+            Self::PreviousDay(n) => {
+                let back = (weekday - n).rem_euclid(7);
+                at(day - if back == 0 { 7 } else { back })
+            }
+            Self::PreviousOrThis(n) => at(day - (weekday - n).rem_euclid(7)),
+            Self::NextDay(n) => {
+                let ahead = (n - weekday).rem_euclid(7);
+                at(day + if ahead == 0 { 7 } else { ahead })
+            }
+            Self::NextOrThis(n) => at(day + (n - weekday).rem_euclid(7)),
+            Self::WeekDay(n) => {
+                let start = week_start(day, env);
+                at(start + (n - weekday_of_day(start)).rem_euclid(7))
+            }
+            Self::Forward(n) => at(day.checked_add(n)?),
+            Self::Backward(n) => at(day.checked_sub(n)?),
+            Self::ForwardWork(n) => {
+                let mut d = if working_here {
+                    day
+                } else {
+                    working_from(day, 1, env)?
+                };
+                for _ in 0..n {
+                    d = working_from(d, 1, env)?;
+                }
+                at(d)
+            }
+            Self::BackwardWork(n) => {
+                let mut d = day;
+                for _ in 0..n {
+                    d = working_from(d, -1, env)?;
+                }
+                at(d)
+            }
+            Self::Closest(tie) => at(closest(day, tie, env)?),
+            Self::NearestWork => at(if working_here {
+                day
+            } else {
+                closest(day, Tie::Setting, env)?
+            }),
+            Self::NextWork => at(if working_here {
+                day
+            } else {
+                working_from(day, 1, env)?
+            }),
+            Self::PreviousWork => at(if working_here {
+                day
+            } else {
+                working_from(day, -1, env)?
+            }),
+            Self::Easter => {
+                let (month, date) = easter_month_day(c[0])?;
+                Some([c[0], month, date, 0, 0, 0])
+            }
         }
     }
 }
 
-fn passes(modifiers: &[Modifier], c: &Civil, env: &Env) -> bool {
-    let Some(day) = day_of(c) else {
-        return modifiers.is_empty();
-    };
-    let weekday = weekday_of_day(day);
-    let working = usize::try_from(weekday - 1)
+/// Whether a day number is a working day: a day of the work week that is no holiday.
+fn working(day: i64, env: &Env) -> bool {
+    let works = usize::try_from(weekday_of_day(day) - 1)
         .ok()
         .and_then(|i| env.work_week.get(i).copied())
         .unwrap_or(false);
-    modifiers.iter().all(|m| match m {
-        Modifier::Business => working,
-        Modifier::NonBusiness => !working,
-        Modifier::Weekday(d) => weekday == *d,
-    })
+    if !works {
+        return false;
+    }
+    let Some(calendar) = &env.holidays else {
+        return true;
+    };
+    match calendar::date_of_day_number(day) {
+        Ok((y, m, d)) => calendar.labels_on([y, m, d]).is_empty(),
+        Err(_) => false,
+    }
+}
+
+/// The first working day after (`dir` 1) or before (`dir` -1) a day, searching a limited span.
+fn working_from(day: i64, dir: i64, env: &Env) -> Option<i64> {
+    (1..=WORK_SEARCH)
+        .map(|k| day + dir * k)
+        .find(|d| working(*d, env))
+}
+
+/// The closest working day that is not the day itself.
+fn closest(day: i64, tie: Tie, env: &Env) -> Option<i64> {
+    for k in 1..=WORK_SEARCH {
+        let (before, after) = (working(day - k, env), working(day + k, env));
+        let later = match tie {
+            Tie::Setting => env.tomorrow_first,
+            Tie::Later => true,
+            Tie::Earlier => false,
+        };
+        match (before, after) {
+            (true, true) => return Some(if later { day + k } else { day - k }),
+            (true, false) => return Some(day - k),
+            (false, true) => return Some(day + k),
+            (false, false) => {}
+        }
+    }
+    None
+}
+
+/// Easter Sunday of a year of the Gregorian calendar (the anonymous Gregorian algorithm of
+/// Meeus, Jones and Butcher), as month and day. `None` for a year below 1.
+fn easter_month_day(year: i64) -> Option<(i64, i64)> {
+    if year < 1 {
+        return None;
+    }
+    let (a, b, c) = (year % 19, year / 100, year % 100);
+    let (d, e) = (b / 4, b % 4);
+    let f = (b + 8) / 25;
+    let g = (b - f + 1) / 3;
+    let h = (19 * a + b - d - g + 15) % 30;
+    let (i, k) = (c / 4, c % 4);
+    let l = (32 + 2 * e + 2 * i - h - k) % 7;
+    let m = (a + 11 * h + 22 * l) / 451;
+    let month = (h + l - 7 * m + 114) / 31;
+    let day = (h + l - 7 * m + 114) % 31 + 1;
+    Some((month, day))
+}
+
+/// Applies the modifiers in order. `None` when one of them refuses the event.
+fn modified(modifiers: &[Modifier], c: &Civil, env: &Env) -> Option<Civil> {
+    modifiers.iter().try_fold(*c, |event, m| m.apply(&event, env))
 }
 
 fn shifted(c: Civil, seconds: i64) -> Option<Civil> {
@@ -778,17 +1004,18 @@ impl Frequency {
         anchor: &Civil,
         forward: bool,
         env: &Env,
-        pass: &dyn Fn(&Civil) -> bool,
-    ) -> Result<Option<Civil>> {
+        pass: &dyn Fn(&Civil) -> Option<Civil>,
+    ) -> Result<Option<(Civil, Civil)>> {
         if self.impossible() {
             return Err(Error::DatesSearchLimit);
         }
         let Some(level) = self.level() else {
             let list = self.fixed_events(anchor[0], env);
+            let pick = |e: Civil| pass(&e).map(|m| (e, m));
             return Ok(if forward {
-                list.into_iter().find(|e| e > cursor && pass(e))
+                list.into_iter().filter(|e| e > cursor).find_map(pick)
             } else {
-                list.into_iter().rev().find(|e| e < cursor && pass(e))
+                list.into_iter().rev().filter(|e| e < cursor).find_map(pick)
             });
         };
         let (Some(base), Some(here)) = (
@@ -812,7 +1039,8 @@ impl Frequency {
             let mut found = events
                 .into_iter()
                 .flatten()
-                .filter(|e| (if forward { e > cursor } else { e < cursor }) && pass(e));
+                .filter(|e| if forward { e > cursor } else { e < cursor })
+                .filter_map(|e| pass(&e).map(|m| (e, m)));
             let hit = if forward {
                 found.next()
             } else {
@@ -832,7 +1060,7 @@ impl Frequency {
         anchor: &Civil,
         env: &Env,
         before_modifiers: bool,
-        pass: &dyn Fn(&Civil) -> bool,
+        pass: &dyn Fn(&Civil) -> Option<Civil>,
     ) -> Result<Vec<Civil>> {
         if self.impossible() {
             return Err(Error::DatesSearchLimit);
@@ -843,7 +1071,8 @@ impl Frequency {
                 return Ok(self
                     .fixed_events(anchor[0], env)
                     .into_iter()
-                    .filter(|e| inside(e) && pass(e))
+                    .filter(|e| inside(e))
+                    .filter_map(|e| pass(&e))
                     .collect());
             }
             return self.enumerate_interval(low, high, anchor, env, pass);
