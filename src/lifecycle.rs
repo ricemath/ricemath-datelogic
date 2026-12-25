@@ -109,6 +109,19 @@ impl Via {
     }
 }
 
+/// The answer of a pattern parse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PatternReply {
+    /// The text was read.
+    Done,
+    /// The text was not read.
+    Failed,
+    /// The pattern is wrong: the code of the pattern error.
+    Code(&'static str),
+    /// The request is refused.
+    Rejected,
+}
+
 /// A date: the fields as read without a selector, in the zone of the context and in UTC.
 #[derive(Clone, Debug, Default)]
 struct DateState {
@@ -664,6 +677,53 @@ impl ValueItem {
     pub fn set_date_field(&mut self, field: Field, text: &str) -> Result<()> {
         let date = civil_of(&self.config, text);
         self.recurrence_mut()?.set_field(field, date)
+    }
+
+    /// Reads a date with a pattern (see [`crate::pattern::parse_with_pattern`]).
+    pub fn parse_pattern(&mut self, pattern: &str, text: &str) -> PatternReply {
+        use crate::pattern::{Failure, parse_with_pattern};
+        use crate::zone::period::{fields_of, period_at_utc};
+        if !matches!(self.body, Body::Date(_)) {
+            return PatternReply::Rejected;
+        }
+        let read = {
+            let Ok(config) = self.config.try_borrow() else {
+                return PatternReply::Rejected;
+            };
+            let ctx = config.context();
+            parse_with_pattern(pattern, text, ctx, &WordTable::english()).map(|v| {
+                let local = ctx
+                    .zone()
+                    .or(Some("Etc/UTC"))
+                    .and_then(|z| period_at_utc(z, v.utc).ok().flatten())
+                    .map_or_else(
+                        || fields_of(v.utc),
+                        |p| fields_of(v.utc + i64::from(p.utoff)),
+                    );
+                [fields_of(v.utc + v.offset), local, fields_of(v.utc)]
+            })
+        };
+        match read {
+            Ok(readings) => {
+                if let Body::Date(d) = &mut self.body {
+                    d.readings = Some(readings);
+                }
+                PatternReply::Done
+            }
+            Err(Failure::InvalidRegex) => PatternReply::Rejected,
+            Err(Failure::NoMatch) => {
+                self.clear_value();
+                PatternReply::Failed
+            }
+            Err(Failure::Error(e)) if e.code().starts_with("pattern-error/") => {
+                PatternReply::Code(e.code())
+            }
+            Err(Failure::Error(e)) => {
+                self.error = Some(e);
+                self.clear_value();
+                PatternReply::Failed
+            }
+        }
     }
 
     /// Sets the start, the end or the base from a date that is already read; a failed read

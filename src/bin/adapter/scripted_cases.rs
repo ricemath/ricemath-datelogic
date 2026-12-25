@@ -7,7 +7,7 @@ use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
 use ricemath_datelogic::lifecycle::{Item, ItemKind, Via};
-use ricemath_datelogic::lifecycle::ValueItem;
+use ricemath_datelogic::lifecycle::{PatternReply, ValueItem};
 use ricemath_datelogic::recurrence::{Civil, Field, shown};
 use ricemath_datelogic::lifecycle::Kind;
 use ricemath_datelogic::zone::{convert, period};
@@ -357,6 +357,14 @@ fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
             };
             match (what, text) {
                 ("parse", Some(t)) => status(value.parse(t)),
+                ("parse-format", Some(t)) => {
+                    match args.get(1).and_then(Json::as_text).map(|x| value.parse_pattern(t, x)) {
+                        Some(PatternReply::Done) => reply(Json::Int(0)),
+                        Some(PatternReply::Failed) => reply(Json::Int(1)),
+                        Some(PatternReply::Code(c)) => reply(Json::Text(c.to_owned())),
+                        _ => rejected(),
+                    }
+                }
                 ("error", _) => reply(Json::Text(
                     value.take_error(false).map_or("", |e| e.code()).to_owned(),
                 )),
