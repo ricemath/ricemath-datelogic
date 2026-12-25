@@ -1099,14 +1099,15 @@ impl Frequency {
                 let mut events: Vec<Civil> = events.into_iter().flatten().collect();
                 events.sort_unstable();
                 if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
-                    out.extend(events.into_iter().filter(|e| pass(e)));
+                    out.extend(events.iter().filter_map(|e| pass(e)));
                 }
             } else {
                 out.extend(
                     events
                         .into_iter()
                         .flatten()
-                        .filter(|e| inside(e) && pass(e)),
+                        .filter(|e| inside(e))
+                        .filter_map(|e| pass(&e)),
                 );
             }
         }
@@ -1119,7 +1120,7 @@ impl Frequency {
         high: &Civil,
         anchor: &Civil,
         env: &Env,
-        pass: &dyn Fn(&Civil) -> bool,
+        pass: &dyn Fn(&Civil) -> Option<Civil>,
     ) -> Result<Vec<Civil>> {
         let (Some(a), Some(l)) = (seconds_of(anchor), seconds_of(low)) else {
             return Err(Error::DatesOutOfRange);
@@ -1153,8 +1154,8 @@ impl Frequency {
             if &e > high {
                 break;
             }
-            if &e >= low && pass(&e) {
-                out.push(e);
+            if &e >= low {
+                out.extend(pass(&e));
             }
             n += 1;
         }
@@ -1347,6 +1348,9 @@ pub struct Recurrence {
     upper: Option<Civil>,
     error: Option<Error>,
     modifiers: Vec<Modifier>,
+    /// The bounds `[lower, upper]` that the first move compares with the events before the
+    /// modifiers change them.
+    unmodified: [bool; 2],
     index: Option<i64>,
     cursor: Option<Civil>,
 }
@@ -1437,6 +1441,11 @@ impl Recurrence {
     /// # Errors
     /// The error of the value.
     pub fn set_field(&mut self, field: Field, value: Result<Civil>) -> Result<()> {
+        match field {
+            Field::Lower => self.unmodified[0] = false,
+            Field::Upper => self.unmodified[1] = false,
+            Field::Anchor => {}
+        }
         let slot = match field {
             Field::Anchor => &mut self.anchor,
             Field::Lower => &mut self.lower,
@@ -1457,44 +1466,106 @@ impl Recurrence {
         }
     }
 
-    /// The normalised modifiers, joined with commas.
-    pub fn modifier_text(&self) -> String {
-        let texts: Vec<String> = self.modifiers.iter().map(|m| m.text()).collect();
-        texts.join(",")
-    }
-
-    /// Sets the modifiers. A first value `+` appends to the stored ones. Each value can hold
-    /// several names, separated by commas. Only the filters `ibd`, `nbd` and `iw1` to `iw7`
-    /// are known; any other name is refused and stores the error.
+    /// Like [`Recurrence::set_field`] for a bound; the first move compares the bound with the
+    /// events before the modifiers change them. The anchor has no such mode.
     ///
     /// # Errors
-    /// [`Error::ModifiersUnknownModifier`] for an unknown name.
+    /// The error of the value.
+    pub fn set_limit_before_modifiers(
+        &mut self,
+        field: Field,
+        value: Result<Civil>,
+    ) -> Result<()> {
+        let result = self.set_field(field, value);
+        match field {
+            Field::Lower => self.unmodified[0] = true,
+            Field::Upper => self.unmodified[1] = true,
+            Field::Anchor => {}
+        }
+        result
+    }
+
+    /// The normalised modifiers, in lower case, joined with a comma and a space.
+    pub fn modifier_text(&self) -> String {
+        let texts: Vec<String> = self.modifiers.iter().map(|m| m.text()).collect();
+        texts.join(", ")
+    }
+
+    /// Sets the modifiers. A first value `+`, or a first name `+` in a single comma list,
+    /// appends to the stored ones. An empty text clears the list. Names are not case
+    /// sensitive.
+    ///
+    /// Decisions where the scenarios are silent: several values without a leading `+` are
+    /// refused, clear the list and store the error; no value is refused and keeps the list; an
+    /// unknown name, an empty name in a list, or a count out of range is refused, keeps the
+    /// list and stores the error. A change that succeeds clears the anchor, so the next lookup
+    /// needs a new anchor.
+    ///
+    /// # Errors
+    /// [`Error::ModifiersUnknownModifier`] for a name or a form that is not a modifier.
     pub fn set_modifiers(&mut self, values: &[String]) -> Result<()> {
-        let (append, names) = match values.split_first() {
-            Some((first, rest)) if first == "+" => (true, rest),
-            _ => (false, values),
+        let refuse = |this: &mut Self| {
+            this.error = Some(Error::ModifiersUnknownModifier);
+            Err(Error::ModifiersUnknownModifier)
         };
+        let Some((first, rest)) = values.split_first() else {
+            return refuse(self);
+        };
+        let mut tokens: Vec<&str> = Vec::new();
+        let mut append = false;
+        if first.trim() == "+" {
+            append = true;
+        } else if rest.is_empty() {
+            let mut parts = first.split(',').map(str::trim);
+            if first.trim().is_empty() {
+                parts = "".split(',').map(str::trim);
+                tokens.clear();
+            } else if first.trim_start().starts_with('+') {
+                let mut all = first.split(',').map(str::trim);
+                if all.next() == Some("+") {
+                    append = true;
+                    tokens.extend(all);
+                    parts = "".split(',').map(str::trim);
+                }
+            }
+            if !first.trim().is_empty() && !append {
+                tokens.extend(parts);
+            }
+        } else {
+            self.modifiers.clear();
+            return refuse(self);
+        }
+        if append {
+            for value in rest {
+                tokens.extend(value.split(',').map(str::trim));
+            }
+        }
         let mut list = if append {
             self.modifiers.clone()
         } else {
             Vec::new()
         };
-        for name in names {
-            for token in name.split(',') {
-                let token = token.trim().to_lowercase();
-                match Modifier::parse(&token) {
-                    Ok(m) => list.push(m),
-                    Err(error) => {
-                        self.error = Some(error);
-                        return Err(error);
-                    }
+        for token in tokens {
+            match Modifier::parse(&token.to_lowercase()) {
+                Ok(m) => list.push(m),
+                Err(error) => {
+                    self.error = Some(error);
+                    return Err(error);
                 }
             }
         }
         self.modifiers = list;
+        self.anchor = None;
         self.index = None;
         self.cursor = None;
         Ok(())
+    }
+
+    /// The most that the modifiers move an event, in days.
+    fn reach(&self) -> i64 {
+        self.modifiers
+            .iter()
+            .fold(0_i64, |sum, m| sum.saturating_add(m.reach()))
     }
 
     /// The state when a lookup can answer: `Ok(None)` for a recurrence without a frequency.
