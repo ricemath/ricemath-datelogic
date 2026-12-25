@@ -2,7 +2,7 @@
 //! (formatting names, wide and abbreviated, in lower case). Day words and the number words of
 //! the day come from the scenarios.
 
-use super::{Extra, Names, WordTable};
+use super::{Extra, Names, OrdinalStyle, WordTable};
 
 /// The Turkish word table.
 pub fn table() -> WordTable {
@@ -37,6 +37,10 @@ pub fn table() -> WordTable {
             tomorrow: "yarın",
             noon: "öğlen",
             ordinal_dot: true,
+            weekday_letters: ["Pt", "Sa", "Ç", "Pr", "Cu", "Ct", "P"],
+            am: "ögleden önce",
+            pm: "öğleden sonra",
+            ordinal: OrdinalStyle::TurkishWords,
             ..Extra::default()
         },
     }

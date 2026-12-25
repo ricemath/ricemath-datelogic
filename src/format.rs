@@ -117,17 +117,6 @@ fn week_rules(ctx: &Context) -> WeekRules {
     WeekRules::new(i64::from(ctx.first_weekday()), rule).unwrap_or_default()
 }
 
-fn ordinal(n: i64) -> String {
-    let suffix = match (n % 100, n % 10) {
-        (11..=13, _) => "th",
-        (_, 1) => "st",
-        (_, 2) => "nd",
-        (_, 3) => "rd",
-        _ => "th",
-    };
-    format!("{n}{suffix}")
-}
-
 fn offset_text(utoff: i32, colons: bool) -> String {
     let sign = if utoff < 0 { '-' } else { '+' };
     let abs = utoff.unsigned_abs();
@@ -233,7 +222,20 @@ impl Render<'_> {
     }
 
     fn am_pm(&self) -> &'static str {
-        if self.m.fields[3] < 12 { "AM" } else { "PM" }
+        self.half_day(self.m.fields[3] >= 12)
+    }
+
+    fn half_day(&self, after_noon: bool) -> &'static str {
+        let own = if after_noon {
+            self.words.extra.pm
+        } else {
+            self.words.extra.am
+        };
+        match (own.is_empty(), after_noon) {
+            (false, _) => own,
+            (true, true) => "PM",
+            (true, false) => "AM",
+        }
     }
 
     fn weekday_name(&self, n: i64, short: bool) -> String {
@@ -255,6 +257,13 @@ impl Render<'_> {
     }
 
     fn weekday_letter(&self, n: i64) -> String {
+        let own = usize::try_from(n - 1)
+            .ok()
+            .and_then(|i| self.words.extra.weekday_letters.get(i))
+            .filter(|t| !t.is_empty());
+        if let Some(letter) = own {
+            return (*letter).to_owned();
+        }
         usize::try_from(n - 1)
             .ok()
             .and_then(|i| WEEKDAY_LETTERS.get(i))
@@ -313,7 +322,7 @@ impl Render<'_> {
             'a' => self.weekday_name(self.weekday, true),
             'A' => self.weekday_name(self.weekday, false),
             'w' => self.weekday.to_string(),
-            'E' => ordinal(d),
+            'E' => self.words.ordinal(d),
             'H' => format!("{h:02}"),
             'k' => format!("{h:2}"),
             'i' => format!("{:2}", self.hour12()),
@@ -412,10 +421,17 @@ impl Render<'_> {
             "A" => Some(self.weekday_name(in_range(7)?, false)),
             "a" => Some(self.weekday_name(in_range(7)?, true)),
             "v" => Some(self.weekday_letter(in_range(7)?)),
-            "B" => Some(self.month_name(in_range(12)?, false)),
+            "B" => {
+                let n = in_range(12)?;
+                let alone = usize::try_from(n - 1)
+                    .ok()
+                    .and_then(|i| self.words.extra.months_alone.get(i))
+                    .filter(|t| !t.is_empty());
+                Some(alone.map_or_else(|| self.month_name(n, false), |t| (*t).to_owned()))
+            }
             "b" => Some(self.month_name(in_range(12)?, true)),
-            "p" => Some(if in_range(2)? == 1 { "AM" } else { "PM" }.to_owned()),
-            "E" => Some(ordinal(in_range(53)?)),
+            "p" => Some(self.half_day(in_range(2)? != 1).to_owned()),
+            "E" => Some(self.words.ordinal(in_range(53)?)),
             _ => None,
         }
     }

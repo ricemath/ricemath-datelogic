@@ -2,7 +2,7 @@
 //! (formatting names: genitive months, wide, and abbreviated without the final period). Day
 //! words and the plain day number come from the scenarios.
 
-use super::{Extra, Names, WordTable};
+use super::{Extra, Names, OrdinalStyle, WordTable};
 
 /// The Russian word table.
 pub fn table() -> WordTable {
@@ -10,16 +10,16 @@ pub fn table() -> WordTable {
     WordTable {
         months: [
             n("января", &["янв"]),
-            n("февраля", &["февр", "фев"]),
-            n("марта", &["мар", "мрт"]),
+            n("февраля", &["фев", "февр"]),
+            n("марта", &["мрт", "мар"]),
             n("апреля", &["апр"]),
             n("мая", &["май"]),
             n("июня", &["июн"]),
             n("июля", &["июл"]),
             n("августа", &["авг"]),
-            n("сентября", &["сент", "сен"]),
+            n("сентября", &["сен", "сент"]),
             n("октября", &["окт"]),
-            n("ноября", &["нояб", "ноя"]),
+            n("ноября", &["ноя", "нояб"]),
             n("декабря", &["дек"]),
         ],
         weekdays: [
@@ -38,6 +38,10 @@ pub fn table() -> WordTable {
             noon: "полдень",
             hour_mark: "ч",
             year_mark: "г",
+            weekday_letters: ["пн", "вт", "ср", "чт", "пт", "сб", "вс"],
+            am: "ДП",
+            pm: "ПП",
+            ordinal: OrdinalStyle::Plain,
             ..Extra::default()
         },
     }

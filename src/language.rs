@@ -87,6 +87,31 @@ pub struct Extra {
     pub ordinal_dot: bool,
     /// A letter that can follow the year, as in `2040 г.`. Empty: none.
     pub year_mark: &'static str,
+    /// The letters of the weekdays for `%v`, Monday first. Empty texts: the English letters.
+    pub weekday_letters: [&'static str; 7],
+    /// The names of the months by themselves (`%<B=N>`), January first. Empty texts: the
+    /// month names of the table.
+    pub months_alone: [&'static str; 12],
+    /// The words for before and after noon. Empty texts: `AM` and `PM`.
+    pub am: &'static str,
+    /// The word for after noon.
+    pub pm: &'static str,
+    /// How a day number is written (`%E`).
+    pub ordinal: OrdinalStyle,
+}
+
+/// How a language writes a day number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum OrdinalStyle {
+    /// `1st`, `2nd`.
+    #[default]
+    English,
+    /// `1.`
+    Period,
+    /// `1`
+    Plain,
+    /// `bir`, `iki` (Turkish number words up to 31).
+    TurkishWords,
 }
 
 impl WordTable {
@@ -280,6 +305,7 @@ impl WordTable {
                 clock_prefix: "",
                 ordinal_dot: false,
                 year_mark: "",
+                ..Extra::default()
             },
             "german" => Extra {
                 yesterday: "gestern",
@@ -340,6 +366,17 @@ impl WordTable {
             }
         }
         word
+    }
+
+    /// A day number (1 to 53) written as this language writes it; a number that the style
+    /// cannot write gets the plain digits.
+    pub fn ordinal(&self, n: i64) -> String {
+        match self.extra.ordinal {
+            OrdinalStyle::English => english_ordinal(n),
+            OrdinalStyle::Period => polish::ordinal(n),
+            OrdinalStyle::Plain => russian::ordinal(n),
+            OrdinalStyle::TurkishWords => turkish::ordinal(n).unwrap_or_else(|| n.to_string()),
+        }
     }
 
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
@@ -419,12 +456,11 @@ pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
     if !(1..=31).contains(&day) {
         return Err(crate::Error::SetInvalidArguments);
     }
-    match language.to_lowercase().as_str() {
-        "polish" => return Ok(polish::ordinal(day)),
-        "russian" => return Ok(russian::ordinal(day)),
-        "turkish" => return turkish::ordinal(day).ok_or(crate::Error::SetInvalidArguments),
-        _ => {}
-    }
+    Ok(WordTable::selected(language).ordinal(day))
+}
+
+/// The English day number with its suffix.
+pub fn english_ordinal(day: i64) -> String {
     let suffix = match (day % 100, day % 10) {
         (11..=13, _) => "th",
         (_, 1) => "st",
@@ -432,7 +468,7 @@ pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
         (_, 3) => "rd",
         _ => "th",
     };
-    Ok(format!("{day}{suffix}"))
+    format!("{day}{suffix}")
 }
 
 #[cfg(test)]

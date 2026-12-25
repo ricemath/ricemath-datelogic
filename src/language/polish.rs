@@ -2,7 +2,7 @@
 //! (formatting names, wide, and abbreviated without the final period). Day words and the
 //! ordinal form (`1.`) come from the scenarios.
 
-use super::{Extra, Names, WordTable};
+use super::{Extra, Names, OrdinalStyle, WordTable};
 
 /// The Polish word table.
 pub fn table() -> WordTable {
@@ -23,19 +23,35 @@ pub fn table() -> WordTable {
             n("grudnia", &["gru"]),
         ],
         weekdays: [
-            n("poniedziałek", &["pon", "po"]),
-            n("wtorek", &["wto", "wt"]),
-            n("środa", &["śro", "śr"]),
-            n("czwartek", &["czw", "cz"]),
-            n("piątek", &["pią", "pt"]),
-            n("sobota", &["sob", "so"]),
-            n("niedziela", &["nie", "niedz", "ni"]),
+            n("poniedziałek", &["po", "pon"]),
+            n("wtorek", &["wt", "wto"]),
+            n("środa", &["śr", "śro"]),
+            n("czwartek", &["cz", "czw"]),
+            n("piątek", &["pt", "pią"]),
+            n("sobota", &["so", "sob"]),
+            n("niedziela", &["ni", "nie", "niedz"]),
         ],
         extra: Extra {
             yesterday: "wczoraj",
             today: "dzisaj",
             tomorrow: "jutro",
             noon: "południe",
+            weekday_letters: ["p", "w", "ś.", "c", "p", "s", "n"],
+            months_alone: [
+                "styczeń",
+                "luty",
+                "marzec",
+                "kwiecień",
+                "maj",
+                "czerwiec",
+                "lipiec",
+                "sierpień",
+                "wrzesień",
+                "październik",
+                "listopad",
+                "grudzień",
+            ],
+            ordinal: OrdinalStyle::Period,
             ..Extra::default()
         },
     }
