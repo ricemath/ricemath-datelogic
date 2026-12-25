@@ -6,8 +6,8 @@ use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
 use ricemath_datelogic::arithmetic::{
-    CalcMode, add_business, add_interval, check_size, civil, difference, invert_interval,
-    range_interrupts,
+    CalcMode, add_business, add_interval, check_size, civil, difference, invert_business,
+    invert_interval, range_interrupts,
 };
 use ricemath_datelogic::format::Moment;
 use ricemath_datelogic::interval::{Calc, Entry, Interval, Kind, Mode, ParseOptions, Schedule};
@@ -529,7 +529,9 @@ impl Session {
                     return Some(self.store_date(name, Err(error)));
                 }
                 let subtract = direction == 1;
-                let moved = if direction == 2 {
+                let moved = if direction == 2 && interval.mode() == Mode::Business {
+                    invert_business(date, &interval, self.day_start, &self.schedule)
+                } else if direction == 2 {
                     invert_interval(date, &interval)
                 } else if interval.mode() == Mode::Business {
                     add_business(date, &interval, subtract, self.day_start, &self.schedule)

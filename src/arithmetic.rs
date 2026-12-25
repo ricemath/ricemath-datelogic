@@ -134,7 +134,10 @@ pub fn difference(
         CalcMode::Business | CalcMode::BusinessSemi | CalcMode::BusinessApprox
     );
     let (day, per_week) = if business {
-        (i128::from(schedule.day_seconds()), i128::from(schedule.week_days()))
+        (
+            i128::from(schedule.day_seconds()),
+            i128::from(schedule.week_days()),
+        )
     } else {
         (86_400, 7)
     };
@@ -158,7 +161,15 @@ pub fn difference(
     let days = seconds / day;
     let months = i128::from(months);
     let values = match mode {
-        CalcMode::Exact => [0, 0, 0, 0, seconds / 3600, seconds % 3600 / 60, seconds % 60],
+        CalcMode::Exact => [
+            0,
+            0,
+            0,
+            0,
+            seconds / 3600,
+            seconds % 3600 / 60,
+            seconds % 60,
+        ],
         CalcMode::Business => [0, 0, 0, days, h, mi, s],
         CalcMode::Semi | CalcMode::BusinessSemi => {
             [0, 0, days / per_week, days % per_week, h, mi, s]
@@ -245,6 +256,53 @@ pub fn invert_interval(date: Instant, interval: &Interval) -> Result<Instant> {
     } else {
         Err(Error::CalculateUnusableOperand)
     }
+}
+
+/// The date that gives `date` when a business interval with a year or month part is added, if
+/// there is one. The weeks, days and the clock part are taken away in working time, then the
+/// years and months in the calendar. A candidate in working time keeps its clock time. Else the
+/// start of the next, or of the earlier, work day is tried, and the first candidate that gives
+/// the same calendar day when the interval is added again is the answer.
+///
+/// # Errors
+/// [`Error::CalculateUnusableOperand`] for a standard interval, a bad day start, or when no date
+/// gives `date`; [`Error::SetInvalidArguments`] when a result is outside the years 1 to 9999.
+pub fn invert_business(
+    date: Instant,
+    interval: &Interval,
+    day_start: i64,
+    schedule: &Schedule,
+) -> Result<Instant> {
+    let f = interval.fields();
+    let zero = Interval::new([0; 7], Mode::Business, Kind::Exact)?;
+    let rest = Interval::new(
+        [0, 0, f[2], f[3], f[4], f[5], f[6]],
+        Mode::Business,
+        Kind::Exact,
+    )?;
+    let months = [f[0], f[1], 0, 0, 0, 0, 0];
+    let forward = |from: Instant| -> Result<Instant> {
+        let moved = add_fields(from, months, false)?;
+        let moved = add_business(moved, &zero, false, day_start, schedule)?;
+        add_business(moved, &rest, false, day_start, schedule)
+    };
+    let early = add_business(date, &rest, true, day_start, schedule)?;
+    let calendar = add_fields(early, months, true)?;
+    let moved = add_business(calendar, &zero, false, day_start, schedule)?;
+    let mut candidates = vec![calendar];
+    if moved != calendar {
+        let end = add_business(calendar, &zero, true, day_start, schedule)?;
+        let start = (end.epoch_seconds() - 1).div_euclid(86_400) * 86_400 + day_start;
+        candidates.push(moved);
+        candidates.push(Instant::from_epoch_seconds(start)?);
+    }
+    let day = |at: Instant| at.epoch_seconds().div_euclid(86_400);
+    for candidate in candidates {
+        if forward(candidate).is_ok_and(|got| day(got) == day(date)) {
+            return Ok(candidate);
+        }
+    }
+    Err(Error::CalculateUnusableOperand)
 }
 
 /// Adds seven interval fields (year, month, week, day, hour, minute, second) to an instant, or

@@ -401,7 +401,11 @@ impl Interval {
         for f in self.fields {
             if f != 0 && (f < 0) != negative {
                 negative = f < 0;
-                shown.push(if negative { f.to_string() } else { format!("+{f}") });
+                shown.push(if negative {
+                    f.to_string()
+                } else {
+                    format!("+{f}")
+                });
             } else {
                 shown.push(f.abs().to_string());
             }
