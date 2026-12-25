@@ -81,10 +81,9 @@ impl WordTable {
                 out.push(word.to_owned());
             } else if let Some(day) = self.weekday_of(bare) {
                 out.push(name_of(&english, day, false)?);
-            } else if let Some(month) = self.month_of(bare) {
-                out.push(name_of(&english, month, true)?);
             } else {
-                return None;
+                let month = self.month_of(bare)?;
+                out.push(name_of(&english, month, true)?);
             }
             i += 1;
         }
