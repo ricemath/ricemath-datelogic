@@ -233,7 +233,14 @@ impl Render<'_> {
     }
 
     fn am_pm(&self) -> &'static str {
-        if self.m.fields[3] < 12 { "AM" } else { "PM" }
+        let extra = &self.words.extra;
+        if self.m.fields[3] < 12 {
+            if extra.am.is_empty() { "AM" } else { extra.am }
+        } else if extra.pm.is_empty() {
+            "PM"
+        } else {
+            extra.pm
+        }
     }
 
     fn weekday_name(&self, n: i64, short: bool) -> String {
@@ -255,10 +262,14 @@ impl Render<'_> {
     }
 
     fn weekday_letter(&self, n: i64) -> String {
+        let own = usize::try_from(n - 1)
+            .ok()
+            .and_then(|i| self.words.extra.letters.get(i))
+            .filter(|t| !t.is_empty());
         usize::try_from(n - 1)
             .ok()
             .and_then(|i| WEEKDAY_LETTERS.get(i))
-            .map_or_else(String::new, |t| (*t).to_owned())
+            .map_or_else(String::new, |t| own.unwrap_or(t).to_string())
     }
 
     fn month_name(&self, n: i64, short: bool) -> String {
@@ -313,7 +324,7 @@ impl Render<'_> {
             'a' => self.weekday_name(self.weekday, true),
             'A' => self.weekday_name(self.weekday, false),
             'w' => self.weekday.to_string(),
-            'E' => ordinal(d),
+            'E' => self.words.extra.ordinal.text(d),
             'H' => format!("{h:02}"),
             'k' => format!("{h:2}"),
             'i' => format!("{:2}", self.hour12()),
