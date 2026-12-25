@@ -537,6 +537,15 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_zone_events_changes`
 - `rm_datelogic_zone_events_seconds_of`
 - `rm_datelogic_zone_events_fields_from`
+- `rm_datelogic_edge_calendar_civil_fields`
+- `rm_datelogic_edge_calendar_weekday_name`
+- `rm_datelogic_edge_calendar_weekday_number`
+- `rm_datelogic_edge_calendar_shown`
+- `rm_datelogic_edge_calendar_ordinal_date`
+- `rm_datelogic_edge_calendar_numbered_day`
+- `rm_datelogic_edge_calendar_numbered_weekday`
+- `rm_datelogic_edge_calendar_week_text`
+- `rm_datelogic_edge_calendar_week_start_fields`
 
 ## Helper of the C library without a Rust public function
 
