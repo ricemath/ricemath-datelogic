@@ -13,9 +13,9 @@
 //!   dates) and no length has no start: its events end one hour after the occurrence in the range.
 //!
 //! Decisions where the scenarios are silent: a definition that no form reads is skipped; the
-//! modifiers of a recurrence are not read; times are civil seconds without a zone; a state
-//! list of changes with an event that has no start holds only its first state; a state change
-//! at the end of a span is not listed; a span of more than 200 years is an error.
+//! modifiers of a recurrence are not read; times are civil seconds without a zone; a list
+//! of changes with an event that has no start holds only its first state; a state change at the
+//! end of a span is not listed; a span of more than 200 years is an error.
 
 use crate::calendar;
 use crate::error::{Error, Result};
