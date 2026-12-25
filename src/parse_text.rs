@@ -481,6 +481,8 @@ impl State<'_> {
                 }
             }
         }
+        let chunks = self.words.to_english(&chunks, crate::language::Phrase::Date);
+        let mut chunks = chunks;
         let zone = self.extract_zone(&mut chunks)?;
         let before_time = chunks.join(" ");
         let (rest, time) = self.extract_time(chunks)?;

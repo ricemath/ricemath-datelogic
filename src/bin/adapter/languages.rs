@@ -60,15 +60,17 @@ fn parse_time(context: &Context, input: &str) -> Json {
     }
 }
 
-fn duration(input: &str) -> Json {
-    match Interval::parse(input, &ParseOptions::default(), &Schedule::standard_week()) {
+fn duration(context: &Context, input: &str) -> Json {
+    let words = words_of(context);
+    match Interval::parse_words(input, &ParseOptions::default(), &Schedule::standard_week(), &words) {
         Ok(value) => object(vec![("value", text(&value.field_text()))]),
         Err(_) => rejected(),
     }
 }
 
 /// The dates of a frequency phrase in the year 2040.
-fn frequency(input: &str) -> Json {
+fn frequency(context: &Context, input: &str) -> Json {
+    let words = words_of(context);
     let env = Env {
         rules: WeekRules::default(),
         now: [2040, 2, 28, 10, 20, 30],
@@ -79,7 +81,7 @@ fn frequency(input: &str) -> Json {
         holidays: None,
     };
     let mut recurrence = Recurrence::new();
-    let listed = recurrence.set_frequency(input, &env).and_then(|()| {
+    let listed = recurrence.set_frequency_words(input, &env, &words).and_then(|()| {
         recurrence.dates(
             Some([2040, 1, 1, 0, 0, 0]),
             Some([2040, 12, 31, 23, 59, 59]),
@@ -111,8 +113,8 @@ fn act(context: &Context, action: &Json) -> Option<Json> {
     Some(match name {
         "parse" => parse(context, argument?),
         "parse-time" => parse_time(context, argument?),
-        "duration" => duration(argument?),
-        "frequency" => frequency(argument?),
+        "duration" => duration(context, argument?),
+        "frequency" => frequency(context, argument?),
         "format" => format(context, &items[1..])?,
         "setting" => object(vec![("value", text(&context.get(argument?).ok()?))]),
         _ => return None,

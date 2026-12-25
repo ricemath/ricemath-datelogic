@@ -35,6 +35,13 @@ pub fn table() -> WordTable {
             yesterday: "dün",
             today: "bugün",
             tomorrow: "yarın",
+            date_words: &[("saat", "at"), ("yarım", "12:30")],
+            words: &[
+                ("geçen", "ago"), ("gelecek", "next"), ("son", "last"), ("her", "every"),
+                ("gece yarısı", "midnight"), ("hafta", "week"), ("ay", "month"),
+                ("yıl", "year"), ("saat", "hours"), ("dakika", "minutes"), ("saniye", "seconds"),
+                ("dört", "four"),
+            ],
             noon: "öğlen",
             ordinal_dot: true,
             weekday_letters: ["Pt", "Sa", "Ç", "Pr", "Cu", "Ct", "P"],

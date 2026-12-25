@@ -98,6 +98,28 @@ pub struct Extra {
     pub pm: &'static str,
     /// How a day number is written (`%E`).
     pub ordinal: OrdinalStyle,
+    /// The word for the day after tomorrow. Empty: none.
+    pub day_after_tomorrow: &'static str,
+    /// The word for the day before yesterday. Empty: none.
+    pub day_before_yesterday: &'static str,
+    /// Words (one or more, separated by a space) with the English words that the parser reads
+    /// for them. An empty English text drops the word. Used for dates, durations and frequencies.
+    pub words: &'static [(&'static str, &'static str)],
+    /// Words that only a date or time phrase reads (`o 17:45`), checked before `words`.
+    pub date_words: &'static [(&'static str, &'static str)],
+    /// A unit word that, after an hour number, also names the afternoon (Russian `3 дня`).
+    pub pm_unit: &'static str,
+}
+
+/// The kind of phrase that [`WordTable::to_english`] reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Phrase {
+    /// A date or time of day.
+    Date,
+    /// A duration.
+    Duration,
+    /// A repeating event.
+    Frequency,
 }
 
 /// How a language writes a day number.
@@ -356,6 +378,8 @@ impl WordTable {
             return "";
         }
         let pairs = [
+            (e.day_before_yesterday, "ereyesterday"),
+            (e.day_after_tomorrow, "overmorrow"),
             (e.yesterday, "yesterday"),
             (e.today, "today"),
             (e.tomorrow, "tomorrow"),
@@ -366,6 +390,73 @@ impl WordTable {
             }
         }
         word
+    }
+
+    /// The words of a phrase in this language as English words, which the parsers read. A
+    /// language without a word list keeps the words. Month, weekday and day words stay as they
+    /// are; the parsers know them.
+    pub fn to_english(&self, tokens: &[String], phrase: Phrase) -> Vec<String> {
+        let e = &self.extra;
+        if e.words.is_empty() && e.date_words.is_empty() {
+            return tokens.to_vec();
+        }
+        let is_number = |t: &str| !t.is_empty() && t.len() <= 3 && t.bytes().all(|b| b.is_ascii_digit());
+        let tables: &[&[(&str, &str)]] = if phrase == Phrase::Date {
+            &[e.date_words, e.words]
+        } else {
+            &[e.words]
+        };
+        let folded: Vec<String> = tokens.iter().map(|t| fold(t)).collect();
+        let mut out: Vec<String> = Vec::new();
+        let mut afternoon: Option<String> = None;
+        let mut i = 0;
+        'next: while i < tokens.len() {
+            for table in tables {
+                for (native, english) in table.iter() {
+                    let parts: Vec<String> = native.split(' ').map(fold).collect();
+                    let end = i + parts.len();
+                    if end <= tokens.len() && folded[i..end] == parts[..] {
+                        let hour = out.last().filter(|p| is_number(p)).cloned();
+                        if phrase == Phrase::Date && !e.pm_unit.is_empty() && fold(e.pm_unit) == parts.join(" ") {
+                            afternoon = hour.filter(|h| h.parse::<i64>().is_ok_and(|n| (1..=12).contains(&n)));
+                        }
+                        out.extend(english.split_whitespace().map(str::to_owned));
+                        i = end;
+                        continue 'next;
+                    }
+                }
+            }
+            let token = &tokens[i];
+            let bare = token.strip_suffix('.').filter(|d| is_number(d));
+            out.push(bare.unwrap_or(token).to_owned());
+            i += 1;
+        }
+        if out.len() > 1 && out[0] == "ago" {
+            out.remove(0);
+            out.push("ago".to_owned());
+        }
+        if out.len() > 1 && out[0] == "next" && is_number(&out[1]) {
+            out[0] = "in".to_owned();
+        }
+        if out.len() > 2
+            && out[0] == "last"
+            && self.weekday_of(&out[1]).is_some()
+            && (self.month_of(&out[2]).is_some() || matches!(out[2].as_str(), "every" | "each"))
+        {
+            out.insert(2, "of".to_owned());
+        }
+        if phrase == Phrase::Frequency {
+            for token in &mut out {
+                if token == "in" {
+                    "of".clone_into(token);
+                }
+            }
+        }
+        if let Some(hour) = afternoon {
+            out.push(hour);
+            out.push("pm".to_owned());
+        }
+        out
     }
 
     /// A day number (1 to 53) written as this language writes it; a number that the style

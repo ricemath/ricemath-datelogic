@@ -1417,6 +1417,25 @@ impl Recurrence {
         self.anchor.or(self.lower)
     }
 
+    /// Sets the frequency from a phrase in the language of the word table; see
+    /// [`Recurrence::set_frequency`].
+    ///
+    /// # Errors
+    /// [`Error::ParseInvalidFrequency`] for a text that is no frequency.
+    pub fn set_frequency_words(
+        &mut self,
+        text: &str,
+        env: &Env,
+        words: &crate::language::WordTable,
+    ) -> Result<()> {
+        let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
+        let english = words.to_english(&tokens, crate::language::Phrase::Frequency);
+        if english == tokens {
+            return self.set_frequency(text, env);
+        }
+        self.set_frequency(&english.join(" "), env)
+    }
+
     /// Sets the frequency from the numeric form or from an English phrase. An English phrase
     /// with a year also sets the bounds to that year. A rejected text clears the frequency and
     /// stores the error.
