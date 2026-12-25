@@ -80,8 +80,6 @@ pub struct Extra {
     pub ordinal_dot: bool,
     /// A letter that can follow the year, as in `2040 г.`. Empty: none.
     pub year_mark: &'static str,
-    /// The letters of the weekdays for `%v`, Monday first. Empty texts: the English letters.
-    pub weekday_letters: [&'static str; 7],
     /// The names of the months by themselves (`%<B=N>`), January first. Empty texts: the
     /// month names of the table.
     pub months_alone: [&'static str; 12],
@@ -102,6 +100,8 @@ pub struct Extra {
     pub am: &'static str,
     /// The word for after noon.
     pub pm: &'static str,
+    /// The text of `%v` for Monday to Sunday; empty strings mean the English letters.
+    pub letters: [&'static str; 7],
     /// How a day number is written (`%E`).
     pub ordinal: OrdinalStyle,
     /// The word for the day after tomorrow. Empty: none.
@@ -216,8 +216,9 @@ impl OrdinalStyle {
                 };
                 format!("{day}{suffix}")
             }
-            Self::Dot | Self::Period => format!("{day}."),
-            Self::Plain => format!("{day}"),
+            Self::Dot => format!("{day}."),
+            Self::Period => polish::ordinal(day),
+            Self::Plain => russian::ordinal(day),
             Self::TurkishWords => {
                 turkish::ordinal(day).unwrap_or_else(|| day.to_string())
             }
