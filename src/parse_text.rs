@@ -409,6 +409,16 @@ impl State<'_> {
         if chunks.is_empty() {
             return Err(Error::ParseUnrecognized);
         }
+        // A short month or weekday name can end with a period (`Sept.`).
+        for chunk in &mut chunks {
+            if let Some(word) = chunk.strip_suffix('.') {
+                if word.chars().all(char::is_alphabetic)
+                    && (self.words.month_of(word).is_some() || self.words.weekday_of(word).is_some())
+                {
+                    *chunk = word.to_owned();
+                }
+            }
+        }
         let zone = self.extract_zone(&mut chunks)?;
         let before_time = chunks.join(" ");
         let (rest, time) = self.extract_time(chunks)?;
