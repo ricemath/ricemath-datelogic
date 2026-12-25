@@ -15,6 +15,7 @@ pub mod events;
 pub mod format;
 pub mod interval;
 pub mod language;
+pub mod lifecycle;
 pub mod navigation;
 pub mod offset_text;
 pub mod one_call;

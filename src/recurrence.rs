@@ -1403,6 +1403,12 @@ impl Recurrence {
         self.error
     }
 
+    /// Clears the stored error.
+    pub fn clear_error(&mut self) {
+        self.error = None;
+        self.field_error = false;
+    }
+
     /// A date field.
     pub fn field(&self, field: Field) -> Option<Civil> {
         match field {
