@@ -107,6 +107,20 @@ pub fn parse_iso_date(text: &str, today: [i64; 3], rule: ShortYearRule) -> Resul
         .iter()
         .find_map(|template| read_template(template, text))
         .ok_or(Error::ParseUnrecognized)?;
+    parse_parts(&parts, today, rule)
+}
+
+/// The date of the parts that a template read.
+fn parse_parts(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 3]> {
+    let date = resolve(parts, today, rule)?;
+    if (1..=9999).contains(&date[0]) {
+        Ok(date)
+    } else {
+        Err(Error::ParseInvalidDate)
+    }
+}
+
+fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 3]> {
     let invalid = |_| Error::ParseInvalidDate;
     let [current_year, current_month, current_day] = today;
     let year = if let Some(y) = parts.year4 {
