@@ -111,7 +111,11 @@ fn point_of(text: &str, ctx: &Context, words: &WordTable) -> Option<Point> {
     }
     let (date_part, time_part) = match text.rsplit_once(" at ") {
         Some(parts) => parts,
-        None => text.rsplit_once(char::is_whitespace)?,
+        None => match text.rsplit_once(char::is_whitespace) {
+            Some(parts) => parts,
+            // The dashed form: a date, a dash, then the clock (2040-06-01-10:00:00).
+            None => text.rsplit_once('-')?,
+        },
     };
     if !time_part.contains(':') {
         return None;
