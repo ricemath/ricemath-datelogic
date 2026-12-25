@@ -17,6 +17,10 @@
 //!   modifiers makes a holiday. This keeps a holiday from depending on itself.
 //! * The list of a year reads the recurrence in the years before and after it, because a
 //!   modifier can move an event over a year boundary. Years below 2 give an empty list.
+//! * A recurrence with `START` and `END` is read over those dates in each of the years from the
+//!   year before to two years after the listed year (four reads); an event counts in the listed
+//!   year when its date is in it. A recurrence with bounds or modifiers that needs a year above
+//!   9999 gives no holiday.
 //! * A name that a dated definition gives in a year replaces a yearly definition or a recurrence
 //!   of the same name in that year; the first dated definition of a name wins.
 
@@ -207,7 +211,7 @@ impl Calendar {
     }
 
     /// The unmoved events of a recurrence inside one year.
-    fn events(&self, item: &Item, year: i64) -> Vec<Civil> {
+    fn events(&self, item: &Item, year: i64, unclipped: bool) -> Vec<Civil> {
         let Kind::Recurring {
             frequency, bounds, ..
         } = &item.kind
@@ -216,8 +220,12 @@ impl Calendar {
         };
         let (mut low, mut high) = (year_start(year), year_end(year));
         if let Some((start, end)) = bounds {
-            low = low.max(*start);
-            high = high.min(*end);
+            if unclipped {
+                (low, high) = (*start, *end);
+            } else {
+                low = low.max(*start);
+                high = high.min(*end);
+            }
         }
         if low > high {
             return Vec::new();
@@ -300,12 +308,15 @@ impl Calendar {
                         found.push(([year, *m, *d], true, index, item.name.clone()));
                     }
                 }
-                Kind::Recurring { modifiers, .. } => {
-                    for around in [year - 1, year, year + 1] {
-                        if !(1..=9999).contains(&around) {
-                            continue;
-                        }
-                        for event in self.events(item, around) {
+                Kind::Recurring {
+                    modifiers, bounds, ..
+                } => {
+                    let last = year + if bounds.is_some() { 2 } else { 1 };
+                    if last > 9999 && (bounds.is_some() || !modifiers.is_empty()) {
+                        continue;
+                    }
+                    for around in year - 1..=last.min(9999) {
+                        for event in self.events(item, around, bounds.is_some()) {
                             if let Some(date) = self.moved(modifiers, event) {
                                 if date[0] == year {
                                     found.push((date, true, index, item.name.clone()));
