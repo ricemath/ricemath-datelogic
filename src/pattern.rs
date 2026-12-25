@@ -427,9 +427,6 @@ fn check(letters: &[char]) -> Result<(), Error> {
             return Err(error);
         }
     }
-    if has("s") && has("Z") {
-        return Err(Error::PatternErrorUnknownZone);
-    }
     Ok(())
 }
 
@@ -841,7 +838,18 @@ fn evaluate(caps: &Caps, ctx: &Context) -> Result<PatternValue, Error> {
         calendar::date_of_day_number(shifted).map_err(invalid_date)
     };
     let date = if caps[ISO_YEAR].set {
-        week_date(&week_rules(ctx, 1)?, caps[ISO_YEAR].n, caps[ISO_WEEK].n)?
+        let start = week_date(&week_rules(ctx, 1)?, caps[ISO_YEAR].n, caps[ISO_WEEK].n)?;
+        // A single weekday names a day inside the ISO week (ISO 8601 week date). With a time in the
+        // pattern the weekday must be the first day of the week (scenarios PTN edges).
+        let mask = caps[WEEKDAY].n;
+        if caps[WEEKDAY].set && mask.count_ones() == 1 && !caps[HOUR].set {
+            let wd = i64::from(mask.trailing_zeros());
+            let number = calendar::day_number(start.0, start.1, start.2).map_err(invalid_date)?
+                + (wd + 6) % 7;
+            calendar::date_of_day_number(number).map_err(invalid_date)?
+        } else {
+            start
+        }
     } else if caps[SUN_YEAR].set {
         in_week(
             week_date(&week_rules(ctx, 7)?, caps[SUN_YEAR].n, caps[SUN_WEEK].n)?,
@@ -961,6 +969,11 @@ pub fn parse_with_pattern(
             if caps[EPOCH].set && end < matcher.text.len() {
                 return Err(Failure::Error(Error::PatternUnrecognized));
             }
+            // An epoch count with a zone text that was read: the zone is not known.
+            if compiled.letters.contains(&'s') && compiled.letters.contains(&'Z') && caps[ZONE].set
+            {
+                return Err(Failure::Error(Error::PatternErrorUnknownZone));
+            }
             return evaluate(&caps, ctx).map_err(Failure::Error);
         }
         if matcher.steps.get() > STEP_LIMIT {
@@ -1016,7 +1029,11 @@ mod tests {
     fn a_week_date_and_its_weekday_must_agree() {
         assert!(read("%G-W%W-%w", "2040-W09-1").is_ok());
         assert_eq!(
-            read("%G-W%W-%w", "2040-W09-3"),
+            read("%G-W%W-%w", "2040-W09-3").unwrap().utc,
+            read("%G-W%W-%w", "2040-W09-1").unwrap().utc + 2 * 86_400
+        );
+        assert_eq!(
+            read("%G-W%W-%w %H:%M", "2040-W09-3 16:05"),
             Err(Failure::Error(Error::PatternWrongWeekday))
         );
     }

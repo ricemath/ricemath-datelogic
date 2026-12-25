@@ -70,6 +70,7 @@ fn env_of(config: &Config) -> Env {
         work_week,
         tomorrow_first: ctx.nearest_prefers_later(),
         holidays: None,
+        search_limit: 100,
     }
 }
 

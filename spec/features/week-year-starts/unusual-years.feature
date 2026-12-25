@@ -24,7 +24,7 @@ Feature: Week-year-start outcomes outside the supported year domain
       | WYS-ABSENT    | [{"kind":"absent"}]                 | rejected                          |
       | WYS-EMPTY     | [{"kind":"text","value":""}]        | rejected                          |
       | WYS-TEXT      | [{"kind":"text","value":"year"}]    | rejected                          |
-      | WYS-FRACTION  | [{"kind":"decimal","value":2000.5}] | {"year":2000.5,"month":1,"day":3} |
+      | WYS-FRACTION  | [{"kind":"decimal","value":2000.5}] | rejected |
       | WYS-ZERO      | [{"kind":"integer","value":0}]      | {"year":0,"month":1,"day":2}      |
       | WYS-NEGATIVE  | [{"kind":"integer","value":-1}]     | {"year":-1,"month":1,"day":3}     |
       | WYS-YEAR10000 | [{"kind":"integer","value":10000}]  | {"year":10000,"month":1,"day":3}  |

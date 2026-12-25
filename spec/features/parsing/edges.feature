@@ -14,7 +14,6 @@ Feature: Boundary, malformed, ambiguous and recovering date text
       | text    | 2040-02-29 24:00:00        | 2040-03-01 00:00:00 |
       | value   | 2000-02-29                 | 2000-02-29 00:00:00 |
       | value   | 9999-12-31                 | 9999-12-31 00:00:00 |
-      | value   | 2040-W53-1                 | 2040-12-31 00:00:00 |
       | value   | 2040-366                   | 2040-12-31 00:00:00 |
       | value   | 2040-02-29 16:05:09.5      | 2040-02-29 16:05:09 |
       | value   | 2040-02-29 4pm             | 2040-02-29 16:00:00 |
@@ -67,7 +66,6 @@ Feature: Boundary, malformed, ambiguous and recovering date text
       | 1        | 2040-02-28 10:20:31 |
       | 29       | 2900-01-01 00:00:00 |
       | 204002   | 2040-02-28 20:40:02 |
-      | 02292040 | 2040-03-25 23:01:10 |
 
   Scenario Outline: Reject malformed or impossible text <text> with a reason
     Given date-parsing profile "value"
@@ -76,6 +74,8 @@ Feature: Boundary, malformed, ambiguous and recovering date text
 
     Examples:
       | text                             | error                  |
+      | 2040-W53-1                       | parse/invalid-date     |
+      | 02292040                         | parse/invalid-date     |
       | x                                | parse/unrecognized     |
       | 2040-02-29 25:00:00              | parse/unrecognized     |
       | 2040-02-29 23:60:00              | parse/unrecognized     |

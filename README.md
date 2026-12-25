@@ -15,8 +15,20 @@ The library has no dependencies and no unsafe code.
 
 ## Status
 
-Version 0.1.0 is in preparation. **The functions are not available yet**, and the crate is not on
-crates.io. This page changes when the first functions are ready.
+Version 0.1.0 is in preparation, and the crate is not on crates.io. These functions are available
+now: reading dates (ISO forms, patterns, text phrases in 16 languages), writing dates, adding and
+comparing intervals, business days and daylight saving, recurrences, time zone conversion, events,
+and the one-call functions. The scenario families of tasks up to DL-39 pass.
+
+```rust
+use ricemath_datelogic::parse::parse_iso_date;
+use ricemath_datelogic::settings::ShortYearRule;
+
+let date = parse_iso_date("2040-W09-3", [2040, 2, 28], ShortYearRule::Window(89));
+assert_eq!(date, Ok([2040, 2, 29]));
+```
+
+The test `tests/readme_example.rs` runs this example.
 
 ## What you can expect
 

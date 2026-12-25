@@ -26,12 +26,7 @@ Feature: Week numbers with a first-weekday argument
       | WRE-VALUE-JAN4-F1-5        | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday 5            | 1       |
       | WRE-VALUE-JAN4-F1-6        | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday 6            | 1       |
       | WRE-VALUE-JAN4-F1-7        | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday 7            | 1       |
-      | WRE-VALUE-JAN4-F1-0        | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday 0            | 0       |
-      | WRE-VALUE-JAN4-F1-8        | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday 8            | 0       |
-      | WRE-VALUE-JAN4-F1-NEG1     | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday -1           | 0       |
       | WRE-VALUE-JAN4-F1-EMPTY    | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday ""           | 0       |
-      | WRE-VALUE-JAN4-F1-NAME     | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday "Monday"     | 0       |
-      | WRE-VALUE-JAN4-F1-FRACTION | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday 1.5          | 0       |
       | WRE-VALUE-JAN4-F7-OMITTED  | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday omitted      | 1       |
       | WRE-VALUE-JAN4-F7-ABSENT   | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday absent value | 1       |
       | WRE-VALUE-JAN4-F7-1        | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday 1            | 0       |
@@ -41,12 +36,7 @@ Feature: Week numbers with a first-weekday argument
       | WRE-VALUE-JAN4-F7-5        | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday 5            | 1       |
       | WRE-VALUE-JAN4-F7-6        | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday 6            | 1       |
       | WRE-VALUE-JAN4-F7-7        | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday 7            | 1       |
-      | WRE-VALUE-JAN4-F7-0        | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday 0            | 1       |
-      | WRE-VALUE-JAN4-F7-8        | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday 8            | 1       |
-      | WRE-VALUE-JAN4-F7-NEG1     | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday -1           | 1       |
       | WRE-VALUE-JAN4-F7-EMPTY    | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday ""           | 1       |
-      | WRE-VALUE-JAN4-F7-NAME     | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday "Monday"     | 1       |
-      | WRE-VALUE-JAN4-F7-FRACTION | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday 1.5          | 1       |
       | WRE-VALUE-JAN1-F1-OMITTED  | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday omitted      | 1       |
       | WRE-VALUE-JAN1-F1-ABSENT   | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday absent value | 1       |
       | WRE-VALUE-JAN1-F1-1        | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday 1            | 1       |
@@ -56,12 +46,7 @@ Feature: Week numbers with a first-weekday argument
       | WRE-VALUE-JAN1-F1-5        | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday 5            | 1       |
       | WRE-VALUE-JAN1-F1-6        | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday 6            | 1       |
       | WRE-VALUE-JAN1-F1-7        | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday 7            | 1       |
-      | WRE-VALUE-JAN1-F1-0        | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday 0            | 1       |
-      | WRE-VALUE-JAN1-F1-8        | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday 8            | 1       |
-      | WRE-VALUE-JAN1-F1-NEG1     | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday -1           | 1       |
       | WRE-VALUE-JAN1-F1-EMPTY    | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday ""           | 1       |
-      | WRE-VALUE-JAN1-F1-NAME     | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday "Monday"     | 1       |
-      | WRE-VALUE-JAN1-F1-FRACTION | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday 1.5          | 1       |
       | WRE-VALUE-JAN1-F7-OMITTED  | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday omitted      | 1       |
       | WRE-VALUE-JAN1-F7-ABSENT   | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday absent value | 1       |
       | WRE-VALUE-JAN1-F7-1        | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday 1            | 1       |
@@ -71,12 +56,7 @@ Feature: Week numbers with a first-weekday argument
       | WRE-VALUE-JAN1-F7-5        | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday 5            | 1       |
       | WRE-VALUE-JAN1-F7-6        | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday 6            | 1       |
       | WRE-VALUE-JAN1-F7-7        | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday 7            | 1       |
-      | WRE-VALUE-JAN1-F7-0        | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday 0            | 1       |
-      | WRE-VALUE-JAN1-F7-8        | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday 8            | 1       |
-      | WRE-VALUE-JAN1-F7-NEG1     | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday -1           | 1       |
       | WRE-VALUE-JAN1-F7-EMPTY    | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday ""           | 1       |
-      | WRE-VALUE-JAN1-F7-NAME     | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday "Monday"     | 1       |
-      | WRE-VALUE-JAN1-F7-FRACTION | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday 1.5          | 1       |
       | WRE-TEXT-JAN4-F1-OMITTED   | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday omitted      | 0       |
       | WRE-TEXT-JAN4-F1-ABSENT    | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday absent value | 0       |
       | WRE-TEXT-JAN4-F1-1         | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday 1            | 0       |
@@ -86,12 +66,7 @@ Feature: Week numbers with a first-weekday argument
       | WRE-TEXT-JAN4-F1-5         | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday 5            | 1       |
       | WRE-TEXT-JAN4-F1-6         | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday 6            | 1       |
       | WRE-TEXT-JAN4-F1-7         | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday 7            | 1       |
-      | WRE-TEXT-JAN4-F1-0         | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday 0            | 0       |
-      | WRE-TEXT-JAN4-F1-8         | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday 8            | 0       |
-      | WRE-TEXT-JAN4-F1-NEG1      | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday -1           | 0       |
       | WRE-TEXT-JAN4-F1-EMPTY     | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday ""           | 0       |
-      | WRE-TEXT-JAN4-F1-NAME      | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday "Monday"     | 0       |
-      | WRE-TEXT-JAN4-F1-FRACTION  | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday 1.5          | 0       |
       | WRE-TEXT-JAN4-F7-OMITTED   | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday omitted      | 1       |
       | WRE-TEXT-JAN4-F7-ABSENT    | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday absent value | 1       |
       | WRE-TEXT-JAN4-F7-1         | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday 1            | 0       |
@@ -101,12 +76,7 @@ Feature: Week numbers with a first-weekday argument
       | WRE-TEXT-JAN4-F7-5         | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday 5            | 1       |
       | WRE-TEXT-JAN4-F7-6         | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday 6            | 1       |
       | WRE-TEXT-JAN4-F7-7         | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday 7            | 1       |
-      | WRE-TEXT-JAN4-F7-0         | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday 0            | 1       |
-      | WRE-TEXT-JAN4-F7-8         | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday 8            | 1       |
-      | WRE-TEXT-JAN4-F7-NEG1      | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday -1           | 1       |
       | WRE-TEXT-JAN4-F7-EMPTY     | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday ""           | 1       |
-      | WRE-TEXT-JAN4-F7-NAME      | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday "Monday"     | 1       |
-      | WRE-TEXT-JAN4-F7-FRACTION  | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday 1.5          | 1       |
       | WRE-TEXT-JAN1-F1-OMITTED   | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday omitted      | 1       |
       | WRE-TEXT-JAN1-F1-ABSENT    | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday absent value | 1       |
       | WRE-TEXT-JAN1-F1-1         | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday 1            | 1       |
@@ -116,12 +86,7 @@ Feature: Week numbers with a first-weekday argument
       | WRE-TEXT-JAN1-F1-5         | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday 5            | 1       |
       | WRE-TEXT-JAN1-F1-6         | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday 6            | 1       |
       | WRE-TEXT-JAN1-F1-7         | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday 7            | 1       |
-      | WRE-TEXT-JAN1-F1-0         | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday 0            | 1       |
-      | WRE-TEXT-JAN1-F1-8         | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday 8            | 1       |
-      | WRE-TEXT-JAN1-F1-NEG1      | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday -1           | 1       |
       | WRE-TEXT-JAN1-F1-EMPTY     | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday ""           | 1       |
-      | WRE-TEXT-JAN1-F1-NAME      | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday "Monday"     | 1       |
-      | WRE-TEXT-JAN1-F1-FRACTION  | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday 1.5          | 1       |
       | WRE-TEXT-JAN1-F7-OMITTED   | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday omitted      | 1       |
       | WRE-TEXT-JAN1-F7-ABSENT    | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday absent value | 1       |
       | WRE-TEXT-JAN1-F7-1         | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday 1            | 1       |
@@ -131,9 +96,52 @@ Feature: Week numbers with a first-weekday argument
       | WRE-TEXT-JAN1-F7-5         | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday 5            | 1       |
       | WRE-TEXT-JAN1-F7-6         | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday 6            | 1       |
       | WRE-TEXT-JAN1-F7-7         | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday 7            | 1       |
-      | WRE-TEXT-JAN1-F7-0         | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday 0            | 1       |
-      | WRE-TEXT-JAN1-F7-8         | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday 8            | 1       |
-      | WRE-TEXT-JAN1-F7-NEG1      | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday -1           | 1       |
       | WRE-TEXT-JAN1-F7-EMPTY     | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday ""           | 1       |
-      | WRE-TEXT-JAN1-F7-NAME      | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday "Monday"     | 1       |
-      | WRE-TEXT-JAN1-F7-FRACTION  | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday 1.5          | 1       |
+
+  Scenario Outline: Reject an invalid first-weekday argument
+    Given <profile> uses rule <rule> and configured first weekday <configured first>
+    When I request the <request>
+    Then the week number request is rejected
+
+    Examples:
+      | case                       | profile | rule | configured first | request                                                    |
+      | WRE-VALUE-JAN4-F1-0        | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday 0            |
+      | WRE-VALUE-JAN4-F1-8        | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday 8            |
+      | WRE-VALUE-JAN4-F1-NEG1     | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday -1           |
+      | WRE-VALUE-JAN4-F1-NAME     | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday "Monday"     |
+      | WRE-VALUE-JAN4-F1-FRACTION | value   | jan4 | 1                | week number for 2040-01-01 with first-weekday 1.5          |
+      | WRE-VALUE-JAN4-F7-0        | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday 0            |
+      | WRE-VALUE-JAN4-F7-8        | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday 8            |
+      | WRE-VALUE-JAN4-F7-NEG1     | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday -1           |
+      | WRE-VALUE-JAN4-F7-NAME     | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday "Monday"     |
+      | WRE-VALUE-JAN4-F7-FRACTION | value   | jan4 | 7                | week number for 2040-01-01 with first-weekday 1.5          |
+      | WRE-VALUE-JAN1-F1-0        | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday 0            |
+      | WRE-VALUE-JAN1-F1-8        | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday 8            |
+      | WRE-VALUE-JAN1-F1-NEG1     | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday -1           |
+      | WRE-VALUE-JAN1-F1-NAME     | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday "Monday"     |
+      | WRE-VALUE-JAN1-F1-FRACTION | value   | jan1 | 1                | week number for 2040-01-01 with first-weekday 1.5          |
+      | WRE-VALUE-JAN1-F7-0        | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday 0            |
+      | WRE-VALUE-JAN1-F7-8        | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday 8            |
+      | WRE-VALUE-JAN1-F7-NEG1     | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday -1           |
+      | WRE-VALUE-JAN1-F7-NAME     | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday "Monday"     |
+      | WRE-VALUE-JAN1-F7-FRACTION | value   | jan1 | 7                | week number for 2040-01-01 with first-weekday 1.5          |
+      | WRE-TEXT-JAN4-F1-0         | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday 0            |
+      | WRE-TEXT-JAN4-F1-8         | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday 8            |
+      | WRE-TEXT-JAN4-F1-NEG1      | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday -1           |
+      | WRE-TEXT-JAN4-F1-NAME      | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday "Monday"     |
+      | WRE-TEXT-JAN4-F1-FRACTION  | text    | jan4 | 1                | week number for 2040-01-01 with first-weekday 1.5          |
+      | WRE-TEXT-JAN4-F7-0         | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday 0            |
+      | WRE-TEXT-JAN4-F7-8         | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday 8            |
+      | WRE-TEXT-JAN4-F7-NEG1      | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday -1           |
+      | WRE-TEXT-JAN4-F7-NAME      | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday "Monday"     |
+      | WRE-TEXT-JAN4-F7-FRACTION  | text    | jan4 | 7                | week number for 2040-01-01 with first-weekday 1.5          |
+      | WRE-TEXT-JAN1-F1-0         | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday 0            |
+      | WRE-TEXT-JAN1-F1-8         | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday 8            |
+      | WRE-TEXT-JAN1-F1-NEG1      | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday -1           |
+      | WRE-TEXT-JAN1-F1-NAME      | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday "Monday"     |
+      | WRE-TEXT-JAN1-F1-FRACTION  | text    | jan1 | 1                | week number for 2040-01-01 with first-weekday 1.5          |
+      | WRE-TEXT-JAN1-F7-0         | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday 0            |
+      | WRE-TEXT-JAN1-F7-8         | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday 8            |
+      | WRE-TEXT-JAN1-F7-NEG1      | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday -1           |
+      | WRE-TEXT-JAN1-F7-NAME      | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday "Monday"     |
+      | WRE-TEXT-JAN1-F7-FRACTION  | text    | jan1 | 7                | week number for 2040-01-01 with first-weekday 1.5          |

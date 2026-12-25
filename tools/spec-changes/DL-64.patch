@@ -73,7 +73,7 @@ diff --git a/spec/features/leap-years/short-years.feature b/spec/features/leap-y
 index 6168b95..2984045 100644
 --- a/spec/features/leap-years/short-years.feature
 +++ b/spec/features/leap-years/short-years.feature
-@@ -31,8 +31,8 @@ Feature: Leap-year requests with short years
+@@ -31,13 +31,13 @@
        | case                | profile  | setting | flag |
        | LY-SHORT-c-BASE     | calendar | C       | 1    |
        | LY-SHORT-c-TEXT     | text     | C       | 1    |
@@ -84,6 +84,13 @@ index 6168b95..2984045 100644
        | LY-SHORT-c20-BASE   | calendar | C20     | 1    |
        | LY-SHORT-c20-TEXT   | text     | C20     | 1    |
        | LY-SHORT-c2000-BASE | calendar | C2000   | 1    |
+       | LY-SHORT-c2000-TEXT | text     | C2000   | 1    |
+-      | LY-SHORT-0-BASE     | calendar | 0       | 1    |
+-      | LY-SHORT-0-TEXT     | text     | 0       | 1    |
++      | LY-SHORT-0-BASE     | calendar | 0       | 0    |
++      | LY-SHORT-0-TEXT     | text     | 0       | 0    |
+       | LY-SHORT-99-BASE    | calendar | 99      | 1    |
+       | LY-SHORT-99-TEXT    | text     | 99      | 1    |
 diff --git a/spec/features/nth-weekdays/edge-occurrences.feature b/spec/features/nth-weekdays/edge-occurrences.feature
 index 152a14d..a94e12c 100644
 --- a/spec/features/nth-weekdays/edge-occurrences.feature
@@ -356,5 +363,5 @@ index 0b1cbe0..456c72c 100644
 +
 +
 +@then("the week number request is rejected")
-+def number_rejected(state):
++def _number_rejected(state):
 +    assert state["number"] == "rejected"

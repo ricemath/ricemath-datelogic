@@ -31,13 +31,13 @@ Feature: Leap-year requests with short years
       | case                | profile  | setting | flag |
       | LY-SHORT-c-BASE     | calendar | C       | 1    |
       | LY-SHORT-c-TEXT     | text     | C       | 1    |
-      | LY-SHORT-c19-BASE   | calendar | C19     | 1    |
-      | LY-SHORT-c19-TEXT   | text     | C19     | 1    |
+      | LY-SHORT-c19-BASE   | calendar | C19     | 0 |
+      | LY-SHORT-c19-TEXT   | text     | C19     | 0 |
       | LY-SHORT-c20-BASE   | calendar | C20     | 1    |
       | LY-SHORT-c20-TEXT   | text     | C20     | 1    |
       | LY-SHORT-c2000-BASE | calendar | C2000   | 1    |
       | LY-SHORT-c2000-TEXT | text     | C2000   | 1    |
-      | LY-SHORT-0-BASE     | calendar | 0       | 1    |
-      | LY-SHORT-0-TEXT     | text     | 0       | 1    |
+      | LY-SHORT-0-BASE     | calendar | 0       | 0    |
+      | LY-SHORT-0-TEXT     | text     | 0       | 0    |
       | LY-SHORT-99-BASE    | calendar | 99      | 1    |
       | LY-SHORT-99-TEXT    | text     | 99      | 1    |

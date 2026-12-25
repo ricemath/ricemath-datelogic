@@ -288,6 +288,11 @@ def posix_day(r):
         n = int(num)
         if n % 7 == 1:
             return f"M{r.month}.{(n - 1) // 7 + 1}.{day_of(name)}"
+        # Not a whole week: the first weekday on or after the day (own form, read by period.rs).
+        return f"G{r.month}.{n}.{day_of(name)}"
+    if "<=" in on:
+        name, num = on.split("<=")
+        return f"L{r.month}.{int(num)}.{day_of(name)}"
     return None
 
 

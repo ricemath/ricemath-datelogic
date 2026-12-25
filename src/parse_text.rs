@@ -14,7 +14,7 @@
 use crate::calendar;
 use crate::error::{Error, Result};
 use crate::language::WordTable;
-use crate::parse::{parse_date_text_with, parse_iso_date};
+use crate::parse::{parse_date_text_with, parse_iso_date, parse_iso_date_with};
 use crate::settings::{Clock, Context};
 use crate::zone::data::load_zone;
 use crate::zone::names::{Arg, ZoneNames, parse_offset_text};
@@ -349,6 +349,19 @@ fn is_business(date: [i64; 3]) -> Result<bool> {
     Ok(weekday_of(date)? <= 5)
 }
 
+/// An offset that is not a multiple of 15 minutes must be the offset of a type of some zone.
+fn offset_exists(offset: i32) -> Result<()> {
+    if offset % 900 == 0
+        || crate::zone::data::all_zones()
+            .iter()
+            .any(|z| z.types.iter().any(|t| t.utoff == offset))
+    {
+        Ok(())
+    } else {
+        Err(Error::ParseUnknownZone)
+    }
+}
+
 fn local_of(zone: &str, utc: i64) -> Result<[i64; 6]> {
     let period = period_at_utc(zone, utc)
         .map_err(|_| Error::ParseInvalidInZone)?
@@ -541,6 +554,7 @@ impl State<'_> {
             };
             if i > 0 && signed(&chunk) {
                 if let Some(o) = parse_offset_text(&chunk) {
+                    offset_exists(o)?;
                     chunks.remove(i);
                     return Ok(Some(Zone::Offset(i64::from(o))));
                 }
@@ -551,6 +565,7 @@ impl State<'_> {
                     let (head, tail) = chunk.split_at(at);
                     if at > 0 && head.ends_with(|c: char| c.is_ascii_digit()) && signed(tail) {
                         if let Some(o) = parse_offset_text(tail) {
+                            offset_exists(o)?;
                             chunks[i] = head.to_owned();
                             return Ok(Some(Zone::Offset(i64::from(o))));
                         }
@@ -837,18 +852,18 @@ impl State<'_> {
         let others: Vec<String> = rest
             .iter()
             .enumerate()
-            .filter(|(i, _)| weekdays.first().is_none_or(|(w, _)| w != i))
+            .filter(|(i, w)| {
+                // The word `on` before a weekday name only joins the two.
+                weekdays.first().is_none_or(|(at, _)| at != i)
+                    && !(w.eq_ignore_ascii_case("on")
+                        && weekdays.first().is_some_and(|(at, _)| *at == i + 1))
+            })
             .map(|(_, w)| w.clone())
             .collect();
         let low: Vec<String> = others.iter().map(|w| w.to_lowercase()).collect();
         let low_ref: Vec<&str> = low.iter().map(String::as_str).collect();
         if let Some(wd) = wd {
             match low_ref.as_slice() {
-                // `sidste mandag` (Danish, Norwegian): the weekday of the second last week.
-                ["last-year-week"] => {
-                    let last = self.nth_weekday(year, None, wd, 0, true)?;
-                    return Ok(Part::Date(self.shift_days(last, -7)?, false));
-                }
                 [] | ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
@@ -857,7 +872,7 @@ impl State<'_> {
                     let d = self.weekday_from(today, wd, true)?;
                     return Ok(Part::Date(self.shift_days(d, 7)?, false));
                 }
-                ["week", n, y] if digits(n) && digits(y) && y.len() == 4 => {
+                ["week", n, y] | ["week", n, "in", y] if digits(n) && digits(y) && y.len() == 4 => {
                     return self.week_date(number(n), number(y), wd);
                 }
                 [o] if ordinal_suffix(o).is_some() => {
@@ -881,9 +896,16 @@ impl State<'_> {
                 }
             }
             Part::Keep(date) => {
-                if self
+                if self.duration_unit(&low_ref) == Some(Unit::Week) {
+                    // The weekday of the week that holds the date; the week starts on the
+                    // setting `firstweekday`.
+                    let first = i64::from(self.week_rules().first_weekday());
+                    let back = (weekday_of(date)? - first).rem_euclid(7);
+                    let forward = (wd - first).rem_euclid(7);
+                    Ok(Part::Keep(self.shift_days(date, forward - back)?))
+                } else if self
                     .duration_unit(&low_ref)
-                    .is_some_and(|u| matches!(u, Unit::Week | Unit::Month | Unit::Year))
+                    .is_some_and(|u| matches!(u, Unit::Month | Unit::Year))
                 {
                     Ok(Part::Keep(self.weekday_from(
                         self.shift_days(date, -1)?,
@@ -910,25 +932,63 @@ impl State<'_> {
         }
     }
 
+    /// The week rules of the settings `firstweekday` and `weekonerule`.
+    fn week_rules(&self) -> crate::week::WeekRules {
+        let first = self
+            .ctx
+            .get("firstweekday")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .filter(|v| (1..=7).contains(v))
+            .unwrap_or(1);
+        let rule = self
+            .ctx
+            .get("weekonerule")
+            .ok()
+            .and_then(|v| crate::week::WeekOneRule::parse(&v).ok())
+            .unwrap_or_else(|| crate::week::WeekRules::default().rule());
+        crate::week::WeekRules::new(first, rule).unwrap_or_default()
+    }
+
     fn week_date(&self, week: i64, year: i64, wd: i64) -> Result<Part> {
-        let iso = crate::week::WeekRules::new(1, crate::week::WeekOneRule::January(4))
-            .map_err(invalid)?;
+        let first = self
+            .ctx
+            .get("firstweekday")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .filter(|v| (1..=7).contains(v))
+            .unwrap_or(1);
+        let rule = self
+            .ctx
+            .get("weekonerule")
+            .ok()
+            .and_then(|v| crate::week::WeekOneRule::parse(&v).ok())
+            .unwrap_or_else(|| crate::week::WeekRules::default().rule());
+        let rules = crate::week::WeekRules::new(first, rule).map_err(invalid)?;
+        if week == 0 {
+            return Err(Error::ParseUnrecognized);
+        }
         if !(1..=53).contains(&week) || !(1..=9999).contains(&year) {
             return Err(Error::ParseInvalidDate);
         }
-        if week > iso.weeks_in_year(year).map_err(invalid)? {
+        if week > rules.weeks_in_year(year).map_err(invalid)? {
             return Err(Error::ParseInvalidDate);
         }
-        let (y, m, d) = iso.week_start(year, week).map_err(invalid)?;
+        let (y, m, d) = rules.week_start(year, week).map_err(invalid)?;
         Ok(Part::Date(
-            date_of(day_number([y, m, d])? + wd - 1, Error::ParseInvalidDate)?,
+            date_of(
+                day_number([y, m, d])? + (wd - first).rem_euclid(7),
+                Error::ParseInvalidDate,
+            )?,
             false,
         ))
     }
 
     fn duration_unit(&self, low: &[&str]) -> Option<Unit> {
         match low {
-            ["in", n, unit @ ..] if count_word(n).is_some() => unit_of(unit),
+            ["in", n, unit @ ..] if count_word(n).or_else(|| ordinal_suffix(n)).is_some() => {
+                unit_of(unit)
+            }
             [n, unit @ .., "ago"] if count_word(n).is_some() => unit_of(unit),
             [n, unit @ .., "from", "now"] if count_word(n).is_some() => unit_of(unit),
             _ => None,
@@ -1053,12 +1113,23 @@ impl State<'_> {
             }
         };
         if !self.opts.iso {
-            match parse_iso_date(&joined, today, self.ctx.short_year_rule()) {
+            match parse_iso_date_with(
+                &joined,
+                today,
+                self.ctx.short_year_rule(),
+                &self.week_rules(),
+            ) {
                 Ok(date) => return Ok(Part::Iso(date)),
                 Err(e) => note(e),
             }
         }
         if single_digits {
+            // Eight digits are a compact date; one that is no date is refused, never read as seconds.
+            if original[0].len() == 8 {
+                if let Some(e) = first_error {
+                    return Err(e);
+                }
+            }
             if original[0].len() <= 10 {
                 limit(self.opts.special && false)?;
                 let wall =
@@ -1118,6 +1189,13 @@ impl State<'_> {
             };
             let found = parse_date_text_with(date, self.today(), self.ctx, self.words, true)?;
             let mut day = found.date;
+            // A holiday that is defined for one year is not found in another year.
+            let fixed_year = date
+                .split(|c: char| !c.is_ascii_digit())
+                .any(|p| p.len() == 4);
+            if fixed_year && year.is_some_and(|y| y != day[0]) {
+                continue;
+            }
             if let Some(y) = year {
                 day[0] = y;
                 let length = calendar::days_in_month(y, day[1]).map_err(invalid)?;
@@ -1132,7 +1210,11 @@ impl State<'_> {
 
     fn duration(&self, low: &[&str]) -> Result<Part> {
         let (n, unit, sign) = match low {
-            ["in", n, unit @ ..] => (count_word(n), unit_of(unit), 1),
+            ["in", n, unit @ ..] => (
+                count_word(n).or_else(|| ordinal_suffix(n)),
+                unit_of(unit),
+                1,
+            ),
             [n, unit @ .., "ago"] => (count_word(n), unit_of(unit), -1),
             [n, unit @ .., "from", "now"] => (count_word(n), unit_of(unit), 1),
             _ => (None, None, 1),
@@ -1231,6 +1313,19 @@ impl State<'_> {
             Part::Abs(utc) => {
                 if time.is_some() {
                     return Err(Error::ParseUnrecognized);
+                }
+                // An abbreviation that the zone does not use at that instant is refused.
+                if let Some(Zone::Named {
+                    name,
+                    abbr: Some(abbr),
+                }) = source
+                {
+                    let period = period_at_utc(name, utc)
+                        .map_err(|_| Error::ParseUnknownZone)?
+                        .ok_or(Error::ParseUnknownZone)?;
+                    if !period.abbreviation.eq_ignore_ascii_case(abbr) {
+                        return Err(Error::ParseUnrecognized);
+                    }
                 }
                 utc
             }

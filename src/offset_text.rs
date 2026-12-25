@@ -160,7 +160,7 @@ fn with_offset(
         }
         (Some(_), None) => numeric_label(offset),
         (None, None) if zones_of(names, &[Arg::Text(offset_text(offset))]).is_empty() => {
-            format!("GMT{}", numeric_label(offset))
+            numeric_label(offset)
         }
         (None, None) => numeric_label(offset),
     };

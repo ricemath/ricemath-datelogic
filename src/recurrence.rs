@@ -39,6 +39,8 @@ pub struct Env {
     pub tomorrow_first: bool,
     /// The holidays: a day with a holiday is no working day.
     pub holidays: Option<std::rc::Rc<crate::business::Calendar>>,
+    /// The most empty intervals in a row that a search may pass; below zero, no search starts.
+    pub search_limit: i64,
 }
 
 impl Env {
@@ -445,7 +447,8 @@ impl Sel {
         parts.join(",")
     }
 
-    fn parse(text: &str, signed: bool) -> Result<Sel> {
+    fn parse(text: &str, slot: usize) -> Result<Sel> {
+        let signed = slot == 2 || slot == 3;
         if text.is_empty() {
             return Ok(Sel::zero());
         }
@@ -467,7 +470,25 @@ impl Sel {
                 .ok_or(bad)?;
             let a = read_int(&part[..cut]).ok_or(bad)?;
             let b = read_int(&part[cut + 1..]).ok_or(bad)?;
-            if a == 0 || b == 0 || (!signed && (a < 0 || b < 0)) {
+            if !signed && (a < 0 || b < 0) {
+                return Err(bad);
+            }
+            if slot == 0 && a == 0 && b > 0 {
+                // A year range that starts at zero: the listing reports it.
+                items.push(Item::Span(a, b));
+                continue;
+            }
+            if slot >= 4 && a >= 0 && b >= 0 {
+                // Hours, minutes and seconds start at zero. A reversed range is kept as a
+                // span that the listing reports.
+                if a > b {
+                    items.push(Item::Span(a, b));
+                } else {
+                    items.extend((a..=b).map(Item::Value));
+                }
+                continue;
+            }
+            if a == 0 || b == 0 {
                 return Err(bad);
             }
             if (a > 0) == (b > 0) {
@@ -475,10 +496,9 @@ impl Sel {
                     return Err(bad);
                 }
                 items.extend((a..=b).map(Item::Value));
-            } else if a > 0 {
-                items.push(Item::Span(a, b));
             } else {
-                return Err(bad);
+                // From the start to the end counted from the other end, or the reverse.
+                items.push(Item::Span(a, b));
             }
         }
         items.sort_by_key(order_key);
@@ -574,7 +594,7 @@ impl Frequency {
         }
         let mut sel: [Sel; 7] = std::array::from_fn(|_| Sel::zero());
         for (i, slot) in slots.iter().enumerate().skip(first_fixed) {
-            sel[i] = Sel::parse(slot, i == 2 || i == 3)?;
+            sel[i] = Sel::parse(slot, i)?;
         }
         let frequency = Frequency {
             interval,
@@ -837,9 +857,6 @@ impl Frequency {
         if !(1..=9999).contains(&y) {
             return Err(out);
         }
-        if n < 0 && anchor[2] > month_length(y, m) {
-            return Ok(None);
-        }
         let d = anchor[2].min(month_length(y, m));
         let base =
             calendar::epoch_seconds(y, m, d, anchor[3], anchor[4], anchor[5]).map_err(|_| out)?;
@@ -873,7 +890,10 @@ impl Frequency {
         for y in years {
             for day in self.year_days(y, env).into_iter().flatten() {
                 for (h, m, s) in &times {
-                    out.extend(civil_of_day(day, *h, *m, *s));
+                    // A local time that the zone skips is left out.
+                    out.extend(
+                        civil_of_day(day, *h, *m, *s).filter(|c| env.gap_shift(c).is_none()),
+                    );
                 }
             }
         }
@@ -1093,8 +1113,20 @@ impl Frequency {
             return Err(Error::DatesOutOfRange);
         }
         let mut out = Vec::new();
+        let mut empty_run = 0_i64;
+        if env.search_limit < 0 {
+            return Err(Error::DatesSearchLimit);
+        }
         for p in first..=last {
             let events = self.events_of_unit(level, base + p * step, env);
+            if events.iter().any(Option::is_some) {
+                empty_run = 0;
+            } else {
+                empty_run += 1;
+                if empty_run > env.search_limit {
+                    return Err(Error::DatesSearchLimit);
+                }
+            }
             if before_modifiers {
                 // The limits select whole periods: a period counts when it starts no later
                 // than the upper limit and its first event is not before the lower limit.
@@ -1383,6 +1415,11 @@ pub struct Recurrence {
     field_error: bool,
     index: Option<i64>,
     cursor: Option<Civil>,
+    /// A listing of fixed dates was made; a later change of the modifiers empties the next one.
+    fixed_listed: bool,
+    fixed_stale: bool,
+    /// The last listing had no event; the first move then ignores the bounds.
+    listed_empty: bool,
 }
 
 impl Recurrence {
@@ -1467,6 +1504,9 @@ impl Recurrence {
                 self.unmodified = [false; 2];
                 self.index = None;
                 self.cursor = None;
+                self.fixed_listed = false;
+                self.fixed_stale = false;
+                self.listed_empty = false;
                 if let Some(y) = year {
                     self.lower = Some([y, 1, 1, 0, 0, 0]);
                     self.upper = Some([y, 12, 31, 23, 59, 59]);
@@ -1796,6 +1836,7 @@ impl Recurrence {
         self.anchor = None;
         self.index = None;
         self.cursor = None;
+        self.fixed_stale = self.fixed_listed;
         Ok(())
     }
 
@@ -1863,7 +1904,17 @@ impl Recurrence {
         let anchor = self.fixed_anchor(anchor, env);
         let modifiers = self.modifiers.clone();
         let pass = |c: &Civil| modified(&modifiers, c, env);
-        let bound = if forward { self.lower } else { self.upper };
+        let ignore_bounds = self.listed_empty
+            && frequency.is_fixed_date()
+            && self.cursor.is_none()
+            && self.index.is_none();
+        let bound = if ignore_bounds {
+            None
+        } else if forward {
+            self.lower
+        } else {
+            self.upper
+        };
         let before = self.unmodified[usize::from(!forward)];
         let inside =
             |e: &Civil| self.lower.is_none_or(|l| *e >= l) && self.upper.is_none_or(|u| *e <= u);
@@ -1955,9 +2006,25 @@ impl Recurrence {
         let Some(frequency) = self.frequency.clone() else {
             return Ok(Vec::new());
         };
+        if frequency.sel[0]
+            .0
+            .iter()
+            .any(|i| matches!(i, Item::Span(0, _)))
+        {
+            self.error = Some(Error::DatesOutOfRange);
+            return Err(Error::DatesOutOfRange);
+        }
+        if frequency.sel[4..].iter().any(Sel::has_span) {
+            self.error = Some(Error::DatesReversedRange);
+            return Err(Error::DatesReversedRange);
+        }
         let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
         let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
         if low > high {
+            return Ok(Vec::new());
+        }
+        if frequency.is_fixed_date() && self.fixed_stale {
+            self.listed_empty = true;
             return Ok(Vec::new());
         }
         let anchor = self
@@ -2001,8 +2068,12 @@ impl Recurrence {
                 }
                 events
             });
-        if let Err(error) = result {
-            self.error = Some(error);
+        match &result {
+            Err(error) => self.error = Some(*error),
+            Ok(events) => {
+                self.listed_empty = events.is_empty();
+                self.fixed_listed |= frequency.is_fixed_date();
+            }
         }
         result
     }
@@ -2040,6 +2111,7 @@ mod tests {
             work_week: Env::MONDAY_TO_FRIDAY,
             tomorrow_first: true,
             holidays: None,
+            search_limit: 100,
         }
     }
 

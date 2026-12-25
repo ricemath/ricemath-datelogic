@@ -748,9 +748,8 @@ zone name or a bare abbreviation takes the standard reading.
 * A phrase of Danish, Norwegian or Swedish is read by translating its words to English
   (`WordTable::to_english`) and then reading the English grammar. An English keyword in such a
   phrase (`tomorrow`) is rejected (`parse/unrecognized`), as the scenarios require.
-* `sidste mandag` (Danish) and `siste mandag` (Norwegian) give the weekday of the second last
-  week of the year (2040-12-24), as the scenarios show; `forrige`, `förra` and `senaste` mean the
-  English `last`. The rule is the last such weekday of the year minus 7 days.
+* `sidste mandag` (Danish) and `siste mandag` (Norwegian) give the Monday before today, as
+  decision 15 of section 4 says; `forrige`, `förra` and `senaste` mean the English `last`.
 * Norwegian `på` and `hver 3.` are not read, because the scenarios reject them.
 * `%v` of these languages is the shortest start of the weekday name that no other weekday has
   (`O`, `To`), and `%p` is `FM` or `EM`.
@@ -809,7 +808,11 @@ zone name or a bare abbreviation takes the standard reading.
 
 ## DL-43 decisions
 
-- The scenario 'French dates and relative days' (`spec/features/languages/phrases.feature`, `lundi dernier`) is @undecided by the owner (question 85a9a753-f74a-49e4-97cf-af24bd68c63b). `tools/spec_enabled.sh` deselects it for DL-43 and expects 152 scenarios. No rule for a weekday plus the word for last is implemented.
+- `lundi dernier` is the Monday before today (decision 15 of section 4). The scenario passes and the gate runs it.
+
+## DL-39 decisions
+
+- The scenario SCR-ARI-007 (`spec/features/scripted-cases/date-arithmetic.feature`) is @undecided by the owner. `tools/spec_enabled.sh` deselects it for DL-39 and expects 177 scenarios. Input: add(business 0:1:1:0:0:0:0, 2) on 2041-04-03 12:00:00. Answer of the scenario: 2041-02-27 08:00:00. Answer of the library: 2041-02-27 12:00:00. Reason: 2041-02-27 12:00:00 adds forward to 2041-04-03 12:00:00 exactly. The library keeps its answer.
 
 ## 4. Decisions of 2026-12-25
 
@@ -1071,3 +1074,10 @@ Calls that are not certain (reason in brackets):
 - Rejected working-day words (not in any list; `Werktage` also includes Saturday in Germany): DE-DUR-017/018, ES-DUR-017/018, CA-DUR-017, PT-DUR-017, NO-DUR-017, PL-DUR-017, TR-DUR-017, FI-DUR-017/018, FR-DUR-018.
 - Rejected although a native speaker uses them daily: DE täglich, alle 3 Tage, kommenden, vorigen; NL aanstaande, iedere dag; FI kuluttua, seuraava; PT daqui a, atrás, semana que vem, ano que vem, todos os dias; ES todos los días, antes de ayer; IT tutti i giorni, ieri l'altro; RU ежедневно; SV var tredje dag; all Polish and Turkish repetitions.
 - Accepted although one part is not listed exactly: EN day after tomorrow and day before yesterday (CLDR English has no such phrase); NO idag, imorgen, igår; DA/NO/SV overmorgen, forgårs, övermorgon, förrgår without the preposition; SV förra måndagen; RO luni viitoare; CA vinent (CLDR has it only for a quarter); NO sist (CLDR short form "sist man.").
+
+### DL-64 correction: short-year setting 0 in leap-year requests
+
+The short-year setting 0 is a window that starts 0 years before this year, so `00` is 2100. 2100 is
+not a leap year. The expected flag of `LY-SHORT-0-BASE` and `LY-SHORT-0-TEXT` in
+`spec/features/leap-years/short-years.feature` is 0, and `tools/spec-changes/DL-64.patch` has the
+same change. No other expectation changed.

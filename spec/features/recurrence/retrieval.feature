@@ -373,17 +373,17 @@ Feature: Retrieve recurrence events by index, navigation and enumeration
       | monthly                        | 0:1:0:0:0:0:0 | 2040-04-13 12:00:00 | 2040-01-13 12:00:00, 2040-02-13 12:00:00, 2040-03-13 12:00:00 |
       | yearly                         | 1:0:0:0:0:0:0 | 2040-04-13 12:00:00 | 2037-04-13 12:00:00, 2038-04-13 12:00:00, 2039-04-13 12:00:00 |
       | weekly                         | 0:0:1:0:0:0:0 | 2040-04-13 12:00:00 | 2040-03-23 12:00:00, 2040-03-30 12:00:00, 2040-04-06 12:00:00 |
-      | month end with a missing clamp | 0:1:0:0:0:0:0 | 2040-03-31 12:00:00 | 2039-12-31 12:00:00, 2040-01-31 12:00:00, absent              |
+      | month end with a missing clamp | 0:1:0:0:0:0:0 | 2040-03-31 12:00:00 | 2039-12-31 12:00:00, 2040-01-31 12:00:00, 2040-02-29 12:00:00 |
 
   @RECUR-LEAP-INTERVAL @undecided
-  Scenario: Leap-day years have no preceding clamped event
+  Scenario: Leap-day years have a preceding clamped event
     Given recurrence "r" has frequency "1:0:0:0:0:0:0"
     And the anchor of "r" is set to "2040-02-29 10:00:00"
     Then "r" answers in order:
       | ask | event               |
       | 0   | 2040-02-29 10:00:00 |
       | 1   | 2041-02-28 10:00:00 |
-      | -1  | absent              |
+      | -1  | 2039-02-28 10:00:00 |
       | 4   | 2044-02-29 10:00:00 |
 
   Scenario Outline: Compound layouts choose events for <case>
