@@ -130,6 +130,12 @@ fn gaza_changes_far_in_the_future_follow_the_open_ended_rules() {
             .map(|p| shown(p.wall_start()))
             .collect()
     };
-    assert_eq!(shown_list(2100), ["2100-03-27 03:00:00", "2100-10-30 01:00:00"]);
-    assert_eq!(shown_list(2099), ["2099-03-28 03:00:00", "2099-10-24 01:00:00"]);
+    assert_eq!(
+        shown_list(2100),
+        ["2100-03-27 03:00:00", "2100-10-30 01:00:00"]
+    );
+    assert_eq!(
+        shown_list(2099),
+        ["2099-03-28 03:00:00", "2099-10-24 01:00:00"]
+    );
 }
