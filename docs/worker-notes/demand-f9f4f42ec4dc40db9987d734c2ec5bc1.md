@@ -1,2 +1,3 @@
 Run DL-14 scenarios, fix 9 fails (8 lang, 1 one-letter zone), add DL-14.txt.
 - 2026-12-25T06:08:54Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-f9f4f42ec4dc40db9987d734c2ec5bc1.md.
+Added Extra words, Dutch/Swedish tables, hour mark/clock prefix; testing

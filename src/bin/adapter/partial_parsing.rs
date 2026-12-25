@@ -44,7 +44,7 @@ fn context_and_words(config: Option<&Json>) -> Option<(Context, WordTable)> {
         for (name, value) in members {
             match (name.as_str(), value.as_text()) {
                 ("language", Some("English")) | ("encoding", Some("ascii" | "utf-8")) => {}
-                ("language", Some("French")) => words = WordTable::french(),
+                ("language", Some(name)) => words = WordTable::for_language(name)?,
                 ("language" | "encoding", _) => return None,
                 _ => kept.push((name.clone(), value.clone())),
             }

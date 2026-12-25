@@ -34,6 +34,28 @@ pub struct WordTable {
     pub months: [Names; 12],
     /// Monday to Sunday (ISO weekday numbers 1 to 7).
     pub weekdays: [Names; 7],
+    /// Day words, noon and midnight, the clock separator letter and the word before a clock
+    /// time. An empty text means that the language has none.
+    pub extra: Extra,
+}
+
+/// The words of a language that are neither months nor weekdays. Sources: Unicode CLDR 49.1.0,
+/// `dateFields.json` (relative days) and `ca-gregorian.json` (day periods); `Mittag` and the
+/// Swedish `kl` come from the scenarios.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct Extra {
+    /// The word for the day before today.
+    pub yesterday: &'static str,
+    /// The word for today.
+    pub today: &'static str,
+    /// The word for the day after today.
+    pub tomorrow: &'static str,
+    /// The word for 12:00.
+    pub noon: &'static str,
+    /// The letter between hours and minutes, as in `16h30`.
+    pub hour_mark: &'static str,
+    /// The word before a clock time, as in `kl 16:30`.
+    pub clock_prefix: &'static str,
 }
 
 impl WordTable {
@@ -64,6 +86,7 @@ impl WordTable {
                 month("Saturday", "Sat"),
                 month("Sunday", "Sun"),
             ],
+            extra: Extra::default(),
         }
     }
 
@@ -150,6 +173,56 @@ impl WordTable {
                     ("domingo", "dom"),
                 ],
             ),
+            "dutch" => (
+                &[
+                    ("januari", "jan"),
+                    ("februari", "feb"),
+                    ("maart", "mrt"),
+                    ("april", "apr"),
+                    ("mei", "mei"),
+                    ("juni", "jun"),
+                    ("juli", "jul"),
+                    ("augustus", "aug"),
+                    ("september", "sep"),
+                    ("oktober", "okt"),
+                    ("november", "nov"),
+                    ("december", "dec"),
+                ],
+                &[
+                    ("maandag", "ma"),
+                    ("dinsdag", "di"),
+                    ("woensdag", "wo"),
+                    ("donderdag", "do"),
+                    ("vrijdag", "vr"),
+                    ("zaterdag", "za"),
+                    ("zondag", "zo"),
+                ],
+            ),
+            "swedish" => (
+                &[
+                    ("januari", "jan"),
+                    ("februari", "feb"),
+                    ("mars", "mars"),
+                    ("april", "apr"),
+                    ("maj", "maj"),
+                    ("juni", "juni"),
+                    ("juli", "juli"),
+                    ("augusti", "aug"),
+                    ("september", "sep"),
+                    ("oktober", "okt"),
+                    ("november", "nov"),
+                    ("december", "dec"),
+                ],
+                &[
+                    ("måndag", "mån"),
+                    ("tisdag", "tis"),
+                    ("onsdag", "ons"),
+                    ("torsdag", "tors"),
+                    ("fredag", "fre"),
+                    ("lördag", "lör"),
+                    ("söndag", "sön"),
+                ],
+            ),
             _ => return None,
         };
         let names = |list: &[(&str, &str)]| -> Vec<Names> {
@@ -157,15 +230,63 @@ impl WordTable {
                 .map(|(full, short)| Names::new(full, &[short]))
                 .collect()
         };
+        let extra = match name.to_lowercase().as_str() {
+            "french" => Extra {
+                yesterday: "hier",
+                today: "aujourd’hui",
+                tomorrow: "demain",
+                noon: "midi",
+                hour_mark: "h",
+                clock_prefix: "",
+            },
+            "german" => Extra {
+                yesterday: "gestern",
+                today: "heute",
+                tomorrow: "morgen",
+                noon: "mittag",
+                ..Extra::default()
+            },
+            "dutch" => Extra {
+                yesterday: "gisteren",
+                today: "vandaag",
+                tomorrow: "morgen",
+                hour_mark: "u",
+                ..Extra::default()
+            },
+            "swedish" => Extra {
+                clock_prefix: "kl",
+                ..Extra::default()
+            },
+            _ => Extra::default(),
+        };
         Some(Self {
             months: names(months).try_into().ok()?,
             weekdays: names(weekdays).try_into().ok()?,
+            extra,
         })
     }
 
     /// The French table (see [`Self::for_language`]).
     pub fn french() -> Self {
         Self::for_language("french").unwrap_or_else(Self::english)
+    }
+
+    /// The English word for a day word of this language (`demain` gives `tomorrow`), or the
+    /// word itself.
+    pub fn relative_day<'a>(&self, word: &'a str) -> &'a str {
+        let e = &self.extra;
+        let lower = word.to_lowercase();
+        let pairs = [
+            (e.yesterday, "yesterday"),
+            (e.today, "today"),
+            (e.tomorrow, "tomorrow"),
+        ];
+        for (own, english) in pairs {
+            if !own.is_empty() && lower == own {
+                return english;
+            }
+        }
+        word
     }
 
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
