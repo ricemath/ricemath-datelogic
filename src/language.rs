@@ -5,6 +5,10 @@
 //! The English table comes from the Unicode CLDR 49.1.0 (`data/cldr-49.1.0/en/ca-gregorian.json`,
 //! formatting names, wide and abbreviated).
 
+mod polish;
+mod russian;
+mod turkish;
+
 /// The names of one month or one weekday.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Names {
@@ -106,6 +110,9 @@ impl WordTable {
         type Pairs<'a> = &'a [(&'a str, &'a str)];
         let (months, weekdays): (Pairs, Pairs) = match name.to_lowercase().as_str() {
             "english" | "en" | "en_us" | "en-us" => return Some(Self::english()),
+            "polish" => return Some(polish::table()),
+            "russian" => return Some(russian::table()),
+            "turkish" => return Some(turkish::table()),
             "french" => (
                 &[
                     ("janvier", "janv"),
@@ -367,14 +374,20 @@ mod extra_tests {
 }
 
 /// The text of a day of the month with its ordinal suffix, for example `22nd`, in the selected
-/// language. Only English has ordinal text in this version; a language that is not available
+/// language. English has suffixes, Polish a final period, Russian the plain number and Turkish number words; a language that is not available
 /// keeps the English text.
 ///
 /// # Errors
 /// [`crate::Error::SetInvalidArguments`] for a day outside 1 to 31.
-pub fn day_ordinal(_language: &str, day: i64) -> crate::Result<String> {
+pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
     if !(1..=31).contains(&day) {
         return Err(crate::Error::SetInvalidArguments);
+    }
+    match language.to_lowercase().as_str() {
+        "polish" => return Ok(polish::ordinal(day)),
+        "russian" => return Ok(russian::ordinal(day)),
+        "turkish" => return turkish::ordinal(day).ok_or(crate::Error::SetInvalidArguments),
+        _ => {}
     }
     let suffix = match (day % 100, day % 10) {
         (11..=13, _) => "th",
@@ -412,5 +425,32 @@ mod selection_tests {
         for bad in [0, -1, 32, i64::MAX, i64::MIN] {
             assert!(day_ordinal("English", bad).is_err());
         }
+    }
+}
+
+#[cfg(test)]
+mod dl45_tests {
+    use super::*;
+
+    #[test]
+    fn polish_russian_turkish_day_ordinals_and_errors() {
+        assert_eq!(day_ordinal("Polish", 31).unwrap(), "31.");
+        assert_eq!(day_ordinal("Russian", 7).unwrap(), "7");
+        assert_eq!(day_ordinal("Turkish", 21).unwrap(), "yirmi bir");
+        for lang in ["Polish", "Russian", "Turkish"] {
+            for bad in [0, 32, i64::MIN, i64::MAX] {
+                assert!(day_ordinal(lang, bad).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn the_three_tables_find_month_and_weekday_words() {
+        assert_eq!(WordTable::selected("Polish").month_of("lutego"), Some(2));
+        assert_eq!(WordTable::selected("Polish").weekday_of("środa"), Some(3));
+        assert_eq!(WordTable::selected("Russian").month_of("февраля"), Some(2));
+        assert_eq!(WordTable::selected("Russian").weekday_of("среда"), Some(3));
+        assert_eq!(WordTable::selected("Turkish").month_of("şubat"), Some(2));
+        assert_eq!(WordTable::selected("Turkish").weekday_of("çarşamba"), Some(3));
     }
 }
