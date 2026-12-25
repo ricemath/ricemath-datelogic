@@ -733,3 +733,12 @@ zone name or a bare abbreviation takes the standard reading.
 - `easter` uses the Gregorian rule for every year from 1.
 - A change of the modifiers that succeeds clears the anchor (`@undecided` scenario). A rejected change keeps the list and stores the error; several values without a leading `+` clear the list and store the error; no value keeps the list and stores the error.
 - A listing with limits applied after the modifiers looks at candidates in a wider window and keeps the moved events inside the limits. With limits applied before the modifiers, or a stored bound set that way, the candidates are compared with the limits.
+
+## DL-40 decisions
+
+* A language that is not available (for example Hungarian) keeps the English names, as the
+  scenario for Hungarian shows. The setting `Language` keeps the text that was given.
+* A day ordinal outside 1 to 31 is rejected with `set/invalid-arguments`; the scenarios have no
+  such case.
+* The setting `FixedClock` also accepts a hyphen between date and time (`2040-02-28-10:20:30`).
+* A short month or weekday name can end with a period (`Sept.`); the period is removed.

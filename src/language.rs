@@ -405,7 +405,9 @@ mod selection_tests {
             .collect();
         assert_eq!(
             got,
-            ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st"]
+            [
+                "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st"
+            ]
         );
         for bad in [0, -1, 32, i64::MAX, i64::MIN] {
             assert!(day_ordinal("English", bad).is_err());

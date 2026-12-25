@@ -413,7 +413,8 @@ impl State<'_> {
         for chunk in &mut chunks {
             if let Some(word) = chunk.strip_suffix('.') {
                 if word.chars().all(char::is_alphabetic)
-                    && (self.words.month_of(word).is_some() || self.words.weekday_of(word).is_some())
+                    && (self.words.month_of(word).is_some()
+                        || self.words.weekday_of(word).is_some())
                 {
                     *chunk = word.to_owned();
                 }
@@ -855,9 +856,10 @@ impl State<'_> {
                 limit(self.opts.special)?;
                 return Ok(Part::Abs(number(n)));
             }
-            ["today" | "tomorrow" | "yesterday" | "overmorrow" | "ereyesterday", rest @ ..]
-                if rest.is_empty() || rest == ["week"] =>
-            {
+            [
+                "today" | "tomorrow" | "yesterday" | "overmorrow" | "ereyesterday",
+                rest @ ..,
+            ] if rest.is_empty() || rest == ["week"] => {
                 limit(self.opts.other)?;
                 let mut days = match low[0] {
                     "tomorrow" => 1,
