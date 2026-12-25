@@ -14,7 +14,8 @@
 //!
 //! Decisions where the scenarios are silent: a definition that no form reads is skipped; the
 //! modifiers of a recurrence are not read; times are civil seconds without a zone; a state
-//! change at the end of a span is not listed; a span of more than 200 years is an error.
+//! list of changes with an event that has no start holds only its first state; a state change
+//! at the end of a span is not listed; a span of more than 200 years is an error.
 
 use crate::calendar;
 use crate::error::{Error, Result};
@@ -89,8 +90,12 @@ fn point_of(text: &str, ctx: &Context, words: &WordTable) -> Option<Point> {
     let text = text.trim();
     let date = |t: &str| -> Option<(Option<i64>, i64, i64)> {
         // A year that differs between two leap years was not in the text.
-        let a = parse_date_text_with(t, [2000, 1, 1], ctx, words, true).ok()?.date;
-        let b = parse_date_text_with(t, [2004, 1, 1], ctx, words, true).ok()?.date;
+        let a = parse_date_text_with(t, [2000, 1, 1], ctx, words, true)
+            .ok()?
+            .date;
+        let b = parse_date_text_with(t, [2004, 1, 1], ctx, words, true)
+            .ok()?
+            .date;
         if a[1] != b[1] || a[2] != b[2] {
             return None;
         }
@@ -141,8 +146,12 @@ fn word_length(text: &str) -> Option<i64> {
     if !text.chars().any(char::is_alphabetic) {
         return None;
     }
-    let interval = Interval::parse(text.trim(), &ParseOptions::default(), &Schedule::standard_week())
-        .ok()?;
+    let interval = Interval::parse(
+        text.trim(),
+        &ParseOptions::default(),
+        &Schedule::standard_week(),
+    )
+    .ok()?;
     let seconds = i64::try_from(interval.length_seconds(&Schedule::standard_week())).ok()?;
     (seconds > 0 && seconds <= 100 * 366 * DAY).then_some(seconds)
 }
@@ -164,7 +173,10 @@ fn read_shape(definition: &str, ctx: &Context, words: &WordTable) -> Option<Shap
         let (frequency, rest) = if pieces.first()?.is_empty() {
             (format!("*{}", pieces.get(1)?), pieces.get(2..)?)
         } else {
-            (format!("{}*{}", pieces[0], pieces.get(1)?), pieces.get(2..)?)
+            (
+                format!("{}*{}", pieces[0], pieces.get(1)?),
+                pieces.get(2..)?,
+            )
         };
         let bounds = match (rest.get(2), rest.get(3)) {
             (Some(a), Some(b)) => civil_point(a, ctx, words).zip(civil_point(b, ctx, words)),
@@ -200,7 +212,15 @@ fn instance(start: Point, end: &End, year: i64) -> Option<(i64, i64)> {
     let [h, m, s] = start.time.unwrap_or([0, 0, 0]);
     let first = seconds_of(&[year, start.month, start.day, h, m, s])?;
     let last = match end {
-        End::Default => first + if start.time.is_some() { HOUR } else { DAY - (h * HOUR + m * 60 + s) } - 1,
+        End::Default => {
+            first
+                + if start.time.is_some() {
+                    HOUR
+                } else {
+                    DAY - (h * HOUR + m * 60 + s)
+                }
+                - 1
+        }
         End::Length(length) => first + length - 1,
         End::Point(p) => {
             let year = p.year.unwrap_or(year);
@@ -217,12 +237,7 @@ impl EventSet {
     /// Reads the definitions; a definition that no form reads is skipped. `env` gives the
     /// settings of the recurrences.
     #[must_use]
-    pub fn new(
-        events: &[(String, String)],
-        ctx: &Context,
-        words: &WordTable,
-        env: Env,
-    ) -> Self {
+    pub fn new(events: &[(String, String)], ctx: &Context, words: &WordTable, env: Env) -> Self {
         let items = events
             .iter()
             .filter_map(|(definition, name)| {
@@ -252,7 +267,10 @@ impl EventSet {
     /// 1 to 9999, or more events than the limit.
     pub fn events(&self, from: i64, to: i64) -> Result<Vec<Event>> {
         let (from, to) = if from <= to { (from, to) } else { (to, from) };
-        let (low, high) = (calendar::civil_from_epoch(from)?, calendar::civil_from_epoch(to)?);
+        let (low, high) = (
+            calendar::civil_from_epoch(from)?,
+            calendar::civil_from_epoch(to)?,
+        );
         if high[0] - low[0] > MAX_YEARS {
             return Err(Error::DatesOutOfRange);
         }
@@ -292,7 +310,9 @@ impl EventSet {
                     let (lo, hi) = match (bounds, length) {
                         (Some((a, b)), None) => (*a, *b),
                         _ => {
-                            let early = calendar::civil_from_epoch((from - span - DAY).max(calendar::MIN_EPOCH_SECONDS))?;
+                            let early = calendar::civil_from_epoch(
+                                (from - span - DAY).max(calendar::MIN_EPOCH_SECONDS),
+                            )?;
                             let (mut lo, mut hi) = (early, high);
                             if let Some((a, b)) = bounds {
                                 lo = lo.max(*a);
@@ -322,8 +342,12 @@ impl EventSet {
             }
         }
         found.sort_by(|a, b| {
-            (a.start.is_none(), a.start, a.end, &a.name)
-                .cmp(&(b.start.is_none(), b.start, b.end, &b.name))
+            (a.start.is_none(), a.start, a.end, &a.name).cmp(&(
+                b.start.is_none(),
+                b.start,
+                b.end,
+                &b.name,
+            ))
         });
         Ok(found)
     }
@@ -366,13 +390,15 @@ impl EventSet {
         }
         points.sort_unstable();
         points.dedup();
-        let open = events
-            .iter()
-            .any(|e| e.start.is_none() && e.end >= from);
+        let open = events.iter().any(|e| e.start.is_none() && e.end >= from);
         let mut states = vec![State {
             time: if open { None } else { Some(from) },
             names: names_at(from),
         }];
+        if open {
+            // The scenarios list only the first state when an event has no start.
+            return Ok(states);
+        }
         for t in points {
             states.push(State {
                 time: Some(t),
@@ -392,7 +418,11 @@ impl EventSet {
         let states = self.states(from, to)?;
         let mut totals = BTreeMap::new();
         for (index, state) in states.iter().enumerate() {
-            let begin = if index == 0 { from } else { state.time.unwrap_or(from) };
+            let begin = if index == 0 {
+                from
+            } else {
+                state.time.unwrap_or(from)
+            };
             let finish = states
                 .get(index + 1)
                 .and_then(|next| next.time)
@@ -445,9 +475,17 @@ mod tests {
     #[test]
     fn an_hour_event_has_inclusive_endpoints() {
         let events = set(&[("2040-03-01 10:00", "x")]);
-        assert!(events.at_instant(at(2040, 3, 1, 9) + 3599).unwrap().is_empty());
+        assert!(
+            events
+                .at_instant(at(2040, 3, 1, 9) + 3599)
+                .unwrap()
+                .is_empty()
+        );
         assert_eq!(events.at_instant(at(2040, 3, 1, 10)).unwrap().len(), 1);
-        assert_eq!(events.at_instant(at(2040, 3, 1, 10) + 3599).unwrap().len(), 1);
+        assert_eq!(
+            events.at_instant(at(2040, 3, 1, 10) + 3599).unwrap().len(),
+            1
+        );
         assert!(events.at_instant(at(2040, 3, 1, 11)).unwrap().is_empty());
     }
 
@@ -478,7 +516,9 @@ mod tests {
     #[test]
     fn a_range_without_a_length_has_no_start() {
         let events = set(&[("1*4:0:3:9:0:0***2040-01-01*2040-12-31", "R")]);
-        let found = events.events(at(2040, 3, 1, 0), at(2040, 3, 31, 0)).unwrap();
+        let found = events
+            .events(at(2040, 3, 1, 0), at(2040, 3, 31, 0))
+            .unwrap();
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].start, None);
     }
