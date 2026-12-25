@@ -601,6 +601,22 @@ current week, `---DD` (two digits) is a day of the current month.
   `@undecided`); `2040Feb`, `Feb/2040` and `2040/Feb` are rejected. With `first` or `last` a month
   name with a four-digit number alone is a month and year. `last` gives 23:59:59 of the last day.
 
+## DL-19: estimated conversion of a business interval
+
+Scenario case `DELTA-CONVERT-ALL` (`arithmetic/interval-changes.feature`), kind `estimated`, text
+`1:2:3:4:5:6:7 business`, expects the fields `1:2:3:4:5:6:6`. The same text converted to
+`approx`, and the same fields in the standard mode converted to `estimated`, keep all seven
+seconds. No length of the business year, month, week or day that the other scenarios fix
+(`%dyd`, `%hyM`, `%syw`, `%Mym`, `DELTA-CONVERT-ALL` exact and semi) gives the missing second.
+Tag: @undecided. Only this scenario of DL-19 is open. The owner decided (question
+36a8212d-507c-40f3-a336-a7899ef74a0c, option 2) that the rule is not known and must not be guessed.
+
+* Input: `1:2:3:4:5:6:7 business`, convert to type `estimated`.
+* Expected fields: `1:2:3:4:5:6:6`.
+* Result of our rule: `1:2:3:4:5:6:7`. The library keeps the fields, so the 7 seconds stay.
+
+`tools/spec_enabled.sh DL-19` deselects this one scenario and runs the 208 others.
+
 ## DL-12: decisions for text forms
 
 - A number alone that is no ISO date and no `HHMMSS` clock is read as a count of seconds after the clock (`1`, `02292040`); the text `0` is empty.

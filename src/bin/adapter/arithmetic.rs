@@ -1,7 +1,419 @@
-//! Operations of the family `arithmetic`. No operation has a handler yet.
+//! Operations of the family `arithmetic`: the session with interval and date actions.
+//! Only the actions of the interval grammar, changes, conversions, rendering, comparison and the
+//! calculation of intervals and dates have a handler; the others answer `not-implemented`.
 
-#[allow(unused_imports)]
-use crate::outcome::{Handler, Operations};
+use crate::json::Json;
+use crate::outcome::{Handler, Operations, Outcome};
+use ricemath_datelogic::Error;
+use ricemath_datelogic::arithmetic::add_interval;
+use ricemath_datelogic::interval::{Entry, Interval, Kind, Mode, ParseOptions, Schedule};
+use ricemath_datelogic::language::WordTable;
+use ricemath_datelogic::parse::parse_date_text;
+use ricemath_datelogic::settings::Context;
+use ricemath_datelogic::value::Instant;
+use std::collections::HashMap;
 
 /// The operations of this family.
-pub const OPERATIONS: Operations = &[];
+pub const OPERATIONS: Operations = &[("arithmetic.session", session as Handler)];
+
+/// A named interval: the value or the error of the last read, and the text of the last parse.
+struct IntervalSlot {
+    value: Option<Interval>,
+    error: Option<Error>,
+    input: String,
+}
+
+/// A named date.
+struct DateSlot {
+    value: Option<Instant>,
+    error: Option<Error>,
+}
+
+enum Slot {
+    Interval(IntervalSlot),
+    Date(DateSlot),
+}
+
+fn text(value: &str) -> Json {
+    Json::Text(value.to_owned())
+}
+
+fn member(name: &str, value: Json) -> (String, Json) {
+    (name.to_owned(), value)
+}
+
+fn none_record() -> Json {
+    Json::Object(vec![member("kind", text("none"))])
+}
+
+/// The schedule of the configuration members `work week`, `work hours` and `all-day work`.
+fn schedule(config: Option<&Json>) -> Option<Schedule> {
+    let get = |name: &str| config.and_then(|c| c.get(name)).and_then(Json::as_text);
+    let mut day_seconds = 28_800;
+    let mut week_days = 5;
+    if let Some(hours) = get("work hours") {
+        let (a, b) = hours.split_once('-')?;
+        let clock = |t: &str| -> Option<i64> {
+            let (h, m) = t.split_once(':')?;
+            Some(h.parse::<i64>().ok()? * 3600 + m.parse::<i64>().ok()? * 60)
+        };
+        day_seconds = clock(b)? - clock(a)?;
+    }
+    if get("all-day work") == Some("yes") {
+        day_seconds = 86_400;
+    }
+    if let Some(week) = get("work week") {
+        let words = WordTable::english();
+        let (a, b) = week.split_once('-')?;
+        let (a, b) = (words.weekday_of(a)?, words.weekday_of(b)?);
+        week_days = (b - a).rem_euclid(7) + 1;
+    }
+    Schedule::new(day_seconds, week_days).ok()
+}
+
+fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
+    let error = status.or(slot.error);
+    let ok = error.is_none() && slot.value.is_some();
+    let interval = slot.value.unwrap_or_else(Interval::zero);
+    let shown = if slot.value.is_some() && ok {
+        interval.field_text()
+    } else {
+        String::new()
+    };
+    let flag = |kind: Kind| Json::Bool(ok && interval.kind() == kind);
+    let mode = |m: Mode| Json::Bool(ok && interval.mode() == m);
+    let flags = Json::Object(vec![
+        member("standard", mode(Mode::Standard)),
+        member("business", mode(Mode::Business)),
+        member("exact", flag(Kind::Exact)),
+        member("semi", flag(Kind::Semi)),
+        member("approx", flag(Kind::Approx)),
+        member("estimated", flag(Kind::Estimated)),
+    ]);
+    Json::Object(vec![
+        member("kind", text("interval")),
+        member("ok", Json::Bool(ok)),
+        member("status", Json::Int(i64::from(!ok))),
+        member("error", text(error.map_or("", Error::code))),
+        member("value", text(&shown)),
+        member("fields", text(&shown)),
+        member("input", text(&slot.input)),
+        member("type", text(interval.kind().name())),
+        member("mode", text(interval.mode().name())),
+        member("is", flags),
+        member("count", Json::Int(if ok { 7 } else { 0 })),
+    ])
+}
+
+fn date_record(slot: &DateSlot) -> Json {
+    let value = slot.value.map(|i| {
+        let [y, mo, d, h, mi, s] = i.utc_fields();
+        format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}")
+    });
+    let ok = value.is_some();
+    Json::Object(vec![
+        member("kind", text("date")),
+        member("ok", Json::Bool(ok)),
+        member("status", Json::Int(i64::from(!ok))),
+        member("error", text(slot.error.map_or("", Error::code))),
+        member("value", text(&value.unwrap_or_default())),
+    ])
+}
+
+fn entry(json: &Json) -> Entry {
+    match json {
+        Json::Int(v) => Entry::Int(*v),
+        Json::Float(v) => Entry::Float(*v),
+        Json::List(items) => Entry::List(items.iter().map(entry).collect()),
+        Json::Text(t) => Entry::Text(t.clone()),
+        Json::Bool(b) => Entry::Int(i64::from(*b)),
+        _ => Entry::Text(String::new()),
+    }
+}
+
+/// The parse options of positional arguments: a mode word and a flag.
+fn parse_options(args: &[Json]) -> Result<ParseOptions, Error> {
+    if args.len() > 2 {
+        return Err(Error::ParseInvalidDuration);
+    }
+    let mut options = ParseOptions::default();
+    for (index, arg) in args.iter().enumerate() {
+        match arg {
+            Json::Text(word) if index == 0 => options.mode_word = Some(word.clone()),
+            Json::Int(flag) => options.no_normalize |= *flag == 1,
+            Json::Null => {}
+            _ => return Err(Error::ParseInvalidDuration),
+        }
+    }
+    Ok(options)
+}
+
+struct Session {
+    schedule: Schedule,
+    slots: HashMap<String, Slot>,
+    context: Context,
+}
+
+impl Session {
+    fn parse_interval(&self, input: &str, args: &[Json]) -> IntervalSlot {
+        let result = parse_options(args).and_then(|o| Interval::parse(input, &o, &self.schedule));
+        match result {
+            Ok(value) => IntervalSlot {
+                value: Some(value),
+                error: None,
+                input: input.to_owned(),
+            },
+            Err(error) => IntervalSlot {
+                value: None,
+                error: Some(error),
+                input: input.to_owned(),
+            },
+        }
+    }
+
+    fn parse_date(&self, input: &str) -> DateSlot {
+        let found = parse_date_text(input, [2040, 2, 28], &self.context, &WordTable::english())
+            .and_then(|d| {
+                let [y, m, day] = d.date;
+                let (h, mi, s) = if d.end_of_day {
+                    (23, 59, 59)
+                } else {
+                    (0, 0, 0)
+                };
+                Instant::from_epoch_seconds(ricemath_datelogic::calendar::epoch_seconds(
+                    y, m, day, h, mi, s,
+                )?)
+            });
+        match found {
+            Ok(value) => DateSlot {
+                value: Some(value),
+                error: None,
+            },
+            Err(error) => DateSlot {
+                value: None,
+                error: Some(error),
+            },
+        }
+    }
+
+    fn interval(&self, name: &str) -> Option<&IntervalSlot> {
+        match self.slots.get(name) {
+            Some(Slot::Interval(slot)) => Some(slot),
+            _ => None,
+        }
+    }
+
+    fn store_interval(&mut self, name: &str, slot: IntervalSlot) -> Json {
+        let record = interval_record(&slot, None);
+        self.slots.insert(name.to_owned(), Slot::Interval(slot));
+        record
+    }
+
+    fn act(&mut self, action: &Json) -> Option<Json> {
+        let name = action.get("name").and_then(Json::as_text).unwrap_or("");
+        let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
+        match action.get("do").and_then(Json::as_text)? {
+            "date" => {
+                let slot = self.parse_date(action.get("text").and_then(Json::as_text)?);
+                let record = date_record(&slot);
+                self.slots.insert(name.to_owned(), Slot::Date(slot));
+                Some(record)
+            }
+            "interval" => {
+                let slot = match action.get("text").and_then(Json::as_text) {
+                    Some(input) => self.parse_interval(input, args),
+                    None => IntervalSlot {
+                        value: Some(Interval::zero()),
+                        error: None,
+                        input: String::new(),
+                    },
+                };
+                Some(self.store_interval(name, slot))
+            }
+            "construct" => {
+                let input = args.first().and_then(Json::as_text)?;
+                let slot = self.parse_interval(input, &args[1..]);
+                Some(self.store_interval(name, slot))
+            }
+            "read_value" => Some(interval_record(self.interval(name)?, None)),
+            "reconfigure" => {
+                let slot = self.interval(name)?;
+                let key = args.first().and_then(Json::as_text)?;
+                let value = args.get(1).and_then(Json::as_text)?;
+                let known =
+                    key.eq_ignore_ascii_case("language") && value.eq_ignore_ascii_case("english");
+                let status = (!known).then_some(Error::SetUnknownOption);
+                Some(interval_record(slot, status))
+            }
+            "set" => self.set(name, args),
+            "convert" => {
+                let kind = Kind::from_name(action.get("to").and_then(Json::as_text)?)?;
+                let slot = self.interval(name)?;
+                let converted = IntervalSlot {
+                    value: slot.value.map(|v| v.convert(kind, &self.schedule)),
+                    error: slot.error,
+                    input: slot.input.clone(),
+                };
+                Some(self.store_interval(name, converted))
+            }
+            "compare" => Some(self.compare(action)),
+            "render" => {
+                let patterns = action.get("patterns").and_then(Json::as_list)?;
+                let slot = self.interval(name)?;
+                let list: Vec<Json> = patterns
+                    .iter()
+                    .map(|p| match (slot.value, p.as_text()) {
+                        (Some(v), Some(p)) => Json::Text(v.render(p, &self.schedule)),
+                        _ => Json::Null,
+                    })
+                    .collect();
+                let joined: Vec<&str> = list.iter().filter_map(Json::as_text).collect();
+                let joined = joined.join(" ");
+                Some(Json::Object(vec![
+                    member("list", Json::List(list)),
+                    member("joined", Json::Text(joined)),
+                ]))
+            }
+            "calculate" => self.calculate(action, name, args),
+            _ => None,
+        }
+    }
+
+    fn set(&mut self, name: &str, args: &[Json]) -> Option<Json> {
+        let slot = self.interval(name)?;
+        let current = slot.value;
+        let mut no_normalize = false;
+        let entries: Vec<(String, Entry)> = match args.first()? {
+            Json::Object(members) => members.iter().map(|(k, v)| (k.clone(), entry(v))).collect(),
+            Json::Text(field) => {
+                no_normalize = args.get(2) == Some(&Json::Int(1));
+                vec![(field.clone(), entry(args.get(1)?))]
+            }
+            _ => return None,
+        };
+        let input = slot.input.clone();
+        let outcome = match current {
+            None => Err(Error::SetInvalidArguments),
+            Some(value) => value.change(&entries, no_normalize, &self.schedule),
+        };
+        Some(match outcome {
+            Ok(value) => {
+                let new = IntervalSlot {
+                    value: Some(value),
+                    error: None,
+                    input,
+                };
+                self.store_interval(name, new)
+            }
+            Err(error) => {
+                let old = IntervalSlot {
+                    value: current,
+                    error: None,
+                    input,
+                };
+                interval_record(&old, Some(error))
+            }
+        })
+    }
+
+    fn compare(&self, action: &Json) -> Json {
+        let result = (|| {
+            if action.get("raw_right") == Some(&Json::Bool(true)) {
+                return None;
+            }
+            let left = self.interval(action.get("left")?.as_text()?)?.value?;
+            let right = self.interval(action.get("right")?.as_text()?)?.value?;
+            left.compare(&right, &self.schedule).ok()
+        })();
+        Json::Object(vec![member(
+            "result",
+            result.map_or(Json::Null, |r| Json::Int(i64::from(r))),
+        )])
+    }
+
+    fn calculate(&mut self, action: &Json, name: &str, args: &[Json]) -> Option<Json> {
+        let left = action.get("left")?.as_text()?;
+        let right = action.get("right")?.as_text()?;
+        let subtract = match args.first() {
+            Some(Json::Int(n)) => *n,
+            _ => 0,
+        };
+        let normalize = !args.iter().any(|a| {
+            a.as_text()
+                .is_some_and(|t| t.eq_ignore_ascii_case("nonormalize"))
+        });
+        if action.get("raw_right") == Some(&Json::Bool(true)) {
+            return Some(none_record());
+        }
+        let sides = (self.slots.get(left), self.slots.get(right));
+        let record = match sides {
+            (Some(Slot::Interval(a)), Some(Slot::Interval(b))) => {
+                let (Some(a), Some(b)) = (a.value, b.value) else {
+                    return Some(none_record());
+                };
+                let (first, second) = if subtract == 2 { (b, a) } else { (a, b) };
+                match first.combine(&second, subtract != 0, normalize, &self.schedule) {
+                    Ok(value) => {
+                        let slot = IntervalSlot {
+                            value: Some(value),
+                            error: None,
+                            input: String::new(),
+                        };
+                        self.store_interval(name, slot)
+                    }
+                    Err(error) => {
+                        let slot = IntervalSlot {
+                            value: None,
+                            error: Some(error),
+                            input: String::new(),
+                        };
+                        interval_record(&slot, None)
+                    }
+                }
+            }
+            (Some(Slot::Date(d)), Some(Slot::Interval(i)))
+            | (Some(Slot::Interval(i)), Some(Slot::Date(d))) => {
+                let (Some(date), Some(interval)) = (d.value, i.value) else {
+                    return Some(none_record());
+                };
+                match add_interval(date, &interval, subtract != 0) {
+                    Ok(value) => {
+                        let slot = DateSlot {
+                            value: Some(value),
+                            error: None,
+                        };
+                        let record = date_record(&slot);
+                        self.slots.insert(name.to_owned(), Slot::Date(slot));
+                        record
+                    }
+                    Err(_) => none_record(),
+                }
+            }
+            _ => none_record(),
+        };
+        Some(record)
+    }
+}
+
+/// One session (`spec/PROTOCOL.md`, section 4.1).
+fn session(request: &Json) -> Outcome {
+    let Some(schedule) = schedule(request.get("config")) else {
+        return Outcome::NotImplemented;
+    };
+    let Some(actions) = request.get("actions").and_then(Json::as_list) else {
+        return Outcome::NotImplemented;
+    };
+    let mut session = Session {
+        schedule,
+        slots: HashMap::new(),
+        context: Context::fixed(),
+    };
+    let mut records = Vec::with_capacity(actions.len());
+    for action in actions {
+        match session.act(action) {
+            Some(record) => records.push(record),
+            None => return Outcome::NotImplemented,
+        }
+    }
+    Outcome::Value(Json::List(records))
+}
