@@ -101,6 +101,23 @@ pub fn short_year(two: i64, rule: ShortYearRule, current_year: i64) -> i64 {
 /// [`Error::ParseEmpty`] for an empty text, [`Error::ParseUnrecognized`] for a text that fits no
 /// form, [`Error::ParseInvalidDate`] for a date that does not exist or is outside the calendar.
 pub fn parse_iso_date(text: &str, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 3]> {
+    match WeekRules::new(1, WeekOneRule::January(4)) {
+        Ok(iso) => parse_iso_date_with(text, today, rule, &iso),
+        Err(_) => Err(Error::ParseInvalidDate),
+    }
+}
+
+/// Like [`parse_iso_date`], with the given week rules for the week forms: the weekday number 1 is
+/// the first day of such a week.
+///
+/// # Errors
+/// As [`parse_iso_date`].
+pub fn parse_iso_date_with(
+    text: &str,
+    today: [i64; 3],
+    rule: ShortYearRule,
+    weeks: &WeekRules,
+) -> Result<[i64; 3]> {
     if text.is_empty() {
         return Err(Error::ParseEmpty);
     }
@@ -108,12 +125,17 @@ pub fn parse_iso_date(text: &str, today: [i64; 3], rule: ShortYearRule) -> Resul
         .iter()
         .find_map(|template| read_template(template, text))
         .ok_or(Error::ParseUnrecognized)?;
-    parse_parts(&parts, today, rule)
+    parse_parts(&parts, today, rule, weeks)
 }
 
 /// The date of the parts that a template read.
-fn parse_parts(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 3]> {
-    let date = resolve(parts, today, rule)?;
+fn parse_parts(
+    parts: &Parts,
+    today: [i64; 3],
+    rule: ShortYearRule,
+    weeks: &WeekRules,
+) -> Result<[i64; 3]> {
+    let date = resolve(parts, today, rule, weeks)?;
     if (1..=9999).contains(&date[0]) {
         Ok(date)
     } else {
@@ -121,7 +143,12 @@ fn parse_parts(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i
     }
 }
 
-fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 3]> {
+fn resolve(
+    parts: &Parts,
+    today: [i64; 3],
+    rule: ShortYearRule,
+    weeks: &WeekRules,
+) -> Result<[i64; 3]> {
     let invalid = |_| Error::ParseInvalidDate;
     let [current_year, current_month, current_day] = today;
     let year = if let Some(y) = parts.year4 {
@@ -130,14 +157,15 @@ fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 
         short_year(two, rule, current_year)
     } else if let Some(c) = parts.century {
         c * 100
-    } else if let Some(one) = parts.year1 {
-        current_year.div_euclid(10) * 10 + one
     } else {
         current_year
     };
-    let iso = WeekRules::new(1, WeekOneRule::January(4)).map_err(invalid)?;
+    let iso = weeks;
     let week_start = |week_year: i64, week: i64| -> Result<[i64; 3]> {
         if !(1..=53).contains(&week) {
+            return Err(Error::ParseInvalidDate);
+        }
+        if week > iso.weeks_in_year(week_year).map_err(invalid)? {
             return Err(Error::ParseInvalidDate);
         }
         let (y, m, d) = iso.week_start(week_year, week).map_err(invalid)?;
@@ -401,7 +429,7 @@ pub fn parse_date_text_with(
                     let year = year_of(numbers[0], today_year, rule)?;
                     return month_year(year, month, first);
                 }
-                if !matches!(shape.as_str(), "Mn" | "M n" | "n M") {
+                if !matches!(shape.as_str(), "Mn" | "M n") {
                     return Err(Error::ParseUnrecognized);
                 }
             }
@@ -481,7 +509,8 @@ mod tests {
         assert_eq!(read("20é0"), Err(Error::ParseUnrecognized));
         assert_eq!(read("2041-02-29"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2041-366"), Err(Error::ParseInvalidDate));
-        assert_eq!(read("2041-W53-1"), Ok([2041, 12, 30]));
+        assert_eq!(read("2041-W53-1"), Err(Error::ParseInvalidDate));
+        assert_eq!(read("2040-W53-1"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2041-W54-1"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2040-W09-8"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2040-13-01"), Err(Error::ParseInvalidDate));

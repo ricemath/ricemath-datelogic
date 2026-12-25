@@ -15,7 +15,7 @@ Feature: Dates, times, durations and frequencies written in each supported langu
       | dema | 2040-02-29 00:00:00 |
       | dema passat | 2040-03-01 00:00:00 |
       | abans d'ahir | 2040-02-26 00:00:00 |
-      | avui | 2040-02-28 10:20:30 |
+      | avui | 2040-02-28 00:00:00 |
       | dilluns passat | 2040-02-27 00:00:00 |
       | proper divendres | 2040-03-02 00:00:00 |
       | 2n dimarts de juny 2040 | 2040-06-12 00:00:00 |
@@ -105,7 +105,7 @@ Feature: Dates, times, durations and frequencies written in each supported langu
       | igår | 2040-02-27 00:00:00 |
       | imorgen | 2040-02-29 00:00:00 |
       | idag | 2040-02-28 00:00:00 |
-      | sidste mandag | 2040-12-24 00:00:00 |
+      | sidste mandag | 2040-02-27 00:00:00 |
       | næste fredag | 2040-03-02 00:00:00 |
       | anden tirsdag om juni 2040 | 2040-06-12 00:00:00 |
       | forrige søndag om marts 2040 | 2040-03-25 00:00:00 |
@@ -468,7 +468,7 @@ Feature: Dates, times, durations and frequencies written in each supported langu
       | hier | 2040-02-27 00:00:00 |
       | demain | 2040-02-29 00:00:00 |
       | aujourd'hui | 2040-02-28 00:00:00 |
-      | lundi dernier | 2040-12-24 00:00:00 |
+      | lundi dernier | 2040-02-27 00:00:00 |
       | vendredi prochain | 2040-03-02 00:00:00 |
       | deuxième mardi de juin 2040 | 2040-06-12 00:00:00 |
       | dernier dimanche de mars 2040 | 2040-03-25 00:00:00 |
@@ -739,7 +739,7 @@ Feature: Dates, times, durations and frequencies written in each supported langu
       | i går | 2040-02-27 00:00:00 |
       | i morgen | 2040-02-29 00:00:00 |
       | i dag | 2040-02-28 00:00:00 |
-      | siste mandag | 2040-12-24 00:00:00 |
+      | siste mandag | 2040-02-27 00:00:00 |
       | neste fredag | 2040-03-02 00:00:00 |
       | andre tirsdag på juni 2040 | rejected |
       | siste søndag på mars 2040 | rejected |
@@ -1098,9 +1098,9 @@ Feature: Dates, times, durations and frequencies written in each supported langu
       | следующий пятница | 2040-03-02 00:00:00 |
       | второй вторник июня 2040 | rejected |
       | последний воскресенье марта 2040 | 2040-03-25 00:00:00 |
-      | вперед на 3 дня | 2040-03-02 15:00:00 |
-      | назад на 3 дня | 2040-02-25 15:00:00 |
-      | 3 дня позже | 2040-03-02 15:00:00 |
+      | вперед на 3 дня | 2040-03-02 10:20:30 |
+      | назад на 3 дня | 2040-02-25 10:20:30 |
+      | 3 дня позже | 2040-03-02 10:20:30 |
 
   Scenario: Russian times of day
     Given the selected language is "Russian"

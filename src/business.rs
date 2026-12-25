@@ -138,6 +138,7 @@ fn probe_env() -> Env {
         work_week: Env::MONDAY_TO_FRIDAY,
         tomorrow_first: true,
         holidays: None,
+        search_limit: 100,
     }
 }
 

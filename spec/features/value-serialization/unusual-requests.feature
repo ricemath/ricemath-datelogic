@@ -34,5 +34,5 @@ Feature: Join and split unusual field lists
       | VS-DELTA-SPLIT-OMITTED-FIELDS | split | value.split-fields | delta | text "4:::7" | no options | an absent value |
       | VS-DELTA-SPLIT-BUSINESS | split | value.split-fields | delta | text "0:0:0:0:16:0:0" | options {"mode":"business"} | ordered fields [0,0,0,0,16,0,0] |
       | VS-DELTA-JOIN-BUSINESS | join | value.join-fields | delta | ordered fields [0,0,0,0,16,0,0] | options {"mode":"business"} | text "0:0:0:0:16:0:0" |
-      | VS-SPLIT-INVALID-KIND | split | value.split-fields | fortnight | text "1:2:3" | no options | empty text |
-      | VS-JOIN-INVALID-KIND | join | value.join-fields | fortnight | ordered fields [1,2,3] | no options | empty text |
+      | VS-SPLIT-INVALID-KIND | split | value.split-fields | fortnight | text "1:2:3" | no options | rejected |
+      | VS-JOIN-INVALID-KIND | join | value.join-fields | fortnight | ordered fields [1,2,3] | no options | rejected |

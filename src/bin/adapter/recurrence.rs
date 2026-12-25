@@ -117,6 +117,7 @@ fn settings_of(config: Option<&Json>) -> Option<Settings> {
         work_week: Env::MONDAY_TO_FRIDAY,
         tomorrow_first: true,
         holidays: None,
+        search_limit: 100,
     };
     let mut context = Context::fixed();
     let mut limit = 100;

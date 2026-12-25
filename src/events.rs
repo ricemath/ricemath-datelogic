@@ -208,7 +208,11 @@ fn read_shape(definition: &str, ctx: &Context, words: &WordTable) -> Option<Shap
         };
         let length = match parts.get(1) {
             None => None,
-            Some(text) => Some(clock_length(text).or_else(|| word_length(text))?),
+            Some(text) => Some(
+                clock_length(text)
+                    .or_else(|| field_length(text))
+                    .or_else(|| word_length(text))?,
+            ),
         };
         return Some(Shape::Recurring {
             frequency,
@@ -452,7 +456,7 @@ impl EventSet {
                 .and_then(|next| next.time)
                 .unwrap_or(to);
             let seconds = finish - begin;
-            if seconds <= 0 || state.names.is_empty() {
+            if seconds <= 0 || (state.names.is_empty() && !combined) {
                 continue;
             }
             if combined {
@@ -484,6 +488,7 @@ mod tests {
             work_week: Env::MONDAY_TO_FRIDAY,
             tomorrow_first: true,
             holidays: None,
+            search_limit: 100,
         };
         EventSet::new(&pairs, &Context::fixed(), &WordTable::english(), env)
     }

@@ -52,7 +52,7 @@ fn split(request: &Json) -> Outcome {
         return Outcome::Rejected("value/invalid-request".to_owned());
     };
     let Some(kind) = FieldKind::from_name(kind) else {
-        return Outcome::Value(Json::Text(String::new()));
+        return Outcome::Rejected("value/invalid-request".to_owned());
     };
     let day = BusinessDay::from_context(&context);
     Outcome::Value(match split_fields(kind, text, no_normalize(request), day) {
@@ -80,7 +80,7 @@ fn join(request: &Json) -> Outcome {
         return Outcome::Rejected("value/invalid-request".to_owned());
     };
     let Some(kind) = FieldKind::from_name(kind) else {
-        return Outcome::Value(Json::Text(String::new()));
+        return Outcome::Rejected("value/invalid-request".to_owned());
     };
     let form = match context.get("serializedform").as_deref() {
         Ok("1") => SerializedForm::Digits,

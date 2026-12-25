@@ -189,9 +189,9 @@ Feature: Every configuration setting on one reused context
       | 2     | 2040-04-05-06:07:08 |
 
   @undecided
-  Scenario Outline: An unrecognised SerializedForm value is accepted and behaves as zero
+  Scenario Outline: An unrecognised SerializedForm value is rejected and the old value stays
     When I set "SerializedForm" to "<value>"
-    Then the setting is accepted
+    Then the setting is rejected as "invalid-value"
     And the stored value of "2040-04-05 06:07:08" is "2040040506:07:08"
 
     Examples:
