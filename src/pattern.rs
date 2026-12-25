@@ -436,17 +436,15 @@ fn check(letters: &[char]) -> Result<(), Error> {
 #[derive(Clone, Default)]
 struct Cap {
     set: bool,
-    letter: char,
     n: i64,
     flag: bool,
     zone: String,
     abbr: Option<String>,
 }
 
-fn cap(letter: char, n: i64, flag: bool) -> Cap {
+fn cap(_letter: char, n: i64, flag: bool) -> Cap {
     Cap {
         set: true,
-        letter,
         n,
         flag,
         ..Cap::default()
@@ -682,7 +680,7 @@ impl Matcher<'_> {
         k: Cont,
     ) -> bool {
         let (min, max, greedy) = bounds;
-        let mut more = |caps: &mut Caps, k: Cont| -> bool {
+        let more = |caps: &mut Caps, k: Cont| -> bool {
             count < max
                 && self.node(inner, pos, caps, &mut |p, c| {
                     (p != pos || count < min) && self.repeat(inner, bounds, count + 1, p, c, k)

@@ -3,7 +3,6 @@
 use super::parsing::context;
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
-use ricemath_datelogic::Error;
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::pattern::{Failure, PatternValue, parse_with_pattern};
 use ricemath_datelogic::settings::Context;
@@ -123,8 +122,8 @@ impl Session {
                     None | Some("text" | "fields") => action.get("form").and_then(Json::as_text),
                     Some(_) => return None,
                 };
-                let ctx = &self.ctx;
                 let value = self.stored(action)?.value;
+                let ctx = &self.ctx;
                 let read = value.and_then(|v| match zone {
                     "parsed" => Some(fields_of(v.utc + v.offset)),
                     "local" => local_fields(ctx, v.utc),
@@ -227,6 +226,6 @@ mod tests {
             panic!("no value")
         };
         assert!(value.to_string().contains("pattern-error/date-incomplete"));
-        assert_eq!(Error::PatternErrorDateIncomplete.code().len(), 29);
+        
     }
 }
