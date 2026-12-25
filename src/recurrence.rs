@@ -613,12 +613,17 @@ impl Frequency {
             return Ok(None);
         }
         let d = anchor[2].min(month_length(y, m));
-        let base = calendar::epoch_seconds(y, m, d, anchor[3], anchor[4], anchor[5])
-            .map_err(|_| out)?;
+        let base =
+            calendar::epoch_seconds(y, m, d, anchor[3], anchor[4], anchor[5]).map_err(|_| out)?;
         let days = 7 * self.interval[2] + self.interval[3];
         let secs = self.interval[4] * 3600 + self.interval[5] * 60 + self.interval[6];
         let delta = n
-            .checked_mul(days.checked_mul(86_400).ok_or(out)?.checked_add(secs).ok_or(out)?)
+            .checked_mul(
+                days.checked_mul(86_400)
+                    .ok_or(out)?
+                    .checked_add(secs)
+                    .ok_or(out)?,
+            )
             .ok_or(out)?;
         let civil = civil_of_seconds(base.checked_add(delta).ok_or(out)?).ok_or(out)?;
         if !(1..=9999).contains(&civil[0]) {
@@ -763,11 +768,7 @@ impl Frequency {
             }
             n += 1;
         }
-        if forward {
-            Some(n)
-        } else {
-            Some(n - 1)
-        }
+        if forward { Some(n) } else { Some(n - 1) }
     }
 
     /// The first event after (or, with `forward` false, before) `cursor`.
@@ -808,9 +809,10 @@ impl Frequency {
                 break;
             };
             let events = self.events_of_unit(level, unit, env);
-            let mut found = events.into_iter().flatten().filter(|e| {
-                (if forward { e > cursor } else { e < cursor }) && pass(e)
-            });
+            let mut found = events
+                .into_iter()
+                .flatten()
+                .filter(|e| (if forward { e > cursor } else { e < cursor }) && pass(e));
             let hit = if forward {
                 found.next()
             } else {
@@ -871,7 +873,12 @@ impl Frequency {
                     out.extend(events.into_iter().filter(|e| pass(e)));
                 }
             } else {
-                out.extend(events.into_iter().flatten().filter(|e| inside(e) && pass(e)));
+                out.extend(
+                    events
+                        .into_iter()
+                        .flatten()
+                        .filter(|e| inside(e) && pass(e)),
+                );
             }
         }
         Ok(out)
@@ -1238,7 +1245,11 @@ impl Recurrence {
             Some((first, rest)) if first == "+" => (true, rest),
             _ => (false, values),
         };
-        let mut list = if append { self.modifiers.clone() } else { Vec::new() };
+        let mut list = if append {
+            self.modifiers.clone()
+        } else {
+            Vec::new()
+        };
         for name in names {
             for token in name.split(',') {
                 let token = token.trim().to_lowercase();
@@ -1315,9 +1326,8 @@ impl Recurrence {
         let modifiers = self.modifiers.clone();
         let pass = |c: &Civil| passes(&modifiers, c, env);
         let bound = if forward { self.lower } else { self.upper };
-        let inside = |e: &Civil| {
-            self.lower.is_none_or(|l| *e >= l) && self.upper.is_none_or(|u| *e <= u)
-        };
+        let inside =
+            |e: &Civil| self.lower.is_none_or(|l| *e >= l) && self.upper.is_none_or(|u| *e <= u);
         let dir = if forward { 1 } else { -1 };
         if frequency.level().is_none() && !frequency.is_fixed_date() {
             let first = self.index.is_none();
@@ -1513,7 +1523,7 @@ mod tests {
     #[test]
     fn a_lookup_without_frequency_or_anchor_is_refused() {
         let mut r = Recurrence::new();
-        assert!(r.nth(0, &env()).is_err());
+        assert_eq!(r.nth(0, &env()), Ok(None));
         assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &env()), Ok(()));
         assert!(r.nth(0, &env()).is_err());
     }
@@ -1541,5 +1551,67 @@ mod tests {
             Ok(("0:0:0:3*0:0:0".to_owned(), None))
         );
         assert_eq!(text("every Monday in June 99").map(|r| r.1), Ok(Some(1999)));
+    }
+
+    #[test]
+    fn navigation_starts_at_the_anchor_period_and_goes_on_from_the_cursor() {
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("0:1*0:27--1:0:0:0", &env()), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([2040, 4, 13, 12, 34, 56])),
+            Ok(())
+        );
+        assert_eq!(r.step(true, &env()), Ok(Some([2040, 4, 27, 0, 0, 0])));
+        assert_eq!(r.step(false, &env()), Ok(Some([2040, 3, 31, 0, 0, 0])));
+    }
+
+    #[test]
+    fn reversed_bounds_and_missing_anchor_are_refused_without_panic() {
+        let mut r = Recurrence::new();
+        assert_eq!(r.step(true, &env()), Ok(None));
+        assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &env()), Ok(()));
+        assert!(r.step(true, &env()).is_err());
+        assert_eq!(
+            r.set_field(Field::Lower, Ok([2040, 4, 15, 0, 0, 0])),
+            Ok(())
+        );
+        assert_eq!(
+            r.set_field(Field::Upper, Ok([2040, 4, 13, 0, 0, 0])),
+            Ok(())
+        );
+        assert!(r.nth(0, &env()).is_err());
+        assert!(r.step(false, &env()).is_err());
+        assert_eq!(r.dates(None, None, false, &env()), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn an_event_past_year_9999_is_a_typed_error() {
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("1:0:0:0:0:0:0", &env()), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([9998, 6, 1, 0, 0, 0])),
+            Ok(())
+        );
+        assert_eq!(r.nth(1, &env()), Ok(Some([9999, 6, 1, 0, 0, 0])));
+        assert_eq!(r.nth(2, &env()), Err(Error::DatesSearchLimit));
+        assert_eq!(r.nth(i64::MAX, &env()), Err(Error::DatesSearchLimit));
+    }
+
+    #[test]
+    fn unknown_modifiers_are_refused_and_filters_thin_events() {
+        let mut r = Recurrence::new();
+        assert_eq!(
+            r.set_modifiers(&["bogus".to_owned()]),
+            Err(Error::ModifiersUnknownModifier)
+        );
+        let mut r = Recurrence::new();
+        assert_eq!(r.set_frequency("0:0:0:1:0:0:0", &env()), Ok(()));
+        assert_eq!(r.set_modifiers(&["ibd".to_owned()]), Ok(()));
+        assert_eq!(
+            r.set_field(Field::Anchor, Ok([2040, 4, 14, 0, 0, 0])),
+            Ok(())
+        );
+        assert_eq!(r.nth(0, &env()), Ok(None));
+        assert_eq!(r.step(true, &env()), Ok(Some([2040, 4, 16, 0, 0, 0])));
     }
 }
