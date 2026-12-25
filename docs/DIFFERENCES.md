@@ -733,3 +733,17 @@ zone name or a bare abbreviation takes the standard reading.
 - `easter` uses the Gregorian rule for every year from 1.
 - A change of the modifiers that succeeds clears the anchor (`@undecided` scenario). A rejected change keeps the list and stores the error; several values without a leading `+` clear the list and store the error; no value keeps the list and stores the error.
 - A listing with limits applied after the modifiers looks at candidates in a wider window and keeps the moved events inside the limits. With limits applied before the modifiers, or a stored bound set that way, the candidates are compared with the limits.
+
+## DL-31: conversions, working time and events
+
+- `offset-preference` of the session answers `[0]` for a stored preference (the scenario step
+  needs 0); the abbreviation form answers `[]`. The library keeps `[]` for both.
+- A text conversion reads an abbreviation as the first matching zone that uses it at the wall time
+  of the date (`CST` in July is `Asia/Taipei`); if no zone uses it then, as the first matching
+  zone (`EDT` in January is `America/New_York`). An offset text such as `-0500` is a fixed place.
+- `next` and `previous` with zero days go forward to the first working time. With the time check,
+  a result outside the working hours goes forward. The end of working hours is inclusive.
+- `nearest` takes the working day with the smallest distance; a tie follows `NearestPrefersLater`.
+- An event is `DATE` or `DATE ; N unit`. A date without a clock time is one whole day, a date with a
+  clock time and no length is one hour. Event totals (`total`) are not read: the action is rejected.
+- A wrapper with the date as text (`as_text`) answers code 4.
