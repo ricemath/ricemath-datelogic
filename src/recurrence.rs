@@ -1416,8 +1416,6 @@ pub struct Recurrence {
     index: Option<i64>,
     cursor: Option<Civil>,
     /// A listing of fixed dates was made; a later change of the modifiers empties the next one.
-    fixed_listed: bool,
-    fixed_stale: bool,
     /// The last listing had no event; the first move then ignores the bounds.
     listed_empty: bool,
 }
@@ -1504,8 +1502,6 @@ impl Recurrence {
                 self.unmodified = [false; 2];
                 self.index = None;
                 self.cursor = None;
-                self.fixed_listed = false;
-                self.fixed_stale = false;
                 self.listed_empty = false;
                 if let Some(y) = year {
                     self.lower = Some([y, 1, 1, 0, 0, 0]);
@@ -1836,7 +1832,6 @@ impl Recurrence {
         self.anchor = None;
         self.index = None;
         self.cursor = None;
-        self.fixed_stale = self.fixed_listed;
         Ok(())
     }
 
@@ -1904,13 +1899,11 @@ impl Recurrence {
         let anchor = self.fixed_anchor(anchor, env);
         let modifiers = self.modifiers.clone();
         let pass = |c: &Civil| modified(&modifiers, c, env);
-        let ignore_bounds = self.listed_empty
+        let empty_listing = self.listed_empty
             && frequency.is_fixed_date()
             && self.cursor.is_none()
             && self.index.is_none();
-        let bound = if ignore_bounds {
-            None
-        } else if forward {
+        let bound = if forward {
             self.lower
         } else {
             self.upper
@@ -1977,7 +1970,7 @@ impl Recurrence {
                 return Err(Error::DatesOutOfRange);
             }
             self.cursor = Some(candidate);
-        } else if first && bound.is_some() {
+        } else if first && bound.is_some() && !empty_listing {
             return Err(Error::DatesOutOfRange);
         }
         Ok(event.map(|(_, moved)| moved))
@@ -2021,10 +2014,6 @@ impl Recurrence {
         let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
         let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
         if low > high {
-            return Ok(Vec::new());
-        }
-        if frequency.is_fixed_date() && self.fixed_stale {
-            self.listed_empty = true;
             return Ok(Vec::new());
         }
         let anchor = self
@@ -2072,7 +2061,6 @@ impl Recurrence {
             Err(error) => self.error = Some(*error),
             Ok(events) => {
                 self.listed_empty = events.is_empty();
-                self.fixed_listed |= frequency.is_fixed_date();
             }
         }
         result
