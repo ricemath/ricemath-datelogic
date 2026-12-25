@@ -164,7 +164,11 @@ impl Calendar {
                 });
             }
         }
-        Self { items, env }
+        Self {
+            items,
+            env,
+            cache: std::cell::RefCell::new(Vec::new()),
+        }
     }
 
     /// The number of usable definitions.
@@ -285,6 +289,19 @@ impl Calendar {
     /// # Errors
     /// [`Error::DatesOutOfRange`] for a year outside 1 to 9999. Year 1 has no holiday.
     pub fn list(&self, year: i64) -> Result<Vec<HolidayDay>> {
+        if let Some((_, days)) = self.cache.borrow().iter().find(|(y, _)| *y == year) {
+            return Ok(days.clone());
+        }
+        let days = self.compute_list(year)?;
+        let mut cache = self.cache.borrow_mut();
+        if cache.len() > 64 {
+            cache.clear();
+        }
+        cache.push((year, days.clone()));
+        Ok(days)
+    }
+
+    fn compute_list(&self, year: i64) -> Result<Vec<HolidayDay>> {
         if !(1..=9999).contains(&year) {
             return Err(Error::DatesOutOfRange);
         }
