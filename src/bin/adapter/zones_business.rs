@@ -164,8 +164,7 @@ fn act(session: &mut Session, holidays: &mut Vec<(String, String)>, action: &Jso
             }
         }
         "holiday" => {
-            let Some(f) = at else { return rejected() };
-            let labels = calendar.labels_on([f[0], f[1], f[2]]);
+            let labels = at.map_or(Vec::new(), |f| calendar.labels_on([f[0], f[1], f[2]]));
             value_record(Json::Object(vec![
                 member("first", labels.first().map_or(Json::Null, |l| text(l))),
                 member("holiday", Json::Bool(!labels.is_empty())),

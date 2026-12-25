@@ -63,7 +63,13 @@ pub struct HolidayDay {
 pub struct Calendar {
     items: Vec<Item>,
     env: Env,
+    /// Start and end of the working day, in seconds of the day.
+    hours: (i64, i64),
+    nearest_later: bool,
 }
+
+/// The longest search for a working day, in days.
+const SEARCH_DAYS: i64 = 4000;
 
 fn date_of(text: &str, ctx: &Context, words: &WordTable) -> Option<(Option<i64>, i64, i64)> {
     // A year that differs between two leap years was not in the text.
@@ -142,7 +148,34 @@ fn year_end(year: i64) -> Civil {
 impl Calendar {
     /// Builds a calendar from definitions and names. A definition that no form reads is skipped.
     /// `env` gives the work week and the settings of the recurrences.
-    pub fn new(holidays: &[(String, String)], ctx: &Context, words: &WordTable, env: Env) -> Self {
+    pub fn new(
+        holidays: &[(String, String)],
+        ctx: &Context,
+        words: &WordTable,
+        mut env: Env,
+    ) -> Self {
+        let (first, last) = ctx.business_week();
+        let mut week = [false; 7];
+        let mut day = usize::from(first);
+        for _ in 0..7 {
+            if (1..=7).contains(&day) {
+                week[day - 1] = true;
+            }
+            if day == usize::from(last) {
+                break;
+            }
+            day = day % 7 + 1;
+        }
+        env.work_week = week;
+        let seconds = |t: crate::settings::TimeOfDay| {
+            i64::from(t.hour) * 3600 + i64::from(t.minute) * 60 + i64::from(t.second)
+        };
+        let (start, end) = ctx.business_day();
+        let hours = if ctx.all_hours() {
+            (0, 86_400)
+        } else {
+            (seconds(start), seconds(end))
+        };
         let mut items = Vec::new();
         for (definition, name) in holidays {
             let text = definition.trim();
@@ -161,7 +194,12 @@ impl Calendar {
                 });
             }
         }
-        Self { items, env }
+        Self {
+            items,
+            env,
+            hours,
+            nearest_later: ctx.nearest_prefers_later(),
+        }
     }
 
     /// The number of usable definitions.
@@ -355,6 +393,173 @@ impl Calendar {
     pub fn is_working_day(&self, date: [i64; 3]) -> bool {
         self.weekday_working(date) && self.labels_on(date).is_empty()
     }
+
+    /// Whether a moment is a working moment: a working day and, with `check_time`, a time inside
+    /// the working hours (both ends count). Errors: [`Error::DatesOutOfRange`] for a bad date.
+    pub fn is_working_moment(&self, fields: [i64; 6], check_time: bool) -> Result<bool> {
+        let date = [fields[0], fields[1], fields[2]];
+        check_date(fields)?;
+        if !self.is_working_day(date) {
+            return Ok(false);
+        }
+        if !check_time {
+            return Ok(true);
+        }
+        let second = day_second(fields);
+        Ok(second >= self.hours.0 && second <= self.hours.1)
+    }
+
+    /// The day `days` after `date` (a negative number goes back).
+    fn shifted(date: [i64; 3], days: i64) -> Result<[i64; 3]> {
+        let number = calendar::day_number(date[0], date[1], date[2])?;
+        let (y, m, d) =
+            calendar::date_of_day_number(number.checked_add(days).ok_or(Error::DatesOutOfRange)?)?;
+        if !(1..=9999).contains(&y) {
+            return Err(Error::DatesOutOfRange);
+        }
+        Ok([y, m, d])
+    }
+
+    fn time_at(&self, date: [i64; 3], second: i64) -> [i64; 6] {
+        [
+            date[0],
+            date[1],
+            date[2],
+            second / 3600 % 24,
+            second / 60 % 60,
+            second % 60,
+        ]
+    }
+
+    /// The first working moment at or after `fields`. Without `check_time` only the day moves.
+    /// Before the working hours the moment moves to the start; after them, to the start of the
+    /// next working day. Errors: [`Error::DatesOutOfRange`] when no working
+    /// day exists in the search range.
+    fn adjusted(&self, fields: [i64; 6], check_time: bool) -> Result<[i64; 6]> {
+        check_date(fields)?;
+        let date = [fields[0], fields[1], fields[2]];
+        let second = day_second(fields);
+        let mut day = date;
+        let mut time = second;
+        if check_time && self.is_working_day(date) && second <= self.hours.1 {
+            if second >= self.hours.0 {
+                return Ok(fields);
+            }
+            return Ok(self.time_at(date, self.hours.0));
+        }
+        if !check_time && self.is_working_day(date) {
+            return Ok(fields);
+        }
+        for _ in 0..SEARCH_DAYS {
+            day = Self::shifted(day, 1)?;
+            if self.is_working_day(day) {
+                if check_time {
+                    time = self.hours.0;
+                }
+                return Ok(self.time_at(day, time).map_time(fields, check_time));
+            }
+        }
+        Err(Error::DatesOutOfRange)
+    }
+
+    /// Moves `offset` working days forward from the first working moment at or after `fields`.
+    /// Errors: [`Error::DatesOutOfRange`].
+    pub fn next(&self, fields: [i64; 6], offset: u32, check_time: bool) -> Result<[i64; 6]> {
+        let start = self.adjusted(fields, check_time)?;
+        self.step(start, i64::from(offset), 1)
+    }
+
+    /// Moves `offset` working days back from the first working moment at or after `fields`.
+    /// Offset 0 gives the same moment as [`Calendar::next`].
+    /// Errors: [`Error::DatesOutOfRange`].
+    pub fn previous(&self, fields: [i64; 6], offset: u32, check_time: bool) -> Result<[i64; 6]> {
+        let start = self.adjusted(fields, check_time)?;
+        self.step(start, i64::from(offset), -1)
+    }
+
+    fn step(&self, start: [i64; 6], count: i64, direction: i64) -> Result<[i64; 6]> {
+        let mut day = [start[0], start[1], start[2]];
+        let mut left = count;
+        let mut looked = 0;
+        while left > 0 {
+            day = Self::shifted(day, direction)?;
+            if self.is_working_day(day) {
+                left -= 1;
+                looked = 0;
+            } else {
+                looked += 1;
+                if looked > SEARCH_DAYS {
+                    return Err(Error::DatesOutOfRange);
+                }
+            }
+        }
+        Ok([day[0], day[1], day[2], start[3], start[4], start[5]])
+    }
+
+    /// The working day nearest to `fields`, with the time of day unchanged. A tie goes to the
+    /// later day when `later` is true (`None`: the setting `NearestPrefersLater`).
+    /// Errors: [`Error::DatesOutOfRange`].
+    pub fn nearest(&self, fields: [i64; 6], later: Option<bool>) -> Result<[i64; 6]> {
+        check_date(fields)?;
+        let date = [fields[0], fields[1], fields[2]];
+        if self.is_working_day(date) {
+            return Ok(fields);
+        }
+        let later = later.unwrap_or(self.nearest_later);
+        let at = |days: i64| {
+            Self::shifted(date, days)
+                .ok()
+                .filter(|d| self.is_working_day(*d))
+        };
+        for distance in 1..=SEARCH_DAYS {
+            let (after, before) = (at(distance), at(-distance));
+            let found = if later {
+                after.or(before)
+            } else {
+                before.or(after)
+            };
+            if let Some(d) = found {
+                return Ok([d[0], d[1], d[2], fields[3], fields[4], fields[5]]);
+            }
+        }
+        Err(Error::DatesOutOfRange)
+    }
+}
+
+fn day_second(fields: [i64; 6]) -> i64 {
+    fields[3] * 3600 + fields[4] * 60 + fields[5]
+}
+
+fn check_date(fields: [i64; 6]) -> Result<()> {
+    if calendar::is_valid_date_time(
+        fields[0], fields[1], fields[2], fields[3], fields[4], fields[5],
+    ) {
+        Ok(())
+    } else {
+        Err(Error::DatesOutOfRange)
+    }
+}
+
+trait MapTime {
+    fn map_time(self, original: [i64; 6], check_time: bool) -> Self;
+}
+
+impl MapTime for [i64; 6] {
+    /// Without `check_time` the time of day of the original stays.
+    fn map_time(self, original: [i64; 6], check_time: bool) -> Self {
+        if check_time {
+            self
+        } else {
+            [
+                self[0],
+                self[1],
+                self[2],
+                original[3],
+                original[4],
+                original[5],
+            ]
+        }
+    }
 }
 
 #[cfg(test)]
@@ -411,5 +616,40 @@ mod tests {
         let c = calendar(&[("1*1:0:1:0:0:0*DWD", "Observed")]);
         assert_eq!(c.list(2044).unwrap()[0].date, [2044, 1, 1]);
         assert_eq!(c.list(2045).unwrap()[0].date, [2045, 1, 2]);
+    }
+
+    #[test]
+    fn working_moments_next_previous_and_nearest_move_over_holidays() {
+        let c = calendar(&[("Mar 5", "A"), ("Mar 6", "B")]);
+        let at = [2040, 3, 3, 10, 0, 0];
+        assert_eq!(c.next(at, 0, false), Ok([2040, 3, 7, 10, 0, 0]));
+        assert_eq!(c.next(at, 1, true), Ok([2040, 3, 8, 9, 0, 0]));
+        assert_eq!(c.previous(at, 1, false), Ok([2040, 3, 2, 10, 0, 0]));
+        assert_eq!(c.nearest(at, Some(false)), Ok([2040, 3, 2, 10, 0, 0]));
+        assert_eq!(c.is_working_moment([2040, 3, 7, 17, 0, 1], true), Ok(false));
+        assert_eq!(c.is_working_moment([2040, 3, 7, 17, 0, 0], true), Ok(true));
+    }
+
+    #[test]
+    fn a_bad_date_is_a_typed_error_in_the_business_moves() {
+        let c = calendar(&[]);
+        for bad in [
+            [0, 1, 1, 0, 0, 0],
+            [2040, 13, 1, 0, 0, 0],
+            [10_000, 1, 1, 0, 0, 0],
+        ] {
+            assert_eq!(c.next(bad, 1, true), Err(Error::DatesOutOfRange));
+            assert_eq!(c.previous(bad, 0, false), Err(Error::DatesOutOfRange));
+            assert_eq!(c.nearest(bad, None), Err(Error::DatesOutOfRange));
+            assert_eq!(c.is_working_moment(bad, true), Err(Error::DatesOutOfRange));
+        }
+        assert_eq!(
+            c.next([9999, 12, 31, 10, 0, 0], u32::MAX, false),
+            Err(Error::DatesOutOfRange)
+        );
+        assert_eq!(
+            c.previous([1, 1, 1, 10, 0, 0], 5, false),
+            Err(Error::DatesOutOfRange)
+        );
     }
 }
