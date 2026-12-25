@@ -301,11 +301,21 @@ fn zone_text(v: &str) -> Result<String> {
 /// Parse `YYYY-MM-DD[ HH:MM[:SS]]` (also with `T`).
 fn clock_date(v: &str) -> Result<[i32; 6]> {
     let v = v.trim();
-    // The form `YYYY-MM-DD-HH:MM:SS` has a hyphen between the date and the time.
-    let joined;
-    let v = if v.len() > 10 && v.as_bytes()[10] == b'-' && v.is_char_boundary(10) {
-        joined = format!("{} {}", &v[..10], &v[11..]);
-        joined.as_str()
+    // `YYYY-MM-DD-HH:MM:SS` and `YYYYMMDDHH:MM:SS` are the stored forms of a date.
+    let owned;
+    let v = if v.len() >= 11
+        && v.is_char_boundary(10)
+        && v.as_bytes()[10] == b'-'
+        && v.as_bytes()[4] == b'-'
+    {
+        owned = format!("{} {}", &v[..10], &v[11..]);
+        owned.as_str()
+    } else if v.len() >= 10
+        && v.is_char_boundary(8)
+        && v.bytes().take(8).all(|b| b.is_ascii_digit())
+    {
+        owned = format!("{}-{}-{} {}", &v[..4], &v[4..6], &v[6..8], &v[8..]);
+        owned.as_str()
     } else {
         v
     };
@@ -364,7 +374,17 @@ fn clock_setting(v: &str) -> Result<ClockSetting> {
 }
 
 fn running_clock(v: &str) -> Result<Clock> {
-    let parts: Vec<&str> = v.split(',').collect();
+    let mut parts: Vec<&str> = v.split(',').collect();
+    // `now,std,Zone` and `zone,dst,Zone`: the preference does not change a running clock.
+    if parts.len() == 3
+        && matches!(
+            parts[0].trim().to_ascii_lowercase().as_str(),
+            "now" | "zone"
+        )
+        && matches!(parts[1].trim().to_ascii_lowercase().as_str(), "std" | "dst")
+    {
+        parts.remove(1);
+    }
     if parts.len() == 2 && parts[0].trim().eq_ignore_ascii_case("now") {
         return Ok(Clock::RunningNow(zone_text(parts[1])?));
     }
@@ -544,6 +564,16 @@ impl Context {
         }
         *self = next;
         Ok(outcome)
+    }
+
+    /// Set the clock as it was (used when the settings go back to their defaults).
+    pub fn keep_clock(&mut self, clock: Clock) {
+        self.clock = clock;
+    }
+
+    /// Go back to the system clock (no fixed or running clock).
+    pub fn use_system_clock(&mut self) {
+        self.clock = Clock::System;
     }
 
     /// Add a holiday (date text and name). Dates are checked by a later task.

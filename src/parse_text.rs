@@ -18,7 +18,9 @@ use crate::parse::{parse_date_text_with, parse_iso_date};
 use crate::settings::{Clock, Context};
 use crate::zone::data::load_zone;
 use crate::zone::names::{Arg, ZoneNames, parse_offset_text};
-use crate::zone::period::{epoch_from_fields, fields_of, period_at_utc, periods_at_wall_in};
+use crate::zone::period::{
+    epoch_from_fields, fields_of, period_at_utc, period_at_wall, periods_at_wall_in,
+};
 
 /// The groups of input forms that a request turns off. `true` turns the group off.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -373,11 +375,35 @@ pub fn parse_instant(
 }
 
 fn state_for<'a>(ctx: &'a Context, words: &'a WordTable, opts: &'a Options) -> Result<State<'a>> {
-    let (Clock::Fixed(clock) | Clock::Running(clock)) = ctx.clock() else {
-        return Err(Error::ParseUnrecognized);
+    let (now_utc, zone) = match ctx.clock() {
+        Clock::Fixed(clock) | Clock::Running(clock) => {
+            // The fields of the clock are local times of the zone of the clock.
+            let wall = epoch_from_fields(&clock.fields.map(i64::from)).map_err(invalid)?;
+            let prefer_dst = matches!(
+                clock.dst,
+                Some(crate::settings::DstMode::Dst | crate::settings::DstMode::DstOnly)
+            );
+            let clock_zone = clock.zone.as_deref().unwrap_or("Etc/UTC").trim();
+            let utc = match period_at_wall(clock_zone, wall, prefer_dst) {
+                Ok(Some(period)) => wall - i64::from(period.utoff),
+                _ => wall,
+            };
+            let zone = ctx
+                .zone()
+                .map(str::to_owned)
+                .or_else(|| clock.zone.clone())
+                .unwrap_or_else(|| "Etc/UTC".to_owned());
+            (utc, zone)
+        }
+        Clock::RunningNow(zone) | Clock::RunningZones(_, zone) => {
+            // The system time: the setting `RunningClock` asks for it.
+            let seconds = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0));
+            (seconds, zone.trim().to_owned())
+        }
+        Clock::System => return Err(Error::ParseUnrecognized),
     };
-    let zone = ctx.zone().unwrap_or("Etc/UTC").to_owned();
-    let now_utc = epoch_from_fields(&clock.fields.map(i64::from)).map_err(invalid)?;
     let now_local = local_of(&zone, now_utc)?;
     Ok(State {
         ctx,
