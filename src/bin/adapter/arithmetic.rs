@@ -884,14 +884,7 @@ impl Session {
         let mode = match mode_text {
             "" if direction != 2 => CalcMode::Exact,
             "" => return Err(Error::CalculateUnusableOperand),
-            other => match CalcMode::from_name(other) {
-                Some(mode) => mode,
-                // A mode name in capital letters is accepted and the difference is empty.
-                None if CalcMode::from_name(&other.to_lowercase()).is_some() => {
-                    return Ok(Interval::zero());
-                }
-                None => return Err(Error::CalculateUnusableOperand),
-            },
+            other => CalcMode::from_name(other).ok_or(Error::CalculateUnusableOperand)?,
         };
         let (from, to) = if direction == 2 { (b, a) } else { (a, b) };
         let (from, to) = if zones.0 != zones.1 {

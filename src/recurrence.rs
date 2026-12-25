@@ -857,9 +857,6 @@ impl Frequency {
         if !(1..=9999).contains(&y) {
             return Err(out);
         }
-        if n < 0 && anchor[2] > month_length(y, m) {
-            return Ok(None);
-        }
         let d = anchor[2].min(month_length(y, m));
         let base =
             calendar::epoch_seconds(y, m, d, anchor[3], anchor[4], anchor[5]).map_err(|_| out)?;
