@@ -117,17 +117,6 @@ fn week_rules(ctx: &Context) -> WeekRules {
     WeekRules::new(i64::from(ctx.first_weekday()), rule).unwrap_or_default()
 }
 
-fn ordinal(n: i64) -> String {
-    let suffix = match (n % 100, n % 10) {
-        (11..=13, _) => "th",
-        (_, 1) => "st",
-        (_, 2) => "nd",
-        (_, 3) => "rd",
-        _ => "th",
-    };
-    format!("{n}{suffix}")
-}
-
 fn offset_text(utoff: i32, colons: bool) -> String {
     let sign = if utoff < 0 { '-' } else { '+' };
     let abs = utoff.unsigned_abs();

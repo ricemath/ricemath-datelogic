@@ -8,3 +8,4 @@ day_ordinal done for de/nl/fi (93 pass). Next: languages.feature, parsing, rende
 Added src/language/{dutch,german,finnish}.rs, to_english, %v/%p/%E in format.rs. Next: adapter languages.rs use to_english; run scenarios.
 - 2026-12-25T11:16:14Z launcher: no commit for 60 s; 455 s elapsed. Files changed so far: docs/DIFFERENCES.md, docs/worker-notes/demand-a16e5966cf7649fdbecc2a16754b01fc.md, src/arithmetic.rs, src/bin/adapter/arithmetic.rs, src/bin/adapter/languages.rs, src/bin/adapter/zones_business.rs, src/business.rs, src/business_arith.rs, src/format.rs, src/language.rs, src/language/dutch.rs, src/language/finnish.rs.
 143/156 pass after adapter to_english. Fixing the 13 rest.
+150/156. Remaining: nl rendering, dates/relative (de nl fi), de times, fi repeating.
