@@ -1059,6 +1059,12 @@ impl State<'_> {
             }
         }
         if single_digits {
+            // Eight digits are a compact date; one that is no date is refused, never read as seconds.
+            if original[0].len() == 8 {
+                if let Some(e) = first_error {
+                    return Err(e);
+                }
+            }
             if original[0].len() <= 10 {
                 limit(self.opts.special && false)?;
                 let wall =
