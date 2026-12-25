@@ -2,7 +2,7 @@
 //!
 //! The module `data` reads the generated zone data file. The zone periods follow in a later task.
 
+pub mod context;
 pub mod data;
 pub mod names;
 pub mod period;
-pub mod context;

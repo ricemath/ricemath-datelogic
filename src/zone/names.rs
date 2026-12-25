@@ -470,6 +470,9 @@ impl ZoneNames {
                 return Resolution::Unrecognized;
             }
         }
+        if abbrs.len() > 1 {
+            return Resolution::Unrecognized;
+        }
         if let Some(o) = offset {
             // An offset that no zone has used is not a request.
             if !self

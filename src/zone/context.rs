@@ -48,6 +48,15 @@ enum Method {
     Tzdata(String, String),
 }
 
+#[derive(Clone, Debug)]
+enum Methods {
+    /// No list was set: discovery keeps the configured zone.
+    Unset,
+    /// The last list was incomplete or had an unknown method.
+    Refused,
+    List(Vec<Method>),
+}
+
 enum Found {
     Zone(String),
     Offset,
@@ -66,7 +75,7 @@ enum Step {
 pub struct ZoneContext {
     names: ZoneNames,
     env: HashMap<String, String>,
-    methods: Option<Vec<Method>>,
+    methods: Methods,
     system_zone: String,
     now: i64,
     instant: i64,
@@ -85,33 +94,27 @@ fn is_clock_setting(name: &str) -> bool {
 
 /// The wall-clock seconds of `YYYY-MM-DD-HH:MM:SS` or `YYYYMMDDHH:MM:SS`.
 fn parse_clock_date(text: &str) -> Option<i64> {
-    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    let (date, clock) = if text.len() == 19 && text.as_bytes().get(10) == Some(&b'-') {
-        let (d, c) = text.split_at(10);
-        (d.split('-').collect::<Vec<_>>(), &c[1..])
-    } else if text.len() == 18 && text.is_char_boundary(10) {
-        let (d, c) = text.split_at(10);
-        if !digits(d) {
-            return None;
+    if !text.is_ascii() {
+        return None;
+    }
+    let mut parts: Vec<&str> = Vec::with_capacity(6);
+    match text.len() {
+        19 => {
+            parts.extend(text[..10].split('-'));
+            parts.extend(text[11..].split(':'));
         }
-        (vec![&d[0..4], &d[4..6], &d[6..8], &d[8..10]], c)
-    } else {
+        16 => {
+            parts.extend([&text[0..4], &text[4..6], &text[6..8], &text[8..10]]);
+            parts.extend(text[11..].split(':'));
+        }
+        _ => return None,
+    }
+    if parts.len() != 6 || (text.len() == 19 && text.as_bytes()[10] != b'-') {
         return None;
-    };
-    let clock = clock.strip_prefix(':').unwrap_or(clock);
+    }
     let mut fields = Vec::with_capacity(6);
-    let mut parts: Vec<&str> = date;
-    if parts.len() == 3 {
-        parts.extend(clock.split(':'));
-    } else {
-        // Compact form: the fourth part is the hour, `clock` holds `MM:SS`.
-        parts.extend(clock.split(':'));
-    }
-    if parts.len() != 6 {
-        return None;
-    }
     for p in parts {
-        if !digits(p) {
+        if p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) {
             return None;
         }
         fields.push(p.parse::<i64>().ok()?);
@@ -254,7 +257,9 @@ fn files_with_content(root: &Path, content: &[u8]) -> Vec<String> {
 
 /// The seconds east of UTC of a POSIX `TZ` text such as `XXX-5:45` (the sign is inverted).
 fn posix_offset(text: &str) -> Option<i64> {
-    let rest = text.trim().trim_start_matches(|c: char| c.is_ascii_alphabetic());
+    let rest = text
+        .trim()
+        .trim_start_matches(|c: char| c.is_ascii_alphabetic());
     let (sign, digits) = match rest.as_bytes().first()? {
         b'-' => (1, &rest[1..]),
         b'+' => (-1, &rest[1..]),
@@ -284,7 +289,7 @@ impl ZoneContext {
         Self {
             names,
             env: HashMap::new(),
-            methods: Some(Vec::new()),
+            methods: Methods::Unset,
             system_zone: zone.clone(),
             now,
             instant: now,
@@ -452,10 +457,10 @@ impl ZoneContext {
             i += used;
         }
         if ok {
-            self.methods = Some(methods);
+            self.methods = Methods::List(methods);
             Ok(())
         } else {
-            self.methods = None;
+            self.methods = Methods::Refused;
             Err(Error::ParseUnrecognized)
         }
     }
@@ -466,7 +471,11 @@ impl ZoneContext {
         if !rediscover {
             return Some(self.names.configured_zone().to_owned());
         }
-        let methods = self.methods.clone()?;
+        let methods = match &self.methods {
+            Methods::Unset => return Some(self.names.configured_zone().to_owned()),
+            Methods::Refused => return None,
+            Methods::List(list) => list.clone(),
+        };
         let mut chosen = Some(UNIVERSAL_ZONE.to_owned());
         for method in &methods {
             match self.step(method) {
@@ -563,7 +572,9 @@ impl ZoneContext {
             .components()
             .map(|c| c.as_os_str().to_string_lossy().into_owned())
             .collect();
-        self.names.lookup_name(&parts.join("/")).filter(|z| z != "Z")
+        self.names
+            .lookup_name(&parts.join("/"))
+            .filter(|z| z != "Z")
     }
 
     fn tzdata(&self, path: &str, folder: &str) -> Step {

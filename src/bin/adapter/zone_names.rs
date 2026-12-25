@@ -3,8 +3,8 @@
 
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
-use ricemath_datelogic::zone::data;
 use ricemath_datelogic::zone::context::ZoneContext;
+use ricemath_datelogic::zone::data;
 use ricemath_datelogic::zone::names::{Arg, Item, Resolution, SetOutcome};
 use std::path::PathBuf;
 
@@ -104,10 +104,8 @@ impl Folder {
             let stamp = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_nanos());
-            let dir = std::env::temp_dir().join(format!(
-                "datelogic-zone-{}-{stamp}",
-                std::process::id()
-            ));
+            let dir =
+                std::env::temp_dir().join(format!("datelogic-zone-{}-{stamp}", std::process::id()));
             std::fs::create_dir_all(&dir).ok()?;
             self.0 = Some(dir);
         }
@@ -173,7 +171,7 @@ fn file_action(folder: &mut Folder, operation: &str, words: &[String]) -> Option
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
-                let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0));
+                let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000));
             }
         }
     }
@@ -217,7 +215,10 @@ fn action(service: &mut ZoneContext, folder: &mut Folder, action: &Json) -> Opti
         }
         "read current instant" => Json::Object(vec![
             member("kind", Json::Text("current instant".to_owned())),
-            member("value", Json::Text(service.read_current_instant(words.first()?))),
+            member(
+                "value",
+                Json::Text(service.read_current_instant(words.first()?)),
+            ),
         ]),
         "data versions" => {
             let version = format!("tzdata{}", data::release());
@@ -230,7 +231,9 @@ fn action(service: &mut ZoneContext, folder: &mut Folder, action: &Json) -> Opti
         "set abbreviation zone preference" => {
             set_outcome(service.names_mut().set_abbreviation_preference(&args))
         }
-        "set offset zone preference" => set_outcome(service.names_mut().set_offset_preference(&args)),
+        "set offset zone preference" => {
+            set_outcome(service.names_mut().set_offset_preference(&args))
+        }
         "resolve first matching zone" => resolution(false, service.names().resolve_all(&args)),
         "resolve all matching zones" => resolution(true, service.names().resolve_all(&args)),
         _ => return None,
