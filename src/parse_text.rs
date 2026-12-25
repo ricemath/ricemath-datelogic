@@ -1280,6 +1280,11 @@ impl State<'_> {
             Some(a) => found
                 .iter()
                 .find(|p| p.abbreviation.eq_ignore_ascii_case(a)),
+            // A repeated clock read in a named zone takes the standard reading; in the local
+            // zone it takes the daylight reading first.
+            None if matches!(source, Some(Zone::Named { .. })) => {
+                found.iter().find(|p| !p.is_dst).or(found.first())
+            }
             None => found.iter().find(|p| p.is_dst).or(found.first()),
         };
         match chosen {
