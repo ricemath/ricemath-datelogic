@@ -257,6 +257,9 @@ impl Render<'_> {
     }
 
     fn weekday_letter(&self, n: i64) -> String {
+        if self.words.extra.prefix_letters {
+            return self.unique_prefix(n);
+        }
         let own = usize::try_from(n - 1)
             .ok()
             .and_then(|i| self.words.extra.weekday_letters.get(i))
@@ -268,6 +271,32 @@ impl Render<'_> {
             .ok()
             .and_then(|i| WEEKDAY_LETTERS.get(i))
             .map_or_else(String::new, |t| (*t).to_string())
+    }
+
+    /// The shortest start of a weekday name that no other weekday name has.
+    fn unique_prefix(&self, n: i64) -> String {
+        let Some(own) = usize::try_from(n - 1)
+            .ok()
+            .and_then(|i| self.words.weekdays.get(i))
+        else {
+            return String::new();
+        };
+        let lower = |s: &str| s.to_lowercase();
+        let others: Vec<String> = self
+            .words
+            .weekdays
+            .iter()
+            .filter(|w| w.full != own.full)
+            .map(|w| lower(&w.full))
+            .collect();
+        let mut prefix = String::new();
+        for c in own.full.chars() {
+            prefix.push(c);
+            if !others.iter().any(|o| o.starts_with(&lower(&prefix))) {
+                break;
+            }
+        }
+        prefix
     }
 
     fn month_name(&self, n: i64, short: bool) -> String {

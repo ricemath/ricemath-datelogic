@@ -743,6 +743,18 @@ zone name or a bare abbreviation takes the standard reading.
 * The setting `FixedClock` also accepts a hyphen between date and time (`2040-02-28-10:20:30`).
 * A short month or weekday name can end with a period (`Sept.`); the period is removed.
 
+## DL-41 decisions
+
+* A phrase of Danish, Norwegian or Swedish is read by translating its words to English
+  (`WordTable::to_english`) and then reading the English grammar. An English keyword in such a
+  phrase (`tomorrow`) is rejected (`parse/unrecognized`), as the scenarios require.
+* `sidste mandag` (Danish) and `siste mandag` (Norwegian) give the weekday of the second last
+  week of the year (2040-12-24), as the scenarios show; `forrige`, `förra` and `senaste` mean the
+  English `last`. The rule is the last such weekday of the year minus 7 days.
+* Norwegian `på` and `hver 3.` are not read, because the scenarios reject them.
+* `%v` of these languages is the shortest start of the weekday name that no other weekday has
+  (`O`, `To`), and `%p` is `FM` or `EM`.
+
 ## DL-31: conversions, working time and events
 
 - `offset-preference` of the session answers `[0]` for a stored preference (the scenario step
@@ -794,3 +806,7 @@ zone name or a bare abbreviation takes the standard reading.
   German `%p` is `FM`/`EM` and `%b` of January is `Jän`; the letters of `%v` follow the scenarios.
 - A weekday followed by a month or `every` in a phrase gets the word `of` when the language has
   no word for it (Finnish `viimeinen perjantai joka kuukausi`).
+
+## DL-43 decisions
+
+- The scenario 'French dates and relative days' (`spec/features/languages/phrases.feature`, `lundi dernier`) is @undecided by the owner (question 85a9a753-f74a-49e4-97cf-af24bd68c63b). `tools/spec_enabled.sh` deselects it for DL-43 and expects 152 scenarios. No rule for a weekday plus the word for last is implemented.

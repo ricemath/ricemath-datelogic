@@ -34,6 +34,7 @@ fn tables_find_names_and_unknown_words_give_none() {
 #[test]
 fn phrases_become_english_and_unknown_words_stay() {
     let german = WordTable::for_language("German").expect("german");
+<<<<<<< HEAD
     assert_eq!(german.to_english_text("vor 3 Tagen"), "3 days ago");
     assert_eq!(german.to_english_text("übermorgen"), "overmorrow");
     let finnish = WordTable::for_language("Finnish").expect("finnish");
@@ -42,6 +43,16 @@ fn phrases_become_english_and_unknown_words_stay() {
         "last friday of every month"
     );
     assert_eq!(finnish.to_english_text("eilen"), "eilen");
+=======
+    assert_eq!(german.to_english_phrase("vor 3 Tagen"), "3 days ago");
+    assert_eq!(german.to_english_phrase("übermorgen"), "overmorrow");
+    let finnish = WordTable::for_language("Finnish").expect("finnish");
+    assert_eq!(
+        finnish.to_english_phrase("viimeinen perjantai joka kuukausi"),
+        "last friday of every month"
+    );
+    assert_eq!(finnish.to_english_phrase("eilen"), "eilen");
+>>>>>>> origin/dev-001
 }
 
 #[test]
@@ -57,6 +68,10 @@ fn translation_never_panics_on_odd_input() {
         "99999999999999999999de",
         "\u{0}",
     ] {
+<<<<<<< HEAD
         let _ = dutch.to_english_text(text);
+=======
+        let _ = dutch.to_english_phrase(text);
+>>>>>>> origin/dev-001
     }
 }

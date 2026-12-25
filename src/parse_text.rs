@@ -378,7 +378,14 @@ pub fn parse_instant(
         return Err(Error::ParseUnrecognized);
     }
     let state = state_for(ctx, words, opts)?;
-    state.parse(&normalize(text))
+    // A language with a lexicon is read as English words after the translation.
+    // A table without a lexicon (Dutch, German, Finnish) is read natively by the parser.
+    let english = if words.extra.lexicon.is_empty() {
+        normalize(text)
+    } else {
+        words.to_english(&normalize(text), false)?
+    };
+    state.parse(&english)
 }
 
 fn state_for<'a>(ctx: &'a Context, words: &'a WordTable, opts: &'a Options) -> Result<State<'a>> {
@@ -438,6 +445,11 @@ impl State<'_> {
     }
 
     fn parse(&self, text: &str) -> Result<Parsed> {
+        let english = self
+            .words
+            .phrases_to_english(text)
+            .ok_or(Error::ParseUnrecognized)?;
+        let text = english.as_str();
         let mut chunks: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
         if chunks.is_empty() {
             return Err(Error::ParseUnrecognized);
@@ -473,6 +485,16 @@ impl State<'_> {
         }
         // A short month or weekday name can end with a period (`Sept.`).
         for chunk in &mut chunks {
+            if let Some(day) = chunk.strip_suffix('.') {
+                // A day number can end with a period (`29. Feb.`) in some languages.
+                if self.words.extra.ordinal_dot
+                    && (1..=2).contains(&day.len())
+                    && day.bytes().all(|b| b.is_ascii_digit())
+                {
+                    *chunk = day.to_owned();
+                    continue;
+                }
+            }
             if let Some(word) = chunk.strip_suffix('.') {
                 if word.chars().all(char::is_alphabetic)
                     && (self.words.month_of(word).is_some()
@@ -822,6 +844,11 @@ impl State<'_> {
         let low_ref: Vec<&str> = low.iter().map(String::as_str).collect();
         if let Some(wd) = wd {
             match low_ref.as_slice() {
+                // `sidste mandag` (Danish, Norwegian): the weekday of the second last week.
+                ["last-year-week"] => {
+                    let last = self.nth_weekday(year, None, wd, 0, true)?;
+                    return Ok(Part::Date(self.shift_days(last, -7)?, false));
+                }
                 [] | ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
@@ -922,7 +949,9 @@ impl State<'_> {
         }
         let mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
         // A language with its own day words does not accept the English day words.
+        // A language with word orders is rewritten before, and rejects English words there.
         if !self.words.extra.tomorrow.is_empty()
+            && !self.words.extra.rewrite
             && low.iter().zip(&mapped).any(|(own, english)| {
                 own == english
                     && matches!(
