@@ -908,6 +908,9 @@ impl State<'_> {
             .and_then(|v| crate::week::WeekOneRule::parse(&v).ok())
             .unwrap_or_else(|| crate::week::WeekRules::default().rule());
         let rules = crate::week::WeekRules::new(first, rule).map_err(invalid)?;
+        if week == 0 {
+            return Err(Error::ParseUnrecognized);
+        }
         if !(1..=53).contains(&week) || !(1..=9999).contains(&year) {
             return Err(Error::ParseInvalidDate);
         }
@@ -926,7 +929,7 @@ impl State<'_> {
 
     fn duration_unit(&self, low: &[&str]) -> Option<Unit> {
         match low {
-            ["in", n, unit @ ..] if count_word(n).is_some() => unit_of(unit),
+            ["in", n, unit @ ..] if count_word(n).or_else(|| ordinal_suffix(n)).is_some() => unit_of(unit),
             [n, unit @ .., "ago"] if count_word(n).is_some() => unit_of(unit),
             [n, unit @ .., "from", "now"] if count_word(n).is_some() => unit_of(unit),
             _ => None,
