@@ -624,6 +624,61 @@ fn event_list(defs: &Defs, args: &[Json]) -> Json {
     }
 }
 
+/// `assign` and `format` of a duration, through the interval session of the arithmetic family.
+fn duration_action(
+    items: &mut HashMap<String, Item>,
+    name: &str,
+    what: &str,
+    args: &[Json],
+) -> Option<Json> {
+    let value = items.get_mut(name)?.as_value_mut()?;
+    if value.kind() != Kind::Duration {
+        return None;
+    }
+    let text = calc_text(value);
+    let mut actions = vec![Json::Object(vec![
+        member("do", Json::Text("interval".to_owned())),
+        member("name", Json::Text("a".to_owned())),
+        member("text", Json::Text(text)),
+    ])];
+    if what == "assign" {
+        actions.push(Json::Object(vec![
+            member("do", Json::Text("set".to_owned())),
+            member("name", Json::Text("a".to_owned())),
+            member("args", Json::List(args.to_vec())),
+        ]));
+    } else {
+        actions.push(Json::Object(vec![
+            member("do", Json::Text("render".to_owned())),
+            member("name", Json::Text("a".to_owned())),
+            member("patterns", Json::List(args.to_vec())),
+        ]));
+    }
+    let request = Json::Object(vec![member("actions", Json::List(actions))]);
+    let handler = crate::table::lookup("arithmetic", "arithmetic.session")?;
+    let Outcome::Value(Json::List(records)) = handler(&request) else {
+        return Some(rejected());
+    };
+    let last = records.last()?;
+    if last.get("rejected").is_some() {
+        return Some(rejected());
+    }
+    if what == "format" {
+        return Some(match last.get("list") {
+            Some(list) if !args.is_empty() => reply(list.clone()),
+            _ => reply(Json::Null),
+        });
+    }
+    let status = last.get("status").cloned().unwrap_or(Json::Int(1));
+    if status == Json::Int(0) {
+        let shown = last.get("value").and_then(Json::as_text).unwrap_or("").to_owned();
+        let _ = value.parse(&shown);
+    } else if let Some(code) = last.get("error").and_then(Json::as_text) {
+        value.store_error_code(code);
+    }
+    Some(reply(status))
+}
+
 /// Runs one action on a named value.
 fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
     let Some(name) = action.get("on").and_then(Json::as_text) else {
@@ -650,6 +705,11 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
     }
     if let Some(done) = recurrence_action(items, name, what, args) {
         return done;
+    }
+    if matches!(what, "assign" | "format") {
+        if let Some(done) = duration_action(items, name, what, args) {
+            return done;
+        }
     }
     if what == "events" {
         return events_action(items, defs, name, args);

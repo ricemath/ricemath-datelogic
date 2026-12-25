@@ -679,6 +679,14 @@ impl ValueItem {
         self.recurrence_mut()?.set_field(field, date)
     }
 
+    /// Stores an error that a calculation of another module found, by its code. An unknown code
+    /// is not stored.
+    pub fn store_error_code(&mut self, code: &str) {
+        if let Some(e) = Error::ALL.iter().find(|e| e.code() == code) {
+            self.error = Some(*e);
+        }
+    }
+
     /// Reads a date with a pattern (see [`crate::pattern::parse_with_pattern`]).
     pub fn parse_pattern(&mut self, pattern: &str, text: &str) -> PatternReply {
         use crate::pattern::{Failure, parse_with_pattern};
