@@ -723,3 +723,17 @@ zone name or a bare abbreviation takes the standard reading.
 - A year argument that is a fraction or a non-empty text is rejected (`@undecided` scenarios). Year `0`, `null`, `""` or no argument use the year of the stored date, or the year of the clock when the date is missing or invalid.
 - A holiday name stands for its date in a parse, also with the year before the name (`2042 Launch Day`).
 - The action `working` with a time check is not implemented yet (DL-33).
+
+## DL-31: conversions, working time and events
+
+- `offset-preference` of the session answers `[0]` for a stored preference (the scenario step
+  needs 0); the abbreviation form answers `[]`. The library keeps `[]` for both.
+- A text conversion reads an abbreviation as the first matching zone that uses it at the wall time
+  of the date (`CST` in July is `Asia/Taipei`); if no zone uses it then, as the first matching
+  zone (`EDT` in January is `America/New_York`). An offset text such as `-0500` is a fixed place.
+- `next` and `previous` with zero days go forward to the first working time. With the time check,
+  a result outside the working hours goes forward. The end of working hours is inclusive.
+- `nearest` takes the working day with the smallest distance; a tie follows `NearestPrefersLater`.
+- An event is `DATE` or `DATE ; N unit`. A date without a clock time is one whole day, a date with a
+  clock time and no length is one hour. Event totals (`total`) are not read: the action is rejected.
+- A wrapper with the date as text (`as_text`) answers code 4.
