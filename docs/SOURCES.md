@@ -147,3 +147,26 @@ further source with its licence.
   scenarios of `spec/features/languages/phrases.feature` and
   `spec/features/day-ordinal/localized-day-ordinal.feature`. The aliases `en`, `en_us` and
   `en-us` come from `spec/features/languages/selectors.feature`.
+
+## Danish (DL-41)
+
+* Month and weekday names come from the Unicode CLDR 49.1.0, `data/cldr-49.1.0/da/ca-gregorian.json`,
+  formatting names, wide, abbreviated and short (Unicode License v3). Table: `src/language/danish.rs`.
+* The capital letters, the three-letter forms, the day phrases (`igår`, `imorgen`, `idag`), the
+  phrase words, `FM`/`EM` and the ordinal `N.` come from the scenarios of
+  `spec/features/languages/phrases.feature`, `parsing/languages.feature`,
+  `rendering/language-rendering.feature` and `day-ordinal/localized-day-ordinal.feature`.
+
+## Norwegian (DL-41)
+
+* Month and weekday names come from the Unicode CLDR 49.1.0, `data/cldr-49.1.0/no/ca-gregorian.json`,
+  formatting names, wide, abbreviated and short (Unicode License v3). Table: `src/language/norwegian.rs`.
+* The lowercase forms, the three-letter forms, the phrase words, `FM`/`EM` and the ordinal words
+  (`første` to `trettiførste`) come from the same scenarios as for Danish.
+
+## Swedish (DL-41)
+
+* Month and weekday names come from the Unicode CLDR 49.1.0, `data/cldr-49.1.0/sv/ca-gregorian.json`,
+  formatting names, wide, abbreviated and short (Unicode License v3). Table: `src/language/swedish.rs`.
+* The capital letters, the three-letter forms, the phrase words, `kl`, `FM`/`EM` and the ordinal
+  `N:a` / `N:e` come from the same scenarios as for Danish.

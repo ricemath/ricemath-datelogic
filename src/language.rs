@@ -490,14 +490,20 @@ impl WordTable {
                 let english = if english == "in|of" {
                     let number = tokens.get(i + len).is_some_and(|n| {
                         n.chars().next().is_some_and(|c| c.is_ascii_digit())
-                            || lexicon.iter().any(|(w, e)| w == n && e.chars().all(char::is_alphabetic) && is_count_word(e))
+                            || lexicon.iter().any(|(w, e)| {
+                                w == n && e.chars().all(char::is_alphabetic) && is_count_word(e)
+                            })
                     });
                     if number { "in" } else { "of" }
                 } else {
                     english
                 };
                 i += len;
-                if english == "every" && out.last().is_some_and(|w| self.weekday_of(w).is_some() || DAYS.contains(&w.as_str())) {
+                if english == "every"
+                    && out
+                        .last()
+                        .is_some_and(|w| self.weekday_of(w).is_some() || DAYS.contains(&w.as_str()))
+                {
                     out.push("of".to_owned());
                 }
                 out.push(english.to_owned());
@@ -514,21 +520,35 @@ impl WordTable {
                 continue;
             }
             let known = self.weekday_of(word).is_some() || self.month_of(word).is_some();
-            let english_keyword = lexicon.iter().any(|(_, e)| e.split(['|', ' ']).any(|k| k == word));
+            let english_keyword = lexicon
+                .iter()
+                .any(|(_, e)| e.split(['|', ' ']).any(|k| k == word));
             if english_keyword && !known {
                 return Err(crate::Error::ParseUnrecognized);
             }
             let after_every = out.last().is_some_and(|w| w == "every");
             let after_clock = out.last().is_some_and(|w| w == "at");
-            let number_part = |suffix: &str| word.strip_suffix(suffix).filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+            let number_part = |suffix: &str| {
+                word.strip_suffix(suffix)
+                    .filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            };
             let ordinal_suffix = match self.extra.ordinal {
                 OrdinalStyle::Dot => ".",
                 OrdinalStyle::SwedishColon => ":e",
                 _ => "\u{0}",
             };
-            if after_every && let Some(n) = number_part(ordinal_suffix).and_then(|n| n.parse::<i64>().ok()) {
+            if after_every
+                && let Some(n) = number_part(ordinal_suffix).and_then(|n| n.parse::<i64>().ok())
+            {
                 out.push(OrdinalStyle::English.text(n));
-            } else if after_clock && word.len() == 5 && word.as_bytes().get(2) == Some(&b'.') && word.chars().enumerate().all(|(k, c)| k == 2 || c.is_ascii_digit()) {
+            } else if after_clock
+                && word.len() == 5
+                && word.as_bytes().get(2) == Some(&b'.')
+                && word
+                    .chars()
+                    .enumerate()
+                    .all(|(k, c)| k == 2 || c.is_ascii_digit())
+            {
                 out.push(word.replace('.', ":"));
             } else {
                 out.push(word.clone());
@@ -614,7 +634,8 @@ pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
     if !(1..=31).contains(&day) {
         return Err(crate::Error::SetInvalidArguments);
     }
-    let style = WordTable::for_language(language).map_or(OrdinalStyle::English, |t| t.extra.ordinal);
+    let style =
+        WordTable::for_language(language).map_or(OrdinalStyle::English, |t| t.extra.ordinal);
     Ok(style.text(day))
 }
 
@@ -650,6 +671,16 @@ mod selection_tests {
 fn is_count_word(english: &str) -> bool {
     matches!(
         english,
-        "one" | "two" | "three" | "four" | "five" | "six" | "seven" | "eight" | "nine" | "ten" | "thirty"
+        "one"
+            | "two"
+            | "three"
+            | "four"
+            | "five"
+            | "six"
+            | "seven"
+            | "eight"
+            | "nine"
+            | "ten"
+            | "thirty"
     )
 }
