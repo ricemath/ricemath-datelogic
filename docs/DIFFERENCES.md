@@ -616,3 +616,11 @@ Tag: @undecided. Only this scenario of DL-19 is open. The owner decided (questio
 * Result of our rule: `1:2:3:4:5:6:7`. The library keeps the fields, so the 7 seconds stay.
 
 `tools/spec_enabled.sh DL-19` deselects this one scenario and runs the 208 others.
+
+## DL-12: decisions for text forms
+
+- A number alone that is no ISO date and no `HHMMSS` clock is read as a count of seconds after the clock (`1`, `02292040`); the text `0` is empty.
+- A decimal hour (`16.05`) is a fraction of the hour (16:03:00) unless `PeriodTimeSeparator` is `1`.
+- `now` and `epoch N` ignore a zone suffix; all other forms read their wall time in the zone of the suffix.
+- `Sunday 15th` and `22nd Sunday` are the Nth such weekday of the year. ISO week 53 is always accepted and rolls into the next year.
+- A repeated local time is read as daylight time first.
