@@ -5,7 +5,7 @@
 
 use crate::calendar;
 use crate::error::{Error, Result};
-use crate::interval::{Interval, Mode};
+use crate::interval::{Interval, Mode, Schedule};
 use crate::value::Instant;
 
 /// Adds an interval to an instant, or subtracts it. Years and months move the calendar month and
@@ -20,6 +20,46 @@ pub fn add_interval(instant: Instant, interval: &Interval, subtract: bool) -> Re
         return Err(Error::CalculateUnusableOperand);
     }
     add_fields(instant, interval.fields(), subtract)
+}
+
+/// Adds a business interval to an instant, or subtracts it, in UTC and without holidays. Work
+/// days are the first `week_days` days of a week that starts on Monday; a work day lasts
+/// `day_seconds` from `day_start` seconds after midnight. The instant is first moved into
+/// working time: a time outside it goes to the end of the earlier work period when the interval
+/// is subtracted, and to the start of the later one when it is added. Then the length of the
+/// interval in working seconds is moved along the working time.
+///
+/// # Errors
+/// [`Error::CalculateUnusableOperand`] for a standard interval or a day start that leaves the
+/// day; [`Error::SetInvalidArguments`] when the result is outside the years 1 to 9999.
+pub fn add_business(
+    instant: Instant,
+    interval: &Interval,
+    subtract: bool,
+    day_start: i64,
+    schedule: &Schedule,
+) -> Result<Instant> {
+    let len = i128::from(schedule.day_seconds());
+    let per_week = i128::from(schedule.week_days());
+    if interval.mode() != Mode::Business || !(0..86_400).contains(&day_start) {
+        return Err(Error::CalculateUnusableOperand);
+    }
+    let epoch = i128::from(instant.epoch_seconds());
+    let (days, time) = (epoch.div_euclid(86_400), epoch.rem_euclid(86_400));
+    // 1970-01-01 is a Thursday, so day 4 is the first Monday.
+    let (week, weekday) = ((days - 4).div_euclid(7), (days - 4).rem_euclid(7));
+    let mut position = (week * per_week + weekday.min(per_week)) * len;
+    if weekday < per_week {
+        position += (time - i128::from(day_start)).clamp(0, len);
+    }
+    let length = interval.length_seconds(schedule);
+    position += if subtract { -length } else { length };
+    let index = position.div_euclid(len);
+    let offset = position.rem_euclid(len);
+    let new_days = 4 + index.div_euclid(per_week) * 7 + index.rem_euclid(per_week);
+    let total = new_days * 86_400 + i128::from(day_start) + offset;
+    let total = i64::try_from(total).map_err(|_| Error::SetInvalidArguments)?;
+    Instant::from_epoch_seconds(total)
 }
 
 /// Adds seven interval fields (year, month, week, day, hour, minute, second) to an instant, or
@@ -182,6 +222,35 @@ mod tests {
         assert_eq!(day.utc_fields(), [2040, 2, 1, 0, 0, 0]);
         let month = add_interval(start, &interval("1 month"), false).unwrap();
         assert_eq!(month.utc_fields(), [2040, 2, 29, 0, 0, 0]);
+    }
+
+    #[test]
+    fn business_time_moves_along_working_hours() {
+        let week = Schedule::standard_week();
+        let business = Interval::parse(
+            "1 business day",
+            &ParseOptions::default(),
+            &week,
+        )
+        .unwrap();
+        // Sunday 10:00 minus one business day is Friday 09:00.
+        let sunday = Instant::parse_shown_utc("2040-03-04 10:00:00 Etc/UTC").unwrap();
+        let back = add_business(sunday, &business, true, 32_400, &week).unwrap();
+        assert_eq!(back.utc_fields(), [2040, 3, 2, 9, 0, 0]);
+        // Friday 12:00 plus one business day is Monday 12:00.
+        let friday = Instant::parse_shown_utc("2040-03-02 12:00:00 Etc/UTC").unwrap();
+        let next = add_business(friday, &business, false, 32_400, &week).unwrap();
+        assert_eq!(next.utc_fields(), [2040, 3, 5, 12, 0, 0]);
+        assert_eq!(
+            add_business(friday, &interval("1 day"), false, 32_400, &week),
+            Err(Error::CalculateUnusableOperand)
+        );
+        assert!(add_business(friday, &business, false, 90_000, &week).is_err());
+        let end = Instant::parse_shown_utc("9999-12-31 12:00:00 Etc/UTC").unwrap();
+        let far = Interval::parse("100000 business days", &ParseOptions::default(), &week);
+        if let Ok(far) = far {
+            assert!(add_business(end, &far, false, 32_400, &week).is_err());
+        }
     }
 
     #[test]

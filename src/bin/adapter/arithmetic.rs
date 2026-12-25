@@ -5,10 +5,12 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
-use ricemath_datelogic::arithmetic::{add_interval, civil};
+use ricemath_datelogic::arithmetic::{add_business, add_interval, civil};
+use ricemath_datelogic::format::Moment;
 use ricemath_datelogic::interval::{Entry, Interval, Kind, Mode, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse::parse_date_text;
+use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::value::Instant;
 use std::collections::HashMap;
@@ -69,6 +71,20 @@ fn schedule(config: Option<&Json>) -> Option<Schedule> {
         week_days = (b - a).rem_euclid(7) + 1;
     }
     Schedule::new(day_seconds, week_days).ok()
+}
+
+/// The start of the work day in seconds after midnight: the first time of `work hours`, or
+/// 09:00; an all-day work day starts at midnight.
+fn day_start(config: Option<&Json>) -> i64 {
+    let get = |name: &str| config.and_then(|c| c.get(name)).and_then(Json::as_text);
+    if get("all-day work") == Some("yes") {
+        return 0;
+    }
+    let start = get("work hours")
+        .and_then(|hours| hours.split_once('-'))
+        .and_then(|(a, _)| a.split_once(':'))
+        .and_then(|(h, m)| Some(h.parse::<i64>().ok()? * 3600 + m.parse::<i64>().ok()? * 60));
+    start.unwrap_or(32_400)
 }
 
 fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
@@ -166,12 +182,14 @@ fn parse_options(args: &[Json]) -> Result<ParseOptions, Error> {
 
 struct Session {
     schedule: Schedule,
+    day_start: i64,
     slots: HashMap<String, Slot>,
     context: Context,
 }
 
 impl Session {
     fn parse_interval(&self, input: &str, args: &[Json]) -> IntervalSlot {
+        let input = input.trim();
         let result = parse_options(args).and_then(|o| Interval::parse(input, &o, &self.schedule));
         match result {
             Ok(value) => IntervalSlot {
@@ -188,6 +206,18 @@ impl Session {
     }
 
     fn parse_date(&self, input: &str) -> DateSlot {
+        let words = WordTable::english();
+        let with_clock = input.contains(':')
+            && parse_instant(input, &self.context, &words, &Options::default())
+                .ok()
+                .and_then(|p| Moment::from_parsed(&p).ok().map(|_| p))
+                .and_then(|p| Instant::from_epoch_seconds(p.utc).ok());
+        if let Some(value) = with_clock {
+            return DateSlot {
+                value: Some(value),
+                error: None,
+            };
+        }
         let found = parse_date_text(input, [2040, 2, 28], &self.context, &WordTable::english())
             .and_then(|d| {
                 let [y, m, day] = d.date;
@@ -401,7 +431,12 @@ impl Session {
                 let (Some(date), Some(interval)) = (d.value, i.value) else {
                     return Some(none_record());
                 };
-                match add_interval(date, &interval, subtract != 0) {
+                let moved = if interval.mode() == Mode::Business {
+                    add_business(date, &interval, subtract != 0, self.day_start, &self.schedule)
+                } else {
+                    add_interval(date, &interval, subtract != 0)
+                };
+                match moved {
                     Ok(value) => {
                         let slot = DateSlot {
                             value: Some(value),
@@ -430,6 +465,7 @@ fn session(request: &Json) -> Outcome {
     };
     let mut session = Session {
         schedule,
+        day_start: day_start(request.get("config")),
         slots: HashMap::new(),
         context: Context::fixed(),
     };

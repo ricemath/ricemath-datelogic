@@ -133,6 +133,11 @@ impl Schedule {
         self.day_seconds
     }
 
+    /// The number of work days of a business week.
+    pub fn week_days(self) -> i64 {
+        self.week_days
+    }
+
     /// The numerators of the unit lengths and their common denominator.
     fn units(self, mode: Mode) -> ([i128; 7], i128) {
         match mode {
@@ -652,6 +657,12 @@ impl Interval {
             mode: self.mode,
             kind: self.kind,
         })
+    }
+
+    /// The length in seconds, truncated toward zero. A business interval counts in working
+    /// seconds of the schedule.
+    pub fn length_seconds(&self, schedule: &Schedule) -> i128 {
+        self.total_seconds(schedule)
     }
 
     /// The length in seconds, truncated toward zero.
