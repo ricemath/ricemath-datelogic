@@ -24,6 +24,8 @@ mod date_comparison;
 mod date_set;
 #[path = "day_ordinal.rs"]
 mod day_ordinal;
+#[path = "edge_session.rs"]
+mod edge_session;
 #[path = "epoch.rs"]
 mod epoch;
 #[path = "fixed_offsets.rs"]
@@ -102,7 +104,7 @@ pub const FAMILIES: &[(&str, Operations)] = &[
     ("day-ordinal", day_ordinal::OPERATIONS),
     ("edge-arithmetic", NOT_WRITTEN),
     ("edge-business", NOT_WRITTEN),
-    ("edge-calendar", NOT_WRITTEN),
+    ("edge-calendar", edge_session::OPERATIONS),
     ("edge-config", text_session::OPERATIONS),
     ("edge-format", text_session::OPERATIONS),
     ("edge-language", text_session::OPERATIONS),

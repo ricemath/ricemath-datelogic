@@ -887,6 +887,15 @@ impl State<'_> {
                         false,
                     ));
                 }
+                ["next" | "last", "week"] if self.week_rules().first_weekday() != 1 => {
+                    // The weekday of the next or last week; the time of day is kept.
+                    let sign = if low_ref[0] == "next" { 7 } else { -7 };
+                    let date = self.shift_days(today, sign)?;
+                    let first = i64::from(self.week_rules().first_weekday());
+                    let back = (weekday_of(date)? - first).rem_euclid(7);
+                    let forward = (wd - first).rem_euclid(7);
+                    return Ok(Part::Keep(self.shift_days(date, forward - back)?));
+                }
                 _ => {}
             }
         }

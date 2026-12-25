@@ -10,6 +10,7 @@ pub mod calendar;
 pub mod compare;
 pub mod config;
 pub mod date_set;
+pub mod edge_calendar;
 pub mod error;
 pub mod events;
 pub mod format;

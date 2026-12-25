@@ -35,6 +35,9 @@ def perform(session, text):
 
 @then(parsers.re(r'(?P<subject>.+?) is "(?P<expected>[^"]*)"'))
 def subject_is(session, family, subject, expected):
+    if expected == "refused":
+        # Owner answer: the result text "refused" means the request is rejected.
+        return subject_is_refused(session, family, subject)
     session.ask(subject)
     answer = replies(session, family)[-1]
     assert "rejected" not in answer, answer

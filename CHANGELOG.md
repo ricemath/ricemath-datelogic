@@ -9,6 +9,7 @@ API.
 
 ### Changed
 
+- Mixed scripts: `next week Sunday` gives a date, `-9-W02-3` is rejected, and `following` and `preceding` after an empty listing and a second listing after new modifiers give correct results.
 - Language phrases: `avui` is the start of the day, `sidste mandag`, `siste mandag` and `lundi dernier` are the weekday before today, and Russian `3 дня позже` keeps the time of day.
 
 ### Added
@@ -37,3 +38,5 @@ API.
 
 - C library, part 1: `capi/` crate with the shared base and the functions that need no handle,
   `docs/language-surface.md` and its check tool.
+- DL-58: `edge.session` adapter operation for the family `edge-calendar`; library module
+  `edge_calendar`; a strict weekday seek never keeps the present day.
