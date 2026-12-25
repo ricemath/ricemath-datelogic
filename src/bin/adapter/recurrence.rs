@@ -228,12 +228,45 @@ fn field_of(name: &str) -> Option<Field> {
     }
 }
 
+/// The one-call function of the profile `text`.
+fn function(settings: &Settings, action: &Json) -> Option<Json> {
+    let env = &settings.env;
+    let reader = |value: &str| read_date(settings, value);
+    Some({
+            if action.get("profile").and_then(Json::as_text) != Some("text") {
+                return None;
+            }
+            let args: Vec<&str> = action
+                .get("args")
+                .and_then(Json::as_list)?
+                .iter()
+                .map(Json::as_text)
+                .collect::<Option<_>>()?;
+            let list = matches!(action.get("list"), Some(Json::Bool(true)));
+            let made = Recurrence::from_function_arguments(&args, env, &reader);
+            if list {
+                let events = made.and_then(|mut r| r.dates(None, None, false, env));
+                let items = match events {
+                    Ok(events) => events.iter().map(|e| text(&shown(e))).collect(),
+                    Err(_) => vec![text("")],
+                };
+                Json::Object(vec![member("events", Json::List(items))])
+            } else {
+                let described = made.map(|r| r.describe()).unwrap_or_default();
+                Json::Object(vec![member("value", text(&described))])
+            }
+        })
+}
+
 fn act(
     settings: &Settings,
     values: &mut HashMap<String, Recurrence>,
     action: &Json,
 ) -> Option<Json> {
     let kind = action.get("do").and_then(Json::as_text)?;
+    if kind == "function" {
+        return function(settings, action);
+    }
     let name = action.get("name").and_then(Json::as_text)?.to_owned();
     let env = &settings.env;
     let reader = |value: &str| read_date(settings, value);
@@ -291,30 +324,6 @@ fn act(
             state_record(recurrence, Some(i64::from(status.is_err())))
         }
         "read" => state_record(recurrence, None),
-        "function" => {
-            if argument("profile") != Some("text") {
-                return None;
-            }
-            let args: Vec<&str> = action
-                .get("args")
-                .and_then(Json::as_list)?
-                .iter()
-                .map(Json::as_text)
-                .collect::<Option<_>>()?;
-            let list = matches!(action.get("list"), Some(Json::Bool(true)));
-            let made = Recurrence::from_function_arguments(&args, env, &reader);
-            if list {
-                let events = made.and_then(|mut r| r.dates(None, None, false, env));
-                let items = match events {
-                    Ok(events) => events.iter().map(|e| text(&shown(e))).collect(),
-                    Err(_) => vec![text("")],
-                };
-                Json::Object(vec![member("events", Json::List(items))])
-            } else {
-                let described = made.map(|r| r.describe()).unwrap_or_default();
-                Json::Object(vec![member("value", text(&described))])
-            }
-        }
         "modifiers" => {
             let values: Vec<String> = action
                 .get("values")

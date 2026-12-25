@@ -1267,6 +1267,14 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
     let daily = |n: i64| format!("0:0:0:{n}*0:0:0");
     let (numeric, year) = match t.as_slice() {
         ["each", "day"] => (daily(1), None),
+        ["every", ord, "day", "of", "every" | "each", "month", rest @ ..]
+            if ordinal_word(ord).is_some() =>
+        {
+            (
+                format!("0:1*0:{}:0:0:0", ordinal_word(ord).ok_or(bad)?),
+                year_tail(rest, now_year)?,
+            )
+        }
         ["every", "day", "of", "every", "month", rest @ ..] => {
             (daily(1), year_tail(rest, now_year)?)
         }
@@ -1274,7 +1282,7 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
         ["every", n, "day" | "days", rest @ ..] => {
             (daily(count_word(n).ok_or(bad)?), year_tail(rest, now_year)?)
         }
-        [ord, "day", "of", "every", "month", rest @ ..] => (
+        [ord, "day", "of", "every" | "each", "month", rest @ ..] => (
             format!("0:1*0:{}:0:0:0", ordinal_word(ord).ok_or(bad)?),
             year_tail(rest, now_year)?,
         ),
