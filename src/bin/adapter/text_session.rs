@@ -11,12 +11,21 @@ use ricemath_datelogic::text_session::{Read, TextSession};
 pub const OPERATIONS: Operations = &[("text.session", session as Handler)];
 
 fn object(members: Vec<(&str, Json)>) -> Json {
-    Json::Object(members.into_iter().map(|(n, v)| (n.to_owned(), v)).collect())
+    Json::Object(
+        members
+            .into_iter()
+            .map(|(n, v)| (n.to_owned(), v))
+            .collect(),
+    )
 }
 
 fn read_json(read: Read) -> Json {
     match read {
-        Read::Accepted { value, universal, zone } => object(vec![
+        Read::Accepted {
+            value,
+            universal,
+            zone,
+        } => object(vec![
             ("accepted", Json::Bool(true)),
             ("value", Json::Text(value)),
             ("universal", Json::Text(universal)),
@@ -55,9 +64,8 @@ fn act(state: &mut TextSession, items: &[Json]) -> Json {
         return refused("failure");
     };
     let arg = |i: usize| items.get(i).and_then(Json::as_text).unwrap_or("");
-    let rest = |from: usize| -> Vec<&str> {
-        items.iter().skip(from).filter_map(Json::as_text).collect()
-    };
+    let rest =
+        |from: usize| -> Vec<&str> { items.iter().skip(from).filter_map(Json::as_text).collect() };
     let nofiles = |_: &str| Err(ricemath_datelogic::config::FileError::Missing);
     match verb {
         "read" => read_json(state.read(arg(1), &rest(2))),
@@ -74,7 +82,9 @@ fn act(state: &mut TextSession, items: &[Json]) -> Json {
         "kept-read-pattern" => read_json(state.kept_read_pattern(arg(1), arg(2))),
         "kept-value" => object(vec![(
             "value",
-            state.kept_value().map_or(Json::Null, |v| Json::Text(v.to_owned())),
+            state
+                .kept_value()
+                .map_or(Json::Null, |v| Json::Text(v.to_owned())),
         )]),
         "write" => texts(state.write(arg(1), &rest(2))),
         "write-bytes" => texts(
@@ -114,13 +124,21 @@ fn session(request: &Json) -> Outcome {
     let _ = reader_of(&files);
     let mut state = TextSession::new();
     let nofiles = |_: &str| Err(ricemath_datelogic::config::FileError::Missing);
-    for pair in request.get("settings").and_then(Json::as_list).unwrap_or(&[]) {
+    for pair in request
+        .get("settings")
+        .and_then(Json::as_list)
+        .unwrap_or(&[])
+    {
         if let Some([Json::Text(name), value]) = pair.as_list() {
             state.set(name, value.as_text().unwrap_or(""), &nofiles);
         }
     }
     let mut results = Vec::new();
-    for action in request.get("actions").and_then(Json::as_list).unwrap_or(&[]) {
+    for action in request
+        .get("actions")
+        .and_then(Json::as_list)
+        .unwrap_or(&[])
+    {
         results.push(act(&mut state, action.as_list().unwrap_or(&[])));
     }
     Outcome::Value(object(vec![("results", Json::List(results))]))

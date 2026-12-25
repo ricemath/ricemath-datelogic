@@ -277,6 +277,21 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `zone_events::changes` | `rm_datelogic_zone_events_changes` | `events: &[Event], from: i64, to: i64` | `Vec<(i64, Vec<String>)>` | yes |
 | `zone_events::seconds_of` | `rm_datelogic_zone_events_seconds_of` | `fields: [i64; 6]` | `Option<i64>` | yes |
 | `zone_events::fields_from` | `rm_datelogic_zone_events_fields_from` | `seconds: i64` | `[i64; 6]` | yes |
+| `text_session::shown` | `rm_datelogic_text_session_shown` | `v: [i64; 6]` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::new` | `rm_datelogic_text_session_textsession_new` | `none` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::set` | `rm_datelogic_text_session_textsession_set` | `&mut self, name: &str, value: &str, files: &dyn Fn(&str) -> Result<String, FileError>` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::load` | `rm_datelogic_text_session_textsession_load` | `&mut self, text: &str, files: &dyn Fn(&str) -> Result<String, FileError>` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::get` | `rm_datelogic_text_session_textsession_get` | `&self, name: &str` | `Value` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::read` | `rm_datelogic_text_session_textsession_read` | `&self, text: &str, options: &[&str]` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::read_pattern` | `rm_datelogic_text_session_textsession_read_pattern` | `&self, pattern: &str, text: &str` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::read_onto` | `rm_datelogic_text_session_textsession_read_onto` | `&self, base: &str, text: &str, time: bool` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::kept_read` | `rm_datelogic_text_session_textsession_kept_read` | `&mut self, text: &str, options: &[&str]` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::kept_read_pattern` | `rm_datelogic_text_session_textsession_kept_read_pattern` | `&mut self, pattern: &str, text: &str` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::kept_read_onto` | `rm_datelogic_text_session_textsession_kept_read_onto` | `&mut self, text: &str, time: bool` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::kept_value` | `rm_datelogic_text_session_textsession_kept_value` | `&self` | `Option<&str>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::write` | `rm_datelogic_text_session_textsession_write` | `&self, date: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::duration` | `rm_datelogic_text_session_textsession_duration` | `&self, text: &str, options: &[&str]` | `Option<(String, &'static str)>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::duration_write` | `rm_datelogic_text_session_textsession_duration_write` | `&self, text: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
 
 ## C names that are not built yet
 

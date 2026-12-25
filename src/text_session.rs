@@ -4,7 +4,6 @@
 //! of the session protocol. No method panics: a bad input gives a refusal or an error value.
 //! Decision: a date text that cannot be read gives empty texts when it is written.
 
-use crate::calendar;
 use crate::config::{Config, FileError, Report, Value};
 use crate::error::Error;
 use crate::format::{Moment, render};
@@ -12,7 +11,7 @@ use crate::interval::{Interval, ParseOptions, Schedule};
 use crate::language::WordTable;
 use crate::parse_text::{Options, Parsed, Zone, parse_instant};
 use crate::pattern::{Failure, parse_with_pattern};
-use crate::zone::period::{epoch_from_fields, fields_of, period_at_utc, period_at_wall};
+use crate::zone::period::{fields_of, period_at_utc};
 
 /// The result of one read verb.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,7 +141,12 @@ impl TextSession {
     }
 
     /// Apply one setting. `false` when the setting reports a diagnostic.
-    pub fn set(&mut self, name: &str, value: &str, files: &dyn Fn(&str) -> Result<String, FileError>) -> bool {
+    pub fn set(
+        &mut self,
+        name: &str,
+        value: &str,
+        files: &dyn Fn(&str) -> Result<String, FileError>,
+    ) -> bool {
         let mut report = Report::default();
         self.config.set(name, value, files, &mut report);
         report.invalid_line.is_none() && report.diagnostics.is_empty()
@@ -222,7 +226,12 @@ impl TextSession {
         };
         let (d, c) = if time { (&b, &t) } else { (&t, &b) };
         let fields = [
-            d.fields[0], d.fields[1], d.fields[2], c.fields[3], c.fields[4], c.fields[5],
+            d.fields[0],
+            d.fields[1],
+            d.fields[2],
+            c.fields[3],
+            c.fields[4],
+            c.fields[5],
         ];
         let combined = Parsed {
             fields,
@@ -273,7 +282,11 @@ impl TextSession {
             .and_then(|p| moment_in_text_zone(&p));
         patterns
             .iter()
-            .map(|p| moment.as_ref().map_or(String::new(), |m| render(p, m, ctx, &words)))
+            .map(|p| {
+                moment
+                    .as_ref()
+                    .map_or(String::new(), |m| render(p, m, ctx, &words))
+            })
             .collect()
     }
 
@@ -313,16 +326,11 @@ impl TextSession {
         let value = Interval::parse(text, &ParseOptions::default(), &schedule).ok();
         patterns
             .iter()
-            .map(|p| value.as_ref().map_or(String::new(), |v| v.render(p, &schedule)))
+            .map(|p| {
+                value
+                    .as_ref()
+                    .map_or(String::new(), |v| v.render(p, &schedule))
+            })
             .collect()
-    }
-
-    /// The instant of a wall time in the configured zone, for callers that need it.
-    pub fn wall_to_utc(&self, fields: [i64; 6]) -> Option<i64> {
-        let zone = self.config.context().zone().unwrap_or("Etc/UTC").to_owned();
-        let wall = epoch_from_fields(&fields).ok()?;
-        let p = period_at_wall(&zone, wall, false).ok()??;
-        let _ = calendar::epoch_seconds;
-        Some(wall - i64::from(p.utoff))
     }
 }
