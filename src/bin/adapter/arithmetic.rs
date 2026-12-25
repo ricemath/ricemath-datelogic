@@ -478,6 +478,8 @@ impl Session {
             range: RepeatRange::None,
             zone: None,
             work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: false,
+            holidays: None,
         };
         Calendar::new(&self.holidays, &self.context, &WordTable::english(), env)
     }
