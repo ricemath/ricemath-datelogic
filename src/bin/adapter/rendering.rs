@@ -1,7 +1,7 @@
 //! Operations of the family `rendering`: `render.date`, `render.session`, `render.duration` and
 //! `render.duration-function`.
 
-use super::parsing::context;
+use super::parsing::{context, words_of};
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::format::{Moment, render};
@@ -98,7 +98,7 @@ fn render_duration_function(request: &Json) -> Outcome {
 }
 
 /// The context of a request: the fixed context, the zone and the settings.
-fn request_context(request: &Json) -> Option<Context> {
+pub fn request_context(request: &Json) -> Option<Context> {
     let mut ctx = context(None)?;
     if let Some(zone) = request.get("zone").and_then(Json::as_text) {
         ctx.set("tz", zone).ok()?;
@@ -107,7 +107,7 @@ fn request_context(request: &Json) -> Option<Context> {
     Some(ctx)
 }
 
-fn apply_settings(ctx: &mut Context, settings: Option<&Json>) -> Option<()> {
+pub fn apply_settings(ctx: &mut Context, settings: Option<&Json>) -> Option<()> {
     for pair in settings.and_then(Json::as_list).unwrap_or(&[]) {
         let pair = pair.as_list()?;
         let (name, value) = (pair.first()?.as_text()?, pair.get(1)?.as_text()?);
@@ -117,12 +117,12 @@ fn apply_settings(ctx: &mut Context, settings: Option<&Json>) -> Option<()> {
 }
 
 /// The moment of a date text, or `None` when the text has no date.
-fn moment_of(text: &str, ctx: &Context, words: &WordTable) -> Option<Moment> {
+pub fn moment_of(text: &str, ctx: &Context, words: &WordTable) -> Option<Moment> {
     let parsed = parse_instant(text, ctx, words, &Options::default()).ok()?;
     Moment::from_parsed(&parsed).ok()
 }
 
-fn texts(moment: Option<&Moment>, patterns: &[Json], ctx: &Context, words: &WordTable) -> Json {
+pub fn texts(moment: Option<&Moment>, patterns: &[Json], ctx: &Context, words: &WordTable) -> Json {
     Json::List(
         patterns
             .iter()
@@ -138,7 +138,7 @@ fn render_date(request: &Json) -> Outcome {
     let Some(ctx) = request_context(request) else {
         return Outcome::NotImplemented;
     };
-    let words = WordTable::english();
+    let words = words_of(&ctx);
     let Some(patterns) = request.get("patterns").and_then(Json::as_list) else {
         return Outcome::NotImplemented;
     };
@@ -154,7 +154,7 @@ fn render_session(request: &Json) -> Outcome {
     let Some(mut ctx) = request_context(request) else {
         return Outcome::NotImplemented;
     };
-    let words = WordTable::english();
+    let mut words = words_of(&ctx);
     let Some(actions) = request.get("actions").and_then(Json::as_list) else {
         return Outcome::NotImplemented;
     };
@@ -171,6 +171,7 @@ fn render_session(request: &Json) -> Outcome {
                 if apply_settings(&mut ctx, action.get("settings")).is_none() {
                     return Outcome::NotImplemented;
                 }
+                words = words_of(&ctx);
                 Json::Null
             }
             Some("render") => {

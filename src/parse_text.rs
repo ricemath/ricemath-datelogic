@@ -400,7 +400,7 @@ impl State<'_> {
             || self.words.weekday_of(w).is_some()
             || matches!(
                 w.to_lowercase().as_str(),
-                "am" | "pm" | "at" | "in" | "ago" | "now"
+                "am" | "pm" | "at" | "in" | "ago" | "now" | "from"
             )
     }
 
@@ -408,6 +408,17 @@ impl State<'_> {
         let mut chunks: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
         if chunks.is_empty() {
             return Err(Error::ParseUnrecognized);
+        }
+        // A short month or weekday name can end with a period (`Sept.`).
+        for chunk in &mut chunks {
+            if let Some(word) = chunk.strip_suffix('.') {
+                if word.chars().all(char::is_alphabetic)
+                    && (self.words.month_of(word).is_some()
+                        || self.words.weekday_of(word).is_some())
+                {
+                    *chunk = word.to_owned();
+                }
+            }
         }
         let zone = self.extract_zone(&mut chunks)?;
         let before_time = chunks.join(" ");
@@ -820,6 +831,7 @@ impl State<'_> {
         match low {
             ["in", n, unit @ ..] if count_word(n).is_some() => unit_of(unit),
             [n, unit @ .., "ago"] if count_word(n).is_some() => unit_of(unit),
+            [n, unit @ .., "from", "now"] if count_word(n).is_some() => unit_of(unit),
             _ => None,
         }
     }
@@ -844,13 +856,16 @@ impl State<'_> {
                 limit(self.opts.special)?;
                 return Ok(Part::Abs(number(n)));
             }
-            ["today" | "tomorrow" | "yesterday", rest @ ..]
-                if rest.is_empty() || rest == ["week"] =>
-            {
+            [
+                "today" | "tomorrow" | "yesterday" | "overmorrow" | "ereyesterday",
+                rest @ ..,
+            ] if rest.is_empty() || rest == ["week"] => {
                 limit(self.opts.other)?;
                 let mut days = match low[0] {
                     "tomorrow" => 1,
+                    "overmorrow" => 2,
                     "yesterday" => -1,
+                    "ereyesterday" => -2,
                     _ => 0,
                 };
                 if !rest.is_empty() {
@@ -995,6 +1010,7 @@ impl State<'_> {
         let (n, unit, sign) = match low {
             ["in", n, unit @ ..] => (count_word(n), unit_of(unit), 1),
             [n, unit @ .., "ago"] => (count_word(n), unit_of(unit), -1),
+            [n, unit @ .., "from", "now"] => (count_word(n), unit_of(unit), 1),
             _ => (None, None, 1),
         };
         let (Some(n), Some(unit)) = (n, unit) else {
