@@ -757,6 +757,7 @@ zone name or a bare abbreviation takes the standard reading.
   clock time and no length is one hour. Event totals (`total`) are not read: the action is rejected.
 - A wrapper with the date as text (`as_text`) answers code 4.
 
+<<<<<<< HEAD
 ## DL-44: Portuguese, Romanian, Spanish
 
 - The weekday letters (`%v`) for the days that no scenario shows are a guess in the style of the
@@ -769,3 +770,17 @@ zone name or a bare abbreviation takes the standard reading.
   (`a 5 dias`); `à` means `ago` in both.
 - Romanian `luni` is the unit months after a number and Monday elsewhere.
 - A language with a phrase table does not accept the English day words (`tomorrow`).
+=======
+## DL-42 decisions
+
+- Dutch, German and Finnish phrases (relative days, units, number words, connectors) are written as
+  English words by `WordTable::to_english`, then the English parsers read them. A word that the table
+  does not know stays as it is, so the phrase is rejected (`eilen` in Finnish, `om 17 uh 45` in Dutch).
+- The Finnish table accepts `yesterdayeilen` for yesterday and not `eilen`; the scenarios show this.
+- A language with its own day words rejects the English day words (`tomorrow` in Dutch).
+- Day ordinals: German and Finnish `N.`; Dutch `Nste` for 1, 8 and 20 to 31, `Nde` for the others.
+- Dutch `%a` of Sunday is `zon`, `%b` of October is `oct`, `%b` of March is `maa`, and `%p` is `am`/`pm`;
+  German `%p` is `FM`/`EM` and `%b` of January is `Jän`; the letters of `%v` follow the scenarios.
+- A weekday followed by a month or `every` in a phrase gets the word `of` when the language has
+  no word for it (Finnish `viimeinen perjantai joka kuukausi`).
+>>>>>>> origin/dev-001
