@@ -1,0 +1,18 @@
+[package]
+name = "ricemath-datelogic-capi"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "C library of ricemath-datelogic: the base for the other languages."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "ricemath_datelogic_capi"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+ricemath-datelogic = { path = ".." }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

@@ -5,3 +5,10 @@ version = 4
 [[package]]
 name = "ricemath-datelogic"
 version = "0.1.0"
+
+[[package]]
+name = "ricemath-datelogic-capi"
+version = "0.1.0"
+dependencies = [
+ "ricemath-datelogic",
+]
