@@ -5,6 +5,7 @@
 //! specification in the folder `spec/` of the repository.
 pub mod arithmetic;
 pub mod business;
+pub mod business_arith;
 pub mod calendar;
 pub mod compare;
 pub mod date_set;
