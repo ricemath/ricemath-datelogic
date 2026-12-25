@@ -7,9 +7,12 @@
 pub mod arithmetic;
 pub mod business;
 pub mod calendar;
+pub mod date_set;
 pub mod error;
 pub mod format;
+pub mod interval;
 pub mod language;
+pub mod navigation;
 pub mod parse;
 pub mod parse_text;
 pub mod recurrence;
