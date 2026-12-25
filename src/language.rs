@@ -348,10 +348,9 @@ impl WordTable {
     /// Tagen`) gets the word `ago` at the end.
     pub fn to_english(&self, phrase: &str) -> String {
         if !self.extra.orders.is_empty() {
-            return self.phrases_to_english(phrase).map_or_else(
-                || "?".to_owned(),
-                |english| self.english_names(&english),
-            );
+            return self
+                .phrases_to_english(phrase)
+                .map_or_else(|| "?".to_owned(), |english| self.english_names(&english));
         }
         let english = Self::english();
         let mut out: Vec<String> = Vec::new();
