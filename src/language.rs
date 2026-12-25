@@ -446,9 +446,20 @@ impl WordTable {
             out.insert(2, "of".to_owned());
         }
         if phrase == Phrase::Frequency {
+            const DAYS: [&str; 7] = [
+                "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+            ];
+            const MONTHS: [&str; 12] = [
+                "january", "february", "march", "april", "may", "june", "july", "august",
+                "september", "october", "november", "december",
+            ];
             for token in &mut out {
                 if token == "in" {
                     "of".clone_into(token);
+                } else if let Some(day) = self.weekday_of(token).and_then(|d| DAYS.get(usize::try_from(d - 1).ok()?)) {
+                    (*day).clone_into(token);
+                } else if let Some(month) = self.month_of(token).and_then(|m| MONTHS.get(usize::try_from(m - 1).ok()?)) {
+                    (*month).clone_into(token);
                 }
             }
         }
