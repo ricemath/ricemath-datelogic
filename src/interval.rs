@@ -1410,7 +1410,7 @@ mod tests {
         let text = [("year".to_owned(), Entry::Text("x".to_owned()))];
         assert_eq!(
             a.change(&text, false, &schedule),
-            Err(Error::SetNonNumericField)
+            Err(Error::SetNonNumericOption)
         );
     }
 
