@@ -99,7 +99,11 @@ fn replace_request(request: &Json) -> Outcome {
     ];
     let (stored, fields, local, utc, after) = match &created {
         Some(v) => {
-            let local = v.fields_in(&local_zone).unwrap_or_default();
+            let local = if v.zone() == local_zone {
+                v.fields()
+            } else {
+                v.fields_in(&local_zone).unwrap_or_default()
+            };
             (
                 text(&v.compact()),
                 numbers(&v.fields()),

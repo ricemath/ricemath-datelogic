@@ -86,8 +86,14 @@ impl DateValue {
     /// [`Error::SetInvalidDate`] for fields that do not exist, a zone that is not known, a
     /// wall-clock time that the zone skips, or an instant outside the supported range.
     pub fn from_civil(zone: &str, fields: [i64; 6], prefer_dst: bool) -> Result<Self> {
+        Self::resolve(zone, fields, prefer_dst, false)
+    }
+
+    fn resolve(zone: &str, fields: [i64; 6], prefer_dst: bool, loose_24: bool) -> Result<Self> {
         let [y, m, d, h, mi, s] = fields;
-        if !valid_date(y, m, d) || !valid_clock(h, mi, s, true) {
+        let clock_ok = valid_clock(h, mi, s, true)
+            || (loose_24 && h == 24 && (0..=59).contains(&mi) && (0..=59).contains(&s));
+        if !valid_date(y, m, d) || !clock_ok {
             return Err(Error::SetInvalidDate);
         }
         let base = epoch_from_fields(&[y, m, d, 0, 0, 0]).map_err(|_| Error::SetInvalidDate)?;
@@ -179,19 +185,26 @@ impl DateValue {
     pub fn with_field_text(&self, field: &str, value: i64, flag: Option<i64>) -> Result<Self> {
         let mut f = fields_in(&self.zone, self.utc)?;
         let index = field_index(field)?;
-        f[index] = value;
-        if !valid_date(f[0], f[1], f[2]) || !valid_clock(f[3], f[4], f[5], index == 3) {
+        let ok = match index {
+            0 => (1..=9999).contains(&value),
+            1 => (1..=12).contains(&value),
+            2 => (1..=days_in_month(f[0], f[1])).contains(&value),
+            3 => (0..=24).contains(&value),
+            _ => (0..=59).contains(&value),
+        };
+        if !ok {
             return Err(Error::SetInvalidDateArgument);
         }
-        if index == 3 && value == 24 {
-            f[4] = 0;
-            f[5] = 0;
-            let mut shown = Self::from_civil(&self.zone, f, flag != Some(0))?;
-            shown.fields[4] = self.fields_in(&self.zone)?[4];
-            shown.fields[5] = self.fields_in(&self.zone)?[5];
-            return Ok(shown);
+        f[index] = value;
+        if !valid_date(f[0], f[1], f[2]) {
+            // A year change can leave February 29 in a common year: the text keeps the fields.
+            return Ok(Self {
+                zone: self.zone.clone(),
+                fields: f,
+                utc: self.utc,
+            });
         }
-        Self::from_civil(&self.zone, f, flag != Some(0))
+        Self::resolve(&self.zone, f, flag != Some(0), true)
     }
 }
 
