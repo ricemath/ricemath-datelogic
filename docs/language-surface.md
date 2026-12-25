@@ -277,6 +277,15 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `zone_events::changes` | `rm_datelogic_zone_events_changes` | `events: &[Event], from: i64, to: i64` | `Vec<(i64, Vec<String>)>` | yes |
 | `zone_events::seconds_of` | `rm_datelogic_zone_events_seconds_of` | `fields: [i64; 6]` | `Option<i64>` | yes |
 | `zone_events::fields_from` | `rm_datelogic_zone_events_fields_from` | `seconds: i64` | `[i64; 6]` | yes |
+| `edge_calendar::civil_fields` | `rm_datelogic_edge_calendar_civil_fields` | `text: &str` | `Result<[i64; 6]>` | yes |
+| `edge_calendar::weekday_name` | `rm_datelogic_edge_calendar_weekday_name` | `number: i64` | `Result<&'static str>` | yes |
+| `edge_calendar::weekday_number` | `rm_datelogic_edge_calendar_weekday_number` | `name: &str` | `Result<i64>` | yes |
+| `edge_calendar::shown` | `rm_datelogic_edge_calendar_shown` | `fields: [i64; 6], with_clock: bool` | `String` | yes |
+| `edge_calendar::ordinal_date` | `rm_datelogic_edge_calendar_ordinal_date` | `year: i64, day: f64` | `Result<Option<([i64; 6], bool)>>` | yes |
+| `edge_calendar::numbered_day` | `rm_datelogic_edge_calendar_numbered_day` | `number: i64` | `Option<[i64; 6]>` | yes |
+| `edge_calendar::numbered_weekday` | `rm_datelogic_edge_calendar_numbered_weekday` | `year: i64, month: i64, weekday: i64, occurrence: i64` | `Result<Option<[i64; 6]>>` | yes |
+| `edge_calendar::week_text` | `rm_datelogic_edge_calendar_week_text` | `rules: &WeekRules, fields: [i64; 6]` | `Result<String>` | yes |
+| `edge_calendar::week_start_fields` | `rm_datelogic_edge_calendar_week_start_fields` | `rules: &WeekRules, year: i64, week: i64` | `Result<[i64; 6]>` | yes |
 
 ## C names that are not built yet
 
@@ -528,6 +537,15 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_zone_events_changes`
 - `rm_datelogic_zone_events_seconds_of`
 - `rm_datelogic_zone_events_fields_from`
+- `rm_datelogic_edge_calendar_civil_fields`
+- `rm_datelogic_edge_calendar_weekday_name`
+- `rm_datelogic_edge_calendar_weekday_number`
+- `rm_datelogic_edge_calendar_shown`
+- `rm_datelogic_edge_calendar_ordinal_date`
+- `rm_datelogic_edge_calendar_numbered_day`
+- `rm_datelogic_edge_calendar_numbered_weekday`
+- `rm_datelogic_edge_calendar_week_text`
+- `rm_datelogic_edge_calendar_week_start_fields`
 
 ## Helper of the C library without a Rust public function
 
