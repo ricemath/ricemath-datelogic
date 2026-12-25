@@ -63,6 +63,14 @@ fn english_of(
     }
 }
 
+/// True when the encoding is ASCII and the text has other letters.
+fn forced_ascii_rejects(context: &Context, input: &str) -> bool {
+    !input.is_ascii()
+        && context
+            .get("encoding")
+            .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"))
+}
+
 fn parse(context: &Context, input: &str) -> Json {
     let words = words_of(context);
     let result = if words.extra.vocab.is_some() {
@@ -78,12 +86,14 @@ fn parse(context: &Context, input: &str) -> Json {
     } else {
         let native = parse_instant(input, context, &words, &Options::default());
         match native {
-            Err(_) if words != WordTable::english() => parse_instant(
-                &words.to_english_text(input),
-                context,
-                &WordTable::english(),
-                &Options::default(),
-            ),
+            Err(_) if words != WordTable::english() && !forced_ascii_rejects(context, input) => {
+                parse_instant(
+                    &words.to_english_text(input),
+                    context,
+                    &WordTable::english(),
+                    &Options::default(),
+                )
+            }
             other => other,
         }
     };
@@ -116,12 +126,14 @@ fn parse_time(context: &Context, input: &str) -> Json {
         }
     } else {
         match parse_instant(input, context, &words, &Options::default()) {
-            Err(_) if words != WordTable::english() => parse_instant(
-                &words.to_english_text(input),
-                context,
-                &WordTable::english(),
-                &Options::default(),
-            ),
+            Err(_) if words != WordTable::english() && !forced_ascii_rejects(context, input) => {
+                parse_instant(
+                    &words.to_english_text(input),
+                    context,
+                    &WordTable::english(),
+                    &Options::default(),
+                )
+            }
             other => other,
         }
     };
