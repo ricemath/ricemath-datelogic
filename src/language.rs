@@ -67,6 +67,102 @@ impl WordTable {
         }
     }
 
+    /// The table of a language, by its English name (`French`, `German`, `Spanish`), ignoring
+    /// letter case. Names come from the Unicode CLDR 49.1.0, `ca-gregorian.json` of the language
+    /// (formatting names, wide and abbreviated, without the final period). `None` for another
+    /// language.
+    pub fn for_language(name: &str) -> Option<Self> {
+        let (months, weekdays): (&[(&str, &str)], &[(&str, &str)]) =
+            match name.to_lowercase().as_str() {
+                "english" => return Some(Self::english()),
+                "french" => (
+                    &[
+                        ("janvier", "janv"),
+                        ("février", "févr"),
+                        ("mars", "mars"),
+                        ("avril", "avr"),
+                        ("mai", "mai"),
+                        ("juin", "juin"),
+                        ("juillet", "juil"),
+                        ("août", "août"),
+                        ("septembre", "sept"),
+                        ("octobre", "oct"),
+                        ("novembre", "nov"),
+                        ("décembre", "déc"),
+                    ],
+                    &[
+                        ("lundi", "lun"),
+                        ("mardi", "mar"),
+                        ("mercredi", "mer"),
+                        ("jeudi", "jeu"),
+                        ("vendredi", "ven"),
+                        ("samedi", "sam"),
+                        ("dimanche", "dim"),
+                    ],
+                ),
+                "german" => (
+                    &[
+                        ("Januar", "Jan"),
+                        ("Februar", "Feb"),
+                        ("März", "März"),
+                        ("April", "Apr"),
+                        ("Mai", "Mai"),
+                        ("Juni", "Juni"),
+                        ("Juli", "Juli"),
+                        ("August", "Aug"),
+                        ("September", "Sept"),
+                        ("Oktober", "Okt"),
+                        ("November", "Nov"),
+                        ("Dezember", "Dez"),
+                    ],
+                    &[
+                        ("Montag", "Mo"),
+                        ("Dienstag", "Di"),
+                        ("Mittwoch", "Mi"),
+                        ("Donnerstag", "Do"),
+                        ("Freitag", "Fr"),
+                        ("Samstag", "Sa"),
+                        ("Sonntag", "So"),
+                    ],
+                ),
+                "spanish" => (
+                    &[
+                        ("enero", "ene"),
+                        ("febrero", "feb"),
+                        ("marzo", "mar"),
+                        ("abril", "abr"),
+                        ("mayo", "may"),
+                        ("junio", "jun"),
+                        ("julio", "jul"),
+                        ("agosto", "ago"),
+                        ("septiembre", "sept"),
+                        ("octubre", "oct"),
+                        ("noviembre", "nov"),
+                        ("diciembre", "dic"),
+                    ],
+                    &[
+                        ("lunes", "lun"),
+                        ("martes", "mar"),
+                        ("miércoles", "mié"),
+                        ("jueves", "jue"),
+                        ("viernes", "vie"),
+                        ("sábado", "sáb"),
+                        ("domingo", "dom"),
+                    ],
+                ),
+                _ => return None,
+            };
+        let names = |list: &[(&str, &str)]| -> Vec<Names> {
+            list.iter()
+                .map(|(full, short)| Names::new(full, &[short]))
+                .collect()
+        };
+        Some(Self {
+            months: names(months).try_into().ok()?,
+            weekdays: names(weekdays).try_into().ok()?,
+        })
+    }
+
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
     pub fn month_of(&self, word: &str) -> Option<i64> {
         let word = word.to_lowercase();
