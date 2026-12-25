@@ -116,12 +116,18 @@ fn sunday_week_of(rules: &WeekRules, f: &[i64; 6], iso_weekday: i64) -> (i64, i6
     week_of(rules, f)
 }
 
-/// The POSIX week number: days before the first first-day of the week are week 0, and week 0
-/// shows the last week number of the year before.
-fn posix_week(rules: &WeekRules, f: &[i64; 6], iso_weekday: i64, first: i64, week_year: i64) -> i64 {
+/// The count of weeks of a calendar year when weeks start on `first` (1 to 7): days before the
+/// first such weekday are week 0.
+fn raw_week(f: &[i64; 6], iso_weekday: i64, first: i64) -> i64 {
     let yday = calendar::day_of_year(f[0], f[1], f[2]).map_or(0, |d| i64::from(d) - 1);
     let offset = (iso_weekday - first).rem_euclid(7);
-    let n = (yday + 7 - offset).div_euclid(7);
+    (yday + 7 - offset).div_euclid(7)
+}
+
+/// The POSIX week number: week 0 shows the last week number of the year before, and a week 53
+/// that belongs to the next week-year shows week 1.
+fn posix_week(rules: &WeekRules, f: &[i64; 6], iso_weekday: i64, first: i64, week_year: i64) -> i64 {
+    let n = raw_week(f, iso_weekday, first);
     if n == 0 {
         return rules.weeks_in_year(f[0] - 1).unwrap_or(52);
     }
@@ -129,6 +135,19 @@ fn posix_week(rules: &WeekRules, f: &[i64; 6], iso_weekday: i64, first: i64, wee
         return 1;
     }
     n
+}
+
+/// The `%U` number without POSIX mode: the week count of the calendar year when the week-year
+/// is the calendar year, and the week number of the week-year at a year boundary.
+fn sunday_number(f: &[i64; 6], iso_weekday: i64, pair: (i64, i64)) -> i64 {
+    if pair.0 != f[0] {
+        return pair.1;
+    }
+    match raw_week(f, iso_weekday, 7) {
+        n @ 1..=52 => n,
+        0 => 1,
+        _ => pair.1,
+    }
 }
 
 fn recent(f: &[i64; 6], ctx: &Context) -> bool {
@@ -255,7 +274,10 @@ impl Render<'_> {
                 "{:02}",
                 posix_week(&self.rules, &self.m.fields, self.weekday, 7, self.sunday_week.0)
             ),
-            'U' => format!("{:02}", self.sunday_week.1),
+            'U' => format!(
+                "{:02}",
+                sunday_number(&self.m.fields, self.weekday, self.sunday_week)
+            ),
             'J' => format!("{:04}-W{:02}-{}", self.week.0, self.week.1, self.weekday),
             'c' => format!(
                 "{} {} {d:2} {h:02}:{mi:02}:{s:02} {y:04}",
