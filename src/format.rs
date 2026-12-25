@@ -117,17 +117,6 @@ fn week_rules(ctx: &Context) -> WeekRules {
     WeekRules::new(i64::from(ctx.first_weekday()), rule).unwrap_or_default()
 }
 
-fn ordinal(n: i64) -> String {
-    let suffix = match (n % 100, n % 10) {
-        (11..=13, _) => "th",
-        (_, 1) => "st",
-        (_, 2) => "nd",
-        (_, 3) => "rd",
-        _ => "th",
-    };
-    format!("{n}{suffix}")
-}
-
 fn offset_text(utoff: i32, colons: bool) -> String {
     let sign = if utoff < 0 { '-' } else { '+' };
     let abs = utoff.unsigned_abs();
@@ -257,7 +246,12 @@ impl Render<'_> {
     fn weekday_letter(&self, n: i64) -> String {
         usize::try_from(n - 1)
             .ok()
-            .and_then(|i| WEEKDAY_LETTERS.get(i))
+            .and_then(|i| {
+                self.words
+                    .extra
+                    .weekday_letters
+                    .map_or(WEEKDAY_LETTERS.get(i), |own| own.get(i))
+            })
             .map_or_else(String::new, |t| (*t).to_owned())
     }
 
@@ -313,7 +307,7 @@ impl Render<'_> {
             'a' => self.weekday_name(self.weekday, true),
             'A' => self.weekday_name(self.weekday, false),
             'w' => self.weekday.to_string(),
-            'E' => ordinal(d),
+            'E' => self.words.ordinal_text(d),
             'H' => format!("{h:02}"),
             'k' => format!("{h:2}"),
             'i' => format!("{:2}", self.hour12()),
@@ -415,7 +409,7 @@ impl Render<'_> {
             "B" => Some(self.month_name(in_range(12)?, false)),
             "b" => Some(self.month_name(in_range(12)?, true)),
             "p" => Some(if in_range(2)? == 1 { "AM" } else { "PM" }.to_owned()),
-            "E" => Some(ordinal(in_range(53)?)),
+            "E" => Some(self.words.ordinal_text(in_range(53)?)),
             _ => None,
         }
     }
