@@ -1289,19 +1289,16 @@ impl State<'_> {
         let mut data = load_zone(name).map_err(|_| Error::ParseUnknownZone)?;
         let mut found = periods_at_wall_in(&data, wall);
         if let Some(a) = abbr {
-            if !found.iter().any(|p| p.abbreviation.eq_ignore_ascii_case(a)) {
-                // The first zone of the abbreviation does not use it at this time: look for
-                // a zone that does.
-                let args = [Arg::Text(a.to_owned()), Arg::Numbers(fields_of(wall).to_vec())];
-                if let Ok(Some(other)) = ZoneNames::new().resolve_first(&args) {
-                    if let Ok(d) = load_zone(&other) {
-                        data = d;
-                        found = periods_at_wall_in(&data, wall);
-                        *source = Some(Zone::Named {
-                            name: other,
-                            abbr: Some(a.to_owned()),
-                        });
-                    }
+            // The zone of an abbreviation is the first zone that uses it at this wall time.
+            let args = [Arg::Text(a.to_owned()), Arg::Numbers(fields_of(wall).to_vec())];
+            if let Ok(Some(other)) = ZoneNames::new().resolve_first(&args) {
+                if let Ok(d) = load_zone(&other) {
+                    data = d;
+                    found = periods_at_wall_in(&data, wall);
+                    *source = Some(Zone::Named {
+                        name: other,
+                        abbr: Some(a.to_owned()),
+                    });
                 }
             }
         }
