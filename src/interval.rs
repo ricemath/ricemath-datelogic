@@ -854,7 +854,7 @@ impl Interval {
                 f[3] = days % week_days;
                 f[4..].copy_from_slice(&clock(total % day));
             }
-            Kind::Approx => return Self { kind, ..*self },
+            Kind::Approx => return Self { kind, ..*self }.normalized(schedule).unwrap_or(*self),
             Kind::Estimated => return self.estimated(schedule),
         }
         let mut fields = [0_i64; 7];
