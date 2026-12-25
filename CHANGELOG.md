@@ -7,10 +7,18 @@ API.
 
 ## [0.1.0] - unreleased
 
+### Changed
+
+- Language phrases: `avui` is the start of the day, `sidste mandag`, `siste mandag` and `lundi dernier` are the weekday before today, and Russian `3 дня позже` keeps the time of day.
+
 ### Added
 
 - The executable specification (`spec/`): 5496 scenarios and the adapter protocol.
 - The zone data (IANA release 2026c) and the language data (Unicode CLDR 49.1.0) in `data/`.
 - The structure of the crate and an adapter that answers `not-implemented` to each operation.
-
+- The 16 languages: Catalan, Danish, Dutch, English, Finnish, French, German, Italian, Norwegian,
+  Polish, Portuguese, Romanian, Russian, Spanish, Swedish and Turkish. Each has month and weekday
+  names, and is selected by its English name, its own name or a code such as `de` or `de_de`.
+- Ordinal text for a number that is not a day: a fraction is cut, 32 and above give no text, and a
+  number below 1 is an error.
 - Calculation: an uppercase mode name is rejected. Recurrence: a negative index of an interval recurrence clamps a missing day instead of answering absent (DL-67).
