@@ -882,7 +882,7 @@ impl State<'_> {
                         false,
                     ));
                 }
-                ["next" | "last", "week"] => {
+                ["next" | "last", "week"] if self.week_rules().first_weekday() != 1 => {
                     // The weekday of the next or last week; the time of day is kept.
                     let sign = if low_ref[0] == "next" { 7 } else { -7 };
                     let date = self.shift_days(today, sign)?;
