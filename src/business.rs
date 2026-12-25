@@ -28,6 +28,7 @@ use crate::calendar;
 use crate::error::{Error, Result};
 use crate::language::WordTable;
 use crate::parse::parse_date_text_with;
+use crate::parse_text::parse_instant;
 use crate::recurrence::{Civil, Env, Recurrence};
 use crate::settings::Context;
 
@@ -185,10 +186,19 @@ impl Calendar {
             let kind = if text.contains('*') {
                 read_recurrence(text, ctx, words)
             } else {
-                date_of(text, ctx, words).map(|(year, month, day)| match year {
-                    Some(y) => Kind::Dated([y, month, day]),
-                    None => Kind::Yearly(month, day),
-                })
+                date_of(text, ctx, words)
+                    .map(|(year, month, day)| match year {
+                        Some(y) => Kind::Dated([y, month, day]),
+                        None => Kind::Yearly(month, day),
+                    })
+                    .or_else(|| {
+                        // A written date that the date-only reader does not know.
+                        let found =
+                            parse_instant(text, ctx, words, &crate::parse_text::Options::default())
+                                .ok()?;
+                        let [y, m, d, ..] = found.fields;
+                        Some(Kind::Dated([y, m, d]))
+                    })
             };
             if let Some(kind) = kind {
                 items.push(Item {
