@@ -109,7 +109,8 @@ pub fn ordinal_date(year: i64, day: f64) -> Result<Option<([i64; 6], bool)>> {
         return Ok(None);
     };
     let fraction = day - whole;
-    let seconds = (fraction * 86_400.0).round() as i64;
+    // The clock is cut, not rounded; the small term removes the error of the binary fraction.
+    let seconds = (fraction * 86_400.0 + 1e-6).floor() as i64;
     let fields = [
         year,
         month,
