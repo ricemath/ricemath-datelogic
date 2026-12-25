@@ -512,10 +512,6 @@ pub fn render(pattern: &str, moment: &Moment, ctx: &Context, words: &WordTable) 
             None => out.push(c),
         }
         i += 2;
-        // A zero that ends the pattern right after `%%` is a pad flag with no directive.
-        if c == '%' && chars[i..] == ['0'] {
-            i += 1;
-        }
     }
     out
 }
