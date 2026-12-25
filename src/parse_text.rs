@@ -369,7 +369,9 @@ pub fn parse_instant(
         return Err(Error::ParseEmpty);
     }
     let state = state_for(ctx, words, opts)?;
-    state.parse(&normalize(text))
+    // A language with a lexicon is read as English words after the translation.
+    let english = words.to_english(&normalize(text), false)?;
+    state.parse(&english)
 }
 
 fn state_for<'a>(ctx: &'a Context, words: &'a WordTable, opts: &'a Options) -> Result<State<'a>> {
@@ -750,6 +752,11 @@ impl State<'_> {
         let low_ref: Vec<&str> = low.iter().map(String::as_str).collect();
         if let Some(wd) = wd {
             match low_ref.as_slice() {
+                // `sidste mandag` (Danish, Norwegian): the weekday of the second last week.
+                ["last-year-week"] => {
+                    let last = self.nth_weekday(year, None, wd, 0, true)?;
+                    return Ok(Part::Date(self.shift_days(last, -7)?, false));
+                }
                 [] | ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }

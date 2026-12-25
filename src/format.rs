@@ -233,7 +233,14 @@ impl Render<'_> {
     }
 
     fn am_pm(&self) -> &'static str {
-        if self.m.fields[3] < 12 { "AM" } else { "PM" }
+        let own = self.words.extra.am_pm[usize::from(self.m.fields[3] >= 12)];
+        if !own.is_empty() {
+            own
+        } else if self.m.fields[3] < 12 {
+            "AM"
+        } else {
+            "PM"
+        }
     }
 
     fn weekday_name(&self, n: i64, short: bool) -> String {
@@ -255,10 +262,39 @@ impl Render<'_> {
     }
 
     fn weekday_letter(&self, n: i64) -> String {
+        if self.words.extra.prefix_letters {
+            return self.unique_prefix(n);
+        }
         usize::try_from(n - 1)
             .ok()
             .and_then(|i| WEEKDAY_LETTERS.get(i))
             .map_or_else(String::new, |t| (*t).to_owned())
+    }
+
+    /// The shortest start of a weekday name that no other weekday name has.
+    fn unique_prefix(&self, n: i64) -> String {
+        let Some(own) = usize::try_from(n - 1)
+            .ok()
+            .and_then(|i| self.words.weekdays.get(i))
+        else {
+            return String::new();
+        };
+        let lower = |s: &str| s.to_lowercase();
+        let others: Vec<String> = self
+            .words
+            .weekdays
+            .iter()
+            .filter(|w| w.full != own.full)
+            .map(|w| lower(&w.full))
+            .collect();
+        let mut prefix = String::new();
+        for c in own.full.chars() {
+            prefix.push(c);
+            if !others.iter().any(|o| o.starts_with(&lower(&prefix))) {
+                break;
+            }
+        }
+        prefix
     }
 
     fn month_name(&self, n: i64, short: bool) -> String {
@@ -313,7 +349,7 @@ impl Render<'_> {
             'a' => self.weekday_name(self.weekday, true),
             'A' => self.weekday_name(self.weekday, false),
             'w' => self.weekday.to_string(),
-            'E' => ordinal(d),
+            'E' => self.words.extra.ordinal.text(d),
             'H' => format!("{h:02}"),
             'k' => format!("{h:2}"),
             'i' => format!("{:2}", self.hour12()),

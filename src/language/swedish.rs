@@ -8,6 +8,9 @@ use super::{Extra, OrdinalStyle, Spec, WordTable};
 const LEXICON: &[(&str, &str)] = &[
     ("igår", "yesterday"),
     ("imorgon", "tomorrow"),
+    ("i morgon", "tomorrow"),
+    ("i går", "yesterday"),
+    ("i dag", "today"),
     ("idag", "today"),
     ("förra", "last"),
     ("senaste", "last"),
