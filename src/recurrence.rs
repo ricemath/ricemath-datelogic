@@ -1903,6 +1903,10 @@ impl Recurrence {
             && frequency.is_fixed_date()
             && self.cursor.is_none()
             && self.index.is_none();
+        if empty_listing {
+            // A listing of the bounds had no event: no step finds one outside the bounds.
+            return Ok(None);
+        }
         let bound = if forward {
             self.lower
         } else {
@@ -1970,7 +1974,7 @@ impl Recurrence {
                 return Err(Error::DatesOutOfRange);
             }
             self.cursor = Some(candidate);
-        } else if first && bound.is_some() && !empty_listing {
+        } else if first && bound.is_some() {
             return Err(Error::DatesOutOfRange);
         }
         Ok(event.map(|(_, moved)| moved))
