@@ -89,59 +89,35 @@ fn parse(context: &Context, input: &str) -> Json {
 /// A time of day on the date of the clock.
 fn parse_time(context: &Context, input: &str) -> Json {
     let words = words_of(context);
-<<<<<<< HEAD
-    let Some(input) = english_of(&words, input, PhraseKind::Date) else {
+    let Some(english) = english_of(&words, input, PhraseKind::Date) else {
         return rejected();
     };
-    let words = if words.extra.vocab.is_some() {
-        WordTable::english()
-    } else {
-        words
-    };
-    match parse_instant(&input, context, &words, &Options::default()) {
-=======
-    let english = english_of(&words, input);
     match parse_instant(
         &english,
         context,
         &WordTable::english(),
         &Options::default(),
     ) {
->>>>>>> origin/dev-001
         Ok(found) => object(vec![("value", text(&shown_fields(found.fields)))]),
         Err(_) => rejected(),
     }
 }
 
-<<<<<<< HEAD
 fn duration(context: &Context, input: &str) -> Json {
     let Some(input) = english_of(&words_of(context), input, PhraseKind::Duration) else {
         return rejected();
     };
     match Interval::parse(&input, &ParseOptions::default(), &Schedule::standard_week()) {
-=======
-fn duration(words: &WordTable, input: &str) -> Json {
-    match Interval::parse(
-        &english_of(words, input),
-        &ParseOptions::default(),
-        &Schedule::standard_week(),
-    ) {
->>>>>>> origin/dev-001
         Ok(value) => object(vec![("value", text(&value.field_text()))]),
         Err(_) => rejected(),
     }
 }
 
 /// The dates of a frequency phrase in the year 2040.
-<<<<<<< HEAD
 fn frequency(context: &Context, input: &str) -> Json {
     let Some(input) = english_of(&words_of(context), input, PhraseKind::Date) else {
         return rejected();
     };
-=======
-fn frequency(words: &WordTable, input: &str) -> Json {
-    let input = english_of(words, input);
->>>>>>> origin/dev-001
     let input = input.as_str();
     let env = Env {
         rules: WeekRules::default(),
@@ -185,13 +161,8 @@ fn act(context: &Context, action: &Json) -> Option<Json> {
     Some(match name {
         "parse" => parse(context, argument?),
         "parse-time" => parse_time(context, argument?),
-<<<<<<< HEAD
         "duration" => duration(context, argument?),
         "frequency" => frequency(context, argument?),
-=======
-        "duration" => duration(&words_of(context), argument?),
-        "frequency" => frequency(&words_of(context), argument?),
->>>>>>> origin/dev-001
         "format" => format(context, &items[1..])?,
         "setting" => object(vec![("value", text(&context.get(argument?).ok()?))]),
         _ => return None,
