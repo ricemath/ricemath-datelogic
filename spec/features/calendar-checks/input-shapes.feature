@@ -21,7 +21,7 @@ Feature: Validate unusual shapes of field lists
       | CC-T-MISSING-FIELD      | calendar.validate-time | {"shape":"ordered-fields","fields":[12,30]}             | invalid | second field omitted              |
       | CC-T-ABSENT-FIELD       | calendar.validate-time | {"shape":"ordered-fields","fields":[12,null,0]}         | invalid | minute explicitly absent          |
       | CC-T-EXTRA-FIELD        | calendar.validate-time | {"shape":"ordered-fields","fields":[12,30,15,99]}       | valid   | one extra field                   |
-      | CC-D-FRACTIONAL-YEAR    | calendar.validate-date | {"shape":"ordered-fields","fields":[2040.5,1,1,0,0,0]}  | valid   | fractional year                   |
+      | CC-D-FRACTIONAL-YEAR    | calendar.validate-date | {"shape":"ordered-fields","fields":[2040.5,1,1,0,0,0]}  | invalid | fractional year                   |
       | CC-D-WHITESPACE-YEAR    | calendar.validate-date | {"shape":"ordered-fields","fields":[" 2040",1,1,0,0,0]} | valid   | year text with leading whitespace |
       | CC-D-NONNUMERIC-YEAR    | calendar.validate-date | {"shape":"ordered-fields","fields":["x",1,1,0,0,0]}     | invalid | nonnumeric year                   |
       | CC-D-MISSING-TIME       | calendar.validate-date | {"shape":"ordered-fields","fields":[2040,1,1]}          | invalid | time fields omitted               |

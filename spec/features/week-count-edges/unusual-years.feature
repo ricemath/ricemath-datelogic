@@ -12,9 +12,16 @@ Feature: Week-count behavior outside the supported year domain
       | WCE-ZERO     | [0]       | 52       |
       | WCE-NEGATIVE | [-1]      | 52       |
       | WCE-HIGH     | [10000]   | 52       |
-      | WCE-FRACTION | [2000.5]  | 52       |
       | WCE-OMITTED  | []        | rejected |
       | WCE-ABSENT   | [null]    | rejected |
       | WCE-EMPTY    | [""]      | rejected |
       | WCE-TEXT     | ["year"]  | rejected |
       | WCE-SHORT    | ["00"]    | 52       |
+
+  Scenario Outline: Count the weeks of a year with a fraction
+    When I request calendar.weeks-in-year with typed arguments <arguments>
+    Then the configured week count is rejected
+
+    Examples:
+      | case         | arguments |
+      | WCE-FRACTION | [2000.5]  |
