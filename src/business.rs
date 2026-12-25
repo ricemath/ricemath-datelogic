@@ -195,7 +195,7 @@ impl Calendar {
                 }
                 Kind::Recurring { modifiers, .. } if modifiers.is_empty() => {
                     days.extend(
-                        self.events(item, year)
+                        self.events(item, year, false)
                             .into_iter()
                             .map(|c| [c[0], c[1], c[2]]),
                     );
