@@ -1,10 +1,15 @@
 //! Operations of the family `zones-business`: the session of `spec/PROTOCOL.md`, section 4.14.
-//! The actions `parse`, `holiday`, `list-holidays`, `erase-holidays` and `working` have a
-//! handler. The other actions are rejected.
+//! An action that no handler knows is rejected.
 
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::business::Calendar;
+use ricemath_datelogic::events::{self, Event};
+use ricemath_datelogic::working::{self, Hours};
+use ricemath_datelogic::zone::context::{UNIVERSAL_ZONE, ZoneContext};
+use ricemath_datelogic::zone::convert::{self, Failure, Place};
+use ricemath_datelogic::zone::names::{Arg, Item, SetOutcome};
+use ricemath_datelogic::zone::period;
 use ricemath_datelogic::date_set::DateValue;
 use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
@@ -45,6 +50,9 @@ fn pairs(request: &Json, name: &str) -> Vec<(String, String)> {
 }
 
 struct Session {
+    text_profile: bool,
+    zones: ZoneContext,
+    events: Vec<Event>,
     context: Context,
     words: WordTable,
     env: Env,
@@ -71,9 +79,14 @@ impl Session {
             zone: None,
             work_week: Env::MONDAY_TO_FRIDAY,
         };
+        let words = WordTable::english();
+        let events = events::load(&pairs(request, "events"), &context, &words);
         Self {
+            text_profile: request.get("interface").and_then(Json::as_text) == Some("text"),
+            zones: ZoneContext::new(),
+            events,
             context,
-            words: WordTable::english(),
+            words,
             env,
         }
     }
@@ -81,6 +94,18 @@ impl Session {
     fn read(&self, value: &str) -> Option<[i64; 6]> {
         let parsed = parse_instant(value, &self.context, &self.words, &Options::default()).ok()?;
         Some(DateValue::from_parsed(&parsed).ok()?.fields())
+    }
+
+    /// The local zone of the context.
+    fn local(&self) -> String {
+        self.context.zone().unwrap_or("Etc/UTC").to_owned()
+    }
+
+    /// Local seconds of a date text: the shown form, or any form that the parser reads.
+    fn wall(&self, value: &str) -> Option<i64> {
+        period::parse_shown(value)
+            .ok()
+            .or_else(|| self.read(value).and_then(events::seconds_of))
     }
 }
 
