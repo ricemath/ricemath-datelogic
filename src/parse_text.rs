@@ -349,6 +349,19 @@ fn is_business(date: [i64; 3]) -> Result<bool> {
     Ok(weekday_of(date)? <= 5)
 }
 
+/// An offset that is not a multiple of 15 minutes must be the offset of a type of some zone.
+fn offset_exists(offset: i32) -> Result<()> {
+    if offset % 900 == 0
+        || crate::zone::data::all_zones()
+            .iter()
+            .any(|z| z.types.iter().any(|t| t.utoff == offset))
+    {
+        Ok(())
+    } else {
+        Err(Error::ParseUnknownZone)
+    }
+}
+
 fn local_of(zone: &str, utc: i64) -> Result<[i64; 6]> {
     let period = period_at_utc(zone, utc)
         .map_err(|_| Error::ParseInvalidInZone)?
@@ -479,6 +492,7 @@ impl State<'_> {
             };
             if i > 0 && signed(&chunk) {
                 if let Some(o) = parse_offset_text(&chunk) {
+                    offset_exists(o)?;
                     chunks.remove(i);
                     return Ok(Some(Zone::Offset(i64::from(o))));
                 }
@@ -489,6 +503,7 @@ impl State<'_> {
                     let (head, tail) = chunk.split_at(at);
                     if at > 0 && head.ends_with(|c: char| c.is_ascii_digit()) && signed(tail) {
                         if let Some(o) = parse_offset_text(tail) {
+                            offset_exists(o)?;
                             chunks[i] = head.to_owned();
                             return Ok(Some(Zone::Offset(i64::from(o))));
                         }
