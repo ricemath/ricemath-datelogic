@@ -54,6 +54,12 @@ typedef struct {
     int64_t seconds;
 } rm_datelogic_difference;
 
+/* Opaque settings: language, date order, holidays and working day. */
+typedef struct rm_datelogic_settings rm_datelogic_settings;
+
+/* Opaque recurrence: a frequency, an anchor and bounds. */
+typedef struct rm_datelogic_recurrence rm_datelogic_recurrence;
+
 /* `calendar::is_leap_year`: writes 1 or 0. */
 int32_t rm_datelogic_calendar_is_leap_year(int64_t year, int32_t *out, rm_datelogic_detail *detail);
 
@@ -109,6 +115,59 @@ int32_t rm_datelogic_instant_parse_shown_utc(const uint8_t *text, size_t text_le
 
 /* Writes the shown form `YYYY-MM-DD HH:MM:SS Etc/UTC` of a value (a helper of the C library). */
 int32_t rm_datelogic_instant_format_shown_utc(const rm_datelogic_datetime *value, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* Makes a settings handle (fixed defaults: English, UTC, working day 09:00 to 17:00). Free it */
+/* with `rm_datelogic_settings_free`. */
+int32_t rm_datelogic_settings_new(rm_datelogic_settings * *out, rm_datelogic_detail *detail);
+
+/* Frees a settings handle. */
+int32_t rm_datelogic_settings_free(rm_datelogic_settings *handle, rm_datelogic_detail *detail);
+
+/* Sets the language (English name or code, for example `French`). */
+int32_t rm_datelogic_settings_set_language(rm_datelogic_settings *handle, const uint8_t *text, size_t text_length, rm_datelogic_detail *detail);
+
+/* Sets the numeric date order: not 0 for month first (US), 0 for day first. */
+int32_t rm_datelogic_settings_set_date_order(rm_datelogic_settings *handle, int32_t us_order, rm_datelogic_detail *detail);
+
+/* Adds a holiday: a date text and a name. */
+int32_t rm_datelogic_settings_add_holiday(rm_datelogic_settings *handle, const uint8_t *date, size_t date_length, const uint8_t *name, size_t name_length, rm_datelogic_detail *detail);
+
+/* Sets the working day, in seconds from midnight (0 to 86399, start before end). */
+int32_t rm_datelogic_settings_set_working_day(rm_datelogic_settings *handle, int32_t start_seconds, int32_t end_seconds, rm_datelogic_detail *detail);
+
+/* `parse::parse_date_text`: reads a date text (also relative words) in the language and date */
+/* order of the settings. `today` is the present date, an argument. Writes the date at 00:00:00, */
+/* or at 23:59:59 for a text that means the end of the day. */
+int32_t rm_datelogic_settings_parse_date(const rm_datelogic_settings *handle, const uint8_t *text, size_t text_length, const rm_datelogic_datetime *today, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `format::render`: writes a date-time (in UTC) by a pattern, in the language of the settings. */
+int32_t rm_datelogic_settings_format(const rm_datelogic_settings *handle, const rm_datelogic_datetime *value, const uint8_t *pattern, size_t pattern_length, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `working::step`: moves a date-time by `days` working days (the working week and holidays of */
+/* the settings), forward or, with `backward` not 0, backward. */
+int32_t rm_datelogic_settings_add_business_days(const rm_datelogic_settings *handle, const rm_datelogic_datetime *value, int64_t days, int32_t backward, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* Makes an empty recurrence handle. Free it with `rm_datelogic_recurrence_free`. */
+int32_t rm_datelogic_recurrence_new(rm_datelogic_recurrence * *out, rm_datelogic_detail *detail);
+
+/* Frees a recurrence handle. */
+int32_t rm_datelogic_recurrence_free(rm_datelogic_recurrence *handle, rm_datelogic_detail *detail);
+
+/* `Recurrence::set_frequency`: sets the frequency text. `now` is the present time, an argument. */
+int32_t rm_datelogic_recurrence_set_frequency(rm_datelogic_recurrence *handle, const rm_datelogic_settings *settings, const rm_datelogic_datetime *now, const uint8_t *text, size_t text_length, rm_datelogic_detail *detail);
+
+/* `Recurrence::set_field` for the anchor. */
+int32_t rm_datelogic_recurrence_set_anchor(rm_datelogic_recurrence *handle, const rm_datelogic_datetime *value, rm_datelogic_detail *detail);
+
+/* `Recurrence::set_field` for the lower bound. */
+int32_t rm_datelogic_recurrence_set_lower(rm_datelogic_recurrence *handle, const rm_datelogic_datetime *value, rm_datelogic_detail *detail);
+
+/* `Recurrence::set_field` for the upper bound. */
+int32_t rm_datelogic_recurrence_set_upper(rm_datelogic_recurrence *handle, const rm_datelogic_datetime *value, rm_datelogic_detail *detail);
+
+/* `Recurrence::dates` between `low` and `high`. Writes the dates to `out` (`capacity` values) */
+/* and their number to `needed`; with too small a capacity nothing is written. */
+int32_t rm_datelogic_recurrence_dates(const rm_datelogic_recurrence *handle, const rm_datelogic_settings *settings, const rm_datelogic_datetime *now, const rm_datelogic_datetime *low, const rm_datelogic_datetime *high, rm_datelogic_datetime *out, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
 
 #ifdef __cplusplus
 }

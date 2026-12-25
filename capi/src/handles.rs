@@ -95,9 +95,9 @@ fn free_box<T>(h: *mut T, detail: *mut rm_datelogic_detail) -> i32 {
 }
 
 /// Makes a settings handle (fixed defaults: English, UTC, working day 09:00 to 17:00). Free it
-/// with `rm_datelogic_settings_free`.
+/// with `rm_datelogic_settings_context_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_datelogic_settings_new(
+pub unsafe extern "C" fn rm_datelogic_settings_context_new(
     out: *mut *mut rm_datelogic_settings,
     detail: *mut rm_datelogic_detail,
 ) -> i32 {
@@ -111,7 +111,7 @@ pub unsafe extern "C" fn rm_datelogic_settings_new(
 
 /// Frees a settings handle.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_datelogic_settings_free(
+pub unsafe extern "C" fn rm_datelogic_settings_context_free(
     handle: *mut rm_datelogic_settings,
     detail: *mut rm_datelogic_detail,
 ) -> i32 {
@@ -146,7 +146,7 @@ pub unsafe extern "C" fn rm_datelogic_settings_set_date_order(
 
 /// Adds a holiday: a date text and a name.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_datelogic_settings_add_holiday(
+pub unsafe extern "C" fn rm_datelogic_settings_context_add_holiday(
     handle: *mut rm_datelogic_settings,
     date: *const u8,
     date_length: usize,
@@ -184,7 +184,7 @@ pub unsafe extern "C" fn rm_datelogic_settings_set_working_day(
 /// order of the settings. `today` is the present date, an argument. Writes the date at 00:00:00,
 /// or at 23:59:59 for a text that means the end of the day.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_datelogic_settings_parse_date(
+pub unsafe extern "C" fn rm_datelogic_parse_parse_date_text(
     handle: *const rm_datelogic_settings,
     text: *const u8,
     text_length: usize,
@@ -210,7 +210,7 @@ pub unsafe extern "C" fn rm_datelogic_settings_parse_date(
 
 /// `format::render`: writes a date-time (in UTC) by a pattern, in the language of the settings.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_datelogic_settings_format(
+pub unsafe extern "C" fn rm_datelogic_format_render(
     handle: *const rm_datelogic_settings,
     value: *const rm_datelogic_datetime,
     pattern: *const u8,
@@ -240,7 +240,7 @@ pub unsafe extern "C" fn rm_datelogic_settings_format(
 /// `working::step`: moves a date-time by `days` working days (the working week and holidays of
 /// the settings), forward or, with `backward` not 0, backward.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_datelogic_settings_add_business_days(
+pub unsafe extern "C" fn rm_datelogic_working_step(
     handle: *const rm_datelogic_settings,
     value: *const rm_datelogic_datetime,
     days: i64,
@@ -260,9 +260,9 @@ pub unsafe extern "C" fn rm_datelogic_settings_add_business_days(
     })
 }
 
-/// Makes an empty recurrence handle. Free it with `rm_datelogic_recurrence_free`.
+/// Makes an empty recurrence handle. Free it with `rm_datelogic_recurrence_recurrence_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_datelogic_recurrence_new(
+pub unsafe extern "C" fn rm_datelogic_recurrence_recurrence_new(
     out: *mut *mut rm_datelogic_recurrence,
     detail: *mut rm_datelogic_detail,
 ) -> i32 {
@@ -276,7 +276,7 @@ pub unsafe extern "C" fn rm_datelogic_recurrence_new(
 
 /// Frees a recurrence handle.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_datelogic_recurrence_free(
+pub unsafe extern "C" fn rm_datelogic_recurrence_recurrence_free(
     handle: *mut rm_datelogic_recurrence,
     detail: *mut rm_datelogic_detail,
 ) -> i32 {
@@ -285,7 +285,7 @@ pub unsafe extern "C" fn rm_datelogic_recurrence_free(
 
 /// `Recurrence::set_frequency`: sets the frequency text. `now` is the present time, an argument.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_datelogic_recurrence_set_frequency(
+pub unsafe extern "C" fn rm_datelogic_recurrence_recurrence_set_frequency(
     handle: *mut rm_datelogic_recurrence,
     settings: *const rm_datelogic_settings,
     now: *const rm_datelogic_datetime,
@@ -341,7 +341,7 @@ pub unsafe extern "C" fn rm_datelogic_recurrence_set_upper(
 /// `Recurrence::dates` between `low` and `high`. Writes the dates to `out` (`capacity` values)
 /// and their number to `needed`; with too small a capacity nothing is written.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_datelogic_recurrence_dates(
+pub unsafe extern "C" fn rm_datelogic_recurrence_recurrence_dates(
     handle: *const rm_datelogic_recurrence,
     settings: *const rm_datelogic_settings,
     now: *const rm_datelogic_datetime,
