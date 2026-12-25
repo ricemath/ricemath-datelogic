@@ -549,3 +549,18 @@ mod tests {
         assert_eq!(found[0].start, None);
     }
 }
+
+#[cfg(test)]
+mod dashed_tests {
+    use super::*;
+
+    #[test]
+    fn a_dashed_date_and_clock_is_a_point_and_junk_is_not() {
+        let ctx = Context::fixed();
+        let words = WordTable::english();
+        let p = point_of("2040-06-01-10:00:00", &ctx, &words).expect("point");
+        assert_eq!(p.time, Some([10, 0, 0]));
+        assert!(point_of("2040-06-01-zz:00", &ctx, &words).is_none());
+        assert!(point_of("-", &ctx, &words).is_none());
+    }
+}
