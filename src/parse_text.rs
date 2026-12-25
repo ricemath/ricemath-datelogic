@@ -864,11 +864,6 @@ impl State<'_> {
         let low_ref: Vec<&str> = low.iter().map(String::as_str).collect();
         if let Some(wd) = wd {
             match low_ref.as_slice() {
-                // `sidste mandag` (Danish, Norwegian): the weekday of the second last week.
-                ["last-year-week"] => {
-                    let last = self.nth_weekday(year, None, wd, 0, true)?;
-                    return Ok(Part::Date(self.shift_days(last, -7)?, false));
-                }
                 [] | ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }

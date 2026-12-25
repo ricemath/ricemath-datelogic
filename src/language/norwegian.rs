@@ -70,7 +70,6 @@ pub(super) fn table() -> Option<WordTable> {
         extra: Extra {
             ordinal_dot: true,
             lexicon: LEXICON,
-            last_word: "siste",
             ordinal: OrdinalStyle::NorwegianWords,
             am: "FM",
             pm: "EM",
