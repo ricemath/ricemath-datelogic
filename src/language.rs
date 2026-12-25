@@ -323,7 +323,9 @@ impl WordTable {
         let english = Self::english();
         text.split_whitespace()
             .map(|word| {
-                if let Some(i) = self
+                if FOREIGN.contains(&fold(word).as_str()) {
+                    word.to_owned()
+                } else if let Some(i) = self
                     .weekday_of(word)
                     .and_then(|n| usize::try_from(n - 1).ok())
                 {

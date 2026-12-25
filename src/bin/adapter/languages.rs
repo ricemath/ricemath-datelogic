@@ -74,13 +74,15 @@ fn parse(context: &Context, input: &str) -> Json {
 /// A time of day on the date of the clock.
 fn parse_time(context: &Context, input: &str) -> Json {
     let words = words_of(context);
-    let english = english_of(&words, input);
-    match parse_instant(
-        &english,
-        context,
-        &WordTable::english(),
-        &Options::default(),
-    ) {
+    // A language with word orders is read by the parser itself, with its own clock words.
+    let own = !words.extra.orders.is_empty();
+    let english = if own {
+        input.to_owned()
+    } else {
+        english_of(&words, input)
+    };
+    let table = if own { &words } else { &WordTable::english() };
+    match parse_instant(&english, context, table, &Options::default()) {
         Ok(found) => object(vec![("value", text(&shown_fields(found.fields)))]),
         Err(_) => rejected(),
     }
