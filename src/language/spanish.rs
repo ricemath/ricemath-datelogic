@@ -61,7 +61,7 @@ static VOCAB: Vocab = Vocab {
     duration_ago_prefix: &[],
 };
 
-const LETTERS: [&str; 7] = ["L", "Ma", "Mi", "J", "V", "S", "D"];
+static LETTERS: [&str; 7] = ["L", "Ma", "Mi", "J", "V", "S", "D"];
 
 /// The Spanish table.
 pub(super) fn table() -> WordTable {
@@ -91,7 +91,7 @@ pub(super) fn table() -> WordTable {
             n("Domingo", &["Dom"]),
         ],
         extra: Extra {
-            weekday_letters: LETTERS,
+            weekday_letters: Some(&LETTERS),
             ordinal: OrdinalStyle::Marks("", "o"),
             vocab: Some(&VOCAB),
             ..Extra::default()

@@ -222,19 +222,16 @@ impl Render<'_> {
     }
 
     fn am_pm(&self) -> &'static str {
-        self.half_day(self.m.fields[3] >= 12)
+        self.am_pm_text(self.m.fields[3] >= 12)
     }
 
-    fn half_day(&self, after_noon: bool) -> &'static str {
-        let own = if after_noon {
-            self.words.extra.pm
-        } else {
-            self.words.extra.am
-        };
-        match (own.is_empty(), after_noon) {
-            (false, _) => own,
-            (true, true) => "PM",
-            (true, false) => "AM",
+    fn am_pm_text(&self, pm: bool) -> &'static str {
+        let extra = &self.words.extra;
+        match (pm, extra.am.is_empty(), extra.pm.is_empty()) {
+            (false, true, _) => "AM",
+            (false, false, _) => extra.am,
+            (true, _, true) => "PM",
+            (true, _, false) => extra.pm,
         }
     }
 
@@ -262,15 +259,17 @@ impl Render<'_> {
         }
         let own = usize::try_from(n - 1)
             .ok()
-            .and_then(|i| self.words.extra.weekday_letters.get(i))
+            .and_then(|i| self.words.extra.letters.get(i))
             .filter(|t| !t.is_empty());
-        if let Some(letter) = own {
-            return (*letter).to_owned();
-        }
         usize::try_from(n - 1)
             .ok()
-            .and_then(|i| WEEKDAY_LETTERS.get(i))
-            .map_or_else(String::new, |t| (*t).to_string())
+            .and_then(|i| {
+                self.words
+                    .extra
+                    .weekday_letters
+                    .map_or(WEEKDAY_LETTERS.get(i), |list| list.get(i))
+            })
+            .map_or_else(String::new, |t| own.unwrap_or(t).to_string())
     }
 
     /// The shortest start of a weekday name that no other weekday name has.
@@ -351,7 +350,7 @@ impl Render<'_> {
             'a' => self.weekday_name(self.weekday, true),
             'A' => self.weekday_name(self.weekday, false),
             'w' => self.weekday.to_string(),
-            'E' => self.words.ordinal(d),
+            'E' => self.words.extra.ordinal.text(d),
             'H' => format!("{h:02}"),
             'k' => format!("{h:2}"),
             'i' => format!("{:2}", self.hour12()),
@@ -459,8 +458,8 @@ impl Render<'_> {
                 Some(alone.map_or_else(|| self.month_name(n, false), |t| (*t).to_owned()))
             }
             "b" => Some(self.month_name(in_range(12)?, true)),
-            "p" => Some(self.half_day(in_range(2)? != 1).to_owned()),
-            "E" => Some(self.words.ordinal(in_range(53)?)),
+            "p" => Some(self.am_pm_text(in_range(2)? == 2).to_owned()),
+            "E" => Some(self.words.extra.ordinal.text(in_range(53)?)),
             _ => None,
         }
     }

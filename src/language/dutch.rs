@@ -84,7 +84,7 @@ pub(super) fn table() -> WordTable {
             hour_mark: "u",
             am: "am",
             pm: "pm",
-            weekday_letters: ["M", "D", "W", "D", "V", "Z", "Zo"],
+            letters: ["M", "D", "W", "D", "V", "Z", "Zo"],
             ordinal: OrdinalStyle::Dutch,
             phrases: PHRASES,
             ago_before: "",

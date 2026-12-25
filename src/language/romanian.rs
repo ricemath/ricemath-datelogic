@@ -71,7 +71,7 @@ static VOCAB: Vocab = Vocab {
     duration_ago_prefix: &[],
 };
 
-const LETTERS: [&str; 7] = ["L", "Ma", "Mi", "J", "V", "S", "D"];
+static LETTERS: [&str; 7] = ["L", "Ma", "Mi", "J", "V", "S", "D"];
 
 /// The Romanian table.
 pub(super) fn table() -> WordTable {
@@ -101,7 +101,7 @@ pub(super) fn table() -> WordTable {
             n("duminică", &["dum", "duminica"]),
         ],
         extra: Extra {
-            weekday_letters: LETTERS,
+            weekday_letters: Some(&LETTERS),
             ordinal: OrdinalStyle::Marks("a ", "-a"),
             vocab: Some(&VOCAB),
             ..Extra::default()

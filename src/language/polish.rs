@@ -71,7 +71,7 @@ pub fn table() -> WordTable {
                 ("cztery", "four"),
             ],
             noon: "południe",
-            weekday_letters: ["p", "w", "ś.", "c", "p", "s", "n"],
+            letters: ["p", "w", "ś.", "c", "p", "s", "n"],
             months_alone: [
                 "styczeń",
                 "luty",

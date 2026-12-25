@@ -77,7 +77,7 @@ pub(super) fn table() -> WordTable {
             tomorrow: "huomenna",
             am: "AM",
             pm: "PM",
-            weekday_letters: ["ma", "ti", "ke", "to", "pe", "la", "su"],
+            letters: ["ma", "ti", "ke", "to", "pe", "la", "su"],
             ordinal: OrdinalStyle::Period,
             phrases: PHRASES,
             ..Extra::default()

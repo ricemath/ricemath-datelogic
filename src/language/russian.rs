@@ -76,7 +76,7 @@ pub fn table() -> WordTable {
             noon: "полдень",
             hour_mark: "ч",
             year_mark: "г",
-            weekday_letters: ["пн", "вт", "ср", "чт", "пт", "сб", "вс"],
+            letters: ["пн", "вт", "ср", "чт", "пт", "сб", "вс"],
             am: "ДП",
             pm: "ПП",
             ordinal: OrdinalStyle::Plain,

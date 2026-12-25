@@ -52,7 +52,7 @@ pub fn table() -> WordTable {
             ],
             noon: "öğlen",
             ordinal_dot: true,
-            weekday_letters: ["Pt", "Sa", "Ç", "Pr", "Cu", "Ct", "P"],
+            letters: ["Pt", "Sa", "Ç", "Pr", "Cu", "Ct", "P"],
             am: "ögleden önce",
             pm: "öğleden sonra",
             ordinal: OrdinalStyle::TurkishWords,
