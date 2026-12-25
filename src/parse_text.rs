@@ -372,7 +372,12 @@ pub fn parse_instant(
     }
     let state = state_for(ctx, words, opts)?;
     // A language with a lexicon is read as English words after the translation.
-    let english = words.to_english(&normalize(text), false)?;
+    // A table without a lexicon (Dutch, German, Finnish) is read natively by the parser.
+    let english = if words.extra.lexicon.is_empty() {
+        normalize(text)
+    } else {
+        words.to_english(&normalize(text), false)?
+    };
     state.parse(&english)
 }
 
