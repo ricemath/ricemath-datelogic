@@ -49,7 +49,9 @@ fn config_value(name: &str, v: &str) -> String {
     match (name, v) {
         ("number order", "month-day") => "US".to_owned(),
         ("number order", _) => "other".to_owned(),
-        ("first weekday", _) => edge::weekday_number(v).map_or_else(|_| v.to_owned(), |n| n.to_string()),
+        ("first weekday", _) => {
+            edge::weekday_number(v).map_or_else(|_| v.to_owned(), |n| n.to_string())
+        }
         ("prefer later day" | "all-day work", "yes") => "1".to_owned(),
         ("prefer later day" | "all-day work", "no") => "0".to_owned(),
         _ => v.to_owned(),
@@ -251,7 +253,14 @@ impl State {
                 Some(Json::List(l)) => Some(clock_target(l)?),
                 _ => None,
             };
-            let found = navigate(start.fields(), start.zone(), direction, weekday, mode, clock)?;
+            let found = navigate(
+                start.fields(),
+                start.zone(),
+                direction,
+                weekday,
+                mode,
+                clock,
+            )?;
             DateValue::from_civil(start.zone(), found, true).map(Some)
         })();
         self.store(action, made)
@@ -307,7 +316,11 @@ impl State {
         Ok(match what {
             "show" => return self.show(action),
             "describe" => return self.describe(action),
-            "usable" => value(text(if self.named(action).is_ok() { "yes" } else { "no" })),
+            "usable" => value(text(if self.named(action).is_ok() {
+                "yes"
+            } else {
+                "no"
+            })),
             "weekday" => {
                 let [y, m, d, ..] = date()?;
                 value(text(edge::weekday_name(i64::from(
@@ -316,13 +329,15 @@ impl State {
             }
             "ordinal" => {
                 let [y, m, d, ..] = date()?;
-                value(Json::Int(i64::from(ricemath_datelogic::calendar::day_of_year(
-                    y, m, d,
-                )?)))
+                value(Json::Int(i64::from(
+                    ricemath_datelogic::calendar::day_of_year(y, m, d)?,
+                )))
             }
             "day number" => {
                 let [y, m, d, ..] = date()?;
-                value(Json::Int(ricemath_datelogic::calendar::day_number(y, m, d)?))
+                value(Json::Int(ricemath_datelogic::calendar::day_number(
+                    y, m, d,
+                )?))
             }
             "valid date" => {
                 let [y, m, d, h, mi, s] = date()?;

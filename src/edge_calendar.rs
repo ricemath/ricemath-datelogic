@@ -140,7 +140,10 @@ pub fn numbered_weekday(
     occurrence: i64,
 ) -> Result<Option<[i64; 6]>> {
     let month = if month == 0 { None } else { Some(month) };
-    Ok(calendar::nth_weekday(year, occurrence, weekday, month)?.map(|(y, m, d)| [y, m, d, 0, 0, 0]))
+    Ok(
+        calendar::nth_weekday(year, occurrence, weekday, month)?
+            .map(|(y, m, d)| [y, m, d, 0, 0, 0]),
+    )
 }
 
 /// The text `Y week N` of the week of a date.
