@@ -297,7 +297,11 @@ fn text_call(request: &Json) -> Outcome {
     let reader = reader_of(&files);
     let mut config = Config::new(Context::fixed());
     let mut report = Report::default();
-    for item in request.get("settings").and_then(Json::as_list).unwrap_or(&[]) {
+    for item in request
+        .get("settings")
+        .and_then(Json::as_list)
+        .unwrap_or(&[])
+    {
         let Some(argument) = item.as_text() else {
             continue;
         };
@@ -328,7 +332,11 @@ fn session(request: &Json) -> Outcome {
         apply_pairs(&mut config, profile, &reader, &mut ignored);
     }
     let mut answers = Vec::new();
-    for action in request.get("actions").and_then(Json::as_list).unwrap_or(&[]) {
+    for action in request
+        .get("actions")
+        .and_then(Json::as_list)
+        .unwrap_or(&[])
+    {
         let Some(items) = action.as_list() else {
             return Outcome::NotImplemented;
         };
