@@ -6,9 +6,10 @@ use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
 use ricemath_datelogic::business::Calendar;
+use ricemath_datelogic::business_arith::{add_business_in, invert_business_in};
 use ricemath_datelogic::arithmetic::{
-    CalcMode, add_business, add_interval, add_interval_in_zone, check_size, civil, difference,
-    instant_of_wall, invert_business, invert_interval, invert_interval_in_zone, range_interrupts,
+    CalcMode, add_interval_in_zone, check_size, civil, difference,
+    instant_of_wall, invert_interval_in_zone, range_interrupts,
     wall_of,
 };
 use ricemath_datelogic::format::Moment;
@@ -709,10 +710,18 @@ impl Session {
         direction: i64,
     ) -> Result<Instant, Error> {
         let wall = wall_of(zone, date)?;
+        let calendar = self.business_calendar();
         let moved = if direction == 2 {
-            invert_business(wall, interval, self.day_start, &self.schedule)
+            invert_business_in(&calendar, wall, interval, self.day_start, &self.schedule)
         } else {
-            add_business(wall, interval, direction == 1, self.day_start, &self.schedule)
+            add_business_in(
+                &calendar,
+                wall,
+                interval,
+                direction == 1,
+                self.day_start,
+                &self.schedule,
+            )
         }?;
         instant_of_wall(zone, moved, direction != 1, false)
     }
