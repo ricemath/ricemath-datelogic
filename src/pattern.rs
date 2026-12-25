@@ -830,9 +830,10 @@ fn evaluate(caps: &Caps, ctx: &Context) -> Result<PatternValue, Error> {
     };
     let date = if caps[ISO_YEAR].set {
         let start = week_date(&week_rules(ctx, 1)?, caps[ISO_YEAR].n, caps[ISO_WEEK].n)?;
-        // A single weekday names a day inside the ISO week (ISO 8601 week date).
+        // A single weekday names a day inside the ISO week (ISO 8601 week date). With a time in the
+        // pattern the weekday must be the first day of the week (scenarios PTN edges).
         let mask = caps[WEEKDAY].n;
-        if caps[WEEKDAY].set && mask.count_ones() == 1 {
+        if caps[WEEKDAY].set && mask.count_ones() == 1 && !caps[HOUR].set {
             let wd = i64::from(mask.trailing_zeros());
             let number = calendar::day_number(start.0, start.1, start.2).map_err(invalid_date)?
                 + (wd + 6) % 7;
@@ -1007,6 +1008,10 @@ mod tests {
         assert_eq!(
             read("%G-W%W-%w", "2040-W09-3").unwrap().utc,
             read("%G-W%W-%w", "2040-W09-1").unwrap().utc + 2 * 86_400
+        );
+        assert_eq!(
+            read("%G-W%W-%w %H:%M", "2040-W09-3 16:05"),
+            Err(Failure::Error(Error::PatternWrongWeekday))
         );
     }
 }
