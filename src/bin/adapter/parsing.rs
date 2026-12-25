@@ -3,7 +3,7 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::language::WordTable;
-use ricemath_datelogic::parse_text::{parse_instant, Options};
+use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::settings::Context;
 
 /// The operations of this family.

@@ -140,9 +140,6 @@ fn resolve(parts: &Parts, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 
         if !(1..=53).contains(&week) {
             return Err(Error::ParseUnrecognized);
         }
-        if week > iso.weeks_in_year(week_year).map_err(invalid)? {
-            return Err(Error::ParseInvalidDate);
-        }
         let (y, m, d) = iso.week_start(week_year, week).map_err(invalid)?;
         Ok([y, m, d])
     };
@@ -484,7 +481,8 @@ mod tests {
         assert_eq!(read("20é0"), Err(Error::ParseUnrecognized));
         assert_eq!(read("2041-02-29"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2041-366"), Err(Error::ParseInvalidDate));
-        assert_eq!(read("2041-W53-1"), Err(Error::ParseInvalidDate));
+        assert_eq!(read("2041-W53-1"), Ok([2041, 12, 30]));
+        assert_eq!(read("2041-W54-1"), Err(Error::ParseUnrecognized));
         assert_eq!(read("2040-W09-8"), Err(Error::ParseInvalidDate));
         assert_eq!(read("2040-13-01"), Err(Error::ParseInvalidDate));
     }
