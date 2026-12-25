@@ -1,0 +1,177 @@
+//! Phrase words of a language and their translation into the English phrase words that the
+//! parsers know.
+//!
+//! A [`Vocab`] is plain data. [`WordTable::translate`] replaces each word of a phrase by its
+//! English word. A word that is not in the vocabulary (and is no month name, weekday name or
+//! number) makes the whole phrase fail, so a phrase that a language does not know is rejected.
+
+use super::WordTable;
+
+/// The kind of phrase that is translated.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PhraseKind {
+    /// A date, a time of day or a frequency.
+    Date,
+    /// A duration.
+    Duration,
+}
+
+/// The phrase words of one language. All texts are lowercase.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Vocab {
+    /// Single words and their English word.
+    pub words: &'static [(&'static str, &'static str)],
+    /// Words of two or more words (separated by one space) and their English word. These are
+    /// tried before the single words, the longest first.
+    pub phrases: &'static [(&'static str, &'static str)],
+    /// Words that only count directly after a number (a word that is also a weekday, for
+    /// example Romanian `luni`: months after a number, Monday elsewhere).
+    pub units: &'static [(&'static str, &'static str)],
+    /// Words that move to the end of a date phrase as `ago` (`hace 3 días`).
+    pub ago_prefix: &'static [&'static str],
+    /// The same for a duration, in addition to `ago_prefix`.
+    pub duration_ago_prefix: &'static [&'static str],
+}
+
+const NUMBER_WORDS: [&str; 10] = [
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+];
+
+fn is_number(token: &str) -> bool {
+    token.chars().next().is_some_and(|c| c.is_ascii_digit()) || NUMBER_WORDS.contains(&token)
+}
+
+fn lookup(list: &[(&str, &'static str)], word: &str) -> Option<&'static str> {
+    list.iter().find(|(own, _)| *own == word).map(|(_, e)| *e)
+}
+
+impl WordTable {
+    /// The phrase translated into English words, or `None` when a word is not known. A table
+    /// without a vocabulary (English and the languages of other tasks) gives the phrase itself.
+    pub fn translate(&self, phrase: &str, kind: PhraseKind) -> Option<String> {
+        let Some(vocab) = self.extra.vocab else {
+            return Some(phrase.to_owned());
+        };
+        let english = WordTable::english();
+        let tokens: Vec<String> = phrase.split_whitespace().map(str::to_lowercase).collect();
+        let originals: Vec<&str> = phrase.split_whitespace().collect();
+        let mut out: Vec<String> = Vec::with_capacity(tokens.len() + 1);
+        let mut ago = false;
+        let mut i = 0;
+        while i < tokens.len() {
+            if let Some((len, text)) = longest_phrase(vocab, &tokens[i..]) {
+                out.push(text.to_owned());
+                i += len;
+                continue;
+            }
+            let token = tokens[i].as_str();
+            let bare = token.trim_end_matches('.');
+            let after_number = out.last().is_some_and(|last| is_number(last));
+            if vocab.ago_prefix.contains(&token)
+                || (kind == PhraseKind::Duration && vocab.duration_ago_prefix.contains(&token))
+            {
+                ago = true;
+            } else if token.chars().any(|c| c.is_ascii_digit()) || token == "am" || token == "pm" {
+                out.push(originals[i].to_owned());
+            } else if let Some(word) = after_number
+                .then(|| lookup(vocab.units, bare))
+                .flatten()
+            {
+                out.push(word.to_owned());
+            } else if let Some(month) = after_number.then(|| self.month_of(bare)).flatten() {
+                out.push(name_of(&english, month, true)?);
+            } else if let Some(word) = lookup(vocab.words, bare) {
+                out.push(word.to_owned());
+            } else if let Some(day) = self.weekday_of(bare) {
+                out.push(name_of(&english, day, false)?);
+            } else if let Some(month) = self.month_of(bare) {
+                out.push(name_of(&english, month, true)?);
+            } else {
+                return None;
+            }
+            i += 1;
+        }
+        if ago {
+            out.push("ago".to_owned());
+        }
+        Some(out.join(" "))
+    }
+}
+
+fn longest_phrase(vocab: &Vocab, tokens: &[String]) -> Option<(usize, &'static str)> {
+    let mut best: Option<(usize, &'static str)> = None;
+    for (own, english) in vocab.phrases {
+        let count = own.split(' ').count();
+        if count > tokens.len() || best.is_some_and(|(len, _)| len >= count) {
+            continue;
+        }
+        if own.split(' ').zip(tokens).all(|(a, b)| a == b) {
+            best = Some((count, english));
+        }
+    }
+    best
+}
+
+fn name_of(english: &WordTable, number: i64, month: bool) -> Option<String> {
+    let index = usize::try_from(number - 1).ok()?;
+    let names = if month {
+        english.months.get(index)?
+    } else {
+        english.weekdays.get(index)?
+    };
+    Some(names.full.to_lowercase())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn english_and_unknown_languages_keep_the_phrase() {
+        let table = WordTable::english();
+        assert_eq!(
+            table.translate("in 3 days", PhraseKind::Date).as_deref(),
+            Some("in 3 days")
+        );
+    }
+
+    #[test]
+    fn spanish_phrases_become_english() {
+        let table = WordTable::selected("Spanish");
+        let date = |p| table.translate(p, PhraseKind::Date);
+        assert_eq!(date("hace 3 días").as_deref(), Some("3 days ago"));
+        assert_eq!(
+            date("segundo martes de junio 2040").as_deref(),
+            Some("second tuesday of june 2040")
+        );
+        assert_eq!(date("tomorrow"), None);
+        assert_eq!(date(""), Some(String::new()));
+        assert_eq!(date("cada día"), None);
+    }
+
+    #[test]
+    fn portuguese_a_depends_on_the_kind() {
+        let table = WordTable::selected("Portuguese");
+        assert_eq!(
+            table.translate("a 5 dias", PhraseKind::Date).as_deref(),
+            Some("in 5 days")
+        );
+        assert_eq!(
+            table.translate("a 5 dias", PhraseKind::Duration).as_deref(),
+            Some("5 days ago")
+        );
+    }
+
+    #[test]
+    fn romanian_luni_is_a_month_after_a_number_and_monday_elsewhere() {
+        let table = WordTable::selected("Romanian");
+        assert_eq!(
+            table.translate("1 an 6 luni", PhraseKind::Duration).as_deref(),
+            Some("1 years 6 months")
+        );
+        assert_eq!(
+            table.translate("ultima luni", PhraseKind::Date).as_deref(),
+            Some("last monday")
+        );
+    }
+}
