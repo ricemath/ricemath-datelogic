@@ -462,7 +462,7 @@ impl Interval {
     ) -> Result<Self> {
         let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
         let english = words
-            .to_english(&tokens, crate::language::Phrase::Duration)
+            .words_to_english(&tokens, crate::language::Phrase::Duration)
             .join(" ");
         let text = if tokens.is_empty() {
             text

@@ -1435,7 +1435,7 @@ impl Recurrence {
         words: &crate::language::WordTable,
     ) -> Result<()> {
         let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
-        let english = words.to_english(&tokens, crate::language::Phrase::Frequency);
+        let english = words.words_to_english(&tokens, crate::language::Phrase::Frequency);
         if english == tokens {
             return self.set_frequency(text, env);
         }

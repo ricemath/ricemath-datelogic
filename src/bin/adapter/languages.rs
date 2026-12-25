@@ -38,7 +38,7 @@ fn shown_fields([y, m, d, h, mi, s]: [i64; 6]) -> String {
 
 /// The phrase as English words when the table is not the English one: by the phrase words of
 <<<<<<< HEAD
-/// the language when it has them (`None` when a word is not known), else by `to_english_text`.
+/// the language when it has them (`None` when a word is not known), else by `to_english_phrase`.
 fn english_of(
     context: &Context,
     words: &WordTable,
@@ -65,7 +65,7 @@ fn english_of(words: &WordTable, input: &str, kind: PhraseKind, names: bool) -> 
         Some(input.to_owned())
     } else {
 <<<<<<< HEAD
-        Some(words.to_english_text(input))
+        Some(words.to_english_phrase(input))
 =======
         words.to_english(input, names).ok()
 >>>>>>> origin/dev-001
@@ -102,7 +102,7 @@ fn parse(context: &Context, input: &str) -> Json {
 <<<<<<< HEAD
             Err(_) if words != WordTable::english() && !forced_ascii_rejects(context, input) => {
                 parse_instant(
-                    &words.to_english_text(input),
+                    &words.to_english_phrase(input),
                     context,
                     &WordTable::english(),
                     &Options::default(),
@@ -151,7 +151,7 @@ fn parse_time(context: &Context, input: &str) -> Json {
         match parse_instant(input, context, &words, &Options::default()) {
             Err(_) if words != WordTable::english() && !forced_ascii_rejects(context, input) => {
                 parse_instant(
-                    &words.to_english_text(input),
+                    &words.to_english_phrase(input),
                     context,
                     &WordTable::english(),
                     &Options::default(),
