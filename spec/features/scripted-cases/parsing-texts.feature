@@ -236,8 +236,8 @@ Feature: Date text forms at the edges of the parser
   Scenario: SCR-PAR-044 next week with a weekday when weeks start on Sunday
     Given a date "d"
     When "d" does "configure" with ["firstweekday", 7]
-    Then "d" answers "parse" with ["next week Sunday"] as 1
-    And the error of "d" is "parse/wrong-weekday"
+    Then "d" answers "parse" with ["next week Sunday"] as 0
+    And "d" answers "value" as "2040-03-04 10:20:30"
 
   Scenario: SCR-PAR-045 a holiday of one year asked in that year
     Given the definitions ["*Holidays", "2040/7/4 = Special", "7/5 = Yearly Day"]
@@ -263,7 +263,7 @@ Feature: Date text forms at the edges of the parser
     Then "d" answers "parse" with ["\u00ff\u00fe"] as 1
     And the error of "d" is "parse/unrecognized"
 
-  Scenario: SCR-PAR-049 the year digit of a week date is not read
+  Scenario: SCR-PAR-049 a week date with a one-digit year is rejected
     Given a date "d"
-    Then "d" answers "parse" with ["-9-W02-3"] as 0
-    And "d" answers "value" as "2040-01-11 00:00:00"
+    Then "d" answers "parse" with ["-9-W02-3"] as 1
+    And the error of "d" is "parse/unrecognized"

@@ -357,15 +357,17 @@ wrong, do not change the scenario. Report it.
    anchor, but no event in the year before the anchor (RECUR-LEAP-INTERVAL).
 9. Arguments of a recurrence are found by position. An absent modifier argument moves the others.
 10. An anchor that is not readable is accepted. The error occurs only when events are read.
-11. After a listing without events, `following` gives an event outside the range of the
-    recurrence (SCR-REC-012).
-12. After a change of the modifiers, a second listing of fixed dates is empty (SCR-REC-017).
+11. After a listing without events, `following` and `preceding` give no event (SCR-REC-012).
+    Decided in DL-68.
+12. After a change of the modifiers, a second listing of fixed dates uses the new modifiers
+    (SCR-REC-017). Decided in DL-68.
 13. A recurrence with an interval of zero in all fields has no end. No scenario has this case.
     Reject it.
-14. In the week date `-9-W02-3`, the year digit is not used (SCR-PAR-049).
+14. The week date `-9-W02-3` is rejected with `parse/unrecognized` (SCR-PAR-049); a one-digit year must be the digit of the current year. Decided in DL-68.
 15. Some phrases of the languages give surprising results. For example, the Russian phrases for "3
     days later" have the time 15:00, because a part of the word is also read as a time.
-16. The text `next week Sunday` is rejected when weeks start on Sunday.
+16. The text `next week Sunday` gives the Sunday of next week when weeks start on Sunday, with the
+    time of day kept (SCR-PAR-044). Decided in DL-68.
 17. A time of 24:00:00 stays in a value as hour 24. It is the same instant as 00:00:00 of the next
     day.
 18. Partial parsing uses one letter as a zone (`x 2040-02-29`), and it accepts a list that has a
