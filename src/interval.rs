@@ -407,6 +407,26 @@ impl Interval {
         shown.join(":")
     }
 
+    /// The fields as text of a calculation: a sign stands on a field when it differs from the
+    /// sign of the field before (zero fields keep the sign), and a change to plus is shown.
+    pub fn text_carry(&self) -> String {
+        let mut negative = false;
+        let mut shown = Vec::with_capacity(7);
+        for f in self.fields {
+            if f != 0 && (f < 0) != negative {
+                negative = f < 0;
+                shown.push(if negative {
+                    f.to_string()
+                } else {
+                    format!("+{f}")
+                });
+            } else {
+                shown.push(f.abs().to_string());
+            }
+        }
+        shown.join(":")
+    }
+
     /// Reads interval text. Forms: colon fields (`1:2:3` is hours, minutes, seconds, filled from
     /// the right, an empty field is zero, a sign carries to the later fields), and words (`1 year
     /// 2 days`, `two hours`, `1.5 days`, `2 days ago`, `in 3 hours`, `1 minute 30`) with the word

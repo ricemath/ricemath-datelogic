@@ -5,7 +5,7 @@
 
 use crate::calendar;
 use crate::error::{Error, Result};
-use crate::interval::{Interval, Mode, Schedule};
+use crate::interval::{Interval, Kind, Mode, Schedule};
 use crate::value::Instant;
 
 /// Adds an interval to an instant, or subtracts it. Years and months move the calendar month and
@@ -44,14 +44,7 @@ pub fn add_business(
     if interval.mode() != Mode::Business || !(0..86_400).contains(&day_start) {
         return Err(Error::CalculateUnusableOperand);
     }
-    let epoch = i128::from(instant.epoch_seconds());
-    let (days, time) = (epoch.div_euclid(86_400), epoch.rem_euclid(86_400));
-    // 1970-01-01 is a Thursday, so day 4 is the first Monday.
-    let (week, weekday) = ((days - 4).div_euclid(7), (days - 4).rem_euclid(7));
-    let mut position = (week * per_week + weekday.min(per_week)) * len;
-    if weekday < per_week {
-        position += (time - i128::from(day_start)).clamp(0, len);
-    }
+    let mut position = business_position(instant, per_week, len, day_start);
     let length = interval.length_seconds(schedule);
     position += if subtract { -length } else { length };
     let index = position.div_euclid(len);
@@ -60,6 +53,261 @@ pub fn add_business(
     let total = new_days * 86_400 + i128::from(day_start) + offset;
     let total = i64::try_from(total).map_err(|_| Error::SetInvalidArguments)?;
     Instant::from_epoch_seconds(total)
+}
+
+/// The position of an instant on the line of working time, in working seconds: a time outside
+/// working time has the position of the end of the earlier work period.
+fn business_position(instant: Instant, per_week: i128, len: i128, day_start: i64) -> i128 {
+    let epoch = i128::from(instant.epoch_seconds());
+    let (days, time) = (epoch.div_euclid(86_400), epoch.rem_euclid(86_400));
+    // 1970-01-01 is a Thursday, so day 4 is the first Monday.
+    let (week, weekday) = ((days - 4).div_euclid(7), (days - 4).rem_euclid(7));
+    let mut position = (week * per_week + weekday.min(per_week)) * len;
+    if weekday < per_week {
+        position += (time - i128::from(day_start)).clamp(0, len);
+    }
+    position
+}
+
+/// The way a difference of two dates is counted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CalcMode {
+    /// Hours, minutes and seconds of calendar time.
+    Exact,
+    /// Weeks, days and the clock of calendar time.
+    Semi,
+    /// Years and months of the calendar, then weeks, days and the clock.
+    Approx,
+    /// Days and the clock of working time.
+    Business,
+    /// Weeks, days and the clock of working time.
+    BusinessSemi,
+    /// Years and months of the calendar, then weeks, days and the clock of working time.
+    BusinessApprox,
+}
+
+impl CalcMode {
+    /// The mode of a lower case name: `exact`, `semi`, `approx`, `business`, `bsemi`, `bapprox`.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "exact" => Some(Self::Exact),
+            "semi" => Some(Self::Semi),
+            "approx" => Some(Self::Approx),
+            "business" => Some(Self::Business),
+            "bsemi" => Some(Self::BusinessSemi),
+            "bapprox" => Some(Self::BusinessApprox),
+            _ => None,
+        }
+    }
+}
+
+fn split_clock(rest: i128) -> [i128; 3] {
+    [rest / 3600, rest % 3600 / 60, rest % 60]
+}
+
+fn to_fields(values: [i128; 7]) -> Result<[i64; 7]> {
+    let mut fields = [0_i64; 7];
+    for (slot, value) in fields.iter_mut().zip(values) {
+        *slot = i64::try_from(value).map_err(|_| Error::SetInvalidArguments)?;
+    }
+    Ok(fields)
+}
+
+/// The interval from one date to another in a mode. Exact and business modes count lengths of
+/// time; the approximate modes first count the whole months of the calendar from the first date
+/// (the day of the month does not matter), then the rest in weeks, days and the clock. Working
+/// time counts from `day_start` seconds after midnight for `schedule`; a time outside it is
+/// the end of the earlier work period. All parts of the result have the sign of the direction.
+///
+/// # Errors
+/// [`Error::SetInvalidArguments`] when a part is too large or the calendar part leaves the
+/// years 1 to 9999.
+pub fn difference(
+    from: Instant,
+    to: Instant,
+    mode: CalcMode,
+    schedule: &Schedule,
+    day_start: i64,
+) -> Result<Interval> {
+    let business = matches!(
+        mode,
+        CalcMode::Business | CalcMode::BusinessSemi | CalcMode::BusinessApprox
+    );
+    let (day, per_week) = if business {
+        (
+            i128::from(schedule.day_seconds()),
+            i128::from(schedule.week_days()),
+        )
+    } else {
+        (86_400, 7)
+    };
+    let (start, months) = if matches!(mode, CalcMode::Approx | CalcMode::BusinessApprox) {
+        let [y1, m1, ..] = from.utc_fields();
+        let [y2, m2, ..] = to.utc_fields();
+        let months = (y2 * 12 + m2) - (y1 * 12 + m1);
+        let moved = add_fields(from, [months / 12, months % 12, 0, 0, 0, 0, 0], false)?;
+        (moved, months)
+    } else {
+        (from, 0)
+    };
+    let seconds = if business {
+        let len = day;
+        business_position(to, per_week, len, day_start)
+            - business_position(start, per_week, len, day_start)
+    } else {
+        i128::from(to.epoch_seconds()) - i128::from(start.epoch_seconds())
+    };
+    let [h, mi, s] = split_clock(seconds % day);
+    let days = seconds / day;
+    let months = i128::from(months);
+    let values = match mode {
+        CalcMode::Exact => [
+            0,
+            0,
+            0,
+            0,
+            seconds / 3600,
+            seconds % 3600 / 60,
+            seconds % 60,
+        ],
+        CalcMode::Business => [0, 0, 0, days, h, mi, s],
+        CalcMode::Semi | CalcMode::BusinessSemi => {
+            [0, 0, days / per_week, days % per_week, h, mi, s]
+        }
+        CalcMode::Approx | CalcMode::BusinessApprox => [
+            months / 12,
+            months % 12,
+            days / per_week,
+            days % per_week,
+            h,
+            mi,
+            s,
+        ],
+    };
+    let fields = to_fields(values)?;
+    let (kind, interval_mode) = match mode {
+        CalcMode::Exact => (Kind::Exact, Mode::Standard),
+        CalcMode::Semi => (Kind::Semi, Mode::Standard),
+        CalcMode::Approx => (Kind::Approx, Mode::Standard),
+        CalcMode::Business => (Kind::Exact, Mode::Business),
+        CalcMode::BusinessSemi => (Kind::Semi, Mode::Business),
+        CalcMode::BusinessApprox => (Kind::Approx, Mode::Business),
+    };
+    Interval::new(fields, interval_mode, kind)
+}
+
+/// The largest absolute value of each field of an interval that a date calculation accepts: about
+/// 10 000 years in each unit.
+pub const DATE_LIMITS: [i64; 7] = [
+    10_000,
+    120_000,
+    530_000,
+    3_660_000,
+    87_840_000,
+    5_270_400_000,
+    316_224_000_000,
+];
+
+/// Checks the size of an interval for a calculation with a date.
+///
+/// # Errors
+/// [`Error::SetInvalidArguments`] when a field is larger than [`DATE_LIMITS`].
+pub fn check_size(interval: &Interval) -> Result<()> {
+    for (field, limit) in interval.fields().iter().zip(DATE_LIMITS) {
+        if field.unsigned_abs() > limit.unsigned_abs() {
+            return Err(Error::SetInvalidArguments);
+        }
+    }
+    Ok(())
+}
+
+/// Tells whether a result outside the years 1 to 9999 is an interruption and not a normal
+/// rejection. The calculation of the scenarios stops without an answer when a year, month or
+/// week field leaves the range, or a day field leaves it at the end; a clock part or a day
+/// field at the start gives a normal rejection.
+pub fn range_interrupts(interval: &Interval, subtract: bool) -> bool {
+    let f = interval.fields();
+    let weights: [i128; 7] = [31_556_952, 2_629_746, 604_800, 86_400, 3_600, 60, 1];
+    let total: i128 = f.iter().zip(weights).map(|(v, w)| i128::from(*v) * w).sum();
+    let upward = (total >= 0) != subtract;
+    if upward {
+        f[..4].iter().any(|v| *v != 0)
+    } else {
+        f[..3].iter().any(|v| *v != 0)
+    }
+}
+
+/// The date that gives `date` when `interval` is added to it, if there is one. The clock part
+/// and the weeks and days are taken away first, then the months and years; the answer is checked
+/// by adding the interval again.
+///
+/// # Errors
+/// [`Error::CalculateUnusableOperand`] for a business interval, or when no date gives `date`;
+/// [`Error::SetInvalidArguments`] when the result is outside the years 1 to 9999.
+pub fn invert_interval(date: Instant, interval: &Interval) -> Result<Instant> {
+    if interval.mode() != Mode::Standard {
+        return Err(Error::CalculateUnusableOperand);
+    }
+    let f = interval.fields();
+    let rest = add_fields(date, [0, 0, f[2], f[3], f[4], f[5], f[6]], true)?;
+    let found = add_fields(rest, [f[0], f[1], 0, 0, 0, 0, 0], true)?;
+    if add_fields(found, f, false)? == date {
+        Ok(found)
+    } else {
+        Err(Error::CalculateUnusableOperand)
+    }
+}
+
+/// The date that gives `date` when a business interval with a year or month part is added, if
+/// there is one. The weeks, days and the clock part are taken away in working time, then the
+/// years and months in the calendar. A candidate in working time keeps its clock time. Else the
+/// start of the next, or of the earlier, work day is tried, and the first candidate that gives
+/// the same calendar day when the interval is added again is the answer.
+///
+/// # Errors
+/// [`Error::CalculateUnusableOperand`] for a standard interval, a bad day start, or when no date
+/// gives `date`; [`Error::SetInvalidArguments`] when a result is outside the years 1 to 9999.
+pub fn invert_business(
+    date: Instant,
+    interval: &Interval,
+    day_start: i64,
+    schedule: &Schedule,
+) -> Result<Instant> {
+    let f = interval.fields();
+    let zero = Interval::new([0; 7], Mode::Business, Kind::Exact)?;
+    let rest = Interval::new(
+        [0, 0, f[2], f[3], f[4], f[5], f[6]],
+        Mode::Business,
+        Kind::Exact,
+    )?;
+    let months = [f[0], f[1], 0, 0, 0, 0, 0];
+    let forward = |from: Instant| -> Result<Instant> {
+        let moved = add_fields(from, months, false)?;
+        let moved = add_business(moved, &zero, false, day_start, schedule)?;
+        add_business(moved, &rest, false, day_start, schedule)
+    };
+    let early = add_business(date, &rest, true, day_start, schedule)?;
+    let calendar = add_fields(early, months, true)?;
+    let moved = add_business(calendar, &zero, false, day_start, schedule)?;
+    let mut candidates = Vec::new();
+    if moved == calendar {
+        candidates.push(calendar);
+    } else {
+        let mut day = calendar.epoch_seconds().div_euclid(86_400);
+        while (day - 4).rem_euclid(7) >= schedule.week_days() {
+            day -= 1;
+        }
+        let start = day * 86_400 + day_start;
+        candidates.push(moved);
+        candidates.push(Instant::from_epoch_seconds(start)?);
+    }
+    let day = |at: Instant| at.epoch_seconds().div_euclid(86_400);
+    for candidate in candidates {
+        if forward(candidate).is_ok_and(|got| day(got) == day(date)) {
+            return Ok(candidate);
+        }
+    }
+    Err(Error::CalculateUnusableOperand)
 }
 
 /// Adds seven interval fields (year, month, week, day, hour, minute, second) to an instant, or
@@ -299,5 +547,99 @@ mod tests {
         assert!(civil("add interval", "2040-01-01", "1:2:3", false).is_err());
         assert!(civil("combine", "a:b:c", "0:0:0", false).is_err());
         assert!(civil("nothing", "", "", false).is_err());
+    }
+}
+
+#[cfg(test)]
+mod mode_tests {
+    use super::*;
+    use crate::interval::ParseOptions;
+
+    fn at(text: &str) -> Instant {
+        Instant::parse_shown_utc(&format!("{text} Etc/UTC")).unwrap()
+    }
+
+    fn diff(a: &str, b: &str, mode: CalcMode) -> Interval {
+        difference(at(a), at(b), mode, &Schedule::standard_week(), 32_400).unwrap()
+    }
+
+    #[test]
+    fn each_mode_counts_a_long_difference_in_its_own_units() {
+        let (a, b) = ("2040-01-31 10:00:00", "2041-03-15 11:30:45");
+        assert_eq!(
+            diff(a, b, CalcMode::Exact).field_text(),
+            "0:0:0:0:9817:30:45"
+        );
+        assert_eq!(diff(a, b, CalcMode::Semi).field_text(), "0:0:58:3:1:30:45");
+        assert_eq!(
+            diff(a, b, CalcMode::Approx).field_text(),
+            "1:2:-2:-1:-22:-29:-15"
+        );
+        assert_eq!(
+            diff(a, b, CalcMode::Business).field_text(),
+            "0:0:0:293:1:30:45"
+        );
+        assert_eq!(
+            diff(b, a, CalcMode::Approx).field_text(),
+            "-1:-2:2:1:22:29:15"
+        );
+    }
+
+    #[test]
+    fn business_difference_stops_at_the_end_of_the_work_week() {
+        let (a, b) = ("2040-03-01 10:00:00", "2040-03-04 10:00:00");
+        assert_eq!(diff(a, b, CalcMode::Business).field_text(), "0:0:0:1:7:0:0");
+    }
+
+    #[test]
+    fn calendar_inverse_needs_a_date_that_gives_the_answer_back() {
+        let one_month = Interval::parse(
+            "1 month",
+            &ParseOptions::default(),
+            &Schedule::standard_week(),
+        )
+        .unwrap();
+        assert_eq!(
+            invert_interval(at("2040-02-29 12:00:00"), &one_month).unwrap(),
+            at("2040-01-29 12:00:00")
+        );
+        assert_eq!(
+            invert_interval(at("2041-03-31 00:00:00"), &one_month),
+            Err(Error::CalculateUnusableOperand)
+        );
+    }
+
+    #[test]
+    fn business_inverse_and_limits_give_typed_errors() {
+        let week = Schedule::standard_week();
+        let month =
+            Interval::parse("0:1:0:0:0:0:0 business", &ParseOptions::default(), &week).unwrap();
+        assert_eq!(
+            invert_business(at("2040-01-31 12:00:00"), &month, 32_400, &week),
+            Err(Error::CalculateUnusableOperand)
+        );
+        assert!(invert_business(at("9999-12-31 12:00:00"), &month, 32_400, &week).is_err());
+        assert!(invert_business(at("2040-01-31 12:00:00"), &month, 90_000, &week).is_err());
+        let big = Interval::parse(
+            "20000 years",
+            &ParseOptions {
+                no_normalize: true,
+                ..ParseOptions::default()
+            },
+            &week,
+        )
+        .unwrap();
+        assert_eq!(check_size(&big), Err(Error::SetInvalidArguments));
+        assert!(
+            difference(
+                at("0001-01-01 00:00:00"),
+                at("9999-12-31 23:59:59"),
+                CalcMode::Approx,
+                &week,
+                32_400
+            )
+            .is_ok()
+        );
+        assert_eq!(CalcMode::from_name("EXACT"), None);
     }
 }

@@ -5,7 +5,10 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
-use ricemath_datelogic::arithmetic::{add_business, add_interval, civil};
+use ricemath_datelogic::arithmetic::{
+    CalcMode, add_business, add_interval, check_size, civil, difference, invert_business,
+    invert_interval, range_interrupts,
+};
 use ricemath_datelogic::format::Moment;
 use ricemath_datelogic::interval::{Calc, Entry, Interval, Kind, Mode, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
@@ -23,6 +26,8 @@ struct IntervalSlot {
     value: Option<Interval>,
     error: Option<Error>,
     input: String,
+    /// The value is the result of a calculation and shows the sign of each change.
+    carry: bool,
 }
 
 /// A named date.
@@ -92,7 +97,14 @@ fn interval_record(slot: &IntervalSlot, status: Option<Error>) -> Json {
     let ok = error.is_none() && slot.value.is_some();
     let interval = slot.value.unwrap_or_else(Interval::zero);
     let (shown, spoken) = if slot.value.is_some() && ok {
-        (interval.field_text(), interval.text())
+        (
+            interval.field_text(),
+            if slot.carry {
+                interval.text_carry()
+            } else {
+                interval.text()
+            },
+        )
     } else {
         (String::new(), String::new())
     };
@@ -196,11 +208,13 @@ impl Session {
                 value: Some(value),
                 error: None,
                 input: input.to_owned(),
+                carry: false,
             },
             Err(error) => IntervalSlot {
                 value: None,
                 error: Some(error),
                 input: input.to_owned(),
+                carry: false,
             },
         }
     }
@@ -272,6 +286,7 @@ impl Session {
                 let slot = match action.get("text").and_then(Json::as_text) {
                     Some(input) => self.parse_interval(input, args),
                     None => IntervalSlot {
+                        carry: false,
                         value: Some(Interval::zero()),
                         error: None,
                         input: String::new(),
@@ -299,6 +314,7 @@ impl Session {
                 let kind = Kind::from_name(action.get("to").and_then(Json::as_text)?)?;
                 let slot = self.interval(name)?;
                 let converted = IntervalSlot {
+                    carry: false,
                     value: slot.value.map(|v| v.convert(kind, &self.schedule)),
                     error: slot.error,
                     input: slot.input.clone(),
@@ -429,6 +445,7 @@ impl Session {
         Some(match outcome {
             Ok(value) => {
                 let new = IntervalSlot {
+                    carry: false,
                     value: Some(value),
                     error: None,
                     input,
@@ -437,6 +454,7 @@ impl Session {
             }
             Err(error) => {
                 let old = IntervalSlot {
+                    carry: false,
                     value: current,
                     error: None,
                     input,
@@ -464,75 +482,161 @@ impl Session {
     fn calculate(&mut self, action: &Json, name: &str, args: &[Json]) -> Option<Json> {
         let left = action.get("left")?.as_text()?;
         let right = action.get("right")?.as_text()?;
-        let subtract = match args.first() {
-            Some(Json::Int(n)) => *n,
-            _ => 0,
-        };
-        let normalize = !args.iter().any(|a| {
-            a.as_text()
-                .is_some_and(|t| t.eq_ignore_ascii_case("nonormalize"))
-        });
         if action.get("raw_right") == Some(&Json::Bool(true)) {
             return Some(none_record());
         }
+        let direction = match args.first() {
+            Some(Json::Int(n)) => *n,
+            _ => 0,
+        };
         let sides = (self.slots.get(left), self.slots.get(right));
         let record = match sides {
             (Some(Slot::Interval(a)), Some(Slot::Interval(b))) => {
                 let (Some(a), Some(b)) = (a.value, b.value) else {
                     return Some(none_record());
                 };
-                let (first, second) = if subtract == 2 { (b, a) } else { (a, b) };
-                match first.combine(&second, subtract != 0, normalize, &self.schedule) {
-                    Ok(value) => {
-                        let slot = IntervalSlot {
-                            value: Some(value),
-                            error: None,
-                            input: String::new(),
-                        };
-                        self.store_interval(name, slot)
-                    }
-                    Err(error) => {
-                        let slot = IntervalSlot {
-                            value: None,
-                            error: Some(error),
-                            input: String::new(),
-                        };
-                        interval_record(&slot, None)
+                let mut normalize = true;
+                let mut usable = args.len() <= 2;
+                for (index, arg) in args.iter().enumerate() {
+                    match arg {
+                        Json::Int(1) if index > 0 => normalize = false,
+                        Json::Int(_) if index == 0 => {}
+                        Json::Text(t) if t.eq_ignore_ascii_case("nonormalize") => {
+                            normalize = false;
+                        }
+                        _ => usable = false,
                     }
                 }
+                let (first, second) = if direction == 2 { (b, a) } else { (a, b) };
+                let result = if usable {
+                    first.combine(&second, direction != 0, normalize, &self.schedule)
+                } else {
+                    Err(Error::CalculateUnusableOperand)
+                };
+                self.store_result(name, result)
+            }
+            (Some(Slot::Date(a)), Some(Slot::Date(b))) => {
+                let result = match (a.value, b.value) {
+                    (Some(a), Some(b)) => self.date_difference(a, b, args),
+                    _ => Err(Error::CalculateUnusableOperand),
+                };
+                self.store_result(name, result)
             }
             (Some(Slot::Date(d)), Some(Slot::Interval(i)))
             | (Some(Slot::Interval(i)), Some(Slot::Date(d))) => {
+                let is_date_first = matches!(sides.0, Some(Slot::Date(_)));
                 let (Some(date), Some(interval)) = (d.value, i.value) else {
-                    return Some(none_record());
-                };
-                let moved = if interval.mode() == Mode::Business {
-                    add_business(
-                        date,
-                        &interval,
-                        subtract != 0,
-                        self.day_start,
-                        &self.schedule,
-                    )
-                } else {
-                    add_interval(date, &interval, subtract != 0)
-                };
-                match moved {
-                    Ok(value) => {
+                    if is_date_first {
                         let slot = DateSlot {
-                            value: Some(value),
-                            error: None,
+                            value: None,
+                            error: Some(Error::CalculateUnusableOperand),
                         };
                         let record = date_record(&slot);
                         self.slots.insert(name.to_owned(), Slot::Date(slot));
-                        record
+                        return Some(record);
                     }
-                    Err(_) => none_record(),
+                    return Some(none_record());
+                };
+                if args.len() > 1 {
+                    return Some(self.store_date(name, Err(Error::CalculateUnusableOperand)));
                 }
+                if let Err(error) = check_size(&interval) {
+                    return Some(self.store_date(name, Err(error)));
+                }
+                let subtract = direction == 1;
+                let moved = if direction == 2 && interval.mode() == Mode::Business {
+                    invert_business(date, &interval, self.day_start, &self.schedule)
+                } else if direction == 2 {
+                    invert_interval(date, &interval)
+                } else if interval.mode() == Mode::Business {
+                    add_business(date, &interval, subtract, self.day_start, &self.schedule)
+                } else {
+                    add_interval(date, &interval, subtract)
+                };
+                if moved.is_err()
+                    && direction != 2
+                    && interval.mode() == Mode::Standard
+                    && range_interrupts(&interval, subtract)
+                {
+                    return Some(Json::Object(vec![member("rejected", Json::Bool(true))]));
+                }
+                self.store_date(name, moved)
             }
             _ => none_record(),
         };
         Some(record)
+    }
+
+    fn store_date(&mut self, name: &str, result: Result<Instant, Error>) -> Json {
+        let slot = match result {
+            Ok(value) => DateSlot {
+                value: Some(value),
+                error: None,
+            },
+            Err(error) => DateSlot {
+                value: None,
+                error: Some(error),
+            },
+        };
+        let record = date_record(&slot);
+        self.slots.insert(name.to_owned(), Slot::Date(slot));
+        record
+    }
+
+    fn store_result(&mut self, name: &str, result: Result<Interval, Error>) -> Json {
+        let slot = match result {
+            Ok(value) => IntervalSlot {
+                carry: true,
+                value: Some(value),
+                error: None,
+                input: String::new(),
+            },
+            Err(error) => IntervalSlot {
+                carry: true,
+                value: None,
+                error: Some(error),
+                input: String::new(),
+            },
+        };
+        self.store_interval(name, slot)
+    }
+
+    /// The interval from one date to another. The options are an optional direction (0 add, 1
+    /// subtract, 2 inverse) and an optional mode name; the inverse needs a mode.
+    fn date_difference(&self, a: Instant, b: Instant, args: &[Json]) -> Result<Interval, Error> {
+        let mut rest = args;
+        let mut direction = 0;
+        if let Some(Json::Int(n)) = rest.first() {
+            direction = *n;
+            rest = &rest[1..];
+        }
+        let mode_text = match rest {
+            [] => "",
+            [Json::Text(t)] => t.as_str(),
+            _ => return Err(Error::CalculateUnusableOperand),
+        };
+        let mode = match mode_text {
+            "" if direction != 2 => CalcMode::Exact,
+            "" => return Err(Error::CalculateUnusableOperand),
+            other => match CalcMode::from_name(other) {
+                Some(mode) => mode,
+                // A mode name in capital letters is accepted and the difference is empty.
+                None if CalcMode::from_name(&other.to_lowercase()).is_some() => {
+                    return Ok(Interval::zero());
+                }
+                None => return Err(Error::CalculateUnusableOperand),
+            },
+        };
+        let (from, to) = if direction == 2 { (b, a) } else { (a, b) };
+        let value = difference(from, to, mode, &self.schedule, self.day_start)?;
+        if direction == 1 {
+            let mut fields = value.fields();
+            for f in &mut fields {
+                *f = -*f;
+            }
+            return Interval::new(fields, value.mode(), value.kind());
+        }
+        Ok(value)
     }
 }
 
