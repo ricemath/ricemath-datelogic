@@ -400,7 +400,8 @@ impl WordTable {
         if e.words.is_empty() && e.date_words.is_empty() {
             return tokens.to_vec();
         }
-        let is_number = |t: &str| !t.is_empty() && t.len() <= 3 && t.bytes().all(|b| b.is_ascii_digit());
+        let is_number =
+            |t: &str| !t.is_empty() && t.len() <= 3 && t.bytes().all(|b| b.is_ascii_digit());
         let tables: &[&[(&str, &str)]] = if phrase == Phrase::Date {
             &[e.date_words, e.words]
         } else {
@@ -417,8 +418,12 @@ impl WordTable {
                     let end = i + parts.len();
                     if end <= tokens.len() && folded[i..end] == parts[..] {
                         let hour = out.last().filter(|p| is_number(p)).cloned();
-                        if phrase == Phrase::Date && !e.pm_unit.is_empty() && fold(e.pm_unit) == parts.join(" ") {
-                            afternoon = hour.filter(|h| h.parse::<i64>().is_ok_and(|n| (1..=12).contains(&n)));
+                        if phrase == Phrase::Date
+                            && !e.pm_unit.is_empty()
+                            && fold(e.pm_unit) == parts.join(" ")
+                        {
+                            afternoon = hour
+                                .filter(|h| h.parse::<i64>().is_ok_and(|n| (1..=12).contains(&n)));
                         }
                         out.extend(english.split_whitespace().map(str::to_owned));
                         i = end;
@@ -447,18 +452,40 @@ impl WordTable {
         }
         if phrase == Phrase::Frequency {
             const DAYS: [&str; 7] = [
-                "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday",
             ];
             const MONTHS: [&str; 12] = [
-                "january", "february", "march", "april", "may", "june", "july", "august",
-                "september", "october", "november", "december",
+                "january",
+                "february",
+                "march",
+                "april",
+                "may",
+                "june",
+                "july",
+                "august",
+                "september",
+                "october",
+                "november",
+                "december",
             ];
             for token in &mut out {
                 if token == "in" {
                     "of".clone_into(token);
-                } else if let Some(day) = self.weekday_of(token).and_then(|d| DAYS.get(usize::try_from(d - 1).ok()?)) {
+                } else if let Some(day) = self
+                    .weekday_of(token)
+                    .and_then(|d| DAYS.get(usize::try_from(d - 1).ok()?))
+                {
                     (*day).clone_into(token);
-                } else if let Some(month) = self.month_of(token).and_then(|m| MONTHS.get(usize::try_from(m - 1).ok()?)) {
+                } else if let Some(month) = self
+                    .month_of(token)
+                    .and_then(|m| MONTHS.get(usize::try_from(m - 1).ok()?))
+                {
                     (*month).clone_into(token);
                 }
             }
@@ -507,7 +534,10 @@ mod tests {
     fn phrases_become_english_words_and_bad_input_never_panics() {
         let words = |t: &str| t.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
         let polish = WordTable::selected("Polish");
-        assert_eq!(polish.to_english(&words("za 3 dni"), Phrase::Date), words("in 3 days"));
+        assert_eq!(
+            polish.to_english(&words("za 3 dni"), Phrase::Date),
+            words("in 3 days")
+        );
         let russian = WordTable::selected("Russian");
         assert_eq!(
             russian.to_english(&words("назад на 5 дней"), Phrase::Duration),
@@ -653,6 +683,9 @@ mod dl45_tests {
         assert_eq!(WordTable::selected("Russian").month_of("февраля"), Some(2));
         assert_eq!(WordTable::selected("Russian").weekday_of("среда"), Some(3));
         assert_eq!(WordTable::selected("Turkish").month_of("şubat"), Some(2));
-        assert_eq!(WordTable::selected("Turkish").weekday_of("çarşamba"), Some(3));
+        assert_eq!(
+            WordTable::selected("Turkish").weekday_of("çarşamba"),
+            Some(3)
+        );
     }
 }

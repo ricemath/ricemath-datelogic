@@ -464,7 +464,8 @@ impl State<'_> {
         if self.words.extra.ordinal_dot {
             for chunk in &mut chunks {
                 if let Some(day) = chunk.strip_suffix('.') {
-                    if !day.is_empty() && day.len() <= 2 && day.bytes().all(|b| b.is_ascii_digit()) {
+                    if !day.is_empty() && day.len() <= 2 && day.bytes().all(|b| b.is_ascii_digit())
+                    {
                         *chunk = day.to_owned();
                     }
                 }
@@ -481,7 +482,9 @@ impl State<'_> {
                 }
             }
         }
-        let chunks = self.words.to_english(&chunks, crate::language::Phrase::Date);
+        let chunks = self
+            .words
+            .to_english(&chunks, crate::language::Phrase::Date);
         let mut chunks = chunks;
         let zone = self.extract_zone(&mut chunks)?;
         let before_time = chunks.join(" ");

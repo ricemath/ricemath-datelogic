@@ -62,7 +62,12 @@ fn parse_time(context: &Context, input: &str) -> Json {
 
 fn duration(context: &Context, input: &str) -> Json {
     let words = words_of(context);
-    match Interval::parse_words(input, &ParseOptions::default(), &Schedule::standard_week(), &words) {
+    match Interval::parse_words(
+        input,
+        &ParseOptions::default(),
+        &Schedule::standard_week(),
+        &words,
+    ) {
         Ok(value) => object(vec![("value", text(&value.field_text()))]),
         Err(_) => rejected(),
     }
@@ -81,14 +86,16 @@ fn frequency(context: &Context, input: &str) -> Json {
         holidays: None,
     };
     let mut recurrence = Recurrence::new();
-    let listed = recurrence.set_frequency_words(input, &env, &words).and_then(|()| {
-        recurrence.dates(
-            Some([2040, 1, 1, 0, 0, 0]),
-            Some([2040, 12, 31, 23, 59, 59]),
-            false,
-            &env,
-        )
-    });
+    let listed = recurrence
+        .set_frequency_words(input, &env, &words)
+        .and_then(|()| {
+            recurrence.dates(
+                Some([2040, 1, 1, 0, 0, 0]),
+                Some([2040, 12, 31, 23, 59, 59]),
+                false,
+                &env,
+            )
+        });
     match listed {
         Ok(dates) => object(vec![(
             "values",

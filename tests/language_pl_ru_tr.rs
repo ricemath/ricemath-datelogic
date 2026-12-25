@@ -33,7 +33,16 @@ fn english_day_words_are_not_words_of_these_languages() {
         let table = WordTable::selected(language);
         assert_eq!(table.relative_day("tomorrow"), "");
     }
-    assert_eq!(WordTable::selected("Polish").relative_day("jutro"), "tomorrow");
-    assert_eq!(WordTable::selected("Turkish").relative_day("yarın"), "tomorrow");
-    assert_eq!(WordTable::selected("Russian").relative_day("завтра"), "tomorrow");
+    assert_eq!(
+        WordTable::selected("Polish").relative_day("jutro"),
+        "tomorrow"
+    );
+    assert_eq!(
+        WordTable::selected("Turkish").relative_day("yarın"),
+        "tomorrow"
+    );
+    assert_eq!(
+        WordTable::selected("Russian").relative_day("завтра"),
+        "tomorrow"
+    );
 }

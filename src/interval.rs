@@ -442,7 +442,12 @@ impl Interval {
     /// [`Error::ParseEmptyDuration`] for a text with no content, [`Error::ParseInvalidDuration`]
     /// for all other text that is not an interval.
     pub fn parse(text: &str, options: &ParseOptions, schedule: &Schedule) -> Result<Self> {
-        Self::parse_words(text, options, schedule, &crate::language::WordTable::english())
+        Self::parse_words(
+            text,
+            options,
+            schedule,
+            &crate::language::WordTable::english(),
+        )
     }
 
     /// Reads interval text in the language of the word table; see [`Interval::parse`].
@@ -456,8 +461,14 @@ impl Interval {
         words: &crate::language::WordTable,
     ) -> Result<Self> {
         let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
-        let english = words.to_english(&tokens, crate::language::Phrase::Duration).join(" ");
-        let text = if tokens.is_empty() { text } else { english.as_str() };
+        let english = words
+            .to_english(&tokens, crate::language::Phrase::Duration)
+            .join(" ");
+        let text = if tokens.is_empty() {
+            text
+        } else {
+            english.as_str()
+        };
         let lower = text.to_lowercase();
         let spaced = lower.replace(',', " ");
         let mut tokens: Vec<&str> = spaced.split_whitespace().collect();
