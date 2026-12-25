@@ -65,13 +65,29 @@ pub struct Parsed {
     pub zone: String,
     /// The zone name of the text, when the text has one.
     pub source_zone: Option<String>,
+    /// The instant of the text, in seconds from 1970-01-01 00:00:00 UTC.
+    pub utc: i64,
+    /// The zone of the text, when the text has one.
+    pub source: Option<Zone>,
 }
+
+#[path = "partial.rs"]
+pub mod partial;
 
 type Hms = (i64, i64, i64);
 
-enum Zone {
+/// The zone that the text of a date names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Zone {
+    /// A numeric offset in seconds east of UTC.
     Offset(i64),
-    Named { name: String, abbr: Option<String> },
+    /// A zone name, or the zone of an abbreviation (`abbr`).
+    Named {
+        /// The IANA zone name.
+        name: String,
+        /// The abbreviation that the text used, when it used one.
+        abbr: Option<String>,
+    },
 }
 
 enum Tok {
@@ -320,13 +336,18 @@ pub fn parse_instant(
     if text.is_empty() || text == "0" {
         return Err(Error::ParseEmpty);
     }
+    let state = state_for(ctx, words, opts)?;
+    state.parse(&normalize(text))
+}
+
+fn state_for<'a>(ctx: &'a Context, words: &'a WordTable, opts: &'a Options) -> Result<State<'a>> {
     let (Clock::Fixed(clock) | Clock::Running(clock)) = ctx.clock() else {
         return Err(Error::ParseUnrecognized);
     };
     let zone = ctx.zone().unwrap_or("Etc/UTC").to_owned();
     let now_utc = epoch_from_fields(&clock.fields.map(i64::from)).map_err(invalid)?;
     let now_local = local_of(&zone, now_utc)?;
-    let state = State {
+    Ok(State {
         ctx,
         words,
         opts,
@@ -334,8 +355,7 @@ pub fn parse_instant(
         now_utc,
         now_local,
         period_sep: ctx.get("periodtimeseparator").is_ok_and(|v| v == "1"),
-    };
-    state.parse(&normalize(text))
+    })
 }
 
 impl State<'_> {
@@ -1031,6 +1051,8 @@ impl State<'_> {
             fields: local_of(&self.zone, utc)?,
             zone: self.zone.clone(),
             source_zone,
+            utc,
+            source: source.clone(),
         })
     }
 }

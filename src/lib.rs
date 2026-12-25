@@ -6,6 +6,7 @@
 pub mod arithmetic;
 pub mod business;
 pub mod calendar;
+pub mod compare;
 pub mod date_set;
 pub mod error;
 pub mod format;

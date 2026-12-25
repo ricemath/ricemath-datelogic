@@ -635,6 +635,14 @@ Else use the numeric form. An offset that no zone has used, and that is a multip
 within 14 hours, is supported and labelled `GMT` and the signed hours. A repeated local hour in a
 zone name or a bare abbreviation takes the standard reading.
 
+## DL-14 open points
+
+- Eight scenarios of date-only and time-only parsing in French, German, Swedish and Dutch need the
+  word data of those languages. The word table has only English; a later language task adds them.
+- The scenario `["x", "2040-02-29"]` reads one letter as a zone with the offset +11:00. The
+  scenarios do not give the rule for the other letters, so this version does not read a letter as
+  a zone.
+
 ## DL-24: navigation
 
 - The first given clock field decides the step: hour = one day, minute = one hour, second = one
