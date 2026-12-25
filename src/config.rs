@@ -79,6 +79,7 @@ pub struct Config {
     range_text: String,
     all_hours_text: Option<String>,
     explicit: Vec<String>,
+    raw: Vec<(String, String)>,
     zone_service: bool,
 }
 
@@ -140,9 +141,15 @@ impl Config {
             range_text: get("repeatrange"),
             all_hours_text: None,
             explicit: Vec::new(),
+            raw: Vec::new(),
             zone_service: true,
             ctx,
         }
+    }
+
+    fn remember(&mut self, key: &str, value: &str) {
+        self.raw.retain(|(k, _)| k != key);
+        self.raw.push((key.to_string(), value.to_string()));
     }
 
     /// Say whether the configuration has a zone service. Without one, the settings `FixedClock`,
@@ -216,8 +223,10 @@ impl Config {
             "ignore" => {}
             "restoredefaults" => {
                 let zone_service = self.zone_service;
+                let clock = self.ctx.clock().clone();
                 *self = Config::new(Context::new());
                 self.zone_service = zone_service;
+                self.ctx.keep_clock(clock);
                 self.language_text = "english".to_string();
             }
             "settingsfile" => {
@@ -336,6 +345,7 @@ impl Config {
                     return invalid(report);
                 }
                 self.ctx = next;
+                self.remember(&key, value.trim());
                 self.explicit.push(key);
             }
             "businessdaystart" | "businessdayend" => {
@@ -365,6 +375,9 @@ impl Config {
             }
             _ => match self.ctx.set(&key, value) {
                 Ok(Outcome::Stored | Outcome::Deprecated | Outcome::FileRequested(_)) => {
+                    if key == "weekonerule" {
+                        self.remember(&key, value.trim());
+                    }
                     self.explicit.push(key);
                 }
                 Err(Error::SetUnknownOption) => report.diagnostics.push("unknown-setting"),
@@ -432,6 +445,9 @@ impl Config {
     /// [`Error::SetUnknownOption`] for a name that is not a setting.
     pub fn get_text(&self, name: &str) -> crate::Result<String> {
         let key = name.trim().to_ascii_lowercase();
+        if let Some((_, text)) = self.raw.iter().find(|(k, _)| *k == key) {
+            return Ok(text.clone());
+        }
         Ok(match key.as_str() {
             "numericdateorder" => self.order_text.clone(),
             "language" => self.language_text.clone(),

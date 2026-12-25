@@ -272,7 +272,9 @@ fn construct(request: &Json) -> Outcome {
     let source = Config::default();
     let mut made = source.clone();
     let mut ignored = Report::default();
-    if route.contains("changed") || route.contains("with settings") {
+    if (route.contains("changed") && !route.contains("unchanged"))
+        || route.contains("with settings")
+    {
         made.set("NumericDateOrder", "non-US", &reader, &mut ignored);
     }
     let (calendar, zones) = if route.starts_with("calendar service") {

@@ -566,6 +566,11 @@ impl Context {
         Ok(outcome)
     }
 
+    /// Set the clock as it was (used when the settings go back to their defaults).
+    pub fn keep_clock(&mut self, clock: Clock) {
+        self.clock = clock;
+    }
+
     /// Go back to the system clock (no fixed or running clock).
     pub fn use_system_clock(&mut self) {
         self.clock = Clock::System;
