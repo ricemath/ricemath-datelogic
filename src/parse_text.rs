@@ -368,6 +368,13 @@ pub fn parse_instant(
     if text.is_empty() || text == "0" {
         return Err(Error::ParseEmpty);
     }
+    // The encoding ASCII carries no letters outside ASCII (`среда` is not a date word there).
+    let ascii = ctx
+        .get("encoding")
+        .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"));
+    if ascii && !text.is_ascii() {
+        return Err(Error::ParseUnrecognized);
+    }
     let state = state_for(ctx, words, opts)?;
     state.parse(&normalize(text))
 }
