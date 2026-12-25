@@ -614,4 +614,39 @@ mod tests {
         assert_eq!(c.list(2044).unwrap()[0].date, [2044, 1, 1]);
         assert_eq!(c.list(2045).unwrap()[0].date, [2045, 1, 2]);
     }
+
+    #[test]
+    fn working_moments_next_previous_and_nearest_move_over_holidays() {
+        let c = calendar(&[("Mar 5", "A"), ("Mar 6", "B")]);
+        let at = [2040, 3, 3, 10, 0, 0];
+        assert_eq!(c.next(at, 0, false), Ok([2040, 3, 7, 10, 0, 0]));
+        assert_eq!(c.next(at, 1, true), Ok([2040, 3, 8, 9, 0, 0]));
+        assert_eq!(c.previous(at, 1, false), Ok([2040, 3, 2, 10, 0, 0]));
+        assert_eq!(c.nearest(at, Some(false)), Ok([2040, 3, 2, 10, 0, 0]));
+        assert_eq!(c.is_working_moment([2040, 3, 7, 17, 0, 1], true), Ok(false));
+        assert_eq!(c.is_working_moment([2040, 3, 7, 17, 0, 0], true), Ok(true));
+    }
+
+    #[test]
+    fn a_bad_date_is_a_typed_error_in_the_business_moves() {
+        let c = calendar(&[]);
+        for bad in [
+            [0, 1, 1, 0, 0, 0],
+            [2040, 13, 1, 0, 0, 0],
+            [10_000, 1, 1, 0, 0, 0],
+        ] {
+            assert_eq!(c.next(bad, 1, true), Err(Error::DatesOutOfRange));
+            assert_eq!(c.previous(bad, 0, false), Err(Error::DatesOutOfRange));
+            assert_eq!(c.nearest(bad, None), Err(Error::DatesOutOfRange));
+            assert_eq!(c.is_working_moment(bad, true), Err(Error::DatesOutOfRange));
+        }
+        assert_eq!(
+            c.next([9999, 12, 31, 10, 0, 0], u32::MAX, false),
+            Err(Error::DatesOutOfRange)
+        );
+        assert_eq!(
+            c.previous([1, 1, 1, 10, 0, 0], 5, false),
+            Err(Error::DatesOutOfRange)
+        );
+    }
 }
