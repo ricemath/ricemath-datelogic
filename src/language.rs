@@ -337,3 +337,25 @@ mod tests {
         assert_eq!(table.weekday_of(""), None);
     }
 }
+
+#[cfg(test)]
+mod extra_tests {
+    use super::*;
+
+    #[test]
+    fn day_words_map_to_english() {
+        let table = WordTable::for_language("French").unwrap_or_else(WordTable::english);
+        assert_eq!(table.relative_day("Demain"), "tomorrow");
+        assert_eq!(table.relative_day("hier"), "yesterday");
+        assert_eq!(table.relative_day("lundi"), "lundi");
+        assert_eq!(WordTable::english().relative_day("demain"), "demain");
+    }
+
+    #[test]
+    fn dutch_and_swedish_months() {
+        let dutch = WordTable::for_language("dutch");
+        assert_eq!(dutch.and_then(|t| t.month_of("mrt")), Some(3));
+        let swedish = WordTable::for_language("Swedish");
+        assert_eq!(swedish.and_then(|t| t.weekday_of("söndag")), Some(7));
+    }
+}
