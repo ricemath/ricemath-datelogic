@@ -3,7 +3,7 @@
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
-use ricemath_datelogic::language::day_ordinal;
+use ricemath_datelogic::language::day_ordinal_of;
 
 /// The operations of this family.
 pub const OPERATIONS: Operations = &[("calendar.call", call as Handler)];
@@ -19,11 +19,13 @@ fn call(request: &Json) -> Outcome {
         .unwrap_or("English");
     let args = request.get("args").and_then(Json::as_list).unwrap_or(&[]);
     let result = match args {
-        [Json::Int(day)] => day_ordinal(language, *day),
+        [Json::Int(day)] => day_ordinal_of(language, *day as f64),
+        [Json::Float(day)] => day_ordinal_of(language, *day),
         _ => Err(Error::SetInvalidArguments),
     };
     match result {
-        Ok(text) => Outcome::Value(Json::Text(text)),
+        Ok(Some(text)) => Outcome::Value(Json::Text(text)),
+        Ok(None) => Outcome::Value(Json::Null),
         Err(error) => Outcome::from_error(error),
     }
 }
