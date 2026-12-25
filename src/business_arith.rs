@@ -172,8 +172,8 @@ fn position(cal: &Calendar, date: Instant) -> Result<(i64, i64)> {
 /// The date that gives `date` when the business interval is added, if there is one. The date must
 /// be a working moment. The rest of the interval is taken away in working time, then the years
 /// and months in the calendar; a candidate outside working time is replaced by the start of the
-/// next or of the earlier work day. The first candidate that gives the position of `date` when
-/// the interval is added again is the answer.
+/// next or of the earlier work day. The first candidate that gives the day or the position of
+/// `date` when the interval is added again is the answer.
 ///
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for a standard interval, a date outside working time or
@@ -216,8 +216,13 @@ pub fn invert_business_in(
     }
     let target = position(cal, date)?;
     for candidate in candidates {
-        let forward = add_business_in(cal, candidate, interval, false, day_start, schedule);
-        if forward.and_then(|f| position(cal, f)) == Ok(target) {
+        let Ok(forward) = add_business_in(cal, candidate, interval, false, day_start, schedule)
+        else {
+            continue;
+        };
+        let same_day =
+            forward.epoch_seconds().div_euclid(86_400) == date.epoch_seconds().div_euclid(86_400);
+        if same_day || position(cal, forward) == Ok(target) {
             return Ok(candidate);
         }
     }
