@@ -313,6 +313,72 @@ fn recurrence_on(
     }
 }
 
+/// The text that stands for a value in a calculation.
+fn calc_text(value: &mut ValueItem) -> String {
+    match value.kind() {
+        Kind::Date => {
+            let f = value.fields(None);
+            match f.as_slice() {
+                [y, mo, d, h, mi, sec] => {
+                    format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{sec:02}")
+                }
+                _ => String::new(),
+            }
+        }
+        _ if !value.input().is_empty() => value.input().to_owned(),
+        _ => value.serialized(None),
+    }
+}
+
+fn member(name: &str, value: Json) -> (String, Json) {
+    (name.to_owned(), value)
+}
+
+/// Runs a small session of the arithmetic family: two operands and one calculation.
+fn calculate(
+    items: &mut HashMap<String, Item>,
+    left: (&str, &str),
+    right: &Json,
+    extra: &[Json],
+) -> Option<(String, String)> {
+    let right_name = right.get("value").and_then(Json::as_text)?;
+    let mut texts = Vec::new();
+    for (name, slot) in [(left.0, "l"), (right_name, "r")] {
+        let value = items.get_mut(name)?.as_value_mut()?;
+        let kind = value.kind();
+        let text = calc_text(value);
+        let action = if kind == Kind::Date {
+            vec![
+                member("do", Json::Text("date".to_owned())),
+                member("name", Json::Text(slot.to_owned())),
+                member("text", Json::Text(text)),
+            ]
+        } else {
+            vec![
+                member("do", Json::Text("interval".to_owned())),
+                member("name", Json::Text(slot.to_owned())),
+                member("text", Json::Text(text)),
+            ]
+        };
+        texts.push(Json::Object(action));
+    }
+    texts.push(Json::Object(vec![
+        member("do", Json::Text("calculate".to_owned())),
+        member("left", Json::Text("l".to_owned())),
+        member("right", Json::Text("r".to_owned())),
+        member("name", Json::Text("o".to_owned())),
+        member("args", Json::List(extra.to_vec())),
+    ]));
+    let request = Json::Object(vec![member("actions", Json::List(texts))]);
+    let handler = crate::table::lookup("arithmetic", "arithmetic.session")?;
+    let Outcome::Value(Json::List(records)) = handler(&request) else {
+        return None;
+    };
+    let last = records.last()?;
+    let text = |key: &str| last.get(key).and_then(Json::as_text).unwrap_or("").to_owned();
+    Some((text("value"), text("error")))
+}
+
 /// Runs one action on a named value.
 fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
     let Some(name) = action.get("on").and_then(Json::as_text) else {
@@ -333,6 +399,25 @@ fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
     }
     if let Some(done) = recurrence_action(items, name, what, args) {
         return done;
+    }
+    if matches!(what, "add" | "difference" | "sum") {
+        let Some(right) = args.first() else {
+            return rejected();
+        };
+        let extra: &[Json] = match what {
+            "difference" => &args[1..],
+            "sum" => &[],
+            _ => &args[1..],
+        };
+        let Some((value, error)) = calculate(items, (name, ""), right, extra) else {
+            return rejected();
+        };
+        let first = if what == "add" && value.is_empty() {
+            Json::Null
+        } else {
+            Json::Text(value)
+        };
+        return reply(Json::List(vec![first, Json::Text(error)]));
     }
     let Some(item) = items.get_mut(name) else {
         return rejected();
