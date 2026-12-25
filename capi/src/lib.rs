@@ -11,7 +11,11 @@
 //! * The library reads no clock, no file and no environment.
 //!
 //! The header `include/ricemath_datelogic.h` is written from this file by `tools/gen_capi.py`.
-#![allow(non_camel_case_types, clippy::missing_safety_doc, clippy::too_many_arguments)]
+#![allow(
+    non_camel_case_types,
+    clippy::missing_safety_doc,
+    clippy::too_many_arguments
+)]
 
 use ricemath_datelogic::calendar;
 use ricemath_datelogic::error::Error;
@@ -334,7 +338,9 @@ pub unsafe extern "C" fn rm_datelogic_calendar_day_of_year(
 ) -> i32 {
     run(detail, || {
         let out = output(out, 3)?;
-        *out = calendar::day_of_year(year, month, day).map_err(typed)?.into();
+        *out = calendar::day_of_year(year, month, day)
+            .map_err(typed)?
+            .into();
         Ok(())
     })
 }
@@ -446,8 +452,9 @@ pub unsafe extern "C" fn rm_datelogic_arithmetic_add_fields(
         let fields = [
             f.years, f.months, f.weeks, f.days, f.hours, f.minutes, f.seconds,
         ];
-        let result = ricemath_datelogic::arithmetic::add_fields(to_instant(v)?, fields, subtract != 0)
-            .map_err(typed)?;
+        let result =
+            ricemath_datelogic::arithmetic::add_fields(to_instant(v)?, fields, subtract != 0)
+                .map_err(typed)?;
         *out = from_fields(result.utc_fields());
         Ok(())
     })
