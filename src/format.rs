@@ -233,7 +233,7 @@ impl Render<'_> {
     }
 
     fn am_pm(&self) -> &'static str {
-        if self.m.fields[3] < 12 { "AM" } else { "PM" }
+        self.words.period(self.m.fields[3] >= 12)
     }
 
     fn weekday_name(&self, n: i64, short: bool) -> String {
@@ -255,6 +255,9 @@ impl Render<'_> {
     }
 
     fn weekday_letter(&self, n: i64) -> String {
+        if let Some(letter) = self.words.weekday_letter(n) {
+            return letter.to_owned();
+        }
         usize::try_from(n - 1)
             .ok()
             .and_then(|i| WEEKDAY_LETTERS.get(i))
@@ -313,7 +316,7 @@ impl Render<'_> {
             'a' => self.weekday_name(self.weekday, true),
             'A' => self.weekday_name(self.weekday, false),
             'w' => self.weekday.to_string(),
-            'E' => ordinal(d),
+            'E' => self.words.ordinal(d),
             'H' => format!("{h:02}"),
             'k' => format!("{h:2}"),
             'i' => format!("{:2}", self.hour12()),
@@ -414,8 +417,8 @@ impl Render<'_> {
             "v" => Some(self.weekday_letter(in_range(7)?)),
             "B" => Some(self.month_name(in_range(12)?, false)),
             "b" => Some(self.month_name(in_range(12)?, true)),
-            "p" => Some(if in_range(2)? == 1 { "AM" } else { "PM" }.to_owned()),
-            "E" => Some(ordinal(in_range(53)?)),
+            "p" => Some(self.words.period(in_range(2)? != 1).to_owned()),
+            "E" => Some(self.words.ordinal(in_range(53)?)),
             _ => None,
         }
     }
