@@ -149,9 +149,9 @@ impl Calendar {
             let kind = if text.contains('*') {
                 read_recurrence(text, ctx, words)
             } else {
-                date_of(text, ctx, words).and_then(|(year, month, day)| match year {
-                    Some(y) => Some(Kind::Dated([y, month, day])),
-                    None => Some(Kind::Yearly(month, day)),
+                date_of(text, ctx, words).map(|(year, month, day)| match year {
+                    Some(y) => Kind::Dated([y, month, day]),
+                    None => Kind::Yearly(month, day),
                 })
             };
             if let Some(kind) = kind {
@@ -328,7 +328,7 @@ impl Calendar {
                 Kind::Dated(_) => {}
             }
         }
-        found.sort_by(|a, b| (a.0, a.1, a.2).cmp(&(b.0, b.1, b.2)));
+        found.sort_by_key(|a| (a.0, a.1, a.2));
         let mut days: Vec<HolidayDay> = Vec::new();
         for (date, _, _, name) in found {
             match days.last_mut() {
