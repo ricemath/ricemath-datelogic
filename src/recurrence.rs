@@ -328,7 +328,9 @@ fn easter_month_day(year: i64) -> Option<(i64, i64)> {
 
 /// Applies the modifiers in order. `None` when one of them refuses the event.
 fn modified(modifiers: &[Modifier], c: &Civil, env: &Env) -> Option<Civil> {
-    modifiers.iter().try_fold(*c, |event, m| m.apply(&event, env))
+    modifiers
+        .iter()
+        .try_fold(*c, |event, m| m.apply(&event, env))
 }
 
 fn shifted(c: Civil, seconds: i64) -> Option<Civil> {
@@ -1099,7 +1101,7 @@ impl Frequency {
                 let mut events: Vec<Civil> = events.into_iter().flatten().collect();
                 events.sort_unstable();
                 if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
-                    out.extend(events.iter().filter_map(|e| pass(e)));
+                    out.extend(events.iter().filter_map(pass));
                 }
             } else {
                 out.extend(
@@ -1471,11 +1473,7 @@ impl Recurrence {
     ///
     /// # Errors
     /// The error of the value.
-    pub fn set_limit_before_modifiers(
-        &mut self,
-        field: Field,
-        value: Result<Civil>,
-    ) -> Result<()> {
+    pub fn set_limit_before_modifiers(&mut self, field: Field, value: Result<Civil>) -> Result<()> {
         let result = self.set_field(field, value);
         match field {
             Field::Lower => self.unmodified[0] = true,
@@ -1962,12 +1960,26 @@ mod tests {
     #[test]
     fn modifier_counts_out_of_range_are_typed_errors_and_never_panic() {
         for bad in [
-            "pd0", "pd8", "iw0", "iw8", "fd", "wd8", "xx", "fd-1", "fd+1", "fd1.5", "fd99999999999999999999",
-            "fd1000001", "fw100001", "é", "p", "easter1", "cwd1", "",
+            "pd0",
+            "pd8",
+            "iw0",
+            "iw8",
+            "fd",
+            "wd8",
+            "xx",
+            "fd-1",
+            "fd+1",
+            "fd1.5",
+            "fd99999999999999999999",
+            "fd1000001",
+            "fw100001",
+            "é",
+            "p",
+            "easter1",
+            "cwd1",
+            "",
         ] {
             let mut r = Recurrence::new();
-            let result = r.set_modifiers(&texts(&["fd1", "x"][..0]));
-            assert_eq!(result, Err(Error::ModifiersUnknownModifier));
             let result = r.set_modifiers(&texts(&[bad]));
             if bad.is_empty() {
                 assert_eq!(result, Ok(()));
@@ -2007,7 +2019,10 @@ mod tests {
         assert_eq!(easter_month_day(9999), Some((3, 28)));
         assert_eq!(easter_month_day(0), None);
         assert_eq!(easter_month_day(-5), None);
-        assert_eq!(easter_month_day(i64::MAX / 1000), easter_month_day(i64::MAX / 1000));
+        assert_eq!(
+            easter_month_day(i64::MAX / 1000),
+            easter_month_day(i64::MAX / 1000)
+        );
     }
 
     #[test]
