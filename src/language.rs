@@ -140,9 +140,9 @@ pub enum OrdinalStyle {
     Period,
     /// `1`
     Plain,
-    /// `bir`, `iki` (Turkish number words up to 31).
     /// `1ste`, `2de`, `8ste`, `20ste`.
     Dutch,
+    /// `bir`, `iki` (Turkish number words up to 31).
     TurkishWords,
 }
 
