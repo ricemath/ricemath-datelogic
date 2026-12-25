@@ -12,7 +12,6 @@ use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::recurrence::{Env, shown};
 use ricemath_datelogic::settings::{Context, RepeatRange};
 use ricemath_datelogic::week::WeekRules;
-use ricemath_datelogic::working::{self, Hours};
 use ricemath_datelogic::zone::context::{UNIVERSAL_ZONE, ZoneContext};
 use ricemath_datelogic::zone::convert::{self, Place};
 use ricemath_datelogic::zone::names::{Arg, Item, SetOutcome};
@@ -328,59 +327,55 @@ fn act(
             value_record(Json::Null)
         }
         "working" => {
-            let checked = match action.get("check_time") {
-                Some(Json::Int(0)) | None => false,
-                Some(Json::Int(_)) => true,
+            let check_time = match action.get("check_time") {
+                Some(Json::Int(0)) => false,
+                Some(Json::Int(1)) => true,
                 _ => return rejected(),
             };
-            let hours = Hours::from_context(&session.context);
             let (working, status) = match at {
-                Some(f) if checked => (
-                    Json::Int(i64::from(working::is_working_time(&calendar, hours, f))),
-                    0,
-                ),
-                Some(f) => (
-                    Json::Int(i64::from(calendar.is_working_day([f[0], f[1], f[2]]))),
-                    0,
-                ),
+                Some(f) => match calendar.is_working_moment(f, check_time) {
+                    Ok(w) => (Json::Int(i64::from(w)), 0),
+                    Err(_) => (Json::Null, 1),
+                },
                 None => (Json::Null, 1),
             };
             if session.text_profile {
-                return value_record(Json::Object(vec![member("working", working)]));
+                let shown_value = if status == 0 { working } else { text("") };
+                return value_record(Json::Object(vec![member("working", shown_value)]));
             }
-            let error = if status == 0 {
-                ""
-            } else {
-                "parse/unrecognized"
-            };
             value_record(Json::Object(vec![
-                member("error", text(error)),
+                member("error", text(if status == 0 { "" } else { "present" })),
                 member("parse_status", Json::Int(status)),
                 member("working", working),
             ]))
         }
         "next" | "previous" => {
-            let (Some(f), Some(Json::Int(days)), Some(Json::Int(check))) =
-                (at, action.get("offset"), action.get("check_time"))
+            let (Some(Json::Int(offset)), Some(Json::Int(check))) =
+                (action.get("offset"), action.get("check_time"))
             else {
                 return rejected();
             };
-            let hours = Hours::from_context(&session.context);
-            let moved = working::step(&calendar, hours, f, *days, kind == "previous", *check != 0);
-            value_record(text(&moved.map_or(String::new(), |m| shown(&m))))
+            let (Ok(offset), true) = (u32::try_from(*offset), matches!(check, 0 | 1)) else {
+                return rejected();
+            };
+            let moved = at.and_then(|f| {
+                if kind == "next" {
+                    calendar.next(f, offset, *check == 1).ok()
+                } else {
+                    calendar.previous(f, offset, *check == 1).ok()
+                }
+            });
+            value_record(text(&moved.map_or(String::new(), |f| shown(&f))))
         }
         "events" => events_action(session, session.text_profile, events, action),
         "nearest" => {
-            let Some(f) = at else { return rejected() };
             let later = match action.get("later") {
-                Some(Json::Int(n)) => *n != 0,
-                _ => session
-                    .context
-                    .get("NearestPrefersLater")
-                    .map_or(true, |v| v != "0"),
+                None | Some(Json::Null) => None,
+                Some(Json::Int(n)) => Some(*n != 0),
+                Some(_) => return rejected(),
             };
-            let moved = working::nearest(&calendar, f, later);
-            value_record(text(&moved.map_or(String::new(), |m| shown(&m))))
+            let moved = at.and_then(|f| calendar.nearest(f, later).ok());
+            value_record(text(&moved.map_or(String::new(), |f| shown(&f))))
         }
         "convert" => {
             let (Some(from), Some(to)) = (
