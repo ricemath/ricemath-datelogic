@@ -57,7 +57,7 @@ pub(super) fn table() -> WordTable {
         months: [
             n("januari", &["jan"]),
             n("februari", &["feb"]),
-            n("maart", &["mrt", "maa"]),
+            n("maart", &["maa", "mrt"]),
             n("april", &["apr"]),
             n("mei", &["mei"]),
             n("juni", &["jun"]),
