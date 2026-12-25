@@ -233,13 +233,16 @@ impl Render<'_> {
     }
 
     fn am_pm(&self) -> &'static str {
+        self.am_pm_text(self.m.fields[3] >= 12)
+    }
+
+    fn am_pm_text(&self, pm: bool) -> &'static str {
         let extra = &self.words.extra;
-        if self.m.fields[3] < 12 {
-            if extra.am.is_empty() { "AM" } else { extra.am }
-        } else if extra.pm.is_empty() {
-            "PM"
-        } else {
-            extra.pm
+        match (pm, extra.am.is_empty(), extra.pm.is_empty()) {
+            (false, true, _) => "AM",
+            (false, false, _) => extra.am,
+            (true, _, true) => "PM",
+            (true, _, false) => extra.pm,
         }
     }
 
@@ -425,8 +428,8 @@ impl Render<'_> {
             "v" => Some(self.weekday_letter(in_range(7)?)),
             "B" => Some(self.month_name(in_range(12)?, false)),
             "b" => Some(self.month_name(in_range(12)?, true)),
-            "p" => Some(if in_range(2)? == 1 { "AM" } else { "PM" }.to_owned()),
-            "E" => Some(ordinal(in_range(53)?)),
+            "p" => Some(self.am_pm_text(in_range(2)? == 2).to_owned()),
+            "E" => Some(self.words.extra.ordinal.text(in_range(53)?)),
             _ => None,
         }
     }

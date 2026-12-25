@@ -417,6 +417,12 @@ impl State<'_> {
                         || self.words.weekday_of(word).is_some())
                 {
                     *chunk = word.to_owned();
+                } else if self.words.extra.ordinal_dot
+                    && (1..=2).contains(&word.len())
+                    && word.bytes().all(|b| b.is_ascii_digit())
+                {
+                    // A day number can end with a period (`29.` in German).
+                    *chunk = word.to_owned();
                 }
             }
         }
@@ -838,6 +844,18 @@ impl State<'_> {
 
     fn expression(&self, original: &[String], low: &[&str]) -> Result<Part> {
         let mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
+        // A language with its own day words does not accept the English day words.
+        if !self.words.extra.tomorrow.is_empty()
+            && low.iter().zip(&mapped).any(|(own, english)| {
+                own == english
+                    && matches!(
+                        *own,
+                        "today" | "tomorrow" | "yesterday" | "overmorrow" | "ereyesterday"
+                    )
+            })
+        {
+            return Err(Error::ParseUnrecognized);
+        }
         let low = &mapped[..];
         let today = self.today();
         let limit = |skip: bool| {
