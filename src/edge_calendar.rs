@@ -63,8 +63,9 @@ pub fn civil_fields(text: &str) -> Result<[i64; 6]> {
 /// # Errors
 /// [`Error::SetInvalidArguments`] for a number outside 1 to 7.
 pub fn weekday_name(number: i64) -> Result<&'static str> {
-    usize::try_from(number - 1)
-        .ok()
+    number
+        .checked_sub(1)
+        .and_then(|i| usize::try_from(i).ok())
         .and_then(|i| WEEKDAYS.get(i))
         .copied()
         .ok_or(Error::SetInvalidArguments)
