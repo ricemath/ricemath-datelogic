@@ -286,6 +286,7 @@ impl Session {
                 let slot = match action.get("text").and_then(Json::as_text) {
                     Some(input) => self.parse_interval(input, args),
                     None => IntervalSlot {
+                        carry: false,
                         value: Some(Interval::zero()),
                         error: None,
                         input: String::new(),
@@ -313,6 +314,7 @@ impl Session {
                 let kind = Kind::from_name(action.get("to").and_then(Json::as_text)?)?;
                 let slot = self.interval(name)?;
                 let converted = IntervalSlot {
+                    carry: false,
                     value: slot.value.map(|v| v.convert(kind, &self.schedule)),
                     error: slot.error,
                     input: slot.input.clone(),
@@ -443,6 +445,7 @@ impl Session {
         Some(match outcome {
             Ok(value) => {
                 let new = IntervalSlot {
+                    carry: false,
                     value: Some(value),
                     error: None,
                     input,
@@ -451,6 +454,7 @@ impl Session {
             }
             Err(error) => {
                 let old = IntervalSlot {
+                    carry: false,
                     value: current,
                     error: None,
                     input,
@@ -582,11 +586,13 @@ impl Session {
     fn store_result(&mut self, name: &str, result: Result<Interval, Error>) -> Json {
         let slot = match result {
             Ok(value) => IntervalSlot {
+                carry: true,
                 value: Some(value),
                 error: None,
                 input: String::new(),
             },
             Err(error) => IntervalSlot {
+                carry: true,
                 value: None,
                 error: Some(error),
                 input: String::new(),
