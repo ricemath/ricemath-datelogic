@@ -74,7 +74,7 @@ impl WordTable {
                 month("June", "Jun"),
                 month("July", "Jul"),
                 month("August", "Aug"),
-                month("September", "Sep"),
+                Names::new("September", &["Sep", "Sept"]),
                 month("October", "Oct"),
                 month("November", "Nov"),
                 month("December", "Dec"),
@@ -92,6 +92,12 @@ impl WordTable {
         }
     }
 
+    /// The table of the selected language. A language that is not available keeps the English
+    /// names (decision: the scenario for Hungarian shows this).
+    pub fn selected(name: &str) -> Self {
+        Self::for_language(name).unwrap_or_else(Self::english)
+    }
+
     /// The table of a language, by its English name (`French`, `German`, `Spanish`), ignoring
     /// letter case. Names come from the Unicode CLDR 49.1.0, `ca-gregorian.json` of the language
     /// (formatting names, wide and abbreviated, without the final period). `None` for another
@@ -99,7 +105,7 @@ impl WordTable {
     pub fn for_language(name: &str) -> Option<Self> {
         type Pairs<'a> = &'a [(&'a str, &'a str)];
         let (months, weekdays): (Pairs, Pairs) = match name.to_lowercase().as_str() {
-            "english" => return Some(Self::english()),
+            "english" | "en" | "en_us" | "en-us" => return Some(Self::english()),
             "french" => (
                 &[
                     ("janvier", "janv"),
@@ -357,5 +363,54 @@ mod extra_tests {
         assert_eq!(dutch.and_then(|t| t.month_of("mrt")), Some(3));
         let swedish = WordTable::for_language("Swedish");
         assert_eq!(swedish.and_then(|t| t.weekday_of("söndag")), Some(7));
+    }
+}
+
+/// The text of a day of the month with its ordinal suffix, for example `22nd`, in the selected
+/// language. Only English has ordinal text in this version; a language that is not available
+/// keeps the English text.
+///
+/// # Errors
+/// [`crate::Error::SetInvalidArguments`] for a day outside 1 to 31.
+pub fn day_ordinal(_language: &str, day: i64) -> crate::Result<String> {
+    if !(1..=31).contains(&day) {
+        return Err(crate::Error::SetInvalidArguments);
+    }
+    let suffix = match (day % 100, day % 10) {
+        (11..=13, _) => "th",
+        (_, 1) => "st",
+        (_, 2) => "nd",
+        (_, 3) => "rd",
+        _ => "th",
+    };
+    Ok(format!("{day}{suffix}"))
+}
+
+#[cfg(test)]
+mod selection_tests {
+    use super::*;
+
+    #[test]
+    fn a_language_that_is_not_available_keeps_english_names() {
+        assert_eq!(WordTable::selected("Hungarian"), WordTable::english());
+        assert_eq!(WordTable::selected("en_us"), WordTable::english());
+        assert_eq!(WordTable::selected(""), WordTable::english());
+    }
+
+    #[test]
+    fn day_ordinals_have_the_english_suffixes_and_bad_days_are_errors() {
+        let got: Vec<String> = [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31]
+            .iter()
+            .map(|d| day_ordinal("English", *d).unwrap())
+            .collect();
+        assert_eq!(
+            got,
+            [
+                "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st"
+            ]
+        );
+        for bad in [0, -1, 32, i64::MAX, i64::MIN] {
+            assert!(day_ordinal("English", bad).is_err());
+        }
     }
 }

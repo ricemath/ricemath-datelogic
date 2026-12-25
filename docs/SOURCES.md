@@ -142,3 +142,8 @@ further source with its licence.
   `spec/features/recurrence/frequency-grammar.feature`. Month and weekday names come from the
   English `WordTable`.
 * Week numbers follow ISO 8601 week dates with the configured week rules.
+* Language selection (DL-40): the English words `overmorrow`, `ereyesterday`, `from now`, the
+  short form `Sept` and the day ordinals (`1st`, `2nd`, `3rd`, `4th`, `11th`) come from the
+  scenarios of `spec/features/languages/phrases.feature` and
+  `spec/features/day-ordinal/localized-day-ordinal.feature`. The aliases `en`, `en_us` and
+  `en-us` come from `spec/features/languages/selectors.feature`.
