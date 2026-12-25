@@ -311,6 +311,18 @@ impl WordTable {
         if ago {
             out.push("ago".to_owned());
         }
+        // A language without a word for `of` (Finnish `viimeinen perjantai joka kuukausi`):
+        // a weekday after a count word and before a month or `every` gets `of`.
+        let is_weekday = |w: &str| english.weekday_of(w).is_some();
+        let mut i = 1;
+        while i + 1 < out.len() {
+            if is_weekday(&out[i]) && (english.month_of(&out[i + 1]).is_some() || out[i + 1] == "every")
+            {
+                out.insert(i + 1, "of".to_owned());
+                i += 1;
+            }
+            i += 1;
+        }
         out.join(" ")
     }
 

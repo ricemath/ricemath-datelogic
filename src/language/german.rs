@@ -6,8 +6,8 @@
 use super::{Extra, Names, OrdinalStyle, WordTable};
 
 const PHRASES: &[(&str, &str)] = &[
-    ("übermorgen", "day after tomorrow"),
-    ("uebermorgen", "day after tomorrow"),
+    ("übermorgen", "overmorrow"),
+    ("uebermorgen", "overmorrow"),
     ("letzten", "last"),
     ("letzte", "last"),
     ("nächsten", "next"),
@@ -35,6 +35,7 @@ const PHRASES: &[(&str, &str)] = &[
     ("jeden", "every"),
     ("um", "at"),
     ("mitternacht", "midnight"),
+    ("mittag", "noon"),
     ("nachm.", "pm"),
     ("nachm", "pm"),
     ("ein", "1"),
