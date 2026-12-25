@@ -456,7 +456,7 @@ impl EventSet {
                 .and_then(|next| next.time)
                 .unwrap_or(to);
             let seconds = finish - begin;
-            if seconds <= 0 || state.names.is_empty() {
+            if seconds <= 0 || (state.names.is_empty() && !combined) {
                 continue;
             }
             if combined {
