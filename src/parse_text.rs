@@ -790,7 +790,12 @@ impl State<'_> {
         let others: Vec<String> = rest
             .iter()
             .enumerate()
-            .filter(|(i, _)| weekdays.first().is_none_or(|(w, _)| w != i))
+            .filter(|(i, w)| {
+                // The word `on` before a weekday name only joins the two.
+                weekdays.first().is_none_or(|(at, _)| at != i)
+                    && !(w.eq_ignore_ascii_case("on")
+                        && weekdays.first().is_some_and(|(at, _)| *at == i + 1))
+            })
             .map(|(_, w)| w.clone())
             .collect();
         let low: Vec<String> = others.iter().map(|w| w.to_lowercase()).collect();
@@ -829,9 +834,16 @@ impl State<'_> {
                 }
             }
             Part::Keep(date) => {
-                if self
+                if self.duration_unit(&low_ref) == Some(Unit::Week) {
+                    // The weekday of the week that holds the date; the week starts on the
+                    // setting `firstweekday`.
+                    let first = i64::from(self.week_rules().first_weekday());
+                    let back = (weekday_of(date)? - first).rem_euclid(7);
+                    let forward = (wd - first).rem_euclid(7);
+                    Ok(Part::Keep(self.shift_days(date, forward - back)?))
+                } else if self
                     .duration_unit(&low_ref)
-                    .is_some_and(|u| matches!(u, Unit::Week | Unit::Month | Unit::Year))
+                    .is_some_and(|u| matches!(u, Unit::Month | Unit::Year))
                 {
                     Ok(Part::Keep(self.weekday_from(
                         self.shift_days(date, -1)?,
@@ -1121,7 +1133,11 @@ impl State<'_> {
 
     fn duration(&self, low: &[&str]) -> Result<Part> {
         let (n, unit, sign) = match low {
-            ["in", n, unit @ ..] => (count_word(n), unit_of(unit), 1),
+            ["in", n, unit @ ..] => (
+                count_word(n).or_else(|| ordinal_suffix(n)),
+                unit_of(unit),
+                1,
+            ),
             [n, unit @ .., "ago"] => (count_word(n), unit_of(unit), -1),
             [n, unit @ .., "from", "now"] => (count_word(n), unit_of(unit), 1),
             _ => (None, None, 1),
