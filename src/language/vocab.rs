@@ -167,7 +167,7 @@ mod tests {
         let table = WordTable::selected("Romanian");
         assert_eq!(
             table.translate("1 an 6 luni", PhraseKind::Duration).as_deref(),
-            Some("1 years 6 months")
+            Some("1 year 6 months")
         );
         assert_eq!(
             table.translate("ultima luni", PhraseKind::Date).as_deref(),

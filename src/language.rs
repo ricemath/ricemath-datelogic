@@ -3,7 +3,15 @@
 //! A [`WordTable`] is plain data: the names of the twelve months and the seven weekdays, each
 //! with a full form and a list of short forms. Another language fills the same structure.
 //! The English table comes from the Unicode CLDR 49.1.0 (`data/cldr-49.1.0/en/ca-gregorian.json`,
-//! formatting names, wide and abbreviated).
+//! formatting names, wide and abbreviated). The tables of Portuguese, Romanian and Spanish are in
+//! their own files in `src/language/`.
+
+mod portuguese;
+mod romanian;
+mod spanish;
+mod vocab;
+
+pub use vocab::{PhraseKind, Vocab};
 
 /// The names of one month or one weekday.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -15,7 +23,7 @@ pub struct Names {
 }
 
 impl Names {
-    fn new(full: &str, short: &[&str]) -> Self {
+    pub(crate) fn new(full: &str, short: &[&str]) -> Self {
         Self {
             full: full.to_owned(),
             short: short.iter().map(|s| (*s).to_owned()).collect(),
@@ -58,6 +66,13 @@ pub struct Extra {
     pub clock_prefix: &'static str,
     /// A day number can end with a period, as in `1. März`.
     pub ordinal_dot: bool,
+    /// The letter forms of the weekdays, Monday first (`%v`). `None`: the English letters.
+    pub weekday_letters: Option<&'static [&'static str; 7]>,
+    /// The text before and after the day number of an ordinal (`5º`, `a 5-a`). `None`: the
+    /// English suffixes (`5th`).
+    pub ordinal: Option<(&'static str, &'static str)>,
+    /// The phrase words of the language. `None`: phrases are not translated.
+    pub vocab: Option<&'static Vocab>,
 }
 
 impl WordTable {
@@ -106,6 +121,9 @@ impl WordTable {
         type Pairs<'a> = &'a [(&'a str, &'a str)];
         let (months, weekdays): (Pairs, Pairs) = match name.to_lowercase().as_str() {
             "english" | "en" | "en_us" | "en-us" => return Some(Self::english()),
+            "spanish" => return Some(spanish::table()),
+            "portuguese" => return Some(portuguese::table()),
+            "romanian" => return Some(romanian::table()),
             "french" => (
                 &[
                     ("janvier", "janv"),
@@ -154,31 +172,6 @@ impl WordTable {
                     ("Freitag", "Fr"),
                     ("Samstag", "Sa"),
                     ("Sonntag", "So"),
-                ],
-            ),
-            "spanish" => (
-                &[
-                    ("enero", "ene"),
-                    ("febrero", "feb"),
-                    ("marzo", "mar"),
-                    ("abril", "abr"),
-                    ("mayo", "may"),
-                    ("junio", "jun"),
-                    ("julio", "jul"),
-                    ("agosto", "ago"),
-                    ("septiembre", "sept"),
-                    ("octubre", "oct"),
-                    ("noviembre", "nov"),
-                    ("diciembre", "dic"),
-                ],
-                &[
-                    ("lunes", "lun"),
-                    ("martes", "mar"),
-                    ("miércoles", "mié"),
-                    ("jueves", "jue"),
-                    ("viernes", "vie"),
-                    ("sábado", "sáb"),
-                    ("domingo", "dom"),
                 ],
             ),
             "dutch" => (
@@ -247,6 +240,7 @@ impl WordTable {
                 hour_mark: "h",
                 clock_prefix: "",
                 ordinal_dot: false,
+                ..Extra::default()
             },
             "german" => Extra {
                 yesterday: "gestern",
@@ -296,7 +290,29 @@ impl WordTable {
                 return english;
             }
         }
+        if let Some(vocab) = e.vocab {
+            for (own, english) in vocab.words {
+                if *own == lower && ["yesterday", "today", "tomorrow"].contains(english) {
+                    return english;
+                }
+            }
+        }
         word
+    }
+
+    /// The text of a day of the month with its ordinal marks (`5th`, `5º`, `a 5-a`).
+    pub fn ordinal_text(&self, day: i64) -> String {
+        if let Some((before, after)) = self.extra.ordinal {
+            return format!("{before}{day}{after}");
+        }
+        let suffix = match (day % 100, day % 10) {
+            (11..=13, _) => "th",
+            (_, 1) => "st",
+            (_, 2) => "nd",
+            (_, 3) => "rd",
+            _ => "th",
+        };
+        format!("{day}{suffix}")
     }
 
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
@@ -367,23 +383,16 @@ mod extra_tests {
 }
 
 /// The text of a day of the month with its ordinal suffix, for example `22nd`, in the selected
-/// language. Only English has ordinal text in this version; a language that is not available
-/// keeps the English text.
+/// language. English, Portuguese, Romanian and Spanish have ordinal text in this version; another
+/// language keeps the English text.
 ///
 /// # Errors
 /// [`crate::Error::SetInvalidArguments`] for a day outside 1 to 31.
-pub fn day_ordinal(_language: &str, day: i64) -> crate::Result<String> {
+pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
     if !(1..=31).contains(&day) {
         return Err(crate::Error::SetInvalidArguments);
     }
-    let suffix = match (day % 100, day % 10) {
-        (11..=13, _) => "th",
-        (_, 1) => "st",
-        (_, 2) => "nd",
-        (_, 3) => "rd",
-        _ => "th",
-    };
-    Ok(format!("{day}{suffix}"))
+    Ok(WordTable::selected(language).ordinal_text(day))
 }
 
 #[cfg(test)]

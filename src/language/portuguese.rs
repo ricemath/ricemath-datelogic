@@ -10,7 +10,7 @@
 use super::vocab::Vocab;
 use super::{Extra, Names, WordTable};
 
-const VOCAB: Vocab = Vocab {
+static VOCAB: Vocab = Vocab {
     words: &[
         ("ontem", "yesterday"),
         ("hoje", "today"),

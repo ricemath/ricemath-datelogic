@@ -4,6 +4,7 @@ use super::parsing::words_of;
 use super::rendering::{moment_of, texts};
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
+use ricemath_datelogic::language::{PhraseKind, WordTable};
 use ricemath_datelogic::interval::{Interval, ParseOptions, Schedule};
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::recurrence::{Env, Recurrence, shown};
@@ -35,9 +36,27 @@ fn shown_fields([y, m, d, h, mi, s]: [i64; 6]) -> String {
     format!("{y:04}-{m:02}-{d:02} {h:02}:{mi:02}:{s:02}")
 }
 
+/// The phrase in English words for the parsers, with the English table; `None` when the
+/// language does not know a word of the phrase.
+fn english_of(words: &WordTable, input: &str, kind: PhraseKind) -> Option<String> {
+    words.translate(input, kind)
+}
+
 fn parse(context: &Context, input: &str) -> Json {
     let words = words_of(context);
-    match parse_instant(input, context, &words, &Options::default()) {
+    let Some(input) = english_of(&words, input, PhraseKind::Date) else {
+        return object(vec![
+            ("status", Json::Int(1)),
+            ("value", text("")),
+            ("error", text("parse/unrecognized")),
+        ]);
+    };
+    let words = if words.extra.vocab.is_some() {
+        WordTable::english()
+    } else {
+        words
+    };
+    match parse_instant(&input, context, &words, &Options::default()) {
         Ok(found) => object(vec![
             ("status", Json::Int(0)),
             ("value", text(&shown_fields(found.fields))),
@@ -54,21 +73,36 @@ fn parse(context: &Context, input: &str) -> Json {
 /// A time of day on the date of the clock.
 fn parse_time(context: &Context, input: &str) -> Json {
     let words = words_of(context);
-    match parse_instant(input, context, &words, &Options::default()) {
+    let Some(input) = english_of(&words, input, PhraseKind::Date) else {
+        return rejected();
+    };
+    let words = if words.extra.vocab.is_some() {
+        WordTable::english()
+    } else {
+        words
+    };
+    match parse_instant(&input, context, &words, &Options::default()) {
         Ok(found) => object(vec![("value", text(&shown_fields(found.fields)))]),
         Err(_) => rejected(),
     }
 }
 
-fn duration(input: &str) -> Json {
-    match Interval::parse(input, &ParseOptions::default(), &Schedule::standard_week()) {
+fn duration(context: &Context, input: &str) -> Json {
+    let Some(input) = english_of(&words_of(context), input, PhraseKind::Duration) else {
+        return rejected();
+    };
+    match Interval::parse(&input, &ParseOptions::default(), &Schedule::standard_week()) {
         Ok(value) => object(vec![("value", text(&value.field_text()))]),
         Err(_) => rejected(),
     }
 }
 
 /// The dates of a frequency phrase in the year 2040.
-fn frequency(input: &str) -> Json {
+fn frequency(context: &Context, input: &str) -> Json {
+    let Some(input) = english_of(&words_of(context), input, PhraseKind::Date) else {
+        return rejected();
+    };
+    let input = input.as_str();
     let env = Env {
         rules: WeekRules::default(),
         now: [2040, 2, 28, 10, 20, 30],
@@ -111,8 +145,8 @@ fn act(context: &Context, action: &Json) -> Option<Json> {
     Some(match name {
         "parse" => parse(context, argument?),
         "parse-time" => parse_time(context, argument?),
-        "duration" => duration(argument?),
-        "frequency" => frequency(argument?),
+        "duration" => duration(context, argument?),
+        "frequency" => frequency(context, argument?),
         "format" => format(context, &items[1..])?,
         "setting" => object(vec![("value", text(&context.get(argument?).ok()?))]),
         _ => return None,
