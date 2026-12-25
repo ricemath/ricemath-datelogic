@@ -306,17 +306,31 @@ fn recurrence_on(
             let (f, date) = field(f, e)?;
             Some(status(value.set_date_value(f, date)))
         }
-        "occurrences" => {
-            let low = date_arg(items, value, args.first()?, Error::DatesOutOfRange);
-            let high = args
-                .get(1)
-                .map(|a| date_arg(items, value, a, Error::DatesOutOfRange));
+        "occurrences" | "occurrence-ends" => {
+            let (low, high) = if args.is_empty() {
+                (Ok(None), Some(Ok(None)))
+            } else {
+                let low = date_arg(items, value, args.first()?, Error::DatesOutOfRange).map(Some);
+                let high = args
+                    .get(1)
+                    .map(|a| date_arg(items, value, a, Error::DatesOutOfRange).map(Some));
+                (low, high)
+            };
             let before = matches!(args.get(2), Some(Json::Int(1)));
             let (Ok(low), Some(Ok(high))) = (low, high) else {
                 return Some(reply(Json::List(Vec::new())));
             };
-            let list = value.occurrences(Some(low), Some(high), before);
-            Some(reply(shown_list(&list.unwrap_or_default())))
+            let list = value.occurrences(low, high, before).unwrap_or_default();
+            if what == "occurrence-ends" {
+                let end = |c: Option<&Civil>| c.map_or(Json::Null, |c| Json::Text(shown(c)));
+                let count = i64::try_from(list.len()).unwrap_or(i64::MAX);
+                return Some(reply(Json::List(vec![
+                    Json::Int(count),
+                    end(list.first()),
+                    end(list.last()),
+                ])));
+            }
+            Some(reply(shown_list(&list)))
         }
         "occurrence" => match args.first() {
             Some(Json::Int(n)) => Some(lookup_pair(value.occurrence(*n))),

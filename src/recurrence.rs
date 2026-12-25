@@ -447,7 +447,8 @@ impl Sel {
         parts.join(",")
     }
 
-    fn parse(text: &str, signed: bool) -> Result<Sel> {
+    fn parse(text: &str, slot: usize) -> Result<Sel> {
+        let signed = slot == 2 || slot == 3;
         if text.is_empty() {
             return Ok(Sel::zero());
         }
@@ -469,7 +470,25 @@ impl Sel {
                 .ok_or(bad)?;
             let a = read_int(&part[..cut]).ok_or(bad)?;
             let b = read_int(&part[cut + 1..]).ok_or(bad)?;
-            if a == 0 || b == 0 || (!signed && (a < 0 || b < 0)) {
+            if !signed && (a < 0 || b < 0) {
+                return Err(bad);
+            }
+            if slot == 0 && a == 0 && b > 0 {
+                // A year range that starts at zero: the listing reports it.
+                items.push(Item::Span(a, b));
+                continue;
+            }
+            if slot >= 4 && a >= 0 && b >= 0 {
+                // Hours, minutes and seconds start at zero. A reversed range is kept as a
+                // span that the listing reports.
+                if a > b {
+                    items.push(Item::Span(a, b));
+                } else {
+                    items.extend((a..=b).map(Item::Value));
+                }
+                continue;
+            }
+            if a == 0 || b == 0 {
                 return Err(bad);
             }
             if (a > 0) == (b > 0) {
@@ -477,10 +496,9 @@ impl Sel {
                     return Err(bad);
                 }
                 items.extend((a..=b).map(Item::Value));
-            } else if a > 0 {
-                items.push(Item::Span(a, b));
             } else {
-                return Err(bad);
+                // From the start to the end counted from the other end, or the reverse.
+                items.push(Item::Span(a, b));
             }
         }
         items.sort_by_key(order_key);
@@ -576,7 +594,7 @@ impl Frequency {
         }
         let mut sel: [Sel; 7] = std::array::from_fn(|_| Sel::zero());
         for (i, slot) in slots.iter().enumerate().skip(first_fixed) {
-            sel[i] = Sel::parse(slot, i == 2 || i == 3)?;
+            sel[i] = Sel::parse(slot, i)?;
         }
         let frequency = Frequency {
             interval,
