@@ -17,13 +17,11 @@ pub const ISO_TEMPLATES: &[&str] = &[
     // Calendar dates.
     "4MD", "4-M-D", "2MD", "2-M-D", "-2MD", "-2-M-D", "--MD", "--M-D", "---D",
     // Ordinal dates.
-    "4J", "4-J", "2J", "2-J", "-2J", "-2-J", "-J",
-    // Week dates.
-    "4Wwd", "4-Ww-d", "2Wwd", "2-Ww-d", "-2Wwd", "-2-Ww-d", "-1Wwd", "-1-Ww-d", "-Wwd",
-    "-Ww-d", "-W-d", "---d",
-    // Truncated forms.
-    "4-M", "4", "C", "-2M", "-2-M", "-2", "--M", "4Ww", "4-Ww", "2Ww", "2-Ww", "-2Ww",
-    "-2-Ww", "-Ww",
+    "4J", "4-J", "2J", "2-J", "-2J", "-2-J", "-J", // Week dates.
+    "4Wwd", "4-Ww-d", "2Wwd", "2-Ww-d", "-2Wwd", "-2-Ww-d", "-1Wwd", "-1-Ww-d", "-Wwd", "-Ww-d",
+    "-W-d", "---d", // Truncated forms.
+    "4-M", "4", "C", "-2M", "-2-M", "-2", "--M", "4Ww", "4-Ww", "2Ww", "2-Ww", "-2Ww", "-2-Ww",
+    "-Ww",
 ];
 
 /// The parts that a template reads from a text.
@@ -155,9 +153,11 @@ pub fn parse_iso_date(text: &str, today: [i64; 3], rule: ShortYearRule) -> Resul
             .map_err(invalid)?;
         return in_week(week_start(week_year, week)?, weekday);
     }
-    let month = parts
-        .month
-        .unwrap_or(if parts.day.is_some() { current_month } else { 1 });
+    let month = parts.month.unwrap_or(if parts.day.is_some() {
+        current_month
+    } else {
+        1
+    });
     let day = parts.day.unwrap_or(1);
     let length = calendar::days_in_month(year, month).map_err(invalid)?;
     if day < 1 || day > i64::from(length) {

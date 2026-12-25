@@ -581,3 +581,12 @@ Kolkata, Taipei), then the zones with more periods of that abbreviation or offse
 the name. An offset without a kind lists standard time before daylight time; with a civil date,
 daylight time comes first (the scenario with `2040-01-15` and `-05:00`). An alias in a request
 decides alone. `LMT` and abbreviations with digits or signs are not abbreviations.
+
+## DL-10: ISO date forms
+
+The ISO forms are a list of templates in `src/parse.rs` (`ISO_TEMPLATES`). Each text fits at most
+one template. Decisions where the scenarios are silent: a text that fits no template is
+`parse/unrecognized`; a date that does not exist (month 13, ordinal 366 in a common year, week 53
+in a year with 52 weeks, weekday 0 or 8) is `parse/invalid-date`. ISO weeks start on Monday and week
+one contains January 4, whatever the week settings say. `---D` (one digit) is a weekday of the
+current week, `---DD` (two digits) is a day of the current month.

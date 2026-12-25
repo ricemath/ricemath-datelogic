@@ -114,3 +114,8 @@ further source with its licence.
   (`data/tzdb-2026c/`), through the generated zone data.
 * The ISO 8601 designator `Z` for UTC names itself.
 * The order of zones for an ambiguous abbreviation or offset is documented in `docs/DIFFERENCES.md`.
+
+## DL-10: ISO date forms
+
+* ISO 8601 calendar, ordinal and week dates, and the truncated forms (reduced precision and
+  omitted leading parts). The forms are taken from the scenarios of `parsing/date-text`.
