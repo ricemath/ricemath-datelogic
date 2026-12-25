@@ -301,6 +301,14 @@ fn zone_text(v: &str) -> Result<String> {
 /// Parse `YYYY-MM-DD[ HH:MM[:SS]]` (also with `T`).
 fn clock_date(v: &str) -> Result<[i32; 6]> {
     let v = v.trim();
+    // The form `YYYY-MM-DD-HH:MM:SS` has a hyphen between the date and the time.
+    let joined;
+    let v = if v.len() > 10 && v.as_bytes()[10] == b'-' && v.is_char_boundary(10) {
+        joined = format!("{} {}", &v[..10], &v[11..]);
+        joined.as_str()
+    } else {
+        v
+    };
     let (d, t) = match v.find([' ', 'T']) {
         Some(i) => (&v[..i], Some(v[i + 1..].trim())),
         None => (v, None),
