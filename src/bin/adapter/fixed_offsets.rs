@@ -28,7 +28,10 @@ fn arg_of(json: &Json) -> Arg {
 }
 
 fn compact(f: &[i64; 6]) -> String {
-    format!("{:04}{:02}{:02}{:02}:{:02}:{:02}", f[0], f[1], f[2], f[3], f[4], f[5])
+    format!(
+        "{:04}{:02}{:02}{:02}:{:02}:{:02}",
+        f[0], f[1], f[2], f[3], f[4], f[5]
+    )
 }
 
 fn text(value: &str) -> Json {
@@ -42,7 +45,12 @@ fn parse(request: &Json) -> Outcome {
         .and_then(Json::as_list)
         .unwrap_or(&[])
     {
-        let args: Vec<Arg> = preference.as_list().unwrap_or(&[]).iter().map(arg_of).collect();
+        let args: Vec<Arg> = preference
+            .as_list()
+            .unwrap_or(&[])
+            .iter()
+            .map(arg_of)
+            .collect();
         names.set_offset_preference(&args);
     }
     let Some(input) = request.get("text").and_then(Json::as_text) else {

@@ -116,12 +116,14 @@ fn supported(names: &ZoneNames, offset: i32) -> bool {
     used || (offset % 900 == 0 && offset.abs() <= 14 * 3600)
 }
 
-/// An abbreviation counts as a label when read alone it leads back to the same offset.
-fn round_trips(names: &ZoneNames, abbr: &str, offset: i32) -> bool {
-    let Some(first) = zones_of(names, &[Arg::Text(abbr.to_owned())]).into_iter().next() else {
-        return false;
-    };
-    zones_of(names, &[Arg::Text(abbr.to_owned()), Arg::Text(offset_text(offset))]).contains(&first)
+/// An abbreviation counts as a label when, at that instant, every zone that shows it has the same
+/// offset.
+fn round_trips(names: &ZoneNames, abbr: &str, offset: i32, utc: i64) -> bool {
+    zones_of(names, &[Arg::Text(abbr.to_owned())])
+        .iter()
+        .filter_map(|z| at_instant(z, utc))
+        .filter(|p| p.abbreviation.eq_ignore_ascii_case(abbr))
+        .all(|p| p.utoff == offset)
 }
 
 fn at_instant(zone: &str, utc: i64) -> Option<Period> {
@@ -146,13 +148,16 @@ fn with_offset(
     let found = zones_of(names, &request)
         .into_iter()
         .filter_map(|z| at_instant(&z, utc))
-        .find(|p| {
-            p.utoff == offset && abbr.is_none_or(|a| p.abbreviation.eq_ignore_ascii_case(a))
-        });
+        .find(|p| p.utoff == offset && abbr.is_none_or(|a| p.abbreviation.eq_ignore_ascii_case(a)));
     let label = match (found, abbr) {
         (Some(p), Some(_)) => p.abbreviation,
         (None, Some(_)) => return Err(Error::ParseUnknownZone),
-        (Some(p), None) if round_trips(names, &p.abbreviation, offset) => p.abbreviation,
+        (Some(p), None)
+            if names.has_offset_preference(offset)
+                || round_trips(names, &p.abbreviation, offset, utc) =>
+        {
+            p.abbreviation
+        }
         (Some(_), None) => numeric_label(offset),
         (None, None) if zones_of(names, &[Arg::Text(offset_text(offset))]).is_empty() => {
             format!("GMT{}", numeric_label(offset))
@@ -175,7 +180,9 @@ fn in_zone(zone: &str, fields: [i64; 6], wall: i64, abbr: Option<&str>) -> Resul
     let data = load_zone(zone).map_err(|_| Error::ParseUnknownZone)?;
     let found = periods_at_wall_in(&data, wall);
     let chosen = match abbr {
-        Some(a) => found.iter().find(|p| p.abbreviation.eq_ignore_ascii_case(a)),
+        Some(a) => found
+            .iter()
+            .find(|p| p.abbreviation.eq_ignore_ascii_case(a)),
         None => found.iter().find(|p| !p.is_dst).or(found.first()),
     };
     let Some(p) = chosen else {
@@ -185,7 +192,12 @@ fn in_zone(zone: &str, fields: [i64; 6], wall: i64, abbr: Option<&str>) -> Resul
             Error::ParseInvalidInZone
         });
     };
-    Ok(done(fields, wall - i64::from(p.utoff), p.utoff, p.abbreviation.clone()))
+    Ok(done(
+        fields,
+        wall - i64::from(p.utoff),
+        p.utoff,
+        p.abbreviation.clone(),
+    ))
 }
 
 /// Reads `YYYY-MM-DD HH:MM:SS` and a zone part, using the zone aliases and preferences of
