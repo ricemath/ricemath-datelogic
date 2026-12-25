@@ -608,5 +608,11 @@ Scenario case `DELTA-CONVERT-ALL` (`arithmetic/interval-changes.feature`), kind 
 `approx`, and the same fields in the standard mode converted to `estimated`, keep all seven
 seconds. No length of the business year, month, week or day that the other scenarios fix
 (`%dyd`, `%hyM`, `%syw`, `%Mym`, `DELTA-CONVERT-ALL` exact and semi) gives the missing second.
-The library keeps the fields (7 seconds); this one scenario does not pass. Open question for
-the owner.
+Tag: @undecided. Only this scenario of DL-19 is open. The owner decided (question
+36a8212d-507c-40f3-a336-a7899ef74a0c, option 2) that the rule is not known and must not be guessed.
+
+* Input: `1:2:3:4:5:6:7 business`, convert to type `estimated`.
+* Expected fields: `1:2:3:4:5:6:6`.
+* Result of our rule: `1:2:3:4:5:6:7`. The library keeps the fields, so the 7 seconds stay.
+
+`tools/spec_enabled.sh DL-19` deselects this one scenario and runs the 208 others.

@@ -20,6 +20,12 @@ if [ "$#" -eq 0 ]; then
   exit 0
 fi
 
+# Scenarios that the owner marked @undecided in docs/DIFFERENCES.md and that the gate does not
+# run yet: one pytest node id for each task. The expected number falls by the number of ids.
+declare -A undecided=(
+  [DL-19]='test_arithmetic.py::test_convert_every_field_of_text_to_kind[estimated-1:2:3:4:5:6:7 business-1:2:3:4:5:6:6-business]'
+)
+
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 failed=()
@@ -32,6 +38,10 @@ for task in "$@"; do
   expected="$(sed -n 's/^# scenarios: //p' "$selection")"
   mapfile -t arguments < <(sed '/^#/d' "$selection")
   status=0
+  if [ -n "${undecided[$task]:-}" ]; then
+    expected=$((expected - 1))
+    arguments+=(--deselect "${undecided[$task]}")
+  fi
   spec/run.sh -q --disable-warnings --tb=short "${arguments[@]}" >"$log" 2>&1 || status=$?
   if [ "$status" -eq 127 ]; then
     cat "$log" >&2
