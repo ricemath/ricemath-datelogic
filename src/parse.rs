@@ -405,6 +405,15 @@ pub fn parse_date_text_with(
                     return Err(Error::ParseUnrecognized);
                 }
             }
+            // A month name, a blank and a four-digit year alone (`Feb 2040`) is the first day of
+            // that month in the default mode too: the scenarios do not define another reading.
+            if four
+                && matches!(shape.as_str(), "M n" | "n M")
+                && context.month_year_order().is_none()
+            {
+                let year = year_of(numbers[0], today_year, rule)?;
+                return month_year(year, month, true);
+            }
             if shape == "Mn" && first_len > 2 {
                 // Joined digits: day of two digits, then a year of two or four digits.
                 let (day, year) = numbers[0].split_at(2);

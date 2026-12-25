@@ -163,6 +163,11 @@ impl WordTable {
         })
     }
 
+    /// The French table (see [`Self::for_language`]).
+    pub fn french() -> Self {
+        Self::for_language("french").unwrap_or_else(Self::english)
+    }
+
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
     pub fn month_of(&self, word: &str) -> Option<i64> {
         let word = word.to_lowercase();
@@ -195,5 +200,15 @@ mod tests {
         assert_eq!(table.weekday_of("Sun"), Some(7));
         assert_eq!(table.weekday_of("monday"), Some(1));
         assert_eq!(table.weekday_of("Mond"), None);
+    }
+
+    #[test]
+    fn french_words_give_numbers() {
+        let table = WordTable::french();
+        assert_eq!(table.month_of("février"), Some(2));
+        assert_eq!(table.month_of("FÉVR"), Some(2));
+        assert_eq!(table.month_of("february"), None);
+        assert_eq!(table.weekday_of("dimanche"), Some(7));
+        assert_eq!(table.weekday_of(""), None);
     }
 }

@@ -654,3 +654,43 @@ no case is stored.
 | Unknown zone word | A word of capital letters that no zone knows is read by its first letter, with the table of military zone letters in RFC 822, section 5.1 (signs as in that text). The word `XYZ` gives +11:00. |
 | Meridiem | Only English has `%p` words. |
 | Regular expressions | `^`, `$`, `.`, classes, groups, alternation and the quantifiers `* + ? {n,m}` (also lazy). An invalid expression is rejected before any text is read. A search that needs more than 400000 steps does not match. |
+
+## DL-13: offsets in date text
+
+The module `src/offset_text.rs` reads `YYYY-MM-DD HH:MM:SS` and one zone part. The scenarios do not
+say how the label of a bare numeric offset is chosen. The rule: take the first zone of the offset
+preference list that has the offset at that instant. Use its abbreviation when a preference exists
+for the offset, or when every zone that shows the abbreviation at that instant has the same offset.
+Else use the numeric form. An offset that no zone has used, and that is a multiple of 15 minutes
+within 14 hours, is supported and labelled `GMT` and the signed hours. A repeated local hour in a
+zone name or a bare abbreviation takes the standard reading.
+
+## DL-25 decisions (serialized values)
+
+- Business durations carry days to weeks only when the weeks field is not zero (scenarios
+  `VSE-BUSINESS-SPLIT-HOUR-CARRY` and `VSE-BUSINESS-SPLIT-DAY-NOT-TO-WEEK`). Standard durations always
+  carry days to weeks.
+- A duration read as a value keeps hours as written (no carry to days), unlike split and join.
+- The option `mode` of a split or join of a `delta` is ignored; only the kind `business` selects
+  business units.
+
+## DL-14 open points
+
+- Eight scenarios of date-only and time-only parsing in French, German, Swedish and Dutch need the
+  word data of those languages. The word table has only English; a later language task adds them.
+- The scenario `["x", "2040-02-29"]` reads one letter as a zone with the offset +11:00. The
+  scenarios do not give the rule for the other letters, so this version does not read a letter as
+  a zone.
+
+## DL-24: navigation
+
+- The first given clock field decides the step: hour = one day, minute = one hour, second = one
+  minute. Fields before it keep the start value; fields after it are 0. A clock with no field and
+  no weekday steps to the next or previous whole minute.
+- Mode 1 with a weekday accepts the start day at any clock time. Mode 2 without a weekday
+  accepts the start itself. Mode 2 with a weekday needs another time on the same day in the
+  direction of the move.
+- A stored value needs a clock list of three items when it has no weekday. A text request accepts
+  fewer items and, as its only clock argument, a text such as `18:15` or an hour as `0`.
+- A result that the zone skips, or at or before `0001-01-01 00:00:00`, is an error. A repeated
+  wall time gives the later (standard time) instant.
