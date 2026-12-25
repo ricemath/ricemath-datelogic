@@ -24,5 +24,9 @@ API.
   number below 1 is an error.
 - Calculation: an uppercase mode name is rejected. Recurrence: a negative index of an interval recurrence clamps a missing day instead of answering absent (DL-67).
 
+## Unreleased
+
+- C library, part 1: `capi/` crate with the shared base and the functions that need no handle,
+  `docs/language-surface.md` and its check tool.
 - DL-58: `edge.session` adapter operation for the family `edge-calendar`; library module
   `edge_calendar`; a strict weekday seek never keeps the present day.
