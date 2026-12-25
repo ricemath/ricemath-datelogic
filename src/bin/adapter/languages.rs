@@ -38,24 +38,25 @@ fn shown_fields([y, m, d, h, mi, s]: [i64; 6]) -> String {
 
 /// The phrase as English words when the table is not the English one: by the phrase words of
 /// the language when it has them (`None` when a word is not known), else by `to_english`.
-fn english_of(words: &WordTable, input: &str, kind: PhraseKind) -> Option<String> {
+fn english_of(
+    words: &WordTable,
+    input: &str,
+    kind: PhraseKind,
+    names: bool,
+) -> Option<String> {
     if words.extra.vocab.is_some() {
         words.translate(input, kind)
     } else if words == &WordTable::english() {
         Some(input.to_owned())
     } else {
-<<<<<<< HEAD
-        words.to_english_phrase(input)
-=======
-        Some(words.to_english(input))
->>>>>>> origin/dev-001
+        words.to_english(input, names).ok()
     }
 }
 
 fn parse(context: &Context, input: &str) -> Json {
     let words = words_of(context);
     let result = if words.extra.vocab.is_some() {
-        match english_of(&words, input, PhraseKind::Date) {
+        match english_of(&words, input, PhraseKind::Date, false) {
             Some(english) => parse_instant(
                 &english,
                 context,
@@ -68,7 +69,7 @@ fn parse(context: &Context, input: &str) -> Json {
         let native = parse_instant(input, context, &words, &Options::default());
         match native {
             Err(_) if words != WordTable::english() => parse_instant(
-                &words.to_english(input),
+                &words.to_english_phrase(input),
                 context,
                 &WordTable::english(),
                 &Options::default(),
@@ -93,11 +94,13 @@ fn parse(context: &Context, input: &str) -> Json {
 /// A time of day on the date of the clock.
 fn parse_time(context: &Context, input: &str) -> Json {
     let words = words_of(context);
-<<<<<<< HEAD
     // A table with a lexicon (Danish, Norwegian, Swedish) is translated inside `parse_instant`.
     let result = if words.extra.lexicon.is_empty() {
+        let Some(english) = english_of(&words, input, PhraseKind::Date, false) else {
+            return rejected();
+        };
         parse_instant(
-            &english_of(&words, input),
+            &english,
             context,
             &WordTable::english(),
             &Options::default(),
@@ -106,28 +109,13 @@ fn parse_time(context: &Context, input: &str) -> Json {
         parse_instant(input, context, &words, &Options::default())
     };
     match result {
-=======
-    let Some(english) = english_of(&words, input, PhraseKind::Date) else {
-        return rejected();
-    };
-    match parse_instant(
-        &english,
-        context,
-        &WordTable::english(),
-        &Options::default(),
-    ) {
->>>>>>> origin/dev-001
         Ok(found) => object(vec![("value", text(&shown_fields(found.fields)))]),
         Err(_) => rejected(),
     }
 }
 
 fn duration(context: &Context, input: &str) -> Json {
-<<<<<<< HEAD
-    let Ok(input) = words_of(context).to_english(input, false) else {
-=======
-    let Some(input) = english_of(&words_of(context), input, PhraseKind::Duration) else {
->>>>>>> origin/dev-001
+    let Some(input) = english_of(&words_of(context), input, PhraseKind::Duration, false) else {
         return rejected();
     };
     match Interval::parse(&input, &ParseOptions::default(), &Schedule::standard_week()) {
@@ -138,11 +126,7 @@ fn duration(context: &Context, input: &str) -> Json {
 
 /// The dates of a frequency phrase in the year 2040.
 fn frequency(context: &Context, input: &str) -> Json {
-<<<<<<< HEAD
-    let Ok(input) = words_of(context).to_english(input, true) else {
-=======
-    let Some(input) = english_of(&words_of(context), input, PhraseKind::Date) else {
->>>>>>> origin/dev-001
+    let Some(input) = english_of(&words_of(context), input, PhraseKind::Date, true) else {
         return rejected();
     };
     let input = input.as_str();
