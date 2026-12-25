@@ -10,7 +10,7 @@ use ricemath_datelogic::lifecycle::{Item, ItemKind, Via};
 use ricemath_datelogic::lifecycle::ValueItem;
 use ricemath_datelogic::recurrence::{Civil, Field, shown};
 use ricemath_datelogic::lifecycle::Kind;
-use ricemath_datelogic::zone::period;
+use ricemath_datelogic::zone::{convert, period};
 use std::collections::HashMap;
 
 /// The operations of this family.
@@ -96,8 +96,124 @@ fn root(what: &str, args: &[Json]) -> Json {
                 Err(_) => reply(Json::List(Vec::new())),
             }
         }
+        "zone-lookup" => {
+            let answer = zone_session("resolve first matching zone", args);
+            match answer.as_ref().and_then(|a| {
+                (a.get("kind").and_then(Json::as_text) == Some("first matching zone"))
+                    .then(|| a.get("value").cloned())
+                    .flatten()
+            }) {
+                Some(v) => reply(v),
+                None => reply(Json::Null),
+            }
+        }
+        "zone-methods" => {
+            let first = Json::Object(vec![
+                ("operation".to_owned(), Json::Text("discovery methods".to_owned())),
+                ("typed arguments".to_owned(), Json::List(args.to_vec())),
+            ]);
+            let second = Json::Object(vec![
+                ("operation".to_owned(), Json::Text("current zone".to_owned())),
+                ("typed arguments".to_owned(), Json::List(vec![Json::Int(1)])),
+            ]);
+            let request = Json::Object(vec![(
+                "actions".to_owned(),
+                Json::List(vec![first, second]),
+            )]);
+            match crate::table::lookup("zone-names", "zone-names.session").map(|h| h(&request)) {
+                Some(Outcome::Value(Json::List(v))) => reply(
+                    v.get(1)
+                        .and_then(|a| a.get("value").cloned())
+                        .unwrap_or(Json::Null),
+                ),
+                _ => rejected(),
+            }
+        }
+        "period-at" => {
+            let (Some(Json::List(fields)), Some(Json::Text(zone))) = (args.first(), args.get(1))
+            else {
+                return rejected();
+            };
+            let numbers: Option<Vec<i64>> = fields
+                .iter()
+                .map(|f| if let Json::Int(n) = f { Some(*n) } else { None })
+                .collect();
+            let Some(Ok(seconds)) = numbers.map(|n| period::epoch_from_fields(&n)) else {
+                return reply(Json::Text(String::new()));
+            };
+            let wall = matches!(args.get(2), Some(Json::Int(1)));
+            let found = if wall {
+                period::period_at_wall(zone, seconds, false)
+            } else {
+                period::period_at_utc(zone, seconds)
+            };
+            match found {
+                Ok(Some(p)) => reply(Json::Text(format!(
+                    "{} {}",
+                    period::offset_text(p.utoff),
+                    p.abbreviation
+                ))),
+                _ => reply(Json::Text(String::new())),
+            }
+        }
+        "zone-convert" => zone_convert(args),
+        "calendar-setting" | "zone-setting" => reply(Json::Text(String::new())),
         _ => rejected(),
     }
+}
+
+fn zone_session(operation: &str, args: &[Json]) -> Option<Json> {
+    let action = Json::Object(vec![
+        ("operation".to_owned(), Json::Text(operation.to_owned())),
+        ("typed arguments".to_owned(), Json::List(args.to_vec())),
+    ]);
+    let request = Json::Object(vec![("actions".to_owned(), Json::List(vec![action]))]);
+    match crate::table::lookup("zone-names", "zone-names.session").map(|h| h(&request)) {
+        Some(Outcome::Value(Json::List(mut v))) if !v.is_empty() => Some(v.remove(0)),
+        _ => None,
+    }
+}
+
+fn zone_convert(args: &[Json]) -> Json {
+    let code = |n: i64| reply(Json::List(vec![Json::Int(n)]));
+    let (Some(Json::Text(from)), Some(Json::Text(to))) = (args.get(1), args.get(2)) else {
+        return rejected();
+    };
+    let wall = match args.first() {
+        Some(Json::List(fields)) => {
+            let n: Option<Vec<i64>> = fields
+                .iter()
+                .map(|f| if let Json::Int(n) = f { Some(*n) } else { None })
+                .collect();
+            n.and_then(|n| period::epoch_from_fields(&n).ok())
+        }
+        Some(Json::Text(t)) => compact_wall(t),
+        _ => None,
+    };
+    let Some(wall) = wall else {
+        return code(4);
+    };
+    match convert::convert_zones(wall, from, to, false) {
+        Ok(c) => reply(Json::List(vec![
+            Json::Int(0),
+            Json::List(period::fields_of(c.wall).iter().map(|n| Json::Int(*n)).collect()),
+            Json::Text(c.abbreviation.unwrap_or_default()),
+        ])),
+        Err(f) => code(f.code()),
+    }
+}
+
+/// Reads a compact date text such as `2041010203:04:05`.
+fn compact_wall(text: &str) -> Option<i64> {
+    let (day, time) = (text.get(..8)?, text.get(8..)?);
+    let year: i64 = day.get(..4)?.parse().ok()?;
+    let month: i64 = day.get(4..6)?.parse().ok()?;
+    let d: i64 = day.get(6..)?.parse().ok()?;
+    let t: Vec<i64> = time.split(':').map(str::parse).collect::<Result<_, _>>().ok()?;
+    let [h, mi, sec] = t.as_slice() else {
+        return None;
+    };
+    period::epoch_from_fields(&[year, month, d, *h, *mi, *sec]).ok()
 }
 
 /// A date argument: a text, or the value of a named date. A date without a value gives `error`.
@@ -205,7 +321,15 @@ fn act(items: &mut HashMap<String, Item>, action: &Json) -> Json {
     let what = action.get("do").and_then(Json::as_text).unwrap_or("");
     let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
     if name == "root" {
-        return root(what, args);
+        return match what {
+            "configure" | "setting" => {
+                let Some(Item::Value(_)) = items.get("")  else {
+                    return root_setting(items, what, args);
+                };
+                rejected()
+            }
+            _ => root(what, args),
+        };
     }
     if let Some(done) = recurrence_action(items, name, what, args) {
         return done;
@@ -307,4 +431,27 @@ fn run(request: &Json) -> Outcome {
         records.push(record);
     }
     Outcome::Value(Json::List(records))
+}
+
+/// `configure` and `setting` on the context: the setting goes to every named value.
+fn root_setting(items: &mut HashMap<String, Item>, what: &str, args: &[Json]) -> Json {
+    let Some(name) = args.first().and_then(Json::as_text) else {
+        return rejected();
+    };
+    if what == "setting" {
+        return match items.values().next().map(|i| i.setting(name)) {
+            Some(Ok(ricemath_datelogic::config::Value::Text(t))) => reply(Json::Text(t)),
+            Some(Ok(ricemath_datelogic::config::Value::Number(n))) => reply(Json::Int(n)),
+            _ => reply(Json::Text(String::new())),
+        };
+    }
+    let Some(value) = args.get(1).and_then(setting_text) else {
+        return rejected();
+    };
+    for item in items.values() {
+        if item.configure(name, &value).is_err() {
+            return rejected();
+        }
+    }
+    reply(Json::Text("done".to_owned()))
 }
