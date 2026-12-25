@@ -828,7 +828,8 @@ fn evaluate(caps: &Caps, ctx: &Context) -> Result<PatternValue, Error> {
     } else {
         now[0]
     };
-    // A week date with one weekday names that day of the week.
+    // A Sunday-week date with one weekday names that day of the week. An ISO week date keeps
+    // its strict rule: the weekday must be the first day of the week.
     let in_week = |start: (i64, i64, i64), first: i64| -> Result<(i64, i64, i64), Error> {
         let mask = caps[WEEKDAY].n;
         if !caps[WEEKDAY].set || mask.count_ones() != 1 {
@@ -840,10 +841,7 @@ fn evaluate(caps: &Caps, ctx: &Context) -> Result<PatternValue, Error> {
         calendar::date_of_day_number(shifted).map_err(invalid_date)
     };
     let date = if caps[ISO_YEAR].set {
-        in_week(
-            week_date(&week_rules(ctx, 1)?, caps[ISO_YEAR].n, caps[ISO_WEEK].n)?,
-            1,
-        )?
+        week_date(&week_rules(ctx, 1)?, caps[ISO_YEAR].n, caps[ISO_WEEK].n)?
     } else if caps[SUN_YEAR].set {
         in_week(
             week_date(&week_rules(ctx, 7)?, caps[SUN_YEAR].n, caps[SUN_WEEK].n)?,
@@ -1016,8 +1014,26 @@ mod tests {
 
     #[test]
     fn a_week_date_and_its_weekday_must_agree() {
-        let monday = read("%G-W%W-%w", "2040-W09-1").unwrap();
-        let wednesday = read("%G-W%W-%w", "2040-W09-3").unwrap();
-        assert_eq!(wednesday.utc - monday.utc, 2 * 86400);
+        assert!(read("%G-W%W-%w", "2040-W09-1").is_ok());
+        assert_eq!(
+            read("%G-W%W-%w", "2040-W09-3"),
+            Err(Failure::Error(Error::PatternWrongWeekday))
+        );
+    }
+
+    #[test]
+    fn a_sunday_week_and_its_weekday_name_the_day() {
+        let monday = read("%L-%U-%w", "2040-09-1").unwrap();
+        let sunday = read("%L-%U-%w", "2040-09-0").unwrap();
+        assert_eq!(monday.utc - sunday.utc, 86400);
+    }
+
+    #[test]
+    fn text_after_epoch_seconds_is_refused() {
+        assert!(read("%s", "221").is_ok());
+        assert_eq!(
+            read("%s", "221?"),
+            Err(Failure::Error(Error::PatternUnrecognized))
+        );
     }
 }
