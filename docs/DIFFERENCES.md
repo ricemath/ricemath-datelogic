@@ -369,7 +369,7 @@ wrong, do not change the scenario. Report it.
 16. The text `next week Sunday` gives the Sunday of next week when weeks start on Sunday, with the
     time of day kept (SCR-PAR-044). Decided in DL-68.
 17. A time of 24:00:00 stays in a value as hour 24. It is the same instant as 00:00:00 of the next
-    day.
+    day. The setting `FixedClock` takes 24:00:00 as 00:00:00 of the next day (DL-51).
 18. Partial parsing uses one letter as a zone (`x 2040-02-29`), and it accepts a list that has a
     number as a token.
 19. Date-only parsing has no effect from the options `skip-duration` and `skip-holidays`.

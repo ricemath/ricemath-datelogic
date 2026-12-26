@@ -342,7 +342,20 @@ fn clock_date(v: &str) -> Result<[i32; 6]> {
         },
     };
     if t.hour == 24 {
-        return Err(bad());
+        // 24:00:00 is the end of the day: the next midnight.
+        let (mut y, mut m, mut day) = (y, m, day + 1);
+        if day > days_in_month(y, m) {
+            day = 1;
+            m += 1;
+        }
+        if m > 12 {
+            m = 1;
+            y += 1;
+        }
+        if y > 9999 {
+            return Err(bad());
+        }
+        return Ok([y, m, day, 0, 0, 0]);
     }
     Ok([y, m, day, t.hour as i32, t.minute as i32, t.second as i32])
 }

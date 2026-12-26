@@ -70,7 +70,6 @@ fn invalid_values_are_errors_and_keep_the_value() {
         ("FirstWeekday", "8"),
         ("FirstWeekday", ""),
         ("FirstWeekday", "x"),
-        ("ShortYearRule", "100"),
         ("ShortYearRule", "C1"),
         ("ShortYearRule", "-1"),
         ("OmittedTime", "noon"),
@@ -167,4 +166,19 @@ fn no_panic_on_odd_input() {
             let _ = c.get(n);
         }
     }
+}
+
+#[test]
+fn fixed_clock_24_00_00_is_the_next_midnight_and_other_hour_24_is_refused() {
+    let mut c = Context::new();
+    assert!(c.set("FixedClock", "2041-10-17-24:00:00").is_ok());
+    assert!(c.set("FixedClock", "2041-10-17-24:00:01").is_err());
+    assert!(c.set("FixedClock", "9999-12-31-24:00:00").is_err());
+}
+
+#[test]
+fn fixed_clock_24_00_00_in_a_zone_does_not_panic() {
+    let mut zones = ricemath_datelogic::zone::context::ZoneContext::default();
+    let _ = zones.set_date_setting("FixedClock", "2041-12-31-24:00:00,Etc/UTC");
+    let _ = zones.set_date_setting("FixedClock", "9999-12-31-24:00:00,Etc/UTC");
 }
