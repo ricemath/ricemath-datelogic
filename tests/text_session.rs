@@ -50,13 +50,19 @@ fn repeat_with_a_bad_phrase_or_limit_gives_no_dates_and_no_panic() {
         ("no such phrase", "2041-01-01", "2041-01-05"),
         ("every day", "x", "2041-01-05"),
         ("every day", "2041-01-01", "2041-13"),
-        ("every day", "", ""),
     ] {
         assert!(
             session.repeat(text, low, low, high).is_none(),
             "{text:?} {low:?}"
         );
     }
+}
+
+#[test]
+fn repeat_with_no_limit_and_range_none_lists_no_dates() {
+    // Spec EC-RANGE-004: nothing bounds the search, so the answer is accepted and empty.
+    let session = TextSession::new();
+    assert_eq!(session.repeat("every day", "", "", ""), Some(Vec::new()));
 }
 
 #[test]
