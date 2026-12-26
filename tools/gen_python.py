@@ -59,21 +59,13 @@ PLAIN_PREFIXES = (
 
 def classify_pair(p, name, nxt, nxt_name):
     """The (kind, name, count) of a prototype argument that takes the next one too, or None."""
-    if (
-        p.startswith("const uint8_t *")
-        and nxt.startswith("size_t")
-        and nxt_name == name + "_length"
-    ):
+    if p.startswith("const uint8_t *") and nxt.startswith("size_t") and nxt_name == name + "_length":
         return ("text_in", name, 2)
     if p.startswith("const int64_t *") and nxt.startswith("size_t"):
         return ("ints_in", name, 2)
     if p.startswith("uint8_t *buffer"):
         return ("text_out", "text", 3)
-    if (
-        name == "out"
-        and p.startswith("rm_datelogic_datetime *")
-        and nxt.startswith("size_t capacity")
-    ):
+    if name == "out" and p.startswith("rm_datelogic_datetime *") and nxt.startswith("size_t capacity"):
         return ("dt_list_out", "dates", 3)
     return None
 
@@ -93,9 +85,7 @@ def classify_single(fname, p, name):
     ctype = p.split(" ")[0]
     if re.match(r"(int64_t|int32_t|uint32_t|size_t|double) \*", p):
         is_bool = name in BOOL_NAMES or (
-            ctype == "int32_t"
-            and name == "out"
-            and any(w in fname for w in BOOL_FUNCTIONS)
+            ctype == "int32_t" and name == "out" and any(w in fname for w in BOOL_FUNCTIONS)
         )
         return ("bool_out" if is_bool else "num_out:" + ctype, name, 1)
     return ("num_in:" + ctype, name, 1)
@@ -108,9 +98,7 @@ def classify(fname, params):
     while i < len(params):
         nxt = params[i + 1] if i + 1 < len(params) else ""
         nxt_name = raw[i + 1] if i + 1 < len(params) else ""
-        entry = classify_pair(params[i], raw[i], nxt, nxt_name) or classify_single(
-            fname, params[i], raw[i]
-        )
+        entry = classify_pair(params[i], raw[i], nxt, nxt_name) or classify_single(fname, params[i], raw[i])
         if entry is not None:
             out.append(entry)
         i += entry[2] if entry is not None else 1
@@ -181,13 +169,7 @@ def emit_function(fname, raw, spec, params):
         else:
             outs.append(out_type(kind, name))
     kinds = [(k, n) for k, n, _ in spec]
-    ret = (
-        "None"
-        if not outs
-        else outs[0]
-        if len(outs) == 1
-        else "tuple[" + ", ".join(outs) + "]"
-    )
+    ret = "None" if not outs else outs[0] if len(outs) == 1 else "tuple[" + ", ".join(outs) + "]"
     sig = ", ".join(args + (["*"] + keyword_only if keyword_only else []))
     if fname.endswith("_free"):
         return (
@@ -201,9 +183,7 @@ def emit_function(fname, raw, spec, params):
         )
     lines = [f"def {fname}({sig}) -> {ret}:", f'    """Call `rm_datelogic_{fname}`."""']
     call = f'_call("{fname}", ({", ".join(call_args)}{"," if len(call_args) == 1 else ""}))'
-    lines.append(
-        f"    return cast({ret!r}, {call})" if ret != "None" else f"    {call}"
-    )
+    lines.append(f"    return cast({ret!r}, {call})" if ret != "None" else f"    {call}")
     return "\n".join(lines) + "\n", kinds, raw
 
 
@@ -328,18 +308,12 @@ def main():
     readme = README.read_text(encoding="utf-8") if README.exists() else ""
     new_readme = readme
     if MARK[0] in readme:
-        new_readme = splice(
-            splice(readme, MARK, readme_functions(funcs)), MARK2, readme_unavailable()
-        )
+        new_readme = splice(splice(readme, MARK, readme_functions(funcs)), MARK2, readme_unavailable())
     if check:
-        bad = (
-            not OUT.exists() or OUT.read_text(encoding="utf-8") != code
-        ) or new_readme != readme
+        bad = (not OUT.exists() or OUT.read_text(encoding="utf-8") != code) or new_readme != readme
         bad = bad or not INIT.exists() or INIT.read_text(encoding="utf-8") != init
         if bad:
-            print(
-                "gen_python: python/ is not equal to the generated text; run tools/gen_python.py"
-            )
+            print("gen_python: python/ is not equal to the generated text; run tools/gen_python.py")
             return 1
         print(f"gen_python: {len(funcs)} functions, files are current")
         return 0
