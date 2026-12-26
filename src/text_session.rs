@@ -59,6 +59,140 @@ fn reason(error: &Error) -> &'static str {
     }
 }
 
+/// Letters with a separate combining mark (canonical equivalence of Unicode): base, mark, letter.
+const COMPOSED: &[(char, char, char)] = &[
+    ('a', '\u{0308}', 'ä'),
+    ('e', '\u{0308}', 'ë'),
+    ('i', '\u{0308}', 'ï'),
+    ('o', '\u{0308}', 'ö'),
+    ('u', '\u{0308}', 'ü'),
+    ('y', '\u{0308}', 'ÿ'),
+    ('A', '\u{0308}', 'Ä'),
+    ('E', '\u{0308}', 'Ë'),
+    ('I', '\u{0308}', 'Ï'),
+    ('O', '\u{0308}', 'Ö'),
+    ('U', '\u{0308}', 'Ü'),
+    ('Y', '\u{0308}', 'Ÿ'),
+    ('a', '\u{0301}', 'á'),
+    ('e', '\u{0301}', 'é'),
+    ('i', '\u{0301}', 'í'),
+    ('o', '\u{0301}', 'ó'),
+    ('u', '\u{0301}', 'ú'),
+    ('y', '\u{0301}', 'ý'),
+    ('A', '\u{0301}', 'Á'),
+    ('E', '\u{0301}', 'É'),
+    ('I', '\u{0301}', 'Í'),
+    ('O', '\u{0301}', 'Ó'),
+    ('U', '\u{0301}', 'Ú'),
+    ('Y', '\u{0301}', 'Ý'),
+    ('c', '\u{0301}', 'ć'),
+    ('C', '\u{0301}', 'Ć'),
+    ('n', '\u{0301}', 'ń'),
+    ('N', '\u{0301}', 'Ń'),
+    ('s', '\u{0301}', 'ś'),
+    ('S', '\u{0301}', 'Ś'),
+    ('z', '\u{0301}', 'ź'),
+    ('Z', '\u{0301}', 'Ź'),
+    ('a', '\u{0300}', 'à'),
+    ('e', '\u{0300}', 'è'),
+    ('i', '\u{0300}', 'ì'),
+    ('o', '\u{0300}', 'ò'),
+    ('u', '\u{0300}', 'ù'),
+    ('y', '\u{0300}', 'ỳ'),
+    ('A', '\u{0300}', 'À'),
+    ('E', '\u{0300}', 'È'),
+    ('I', '\u{0300}', 'Ì'),
+    ('O', '\u{0300}', 'Ò'),
+    ('U', '\u{0300}', 'Ù'),
+    ('Y', '\u{0300}', 'Ỳ'),
+    ('n', '\u{0300}', 'ǹ'),
+    ('N', '\u{0300}', 'Ǹ'),
+    ('a', '\u{0302}', 'â'),
+    ('e', '\u{0302}', 'ê'),
+    ('i', '\u{0302}', 'î'),
+    ('o', '\u{0302}', 'ô'),
+    ('u', '\u{0302}', 'û'),
+    ('y', '\u{0302}', 'ŷ'),
+    ('A', '\u{0302}', 'Â'),
+    ('E', '\u{0302}', 'Ê'),
+    ('I', '\u{0302}', 'Î'),
+    ('O', '\u{0302}', 'Ô'),
+    ('U', '\u{0302}', 'Û'),
+    ('Y', '\u{0302}', 'Ŷ'),
+    ('c', '\u{0302}', 'ĉ'),
+    ('C', '\u{0302}', 'Ĉ'),
+    ('s', '\u{0302}', 'ŝ'),
+    ('S', '\u{0302}', 'Ŝ'),
+    ('z', '\u{0302}', 'ẑ'),
+    ('Z', '\u{0302}', 'Ẑ'),
+    ('a', '\u{030a}', 'å'),
+    ('u', '\u{030a}', 'ů'),
+    ('y', '\u{030a}', 'ẙ'),
+    ('A', '\u{030a}', 'Å'),
+    ('U', '\u{030a}', 'Ů'),
+    ('a', '\u{0303}', 'ã'),
+    ('e', '\u{0303}', 'ẽ'),
+    ('i', '\u{0303}', 'ĩ'),
+    ('o', '\u{0303}', 'õ'),
+    ('u', '\u{0303}', 'ũ'),
+    ('y', '\u{0303}', 'ỹ'),
+    ('A', '\u{0303}', 'Ã'),
+    ('E', '\u{0303}', 'Ẽ'),
+    ('I', '\u{0303}', 'Ĩ'),
+    ('O', '\u{0303}', 'Õ'),
+    ('U', '\u{0303}', 'Ũ'),
+    ('Y', '\u{0303}', 'Ỹ'),
+    ('n', '\u{0303}', 'ñ'),
+    ('N', '\u{0303}', 'Ñ'),
+    ('e', '\u{0327}', 'ȩ'),
+    ('E', '\u{0327}', 'Ȩ'),
+    ('c', '\u{0327}', 'ç'),
+    ('C', '\u{0327}', 'Ç'),
+    ('n', '\u{0327}', 'ņ'),
+    ('N', '\u{0327}', 'Ņ'),
+    ('s', '\u{0327}', 'ş'),
+    ('S', '\u{0327}', 'Ş'),
+    ('a', '\u{030c}', 'ǎ'),
+    ('e', '\u{030c}', 'ě'),
+    ('i', '\u{030c}', 'ǐ'),
+    ('o', '\u{030c}', 'ǒ'),
+    ('u', '\u{030c}', 'ǔ'),
+    ('A', '\u{030c}', 'Ǎ'),
+    ('E', '\u{030c}', 'Ě'),
+    ('I', '\u{030c}', 'Ǐ'),
+    ('O', '\u{030c}', 'Ǒ'),
+    ('U', '\u{030c}', 'Ǔ'),
+    ('c', '\u{030c}', 'č'),
+    ('C', '\u{030c}', 'Č'),
+    ('n', '\u{030c}', 'ň'),
+    ('N', '\u{030c}', 'Ň'),
+    ('s', '\u{030c}', 'š'),
+    ('S', '\u{030c}', 'Š'),
+    ('z', '\u{030c}', 'ž'),
+    ('Z', '\u{030c}', 'Ž'),
+];
+
+/// The text with each letter and following combining mark read as the composed letter.
+fn compose(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        let joined = chars.peek().and_then(|m| {
+            COMPOSED
+                .iter()
+                .find(|(b, mark, _)| *b == c && mark == m)
+                .map(|(_, _, letter)| *letter)
+        });
+        if let Some(letter) = joined {
+            chars.next();
+            out.push(letter);
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 /// True when the encoding is ASCII and the text has other letters.
 fn ascii_rejects(ctx: &Context, text: &str) -> bool {
     !text.is_ascii()
@@ -76,6 +210,8 @@ fn english_of(
     kind: PhraseKind,
     names: bool,
 ) -> Option<String> {
+    let composed = compose(text);
+    let text = composed.as_str();
     if words.extra.vocab.is_some() {
         if ascii_rejects(ctx, text) {
             return None;
@@ -99,6 +235,8 @@ fn parse_in(
     words: &WordTable,
     options: &Options,
 ) -> Result<Parsed, Error> {
+    let composed = compose(text);
+    let text = composed.as_str();
     let english = WordTable::english();
     if words.extra.vocab.is_some() {
         return match english_of(ctx, words, text, PhraseKind::Date, false) {
