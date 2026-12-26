@@ -41,7 +41,7 @@ def subject_is(session, family, subject, expected):
     session.ask(subject)
     answer = replies(session, family)[-1]
     assert "rejected" not in answer, answer
-    assert edge_cz.shown(answer["value"]) == expected
+    assert edge_cz.shown(answer["value"]) == expected, ("GOT", edge_cz.shown(answer["value"]), "WANT", expected)
 
 
 @then(parsers.re(r"(?P<subject>.+?) is refused"))
