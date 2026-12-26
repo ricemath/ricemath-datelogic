@@ -186,6 +186,132 @@ int32_t rm_datelogic_recurrence_set_upper(rm_datelogic_recurrence *handle, const
 /* and their number to `needed`; with too small a capacity nothing is written. */
 int32_t rm_datelogic_recurrence_recurrence_dates(const rm_datelogic_recurrence *handle, const rm_datelogic_settings *settings, const rm_datelogic_datetime *now, const rm_datelogic_datetime *low, const rm_datelogic_datetime *high, rm_datelogic_datetime *out, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
 
+/* `edge_calendar::civil_fields`: reads `Y-M-D` or `Y-M-D h:m:s`. */
+int32_t rm_datelogic_edge_calendar_civil_fields(const uint8_t *text, size_t text_length, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `edge_calendar::weekday_name`: writes the English name of the weekday 1 to 7. */
+int32_t rm_datelogic_edge_calendar_weekday_name(int64_t number, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `edge_calendar::weekday_number`: writes the number 1 to 7 of a weekday name. */
+int32_t rm_datelogic_edge_calendar_weekday_number(const uint8_t *name, size_t name_length, int64_t *out, rm_datelogic_detail *detail);
+
+/* `edge_calendar::shown`: writes the date, and with `with_clock` not 0 the clock. */
+int32_t rm_datelogic_edge_calendar_shown(const rm_datelogic_datetime *value, int32_t with_clock, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `edge_calendar::ordinal_date`: `found` is 0 when there is no such day; `has_fraction` is 1 */
+/* when the day number has a fraction. */
+int32_t rm_datelogic_edge_calendar_ordinal_date(int64_t year, f64 day, rm_datelogic_datetime *out, int32_t *found, int32_t *has_fraction, rm_datelogic_detail *detail);
+
+/* `edge_calendar::numbered_day`: `found` is 0 when the number has no date. */
+int32_t rm_datelogic_edge_calendar_numbered_day(int64_t number, rm_datelogic_datetime *out, int32_t *found, rm_datelogic_detail *detail);
+
+/* `edge_calendar::numbered_weekday`: `found` is 0 when there is no such day. */
+int32_t rm_datelogic_edge_calendar_numbered_weekday(int64_t year, int64_t month, int64_t weekday, int64_t occurrence, rm_datelogic_datetime *out, int32_t *found, rm_datelogic_detail *detail);
+
+/* `edge_calendar::week_text`: writes `<week year> week <week>`. */
+int32_t rm_datelogic_edge_calendar_week_text(int32_t first_weekday, int32_t rule_kind, int32_t rule_n, const rm_datelogic_datetime *value, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `edge_calendar::week_start_fields`: writes the first day of a week at 00:00:00. */
+int32_t rm_datelogic_edge_calendar_week_start_fields(int32_t first_weekday, int32_t rule_kind, int32_t rule_n, int64_t year, int64_t week, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `WeekOneRule::parse`: writes the `rule_kind` (0, 1 or 2) and `rule_n` of a rule name. */
+int32_t rm_datelogic_week_weekonerule_parse(const uint8_t *text, size_t text_length, int32_t *out_kind, int32_t *out_n, rm_datelogic_detail *detail);
+
+/* `WeekRules::week_year_start_number`: writes the day number of the first day of week one. */
+int32_t rm_datelogic_week_weekrules_week_year_start_number(int32_t first_weekday, int32_t rule_kind, int32_t rule_n, int64_t year, int64_t *out, rm_datelogic_detail *detail);
+
+/* `WeekRules::week_year_start`: writes the date of the first day of week one. */
+int32_t rm_datelogic_week_weekrules_week_year_start(int32_t first_weekday, int32_t rule_kind, int32_t rule_n, int64_t year, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `WeekRules::week_in_calendar_year`: writes the week number in the calendar year. */
+int32_t rm_datelogic_week_weekrules_week_in_calendar_year(int32_t first_weekday, int32_t rule_kind, int32_t rule_n, int64_t year, int64_t month, int64_t day, int64_t *out, rm_datelogic_detail *detail);
+
+/* `arithmetic::add_interval`: the interval has the standard mode and the type `kind`. */
+int32_t rm_datelogic_arithmetic_add_interval(const rm_datelogic_datetime *value, const rm_datelogic_difference *difference, int32_t kind, int32_t subtract, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `arithmetic::invert_interval`: the date that, with the interval added, gives `value`. */
+int32_t rm_datelogic_arithmetic_invert_interval(const rm_datelogic_datetime *value, const rm_datelogic_difference *difference, int32_t kind, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `arithmetic::add_business`: the interval has the business mode. */
+int32_t rm_datelogic_arithmetic_add_business(const rm_datelogic_datetime *value, const rm_datelogic_difference *difference, int32_t kind, int32_t subtract, int64_t day_start, int64_t day_seconds, int64_t week_days, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `arithmetic::invert_business`: the business-time inverse of `add_business`. */
+int32_t rm_datelogic_arithmetic_invert_business(const rm_datelogic_datetime *value, const rm_datelogic_difference *difference, int32_t kind, int64_t day_start, int64_t day_seconds, int64_t week_days, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `CalcMode::from_name`: writes 0 exact, 1 semi, 2 approx, 3 business, 4 bsemi, 5 bapprox, or */
+/* -1 for an unknown name. */
+int32_t rm_datelogic_arithmetic_calcmode_from_name(const uint8_t *name, size_t name_length, int32_t *out, rm_datelogic_detail *detail);
+
+/* `arithmetic::difference`: `calc_mode` is the number of `CalcMode::from_name`. Writes the */
+/* fields and the mode (0 or 1) of the interval. */
+int32_t rm_datelogic_arithmetic_difference(const rm_datelogic_datetime *from, const rm_datelogic_datetime *to, int32_t calc_mode, int64_t day_start, int64_t day_seconds, int64_t week_days, rm_datelogic_difference *out, int32_t *out_mode, rm_datelogic_detail *detail);
+
+/* `arithmetic::check_size`: status OK when no field is too large. */
+int32_t rm_datelogic_arithmetic_check_size(const rm_datelogic_difference *difference, int32_t kind, rm_datelogic_detail *detail);
+
+/* `arithmetic::range_interrupts`: writes 1 or 0. */
+int32_t rm_datelogic_arithmetic_range_interrupts(const rm_datelogic_difference *difference, int32_t kind, int32_t subtract, int32_t *out, rm_datelogic_detail *detail);
+
+/* `arithmetic::civil`: the calculation of a function name on two texts; writes the text. */
+int32_t rm_datelogic_arithmetic_civil(const uint8_t *function, size_t function_length, const uint8_t *left, size_t left_length, const uint8_t *right, size_t right_length, int32_t subtract, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `compare::compare_durations`: writes -1, 0 or 1. */
+int32_t rm_datelogic_compare_compare_durations(const rm_datelogic_difference *left, const rm_datelogic_difference *right, int32_t mode, int32_t kind, int64_t day_seconds, int64_t week_days, int32_t *out, rm_datelogic_detail *detail);
+
+/* `compare::compare_texts`: reads both texts with the settings and its language; writes -1, 0 */
+/* or 1. */
+int32_t rm_datelogic_compare_compare_texts(const uint8_t *left, size_t left_length, const uint8_t *right, size_t right_length, const rm_datelogic_settings *settings, int32_t *out, rm_datelogic_detail *detail);
+
+/* `Calc::from_name`: writes 0 exact, 1 semi, 2 approx, or -1 for an unknown name. */
+int32_t rm_datelogic_interval_calc_from_name(const uint8_t *name, size_t name_length, int32_t *out, rm_datelogic_detail *detail);
+
+/* `Mode::name`: writes `standard` or `business`. */
+int32_t rm_datelogic_interval_mode_name(int32_t mode, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Kind::name`: writes the name of the type 0 to 3. */
+int32_t rm_datelogic_interval_kind_name(int32_t kind, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Kind::from_name`: writes the type 0 to 3 of a name, or -1 for an unknown name. */
+int32_t rm_datelogic_interval_kind_from_name(const uint8_t *name, size_t name_length, int32_t *out, rm_datelogic_detail *detail);
+
+/* `Interval::field_text`: writes the seven fields as text. */
+int32_t rm_datelogic_interval_interval_field_text(const rm_datelogic_difference *difference, int32_t mode, int32_t kind, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Interval::text`: writes the text of the interval. */
+int32_t rm_datelogic_interval_interval_text(const rm_datelogic_difference *difference, int32_t mode, int32_t kind, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Interval::text_carry`: writes the text of the interval with a carried sign. */
+int32_t rm_datelogic_interval_interval_text_carry(const rm_datelogic_difference *difference, int32_t mode, int32_t kind, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Interval::normalized`: writes the normalized fields. */
+int32_t rm_datelogic_interval_interval_normalized(const rm_datelogic_difference *difference, int32_t mode, int32_t kind, int64_t day_seconds, int64_t week_days, rm_datelogic_difference *out, rm_datelogic_detail *detail);
+
+/* `Interval::length_seconds`: writes the length; a length that does not fit in 64 bits gives a */
+/* typed error. */
+int32_t rm_datelogic_interval_interval_length_seconds(const rm_datelogic_difference *difference, int32_t mode, int32_t kind, int64_t day_seconds, int64_t week_days, int64_t *out, rm_datelogic_detail *detail);
+
+/* `Interval::convert`: writes the fields and the type of the converted interval. */
+int32_t rm_datelogic_interval_interval_convert(const rm_datelogic_difference *difference, int32_t mode, int32_t kind, int32_t to_kind, int64_t day_seconds, int64_t week_days, rm_datelogic_difference *out, int32_t *out_kind, rm_datelogic_detail *detail);
+
+/* `Interval::combine`: both intervals have the same mode and type; writes the fields. */
+int32_t rm_datelogic_interval_interval_combine(const rm_datelogic_difference *left, const rm_datelogic_difference *right, int32_t mode, int32_t kind, int32_t subtract, int32_t normalize, int64_t day_seconds, int64_t week_days, rm_datelogic_difference *out, rm_datelogic_detail *detail);
+
+/* `Interval::compare`: writes -1, 0 or 1. */
+int32_t rm_datelogic_interval_interval_compare(const rm_datelogic_difference *left, const rm_datelogic_difference *right, int32_t mode, int32_t kind, int64_t day_seconds, int64_t week_days, int32_t *out, rm_datelogic_detail *detail);
+
+/* `Interval::render`: writes the interval in a pattern. */
+int32_t rm_datelogic_interval_interval_render(const rm_datelogic_difference *difference, int32_t mode, int32_t kind, const uint8_t *pattern, size_t pattern_length, int64_t day_seconds, int64_t week_days, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Interval::render_with`: like `render`, with `calc` (0 exact, 1 semi, 2 approx) and `decimals`. */
+int32_t rm_datelogic_interval_interval_render_with(const rm_datelogic_difference *difference, int32_t mode, int32_t kind, const uint8_t *pattern, size_t pattern_length, int64_t day_seconds, int64_t week_days, int32_t calc, size_t decimals, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Interval::parse`: `mode_word` is the older mode word (empty for none); `kind` is -1 or a */
+/* type to select. Writes the fields, the mode and the type. */
+int32_t rm_datelogic_interval_interval_parse(const uint8_t *text, size_t text_length, const uint8_t *mode_word, size_t mode_word_length, int32_t no_normalize, int32_t kind, int64_t day_seconds, int64_t week_days, rm_datelogic_difference *out, int32_t *out_mode, int32_t *out_kind, rm_datelogic_detail *detail);
+
+/* `Interval::parse_words`: like `parse`, with the words of the language of the settings. */
+int32_t rm_datelogic_interval_interval_parse_words(const uint8_t *text, size_t text_length, const uint8_t *mode_word, size_t mode_word_length, int32_t no_normalize, int32_t kind, int64_t day_seconds, int64_t week_days, const rm_datelogic_settings *settings, rm_datelogic_difference *out, int32_t *out_mode, int32_t *out_kind, rm_datelogic_detail *detail);
+
 #ifdef __cplusplus
 }
 #endif

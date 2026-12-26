@@ -23,7 +23,9 @@ fn six(v: &rm_datelogic_datetime) -> [i64; 6] {
 }
 
 fn seven(d: &rm_datelogic_difference) -> [i64; 7] {
-    [d.years, d.months, d.weeks, d.days, d.hours, d.minutes, d.seconds]
+    [
+        d.years, d.months, d.weeks, d.days, d.hours, d.minutes, d.seconds,
+    ]
 }
 
 fn unseven(f: [i64; 7]) -> rm_datelogic_difference {
@@ -73,7 +75,12 @@ fn mode_number(mode: Mode) -> i32 {
     i32::from(mode == Mode::Business)
 }
 
-fn interval_of(d: *const rm_datelogic_difference, mode: i32, kind: i32, arg: i32) -> Result<Interval, Fail> {
+fn interval_of(
+    d: *const rm_datelogic_difference,
+    mode: i32,
+    kind: i32,
+    arg: i32,
+) -> Result<Interval, Fail> {
     let d = input(d, arg)?;
     Interval::new(seven(d), mode_of(mode)?, kind_of(kind)?).map_err(typed)
 }
@@ -83,7 +90,10 @@ fn schedule_of(day_seconds: i64, week_days: i64) -> Result<Schedule, Fail> {
 }
 
 fn calc_number(name: &str, table: &[&str]) -> i32 {
-    table.iter().position(|n| *n == name).map_or(-1, |i| i as i32)
+    table
+        .iter()
+        .position(|n| *n == name)
+        .map_or(-1, |i| i as i32)
 }
 
 /// `edge_calendar::civil_fields`: reads `Y-M-D` or `Y-M-D h:m:s`.
@@ -365,7 +375,11 @@ pub unsafe extern "C" fn rm_datelogic_arithmetic_invert_interval(
         let v = to_instant(input(value, 0)?)?;
         let i = interval_of(difference, 0, kind, 1)?;
         let out = output(out, 3)?;
-        *out = from_fields(arithmetic::invert_interval(v, &i).map_err(typed)?.utc_fields());
+        *out = from_fields(
+            arithmetic::invert_interval(v, &i)
+                .map_err(typed)?
+                .utc_fields(),
+        );
         Ok(())
     })
 }
@@ -603,7 +617,9 @@ pub unsafe extern "C" fn rm_datelogic_interval_mode_name(
     needed: *mut usize,
     detail: *mut rm_datelogic_detail,
 ) -> i32 {
-    run(detail, || put_text(mode_of(mode)?.name(), buffer, capacity, needed))
+    run(detail, || {
+        put_text(mode_of(mode)?.name(), buffer, capacity, needed)
+    })
 }
 
 /// `Kind::name`: writes the name of the type 0 to 3.
@@ -615,7 +631,9 @@ pub unsafe extern "C" fn rm_datelogic_interval_kind_name(
     needed: *mut usize,
     detail: *mut rm_datelogic_detail,
 ) -> i32 {
-    run(detail, || put_text(kind_of(kind)?.name(), buffer, capacity, needed))
+    run(detail, || {
+        put_text(kind_of(kind)?.name(), buffer, capacity, needed)
+    })
 }
 
 /// `Kind::from_name`: writes the type 0 to 3 of a name, or -1 for an unknown name.
@@ -719,8 +737,8 @@ pub unsafe extern "C" fn rm_datelogic_interval_interval_length_seconds(
         let i = interval_of(difference, mode, kind, 0)?;
         let s = schedule_of(day_seconds, week_days)?;
         let out = output(out, 5)?;
-        *out = i64::try_from(i.length_seconds(&s))
-            .map_err(|_| typed(Error::SetInvalidArguments))?;
+        *out =
+            i64::try_from(i.length_seconds(&s)).map_err(|_| typed(Error::SetInvalidArguments))?;
         Ok(())
     })
 }
@@ -769,7 +787,9 @@ pub unsafe extern "C" fn rm_datelogic_interval_interval_combine(
         let r = interval_of(right, mode, kind, 1)?;
         let s = schedule_of(day_seconds, week_days)?;
         let out = output(out, 8)?;
-        let c = l.combine(&r, subtract != 0, normalize != 0, &s).map_err(typed)?;
+        let c = l
+            .combine(&r, subtract != 0, normalize != 0, &s)
+            .map_err(typed)?;
         *out = unseven(c.fields());
         Ok(())
     })
@@ -882,7 +902,11 @@ pub unsafe extern "C" fn rm_datelogic_interval_interval_parse(
         let s = schedule_of(day_seconds, week_days)?;
         let (out, m, k) = (output(out, 8)?, output(out_mode, 9)?, output(out_kind, 10)?);
         let i = Interval::parse(t, &o, &s).map_err(typed)?;
-        (*out, *m, *k) = (unseven(i.fields()), mode_number(i.mode()), kind_number(i.kind()));
+        (*out, *m, *k) = (
+            unseven(i.fields()),
+            mode_number(i.mode()),
+            kind_number(i.kind()),
+        );
         Ok(())
     })
 }
@@ -910,10 +934,18 @@ pub unsafe extern "C" fn rm_datelogic_interval_interval_parse_words(
         let o = parse_options(w, no_normalize, kind)?;
         let s = schedule_of(day_seconds, week_days)?;
         let st = input(settings, 8)?;
-        let (out, m, k) = (output(out, 9)?, output(out_mode, 10)?, output(out_kind, 11)?);
+        let (out, m, k) = (
+            output(out, 9)?,
+            output(out_mode, 10)?,
+            output(out_kind, 11)?,
+        );
         let words = WordTable::selected(&st.ctx.get("language").unwrap_or_default());
         let i = Interval::parse_words(t, &o, &s, &words).map_err(typed)?;
-        (*out, *m, *k) = (unseven(i.fields()), mode_number(i.mode()), kind_number(i.kind()));
+        (*out, *m, *k) = (
+            unseven(i.fields()),
+            mode_number(i.mode()),
+            kind_number(i.kind()),
+        );
         Ok(())
     })
 }

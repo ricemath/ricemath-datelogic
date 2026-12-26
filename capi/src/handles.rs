@@ -16,7 +16,7 @@ use ricemath_datelogic::working::{Hours, step};
 
 /// Opaque settings: language, date order, holidays and working day.
 pub struct rm_datelogic_settings {
-    ctx: Context,
+    pub(crate) ctx: Context,
 }
 
 /// Opaque recurrence: a frequency, an anchor and bounds.
