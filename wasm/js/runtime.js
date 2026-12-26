@@ -268,7 +268,9 @@ function call(sig, args) {
     if (status !== 0) {
       const dv = view();
       const argument = dv.getInt32(detail + 4, true);
-      throw new DatelogicError(STATUS[dv.getInt32(detail, true)] ?? 'error', argument >= 0 ? (argNames[argument] ?? null) : null, dv.getInt32(detail + 8, true));
+      // The library does not name the argument of a typed error (-1). With one input only, that is it.
+      const named = argument >= 0 ? (argNames[argument] ?? null) : (inputs.length === 1 ? inputs[0].name : null);
+      throw new DatelogicError(STATUS[dv.getInt32(detail, true)] ?? 'error', named, dv.getInt32(detail + 8, true));
     }
     const results = outs.map(({ p, cIndex }) => {
       const dv = view();
