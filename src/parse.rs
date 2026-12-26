@@ -22,7 +22,7 @@ pub const ISO_TEMPLATES: &[&str] = &[
     "4Wwd", "4-Ww-d", "2Wwd", "2-Ww-d", "-2Wwd", "-2-Ww-d", "-1Wwd", "-1-Ww-d", "-Wwd", "-Ww-d",
     "-W-d", "---d", // Truncated forms.
     "4-M", "4", "C", "-2M", "-2-M", "-2", "--M", "4Ww", "4-Ww", "2Ww", "2-Ww", "-2Ww", "-2-Ww",
-    "-Ww",
+    "-Ww", "Ww",
 ];
 
 /// The parts that a template reads from a text.
@@ -56,7 +56,11 @@ fn read_template(template: &str, text: &str) -> Option<Parts> {
     for symbol in template.bytes() {
         match symbol {
             b'-' | b'W' => {
-                if bytes.get(at) != Some(&symbol) {
+                // The week letter can be lower case: `2040w093`.
+                if !bytes
+                    .get(at)
+                    .is_some_and(|b| b.eq_ignore_ascii_case(&symbol))
+                {
                     return None;
                 }
                 at += 1;
@@ -168,11 +172,17 @@ fn resolve(
         current_year
     };
     let iso = weeks;
+    let yearless = parts.year4.is_none()
+        && parts.year2.is_none()
+        && parts.century.is_none()
+        && parts.year1.is_none();
     let week_start = |week_year: i64, week: i64| -> Result<[i64; 3]> {
         if !(1..=53).contains(&week) {
             return Err(Error::ParseInvalidDate);
         }
-        if week > iso.weeks_in_year(week_year).map_err(invalid)? {
+        // A week form without a year can name week 53 of a year that has 52 weeks: the date
+        // is then in the first week of the next year.
+        if !yearless && week > iso.weeks_in_year(week_year).map_err(invalid)? {
             return Err(Error::ParseInvalidDate);
         }
         let (y, m, d) = iso.week_start(week_year, week).map_err(invalid)?;
