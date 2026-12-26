@@ -24,6 +24,8 @@ use ricemath_datelogic::recurrence::Env;
 use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::settings::RepeatRange;
 use ricemath_datelogic::value::Instant;
+use ricemath_datelogic::zone::names::{Arg, ZoneNames};
+use ricemath_datelogic::zone::period::period_at_utc;
 use ricemath_datelogic::week::WeekRules;
 use std::collections::HashMap;
 
@@ -242,7 +244,42 @@ impl Session {
         }
     }
 
+    /// Edge mode: a trailing zone abbreviation names the zone that uses it and chooses the
+    /// reading of a repeated hour.
+    fn parse_abbreviated(&self, input: &str) -> Option<DateSlot> {
+        let (rest, abbr) = input.trim_end().rsplit_once(' ')?;
+        if abbr.len() < 2 || !abbr.bytes().all(|b| b.is_ascii_uppercase()) {
+            return None;
+        }
+        let zone = ZoneNames::new()
+            .resolve_first(&[Arg::Text(abbr.to_owned())])
+            .ok()??;
+        let words = WordTable::english();
+        let parsed = parse_instant(
+            &format!("{rest} {zone}"),
+            &self.context,
+            &words,
+            &Options::default(),
+        )
+        .ok()?;
+        [0, 3600, -3600, 1800, -1800].into_iter().find_map(|delta| {
+            let value = Instant::from_epoch_seconds(parsed.utc + delta).ok()?;
+            let period = period_at_utc(&zone, value.epoch_seconds()).ok()??;
+            let same_wall = wall_of(&zone, value).ok()?.utc_fields() == parsed.fields;
+            (same_wall && period.abbreviation.eq_ignore_ascii_case(abbr)).then(|| DateSlot {
+                value: Some(value),
+                error: None,
+                zone: zone.clone(),
+            })
+        })
+    }
+
     fn parse_date(&self, input: &str) -> DateSlot {
+        if self.edge {
+            if let Some(slot) = self.parse_abbreviated(input) {
+                return slot;
+            }
+        }
         let words = WordTable::english();
         let with_clock = if input.contains(':') {
             parse_instant(input, &self.context, &words, &Options::default())
