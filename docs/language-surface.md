@@ -82,7 +82,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `events::EventSet::at_instant` | `rm_datelogic_events_eventset_at_instant` | `&self, at: i64` | `Result<Vec<Event>>` | yes |
 | `events::EventSet::states` | `rm_datelogic_events_eventset_states` | `&self, from: i64, to: i64` | `Result<Vec<State>>` | yes |
 | `events::EventSet::totals` | `rm_datelogic_events_eventset_totals` | `&self, from: i64, to: i64, combined: bool` | `Result<BTreeMap<String, i64>>` | yes |
-| `format::Moment::from_parsed` | `rm_datelogic_format_moment_from_parsed` | `parsed: &Parsed` | `Result<Self>` | yes |
 | `format::render` | `rm_datelogic_format_render` | `pattern: &str, moment: &Moment, ctx: &Context, words: &WordTable` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
 | `interval::Calc::from_name` | `rm_datelogic_interval_calc_from_name` | `name: &str` | `Option<Self>` | yes |
 | `interval::Mode::name` | `rm_datelogic_interval_mode_name` | `self` | `&'static str` | yes |
@@ -100,18 +99,8 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `interval::Interval::compare` | `rm_datelogic_interval_interval_compare` | `&self, other: &Self, schedule: &Schedule` | `Result<i32>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `interval::Interval::render` | `rm_datelogic_interval_interval_render` | `&self, pattern: &str, schedule: &Schedule` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
 | `interval::Interval::render_with` | `rm_datelogic_interval_interval_render_with` | `&self, pattern: &str, schedule: &Schedule, calc: Calc, decimals: usize` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
-| `language::OrdinalStyle::text` | `rm_datelogic_language_ordinalstyle_text` | `self, day: i64` | `String` | yes |
-| `language::WordTable::english` | `rm_datelogic_language_wordtable_english` | `none` | `Self` | yes |
-| `language::WordTable::selected` | `rm_datelogic_language_wordtable_selected` | `name: &str` | `Self` | yes |
-| `language::WordTable::for_language` | `rm_datelogic_language_wordtable_for_language` | `name: &str` | `Option<Self>` | yes |
-| `language::WordTable::french` | `rm_datelogic_language_wordtable_french` | `none` | `Self` | yes |
-| `language::WordTable::relative_day` | `rm_datelogic_language_wordtable_relative_day` | `&self, word: &'a str` | `&'a str` | yes |
 | `language::WordTable::to_english` | `rm_datelogic_language_wordtable_to_english` | `&self, text: &str, names: bool` | `crate::Result<String>` | yes |
-| `language::WordTable::phrases_to_english` | `rm_datelogic_language_wordtable_phrases_to_english` | `&self, text: &str` | `Option<String>` | yes |
-| `language::WordTable::english_names` | `rm_datelogic_language_wordtable_english_names` | `&self, text: &str` | `String` | yes |
-| `language::WordTable::words_to_english` | `rm_datelogic_language_wordtable_words_to_english` | `&self, tokens: &[String], phrase: Phrase` | `Vec<String>` | yes |
 | `language::WordTable::ordinal` | `rm_datelogic_language_wordtable_ordinal` | `&self, n: i64` | `String` | yes |
-| `language::WordTable::to_english_phrase` | `rm_datelogic_language_wordtable_to_english_phrase` | `&self, phrase: &str` | `String` | yes |
 | `language::WordTable::month_of` | `rm_datelogic_language_wordtable_month_of` | `&self, word: &str` | `Option<i64>` | yes |
 | `language::WordTable::weekday_of` | `rm_datelogic_language_wordtable_weekday_of` | `&self, word: &str` | `Option<i64>` | yes |
 | `lifecycle::Kind::name` | `rm_datelogic_lifecycle_kind_name` | `self` | `&'static str` | yes |
@@ -154,38 +143,12 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `lifecycle::ValueItem::set_modifiers` | `rm_datelogic_lifecycle_valueitem_set_modifiers` | `&mut self, values: &[String]` | `Result<()>` | yes |
 | `lifecycle::ValueItem::recurrence_date` | `rm_datelogic_lifecycle_valueitem_recurrence_date` | `&self, field: Field` | `Result<Option<String>>` | yes |
 | `lifecycle::ValueItem::modifier_list` | `rm_datelogic_lifecycle_valueitem_modifier_list` | `&self` | `Result<Vec<String>>` | yes |
-| `navigation::read_source` | `rm_datelogic_navigation_read_source` | `text: &str, ctx: &Context, words: &WordTable` | `Result<Source>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `navigation::weekday_from_text` | `rm_datelogic_navigation_weekday_from_text` | `text: &str, words: &WordTable` | `Option<i64>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `navigation::navigate` | `rm_datelogic_navigation_navigate` | `pub fn navigate( fields: [i64; 6],` | `` | yes |
 | `navigation::utc_seconds` | `rm_datelogic_navigation_utc_seconds` | `zone: &str, fields: [i64; 6]` | `Result<i64>` | yes |
-| `offset_text::OffsetParsed::offset_text` | `rm_datelogic_offset_text_offsetparsed_offset_text` | `&self` | `String` | yes |
-| `offset_text::OffsetParsed::formatted` | `rm_datelogic_offset_text_offsetparsed_formatted` | `&self` | `String` | yes |
-| `offset_text::parse_offset_datetime` | `rm_datelogic_offset_text_parse_offset_datetime` | `text: &str, names: &ZoneNames` | `Result<OffsetParsed>` | yes |
-| `one_call::read_interval` | `rm_datelogic_one_call_read_interval` | `text: &str, convert: Option<&str>, schedule: &Schedule` | `Result<Interval>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `one_call::convert_named` | `rm_datelogic_one_call_convert_named` | `value: Interval, convert: Option<&str>, schedule: &Schedule` | `Result<Interval>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `one_call::read_interval_words` | `rm_datelogic_one_call_read_interval_words` | `words: &[&str], schedule: &Schedule` | `Result<(Interval, String)>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `one_call::date_mode` | `rm_datelogic_one_call_date_mode` | `argument: Option<&str>` | `Result<CalcMode>` | yes |
-| `one_call::check_interval_mode` | `rm_datelogic_one_call_check_interval_mode` | `argument: Option<&str>, modes: &[Mode]` | `Result<()>` | yes |
-| `one_call::check_operand` | `rm_datelogic_one_call_check_operand` | `interval: &Interval` | `Result<()>` | yes |
 | `parse::short_year` | `rm_datelogic_parse_short_year` | `two: i64, rule: ShortYearRule, current_year: i64` | `i64` | yes |
 | `parse::parse_iso_date` | `rm_datelogic_parse_parse_iso_date` | `text: &str, today: [i64; 3], rule: ShortYearRule` | `Result<[i64; 3]>` | yes |
-| `parse::parse_iso_date_with` | `rm_datelogic_parse_parse_iso_date_with` | `pub fn parse_iso_date_with( text: &str, today: [i64; 3],` | `` | yes |
 | `parse::parse_date_text` | `rm_datelogic_parse_parse_date_text` | `pub fn parse_date_text( text: &str, today: [i64; 3],` | `` | yes |
-| `parse::parse_date_text_with` | `rm_datelogic_parse_parse_date_text_with` | `pub fn parse_date_text_with( text: &str, today: [i64; 3],` | `` | yes |
-| `parse_text::Options::skip` | `rm_datelogic_parse_text_options_skip` | `&mut self, name: &str` | `bool` | yes |
-| `parse_text::parse_instant` | `rm_datelogic_parse_text_parse_instant` | `text: &str, ctx: &Context, words: &WordTable, opts: &Options` | `Result<Parsed>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `parse_text::read_time_text` | `rm_datelogic_parse_text_read_time_text` | `text: &str` | `Result<[i64; 3]>` | yes |
-| `parse_text::replace_time` | `rm_datelogic_parse_text_replace_time` | `pub fn replace_time( date_text: &str, time: [i64; 3],` | `` | yes |
-| `partial::Stored::from_parsed` | `rm_datelogic_partial_stored_from_parsed` | `parsed: &Parsed` | `Self` | yes |
-| `partial::Stored::civil` | `rm_datelogic_partial_stored_civil` | `&self` | `Option<[i64; 6]>` | yes |
-| `partial::Stored::with_field` | `rm_datelogic_partial_stored_with_field` | `&self, field: &str, value: i64` | `Result<Stored>` | yes |
-| `partial::Stored::converted` | `rm_datelogic_partial_stored_converted` | `&self, zone: &str` | `Result<Stored>` | yes |
-| `partial::Stored::utc_fields` | `rm_datelogic_partial_stored_utc_fields` | `&self` | `[i64; 6]` | yes |
-| `partial::Stored::local_fields` | `rm_datelogic_partial_stored_local_fields` | `&self, zone: &str` | `Result<[i64; 6]>` | yes |
-| `partial::Stored::zone_label` | `rm_datelogic_partial_stored_zone_label` | `&self` | `Option<String>` | yes |
-| `partial::parse_date_only` | `rm_datelogic_partial_parse_date_only` | `text: Option<&str>, current: Option<&Stored>, ctx: &Context, words: &WordTable, opts: &Options` | `Result<Stored>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `partial::parse_time_only` | `rm_datelogic_partial_parse_time_only` | `text: Option<&str>, current: Option<&Stored>, ctx: &Context, words: &WordTable, opts: &Options` | `Result<Stored>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `partial::parse_prefix` | `rm_datelogic_partial_parse_prefix` | `tokens: &[Option<String>], ctx: &Context, words: &WordTable, opts: &Options` | `(Option<Parsed>, usize)` | no: needs a handle or a table that a sheet cell cannot hold |
 | `pattern::parse_with_pattern` | `rm_datelogic_pattern_parse_with_pattern` | `pattern: &str, text: &str, ctx: &Context, words: &WordTable` | `Result<PatternValue, Failure>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `recurrence::shown` | `rm_datelogic_recurrence_shown` | `c: &Civil` | `String` | yes |
 | `recurrence::Frequency::parse` | `rm_datelogic_recurrence_frequency_parse` | `text: &str` | `Result<Frequency>` | yes |
@@ -212,13 +175,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `recurrence::Recurrence::nth` | `rm_datelogic_recurrence_recurrence_nth` | `&self, n: i64, env: &Env` | `Result<Option<Civil>>` | yes |
 | `recurrence::Recurrence::step` | `rm_datelogic_recurrence_recurrence_step` | `&mut self, forward: bool, env: &Env` | `Result<Option<Civil>>` | yes |
 | `recurrence::Recurrence::dates` | `rm_datelogic_recurrence_recurrence_dates` | `&mut self, low: Option<Civil>, high: Option<Civil>, before_modifiers: bool, env: &Env` | `Result<Vec<Civil>>` | yes |
-| `serialized::FieldKind::from_name` | `rm_datelogic_serialized_fieldkind_from_name` | `name: &str` | `Option<Self>` | yes |
-| `serialized::BusinessDay::from_context` | `rm_datelogic_serialized_businessday_from_context` | `ctx: &Context` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
-| `serialized::split_fields` | `rm_datelogic_serialized_split_fields` | `kind: FieldKind, text: &str, no_normalize: bool, day: BusinessDay` | `Option<Vec<i64>>` | yes |
-| `serialized::date_text` | `rm_datelogic_serialized_date_text` | `v: [i64; 6], form: SerializedForm` | `String` | yes |
-| `serialized::join_fields` | `rm_datelogic_serialized_join_fields` | `kind: FieldKind, fields: &[Field], no_normalize: bool, form: SerializedForm, day: BusinessDay` | `Result<Option<String>>` | yes |
-| `serialized::read_date` | `rm_datelogic_serialized_read_date` | `text: &str, ctx: &Context, selector: Option<&str>` | `Result<DateReading>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `serialized::read_duration` | `rm_datelogic_serialized_read_duration` | `text: &str, day: BusinessDay` | `Result<DurationReading>` | yes |
 | `settings::Context::new` | `rm_datelogic_settings_context_new` | `none` | `Context` | no: needs a handle or a table that a sheet cell cannot hold |
 | `settings::Context::fixed` | `rm_datelogic_settings_context_fixed` | `none` | `Context` | no: needs a handle or a table that a sheet cell cannot hold |
 | `settings::Context::set` | `rm_datelogic_settings_context_set` | `&mut self, name: &str, value: &str` | `Result<Outcome>` | yes |
@@ -242,7 +198,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `settings::Context::short_year_rule` | `rm_datelogic_settings_context_short_year_rule` | `&self` | `ShortYearRule` | yes |
 | `supplied::date_text_flags` | `rm_datelogic_supplied_date_text_flags` | `text: &str` | `[bool; 2]` | yes |
 | `supplied::time_text_flags` | `rm_datelogic_supplied_time_text_flags` | `text: &str` | `[bool; 3]` | yes |
-| `supplied::parse_pattern` | `rm_datelogic_supplied_parse_pattern` | `pattern: &str, text: &str, ctx: &Context, words: &WordTable, opts: &Options` | `Result<Parsed>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `value::Instant::from_epoch_seconds` | `rm_datelogic_calendar_civil_from_epoch` | `seconds: i64` | `Result<Self>` | yes |
 | `value::Instant::parse_shown_utc` | `rm_datelogic_instant_parse_shown_utc` | `text: &str` | `Result<Self>` | yes |
 | `value::Instant::epoch_seconds` | `rm_datelogic_calendar_epoch_seconds` | `self` | `i64` | yes |
@@ -294,7 +249,7 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 
 ## C names that are not built yet
 
-Parts 3 and 3b built the C functions of the modules interval, arithmetic, business_arith, business_calendar, date_set, compare, week, working and edge_calendar; the names of these modules left the list or moved to the table Rust only. No name of the modules interval, arithmetic, business_arith, business_calendar, date_set, compare, edge_calendar, week, working and working_hours is on this list. The names below belong to other modules (word tables, event sets, items, configuration) and stay open.
+Parts 3, 3b and 4 built the C functions of the modules interval, arithmetic, business_arith, business_calendar, date_set, compare, week, working and edge_calendar; the names of these modules left the list or moved to the table Rust only. No name of the modules interval, arithmetic, business_arith, business_calendar, date_set, compare, edge_calendar, week, working and working_hours is on this list. Part 4 built or moved the modules parse, parse_text, partial, pattern, offset_text, instant_format, format, language, encoding, navigation, one_call, supplied, serialized and error. The names below belong to other modules (word tables, event sets, items, configuration) and stay open.
 
 - `rm_datelogic_config_read_from_disk`
 - `rm_datelogic_config_config_new`
@@ -307,7 +262,6 @@ Parts 3 and 3b built the C functions of the modules interval, arithmetic, busine
 - `rm_datelogic_config_config_search_limit`
 - `rm_datelogic_config_config_get_text`
 - `rm_datelogic_config_config_get_typed`
-- `rm_datelogic_error_error_from_code`
 - `rm_datelogic_events_eventset_new`
 - `rm_datelogic_events_eventset_len`
 - `rm_datelogic_events_eventset_is_empty`
@@ -315,21 +269,6 @@ Parts 3 and 3b built the C functions of the modules interval, arithmetic, busine
 - `rm_datelogic_events_eventset_at_instant`
 - `rm_datelogic_events_eventset_states`
 - `rm_datelogic_events_eventset_totals`
-- `rm_datelogic_format_moment_from_parsed`
-- `rm_datelogic_language_ordinalstyle_text`
-- `rm_datelogic_language_wordtable_english`
-- `rm_datelogic_language_wordtable_selected`
-- `rm_datelogic_language_wordtable_for_language`
-- `rm_datelogic_language_wordtable_french`
-- `rm_datelogic_language_wordtable_relative_day`
-- `rm_datelogic_language_wordtable_to_english`
-- `rm_datelogic_language_wordtable_phrases_to_english`
-- `rm_datelogic_language_wordtable_english_names`
-- `rm_datelogic_language_wordtable_words_to_english`
-- `rm_datelogic_language_wordtable_ordinal`
-- `rm_datelogic_language_wordtable_to_english_phrase`
-- `rm_datelogic_language_wordtable_month_of`
-- `rm_datelogic_language_wordtable_weekday_of`
 - `rm_datelogic_lifecycle_kind_name`
 - `rm_datelogic_lifecycle_kind_from_name`
 - `rm_datelogic_lifecycle_itemkind_from_name`
@@ -370,38 +309,6 @@ Parts 3 and 3b built the C functions of the modules interval, arithmetic, busine
 - `rm_datelogic_lifecycle_valueitem_set_modifiers`
 - `rm_datelogic_lifecycle_valueitem_recurrence_date`
 - `rm_datelogic_lifecycle_valueitem_modifier_list`
-- `rm_datelogic_navigation_read_source`
-- `rm_datelogic_navigation_weekday_from_text`
-- `rm_datelogic_navigation_navigate`
-- `rm_datelogic_navigation_utc_seconds`
-- `rm_datelogic_offset_text_offsetparsed_offset_text`
-- `rm_datelogic_offset_text_offsetparsed_formatted`
-- `rm_datelogic_offset_text_parse_offset_datetime`
-- `rm_datelogic_one_call_read_interval`
-- `rm_datelogic_one_call_convert_named`
-- `rm_datelogic_one_call_read_interval_words`
-- `rm_datelogic_one_call_date_mode`
-- `rm_datelogic_one_call_check_interval_mode`
-- `rm_datelogic_one_call_check_operand`
-- `rm_datelogic_parse_short_year`
-- `rm_datelogic_parse_parse_iso_date`
-- `rm_datelogic_parse_parse_iso_date_with`
-- `rm_datelogic_parse_parse_date_text_with`
-- `rm_datelogic_parse_text_options_skip`
-- `rm_datelogic_parse_text_parse_instant`
-- `rm_datelogic_parse_text_read_time_text`
-- `rm_datelogic_parse_text_replace_time`
-- `rm_datelogic_partial_stored_from_parsed`
-- `rm_datelogic_partial_stored_civil`
-- `rm_datelogic_partial_stored_with_field`
-- `rm_datelogic_partial_stored_converted`
-- `rm_datelogic_partial_stored_utc_fields`
-- `rm_datelogic_partial_stored_local_fields`
-- `rm_datelogic_partial_stored_zone_label`
-- `rm_datelogic_partial_parse_date_only`
-- `rm_datelogic_partial_parse_time_only`
-- `rm_datelogic_partial_parse_prefix`
-- `rm_datelogic_pattern_parse_with_pattern`
 - `rm_datelogic_recurrence_shown`
 - `rm_datelogic_recurrence_frequency_parse`
 - `rm_datelogic_recurrence_frequency_text`
@@ -424,13 +331,6 @@ Parts 3 and 3b built the C functions of the modules interval, arithmetic, busine
 - `rm_datelogic_recurrence_recurrence_set_modifiers`
 - `rm_datelogic_recurrence_recurrence_nth`
 - `rm_datelogic_recurrence_recurrence_step`
-- `rm_datelogic_serialized_fieldkind_from_name`
-- `rm_datelogic_serialized_businessday_from_context`
-- `rm_datelogic_serialized_split_fields`
-- `rm_datelogic_serialized_date_text`
-- `rm_datelogic_serialized_join_fields`
-- `rm_datelogic_serialized_read_date`
-- `rm_datelogic_serialized_read_duration`
 - `rm_datelogic_settings_context_fixed`
 - `rm_datelogic_settings_context_set`
 - `rm_datelogic_settings_context_keep_clock`
@@ -450,9 +350,6 @@ Parts 3 and 3b built the C functions of the modules interval, arithmetic, busine
 - `rm_datelogic_settings_context_us_order`
 - `rm_datelogic_settings_context_month_year_order`
 - `rm_datelogic_settings_context_short_year_rule`
-- `rm_datelogic_supplied_date_text_flags`
-- `rm_datelogic_supplied_time_text_flags`
-- `rm_datelogic_supplied_parse_pattern`
 - `rm_datelogic_zone_events_load`
 - `rm_datelogic_zone_events_active_at`
 - `rm_datelogic_zone_events_changes`
@@ -461,9 +358,6 @@ Parts 3 and 3b built the C functions of the modules interval, arithmetic, busine
 - `rm_datelogic_text_session_shown`
 - `rm_datelogic_text_session_textsession_new`
 - `rm_datelogic_text_session_textsession_set`
-- `rm_datelogic_encoding_is_known`
-- `rm_datelogic_encoding_decode`
-- `rm_datelogic_encoding_auto_candidates`
 - `rm_datelogic_text_session_textsession_read_bytes`
 - `rm_datelogic_text_session_textsession_repeat`
 - `rm_datelogic_text_session_textsession_load`
@@ -505,6 +399,51 @@ Names with no C function. Each has the reason in one line.
 | `week::WeekRules::rule` | the rule is an argument of each C function |
 | `week::WeekRules::with_first_weekday` | the caller changes the number `first_weekday` |
 | `working::Hours::from_context` | the C functions of working time build the hours from the settings handle inside |
+| `format::Moment::from_parsed` | `Moment` is an inner Rust value; `rm_datelogic_format_render` takes the date-time struct |
+| `language::OrdinalStyle::text` | the ordinal style is inside the word table; `rm_datelogic_language_wordtable_ordinal` writes the text |
+| `language::WordTable::english` | a word table is chosen by the language name in each C language function; this call returns or takes a Rust table, or another C function covers it |
+| `language::WordTable::selected` | a word table is chosen by the language name in each C language function; this call returns or takes a Rust table, or another C function covers it |
+| `language::WordTable::for_language` | a word table is chosen by the language name in each C language function; this call returns or takes a Rust table, or another C function covers it |
+| `language::WordTable::french` | a word table is chosen by the language name in each C language function; this call returns or takes a Rust table, or another C function covers it |
+| `language::WordTable::relative_day` | a word table is chosen by the language name in each C language function; this call returns or takes a Rust table, or another C function covers it |
+| `language::WordTable::phrases_to_english` | a word table is chosen by the language name in each C language function; this call returns or takes a Rust table, or another C function covers it |
+| `language::WordTable::english_names` | a word table is chosen by the language name in each C language function; this call returns or takes a Rust table, or another C function covers it |
+| `language::WordTable::words_to_english` | a word table is chosen by the language name in each C language function; this call returns or takes a Rust table, or another C function covers it |
+| `language::WordTable::to_english_phrase` | a word table is chosen by the language name in each C language function; this call returns or takes a Rust table, or another C function covers it |
+| `navigation::read_source` | takes a `Source`, a `Context` with a `WordTable`, or a Rust enum; the C program uses `rm_datelogic_navigation_utc_seconds` and the date_set functions |
+| `navigation::navigate` | takes a `Source`, a `Context` with a `WordTable`, or a Rust enum; the C program uses `rm_datelogic_navigation_utc_seconds` and the date_set functions |
+| `offset_text::OffsetParsed::offset_text` | takes `ZoneNames` or returns `OffsetParsed`, inner Rust values; the text of a zone offset is covered by the date_set and zone functions |
+| `offset_text::OffsetParsed::formatted` | takes `ZoneNames` or returns `OffsetParsed`, inner Rust values; the text of a zone offset is covered by the date_set and zone functions |
+| `offset_text::parse_offset_datetime` | takes `ZoneNames` or returns `OffsetParsed`, inner Rust values; the text of a zone offset is covered by the date_set and zone functions |
+| `one_call::read_interval` | takes a borrowed `Schedule`, an `Interval` with `Option` text or a slice of words, which a C program cannot build; the interval functions take the plain structs |
+| `one_call::convert_named` | takes a borrowed `Schedule`, an `Interval` with `Option` text or a slice of words, which a C program cannot build; the interval functions take the plain structs |
+| `one_call::read_interval_words` | takes a borrowed `Schedule`, an `Interval` with `Option` text or a slice of words, which a C program cannot build; the interval functions take the plain structs |
+| `one_call::date_mode` | takes a borrowed `Schedule`, an `Interval` with `Option` text or a slice of words, which a C program cannot build; the interval functions take the plain structs |
+| `one_call::check_interval_mode` | takes a borrowed `Schedule`, an `Interval` with `Option` text or a slice of words, which a C program cannot build; the interval functions take the plain structs |
+| `one_call::check_operand` | takes a borrowed `Schedule`, an `Interval` with `Option` text or a slice of words, which a C program cannot build; the interval functions take the plain structs |
+| `parse::parse_iso_date_with` | takes a Rust `Options`, `Parsed` or `ShortYearRule` with `WeekRules` objects, which have no C form; `rm_datelogic_parse_parse_date_text` and `rm_datelogic_parse_parse_iso_date` cover the text |
+| `parse::parse_date_text_with` | takes a Rust `Options`, `Parsed` or `ShortYearRule` with `WeekRules` objects, which have no C form; `rm_datelogic_parse_parse_date_text` and `rm_datelogic_parse_parse_iso_date` cover the text |
+| `parse_text::Options::skip` | mutates a Rust `Options` object, which has no C form |
+| `parse_text::parse_instant` | takes a Rust `Options`, `Parsed` or `ShortYearRule` with `WeekRules` objects, which have no C form; `rm_datelogic_parse_parse_date_text` and `rm_datelogic_parse_parse_iso_date` cover the text |
+| `parse_text::replace_time` | takes a Rust `Options`, `Parsed` or `ShortYearRule` with `WeekRules` objects, which have no C form; `rm_datelogic_parse_parse_date_text` and `rm_datelogic_parse_parse_iso_date` cover the text |
+| `partial::Stored::from_parsed` | `Stored` is an inner Rust value with a borrowed zone label; the C program keeps the date-time struct and the zone name and calls the date_set functions |
+| `partial::Stored::civil` | `Stored` is an inner Rust value with a borrowed zone label; the C program keeps the date-time struct and the zone name and calls the date_set functions |
+| `partial::Stored::with_field` | `Stored` is an inner Rust value with a borrowed zone label; the C program keeps the date-time struct and the zone name and calls the date_set functions |
+| `partial::Stored::converted` | `Stored` is an inner Rust value with a borrowed zone label; the C program keeps the date-time struct and the zone name and calls the date_set functions |
+| `partial::Stored::utc_fields` | `Stored` is an inner Rust value with a borrowed zone label; the C program keeps the date-time struct and the zone name and calls the date_set functions |
+| `partial::Stored::local_fields` | `Stored` is an inner Rust value with a borrowed zone label; the C program keeps the date-time struct and the zone name and calls the date_set functions |
+| `partial::Stored::zone_label` | `Stored` is an inner Rust value with a borrowed zone label; the C program keeps the date-time struct and the zone name and calls the date_set functions |
+| `partial::parse_date_only` | takes `Stored`, a Rust `Options` and an `Option` list of tokens; a C program calls `rm_datelogic_parse_parse_date_text` and the date_set functions |
+| `partial::parse_time_only` | takes `Stored`, a Rust `Options` and an `Option` list of tokens; a C program calls `rm_datelogic_parse_parse_date_text` and the date_set functions |
+| `partial::parse_prefix` | takes `Stored`, a Rust `Options` and an `Option` list of tokens; a C program calls `rm_datelogic_parse_parse_date_text` and the date_set functions |
+| `serialized::FieldKind::from_name` | works on the `Context` settings, `SerializedForm` or the reading structs of the sheet add-in, which have no C form; `rm_datelogic_parse_parse_date_text` and the interval parse cover the text |
+| `serialized::BusinessDay::from_context` | works on the `Context` settings, `SerializedForm` or the reading structs of the sheet add-in, which have no C form; `rm_datelogic_parse_parse_date_text` and the interval parse cover the text |
+| `serialized::split_fields` | works on the `Context` settings, `SerializedForm` or the reading structs of the sheet add-in, which have no C form; `rm_datelogic_parse_parse_date_text` and the interval parse cover the text |
+| `serialized::date_text` | works on the `Context` settings, `SerializedForm` or the reading structs of the sheet add-in, which have no C form; `rm_datelogic_parse_parse_date_text` and the interval parse cover the text |
+| `serialized::join_fields` | works on the `Context` settings, `SerializedForm` or the reading structs of the sheet add-in, which have no C form; `rm_datelogic_parse_parse_date_text` and the interval parse cover the text |
+| `serialized::read_date` | works on the `Context` settings, `SerializedForm` or the reading structs of the sheet add-in, which have no C form; `rm_datelogic_parse_parse_date_text` and the interval parse cover the text |
+| `serialized::read_duration` | works on the `Context` settings, `SerializedForm` or the reading structs of the sheet add-in, which have no C form; `rm_datelogic_parse_parse_date_text` and the interval parse cover the text |
+| `supplied::parse_pattern` | takes the Rust `Options` and the `Parsed` result; a C program calls `rm_datelogic_pattern_parse_with_pattern` |
 
 ## Helper of the C library without a Rust public function
 

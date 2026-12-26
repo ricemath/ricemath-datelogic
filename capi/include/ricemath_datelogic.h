@@ -410,6 +410,65 @@ int32_t rm_datelogic_business_calendar_previous(const rm_datelogic_business_cale
 /* the earlier one and -1 for the setting of the calendar. */
 int32_t rm_datelogic_business_calendar_nearest(const rm_datelogic_business_calendar *handle, const rm_datelogic_datetime *value, int32_t later, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
 
+/* `error::Error::from_code`: writes the number of the error that has this code. An unknown */
+/* code gives `RM_DATELOGIC_ERROR` with reason 0. */
+int32_t rm_datelogic_error_error_from_code(const uint8_t *code, size_t code_length, int32_t *out, rm_datelogic_detail *detail);
+
+/* `encoding::is_known`: writes 1 or 0. */
+int32_t rm_datelogic_encoding_is_known(const uint8_t *name, size_t name_length, int32_t *out, rm_datelogic_detail *detail);
+
+/* `encoding::decode`: writes the UTF-8 text of the bytes. A name that is not known, or bytes */
+/* that the encoding cannot decode, give `RM_DATELOGIC_INVALID_UTF8`. */
+int32_t rm_datelogic_encoding_decode(const uint8_t *name, size_t name_length, const uint8_t *bytes, size_t bytes_length, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `encoding::auto_candidates`: writes the names of the candidates for a language, one per line. */
+int32_t rm_datelogic_encoding_auto_candidates(const uint8_t *language, size_t language_length, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `language::WordTable::month_of` on the table of a language: writes 1 to 12, or 0 when the */
+/* word is no month name. */
+int32_t rm_datelogic_language_wordtable_month_of(const uint8_t *language, size_t language_length, const uint8_t *word, size_t word_length, int64_t *out, rm_datelogic_detail *detail);
+
+/* `language::WordTable::weekday_of` on the table of a language: writes 1 (Monday) to 7, or 0. */
+int32_t rm_datelogic_language_wordtable_weekday_of(const uint8_t *language, size_t language_length, const uint8_t *word, size_t word_length, int64_t *out, rm_datelogic_detail *detail);
+
+/* `language::WordTable::ordinal` on the table of a language: writes the day number as the */
+/* language writes it. */
+int32_t rm_datelogic_language_wordtable_ordinal(const uint8_t *language, size_t language_length, int64_t number, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `language::WordTable::to_english` on the table of a language: writes the text as English */
+/* words. `names` is 1 to change the month and weekday names too, 0 for the words only. */
+int32_t rm_datelogic_language_wordtable_to_english(const uint8_t *language, size_t language_length, const uint8_t *text, size_t text_length, int32_t names, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `navigation::weekday_from_text` on the table of a language: writes 1 to 7, or 0 when the */
+/* text names no weekday. */
+int32_t rm_datelogic_navigation_weekday_from_text(const uint8_t *language, size_t language_length, const uint8_t *text, size_t text_length, int64_t *out, rm_datelogic_detail *detail);
+
+/* `navigation::utc_seconds`: writes the seconds from 1970-01-01 00:00:00 UTC of a local */
+/* date-time (the fields of `local`) in the named zone. */
+int32_t rm_datelogic_navigation_utc_seconds(const uint8_t *zone, size_t zone_length, const rm_datelogic_datetime *local, int64_t *out, rm_datelogic_detail *detail);
+
+/* `supplied::date_text_flags`: writes 2 flags (1 or 0) to `out`, an array of 2 `int32_t`. */
+int32_t rm_datelogic_supplied_date_text_flags(const uint8_t *text, size_t text_length, int32_t *out, rm_datelogic_detail *detail);
+
+/* `supplied::time_text_flags`: writes 3 flags (1 or 0) to `out`, an array of 3 `int32_t`. */
+int32_t rm_datelogic_supplied_time_text_flags(const uint8_t *text, size_t text_length, int32_t *out, rm_datelogic_detail *detail);
+
+/* `parse::short_year`: `rule_kind` 0 window of `rule_n` years, 1 present century, 2 century */
+/* `rule_n`, 3 hundred years from year `rule_n`. */
+int32_t rm_datelogic_parse_short_year(int64_t two_digits, int32_t rule_kind, int32_t rule_n, int64_t current_year, int64_t *out, rm_datelogic_detail *detail);
+
+/* `parse::parse_iso_date`: writes the date at 00:00:00. `today` is the present date. */
+int32_t rm_datelogic_parse_parse_iso_date(const uint8_t *text, size_t text_length, const rm_datelogic_datetime *today, int32_t rule_kind, int32_t rule_n, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `parse_text::read_time_text`: writes hour, minute and second to `out`, an array of 3 `int64_t`. */
+int32_t rm_datelogic_parse_text_read_time_text(const uint8_t *text, size_t text_length, int64_t *out, rm_datelogic_detail *detail);
+
+/* `pattern::parse_with_pattern`: writes the UTC seconds and the offset in seconds of the zone of */
+/* the text. A pattern that is no regular expression gives `RM_DATELOGIC_ERROR` with reason */
+/* `RM_DATELOGIC_PATTERN_INVALID_REGEX`; a text that does not match gives reason */
+/* `RM_DATELOGIC_PATTERN_NO_MATCH`; any other error gives the number of the error. */
+int32_t rm_datelogic_pattern_parse_with_pattern(const rm_datelogic_settings *handle, const uint8_t *pattern, size_t pattern_length, const uint8_t *text, size_t text_length, int64_t *out_utc, int64_t *out_offset, rm_datelogic_detail *detail);
+
 #ifdef __cplusplus
 }
 #endif

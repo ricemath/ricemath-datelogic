@@ -25,9 +25,11 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 mod dates;
 mod handles;
+mod parsing;
 mod surface;
 pub use dates::*;
 pub use handles::*;
+pub use parsing::*;
 pub use surface::*;
 
 /// The call worked.
