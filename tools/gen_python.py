@@ -6,6 +6,7 @@ the table docs/language-surface.md. The binding has no date logic: each Python f
 converts its arguments, calls the C function of the same name and converts the result.
 --check fails when a written file is not equal to the generated text.
 """
+
 import pathlib
 import re
 import sys
@@ -23,10 +24,22 @@ HANDLES = {
     "business_calendar": "BusinessCalendar",
 }
 BOOL_NAMES = {"found", "out_found", "has_fraction"}
-BOOL_FUNCTIONS = ("is_", "range_interrupts", "settings_context_us_order", "all_hours", "prefers_later")
+BOOL_FUNCTIONS = (
+    "is_",
+    "range_interrupts",
+    "settings_context_us_order",
+    "all_hours",
+    "prefers_later",
+)
 DT = "DateTimeLike"
 DIFF = "DifferenceLike"
-NUMBER = {"int64_t": "int", "int32_t": "int", "uint32_t": "int", "size_t": "int", "double": "float"}
+NUMBER = {
+    "int64_t": "int",
+    "int32_t": "int",
+    "uint32_t": "int",
+    "size_t": "int",
+    "double": "float",
+}
 
 
 def prototypes():
@@ -73,7 +86,7 @@ def classify(fname, params):
             kind = re.match(r"rm_datelogic_(\w+) \* \*", p).group(1)
             out.append(("handle_out", kind, 1))
             i += 1
-        elif m := re.match(r"(?:const )?rm_datelogic_(\w+) \*", p):
+        elif re.match(r"(?:const )?rm_datelogic_(\w+) \*", p):
             out.append(("handle_in", name, 1))
             i += 1
         elif re.match(r"(int64_t|int32_t|uint32_t|size_t|double) \*", p):
@@ -90,15 +103,20 @@ def classify(fname, params):
 
 
 def in_type(kind, name, ctype):
-    return {"text_in": "str", "ints_in": "Sequence[int]", "dt_in": DT, "diff_in": DIFF,
-            "handle_in": None}.get(kind) or ctype
+    return {
+        "text_in": "str",
+        "ints_in": "Sequence[int]",
+        "dt_in": DT,
+        "diff_in": DIFF,
+        "handle_in": None,
+    }.get(kind) or ctype
 
 
 def build():
     funcs = []
     for cname, params in prototypes():
-        raw, spec = classify(cname[len("rm_datelogic_"):], params)
-        funcs.append((cname[len("rm_datelogic_"):], raw, spec, params))
+        raw, spec = classify(cname[len("rm_datelogic_") :], params)
+        funcs.append((cname[len("rm_datelogic_") :], raw, spec, params))
     return funcs
 
 
@@ -130,7 +148,14 @@ def emit_function(fname, raw, spec, params):
         elif kind == "handle_in":
             args.append(f"{pname}: {handle_class(fname, name, params)}")
             call_args.append(pname)
-        elif kind.startswith("num_out") or kind in ("bool_out", "handle_out", "dt_out", "diff_out", "text_out", "dt_list_out"):
+        elif kind.startswith("num_out") or kind in (
+            "bool_out",
+            "handle_out",
+            "dt_out",
+            "diff_out",
+            "text_out",
+            "dt_list_out",
+        ):
             if kind == "bool_out":
                 outs.append("bool")
             elif kind.startswith("num_out"):
@@ -149,11 +174,16 @@ def emit_function(fname, raw, spec, params):
     ret = "None" if not outs else outs[0] if len(outs) == 1 else "tuple[" + ", ".join(outs) + "]"
     sig = ", ".join(args + (["*"] + keyword_only if keyword_only else []))
     if fname.endswith("_free"):
-        return (f"def {fname}(handle: {handle_class(fname, 'handle', params)}) -> None:\n"
+        return (
+            (
+                f"def {fname}(handle: {handle_class(fname, 'handle', params)}) -> None:\n"
                 f'    """Free the handle of the C function `rm_datelogic_{fname}`."""\n'
-                f"    handle.close()\n"), kinds, raw
-    lines = [f"def {fname}({sig}) -> {ret}:",
-             f'    """Call `rm_datelogic_{fname}`."""']
+                f"    handle.close()\n"
+            ),
+            kinds,
+            raw,
+        )
+    lines = [f"def {fname}({sig}) -> {ret}:", f'    """Call `rm_datelogic_{fname}`."""']
     call = f'_call("{fname}", ({", ".join(call_args)}{"," if len(call_args) == 1 else ""}))'
     lines.append(f"    return cast({ret!r}, {call})" if ret != "None" else f"    {call}")
     return "\n".join(lines) + "\n", kinds, raw
@@ -223,7 +253,7 @@ def readme_functions(funcs):
     lines = []
     for fname, raw, spec, params in funcs:
         text, _, _ = emit_function(fname, raw, spec, params)
-        sig = text.splitlines()[0][len("def "):-1]
+        sig = text.splitlines()[0][len("def ") : -1]
         lines.append(f"- `{sig}`")
     return lines
 

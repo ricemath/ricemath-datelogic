@@ -1,4 +1,5 @@
 """The base of the binding: loads the C library, converts values, turns a status into an exception."""
+
 from __future__ import annotations
 
 import ctypes
@@ -57,12 +58,15 @@ DifferenceLike = Union[datetime.timedelta, Difference]
 
 class _CDateTime(ctypes.Structure):
     _fields_ = [("year", ctypes.c_int64)] + [
-        (n, ctypes.c_int32) for n in ("month", "day", "hour", "minute", "second", "offset_seconds", "zone_index")
+        (n, ctypes.c_int32)
+        for n in ("month", "day", "hour", "minute", "second", "offset_seconds", "zone_index")
     ]
 
 
 class _CDifference(ctypes.Structure):
-    _fields_ = [(n, ctypes.c_int64) for n in ("years", "months", "weeks", "days", "hours", "minutes", "seconds")]
+    _fields_ = [
+        (n, ctypes.c_int64) for n in ("years", "months", "weeks", "days", "hours", "minutes", "seconds")
+    ]
 
 
 class _CDetail(ctypes.Structure):
@@ -106,7 +110,9 @@ def _to_c_datetime(value: Any, name: str) -> _CDateTime:
             raise _fail("invalid-argument", name, "microsecond-not-zero")
         offset = value.utcoffset()
         seconds = 0 if offset is None else int(offset.total_seconds())
-        return _CDateTime(value.year, value.month, value.day, value.hour, value.minute, value.second, seconds, 0)
+        return _CDateTime(
+            value.year, value.month, value.day, value.hour, value.minute, value.second, seconds, 0
+        )
     if isinstance(value, DateTime):
         for field in dataclasses.fields(value):
             _int(getattr(value, field.name), name, 64 if field.name == "year" else 32)
@@ -168,8 +174,13 @@ def _error(detail: _CDetail, status: int, raw: tuple[str, ...]) -> DatelogicErro
     return _fail(STATUS_NAMES.get(status, f"status-{status}"), argument, reason)
 
 
-_CTYPES = {"int64_t": ctypes.c_int64, "int32_t": ctypes.c_int32, "uint32_t": ctypes.c_uint32,
-           "size_t": ctypes.c_size_t, "double": ctypes.c_double}
+_CTYPES = {
+    "int64_t": ctypes.c_int64,
+    "int32_t": ctypes.c_int32,
+    "uint32_t": ctypes.c_uint32,
+    "size_t": ctypes.c_size_t,
+    "double": ctypes.c_double,
+}
 
 
 def call(name: str, args: Sequence[Any], closing: bool = False) -> Any:

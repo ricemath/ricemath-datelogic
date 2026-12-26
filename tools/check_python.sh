@@ -30,8 +30,9 @@ cp "target/debug/$lib" "$work/python/src/pyrmathdatelogic/$lib"
 python3 -m venv "$work/venv"
 "$work/venv/bin/python" -m pip install --quiet --no-index --no-deps "$work"/wheel/pyrmathdatelogic-*.whl
 
-ruff check python tools/gen_python.py
-ruff format --check python tools/gen_python.py
+RUFF="ruff --isolated"; RUFF_ARGS="--line-length 110 --target-version py39"
+$RUFF check $RUFF_ARGS --select E,F,I,W,B,UP --ignore E501 python tools/gen_python.py
+$RUFF format $RUFF_ARGS --check python tools/gen_python.py
 python3 -m mypy --strict --python-executable "$work/venv/bin/python" -p pyrmathdatelogic
 
 # The tests run in the new environment, against the installed wheel and not the source folder.

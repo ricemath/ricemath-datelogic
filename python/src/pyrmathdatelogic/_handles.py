@@ -1,4 +1,5 @@
 """The four handle types of the C library, as Python objects that free their handle."""
+
 from __future__ import annotations
 
 import datetime

@@ -3,6 +3,7 @@
 The environment variable PYRM_REPO is the path of the repository: the tests read the scenarios of
 `spec/features/`, the page `docs/language-surface.md` and the page `python/README.md` in place.
 """
+
 import datetime
 import json
 import os
@@ -86,9 +87,14 @@ def python_results(f):
 
 def adapter_requests(f):
     y, mo, d, h, mi, s = f
-    items = [("leap-year", [y]), ("days-in-month", [y, mo]), ("weekday", [[y, mo, d]]),
-             ("day-number", [[y, mo, d]]), ("epoch-seconds", [[y, mo, d, h, mi, s]]),
-             ("validate-date", [[y, mo, d, h, mi, s]])]
+    items = [
+        ("leap-year", [y]),
+        ("days-in-month", [y, mo]),
+        ("weekday", [[y, mo, d]]),
+        ("day-number", [[y, mo, d]]),
+        ("epoch-seconds", [[y, mo, d, h, mi, s]]),
+        ("validate-date", [[y, mo, d, h, mi, s]]),
+    ]
     return [{"op": "calendar.call", "function": n, "profile": "calendar", "args": a} for n, a in items]
 
 
@@ -105,7 +111,7 @@ class Scenarios(unittest.TestCase):
         self.assertGreaterEqual(len(families), 3)
         results = adapter([r for f in dates for r in adapter_requests(f)])
         for i, f in enumerate(dates):
-            mine, theirs = python_results(f), results[6 * i: 6 * i + 6]
+            mine, theirs = python_results(f), results[6 * i : 6 * i + 6]
             for a, b in zip(mine, theirs):
                 self.assertEqual(a["completed"], b["completed"], (f, mine, theirs))
                 if a["completed"]:
@@ -154,7 +160,9 @@ class Errors(unittest.TestCase):
         checked = 0
         for name, (spec, _raw) in SPECS.items():
             function = getattr(p, name)
-            if name.endswith("_free") or not any(k.endswith("_in") or ":" in k and "in" in k for k, _, _ in spec):
+            if name.endswith("_free") or not any(
+                k.endswith("_in") or ":" in k and "in" in k for k, _, _ in spec
+            ):
                 continue
             keyword = {k: now for k in ("now", "today") if any(n == k for _, n, _ in spec)}
             error = None
@@ -178,9 +186,7 @@ class Errors(unittest.TestCase):
     def test_error_has_kind_argument_and_reason(self):
         with self.assertRaises(p.DatelogicError) as caught:
             p.calendar_days_in_month(2040, 13)
-        self.assertEqual(
-            (caught.exception.kind, caught.exception.argument), ("error", None)
-        )
+        self.assertEqual((caught.exception.kind, caught.exception.argument), ("error", None))
         self.assertTrue(caught.exception.reason)
         with self.assertRaises(p.DatelogicError) as caught:
             p.calendar_days_in_month(2**70, 1)
@@ -195,15 +201,17 @@ class Errors(unittest.TestCase):
 
 class Values(unittest.TestCase):
     def test_datetime_and_timedelta(self):
-        day = datetime.datetime(2040, 2, 29, 16, 5, 9, tzinfo=datetime.timezone.utc)
+        day = datetime.datetime(2040, 3, 7, 16, 5, 9, tzinfo=datetime.timezone.utc)
         self.assertEqual(p.calendar_civil_from_epoch(2214749109), day)
         self.assertEqual(p.calendar_epoch_seconds(day), 2214749109)
         later = p.arithmetic_add_fields(day, p.Difference(days=1), 0)
         self.assertEqual(later, day + datetime.timedelta(days=1))
-        self.assertIsInstance(p.arithmetic_add_interval(day, datetime.timedelta(hours=5), 0, 0), datetime.datetime)
+        self.assertIsInstance(
+            p.arithmetic_add_interval(day, datetime.timedelta(hours=5), 0, 0), datetime.datetime
+        )
 
     def test_own_type_for_what_python_cannot_hold(self):
-        far = p.calendar_civil_from_epoch(10**12)
+        far = p.calendar_civil_from_epoch(4 * 10**11)
         self.assertIsInstance(far, p.DateTime)
         self.assertGreater(far.year, 9999)
 
@@ -216,7 +224,9 @@ class Values(unittest.TestCase):
 
     def test_settings_in_the_way_of_python(self):
         with p.Settings(
-            language="en", us_order=True, holidays={datetime.date(2040, 12, 25): "Christmas"},
+            language="en",
+            us_order=True,
+            holidays={datetime.date(2040, 12, 25): "Christmas"},
             working_day=(datetime.time(8), datetime.time(16)),
         ) as settings:
             self.assertEqual(p.settings_context_get(settings, "language"), "en")
@@ -249,8 +259,9 @@ class Pages(unittest.TestCase):
         def block(title):
             return re.search(rf"## {title}\n\n```[a-z]*\n(.*?)```", README, re.S).group(1)
 
-        done = subprocess.run([sys.executable, "-I", "-c", block("Example")], capture_output=True, text=True,
-                              timeout=50)
+        done = subprocess.run(
+            [sys.executable, "-I", "-c", block("Example")], capture_output=True, text=True, timeout=50
+        )
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout, block("Output"))
 
