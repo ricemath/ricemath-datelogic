@@ -1379,8 +1379,7 @@ impl State<'_> {
         let chosen = match abbr {
             Some(a) => found
                 .iter()
-                .find(|p| p.abbreviation.eq_ignore_ascii_case(a))
-                .or_else(|| found.iter().find(|p| p.is_dst).or(found.first())),
+                .find(|p| p.abbreviation.eq_ignore_ascii_case(a)),
             None => found.iter().find(|p| p.is_dst).or(found.first()),
         };
         match chosen {
@@ -1440,7 +1439,7 @@ impl State<'_> {
                             });
                         }
                         None if shows(name) => {}
-                        None => return Err(Error::ParseInvalidInZone),
+                        None => return Err(Error::ParseUnrecognized),
                     }
                 }
                 utc
