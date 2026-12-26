@@ -253,7 +253,12 @@ fn parse_in(
                 && words.extra.date_words.is_empty()
                 && !ascii_rejects(ctx, text) =>
         {
-            parse_instant(&words.to_english_phrase(text), ctx, &english, options).map_err(|_| first)
+            // A text with no word of the language in it is not read as English.
+            let phrase = words.to_english_phrase(text);
+            if phrase == text {
+                return Err(first);
+            }
+            parse_instant(&phrase, ctx, &english, options).map_err(|_| first)
         }
         other => other,
     }
