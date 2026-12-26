@@ -35,7 +35,7 @@ doc = false
 [dependencies]
 
 [workspace]
-members = [".", "capi"]
+members = [".", "capi", "wasm"]
 resolver = "3"
 
 [lints.rust]
