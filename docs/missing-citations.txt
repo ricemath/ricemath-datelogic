@@ -18,17 +18,6 @@ calendar::weekday	the shift for years before 1 is set by the scenarios and is no
 compare::compare_durations	the length comparison is in interval.rs (next part)
 config::Config::load_text	algorithm set by the scenarios; no published source; method section describes the code only
 config::Config::set	algorithm set by the scenarios; no published source; method section describes the code only
-date_set::DateValue::compact	next part
-date_set::DateValue::epoch_seconds	next part
-date_set::DateValue::fields	next part
-date_set::DateValue::fields_in	next part
-date_set::DateValue::from_civil	next part
-date_set::DateValue::from_parsed	next part
-date_set::DateValue::utc_fields	next part
-date_set::DateValue::with_field	next part
-date_set::DateValue::with_field_text	next part
-date_set::DateValue::zone	next part
-date_set::replace	next part
 edge_calendar::civil_fields	next part
 edge_calendar::numbered_day	next part
 edge_calendar::numbered_weekday	next part
@@ -38,62 +27,24 @@ edge_calendar::week_start_fields	next part
 edge_calendar::week_text	next part
 edge_calendar::weekday_name	next part
 edge_calendar::weekday_number	next part
-error::Error::code	next part
-error::Error::from_code	next part
-events::EventSet::at_instant	next part
-events::EventSet::events	next part
-events::EventSet::is_empty	next part
-events::EventSet::len	next part
-events::EventSet::new	next part
-events::EventSet::states	next part
-events::EventSet::totals	next part
-format::Moment::from_parsed	next part
-format::render	next part
-interval::Calc::from_name	next part
-interval::Interval::change	next part
-interval::Interval::combine	next part
-interval::Interval::compare	next part
-interval::Interval::convert	next part
-interval::Interval::field_text	next part
-interval::Interval::fields	next part
-interval::Interval::kind	next part
-interval::Interval::length_seconds	next part
-interval::Interval::mode	next part
-interval::Interval::new	next part
-interval::Interval::normalized	next part
-interval::Interval::parse	next part
-interval::Interval::parse_words	next part
-interval::Interval::render	next part
-interval::Interval::render_with	next part
-interval::Interval::text	next part
-interval::Interval::text_carry	next part
-interval::Interval::with_default_kind	next part
-interval::Interval::with_fields	next part
-interval::Interval::zero	next part
-interval::Kind::from_name	next part
-interval::Kind::name	next part
-interval::Mode::name	next part
-interval::Schedule::day_seconds	next part
-interval::Schedule::new	next part
-interval::Schedule::standard_week	next part
-interval::Schedule::week_days	next part
-language::OrdinalStyle::text	next part
-language::WordTable::english	next part
-language::WordTable::english_names	next part
-language::WordTable::for_language	next part
-language::WordTable::french	next part
-language::WordTable::month_of	next part
-language::WordTable::ordinal	next part
-language::WordTable::phrases_to_english	next part
-language::WordTable::relative_day	next part
-language::WordTable::selected	next part
-language::WordTable::to_english	next part
-language::WordTable::to_english_phrase	next part
-language::WordTable::weekday_of	next part
-language::WordTable::words_to_english	next part
-language::day_ordinal	next part
-language::day_ordinal_of	next part
-language::english_ordinal	next part
+events::EventSet::events	algorithm set by the scenarios; no published source; method section describes the code only
+events::EventSet::states	algorithm set by the scenarios; no published source; method section describes the code only
+events::EventSet::totals	algorithm set by the scenarios; no published source; method section describes the code only
+format::render	algorithm set by the scenarios; no published source; method section describes the code only
+interval::Interval::change	algorithm set by the scenarios; no published source; method section describes the code only
+interval::Interval::convert	algorithm set by the scenarios; no published source; method section describes the code only
+interval::Interval::normalized	algorithm set by the scenarios; no published source; method section describes the code only
+interval::Interval::parse_words	algorithm set by the scenarios; no published source; method section describes the code only
+interval::Interval::render	algorithm set by the scenarios; no published source; method section describes the code only
+interval::Interval::render_with	algorithm set by the scenarios; no published source; method section describes the code only
+language::OrdinalStyle::text	constants from the CLDR files of the 16 languages; locator not recorded yet; method section describes the code only
+language::WordTable::english	constants from the CLDR files of the 16 languages; locator not recorded yet; method section describes the code only
+language::WordTable::for_language	constants from the CLDR files of the 16 languages; locator not recorded yet; method section describes the code only
+language::WordTable::phrases_to_english	algorithm set by the scenarios; no published source; method section describes the code only
+language::WordTable::to_english	algorithm set by the scenarios; no published source; method section describes the code only
+language::WordTable::to_english_phrase	algorithm set by the scenarios; no published source; method section describes the code only
+language::WordTable::words_to_english	algorithm set by the scenarios; no published source; method section describes the code only
+language::vocab::WordTable::translate	algorithm set by the scenarios; no published source; method section describes the code only
 lifecycle::Item::add_holiday	next part
 lifecycle::Item::as_value	next part
 lifecycle::Item::as_value_mut	next part

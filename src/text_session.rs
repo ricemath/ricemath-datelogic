@@ -546,6 +546,13 @@ impl TextSession {
         let ctx = self.config.context();
         let own = words_of(&self.config);
         let day = |t: &str| {
+            let phrased =
+                phrase_of(&self.config, &own, t, PhraseKind::Date).and_then(|(text, words)| {
+                    parse_instant(&text, ctx, &words, &Options::default()).ok()
+                });
+            if let Some(p) = phrased {
+                return Ok(p.fields);
+            }
             parse_instant(t, ctx, &own, &Options::default())
                 .or_else(|_| parse_instant(t, ctx, &WordTable::english(), &Options::default()))
                 .map(|p| p.fields)
