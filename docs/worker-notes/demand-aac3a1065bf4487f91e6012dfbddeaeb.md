@@ -7,3 +7,4 @@ Real failures: 169 (tail -60 hid them). Main cause so far: value for explicit zo
 Committed zone-shown fix (169->118 fails). Next: rewrite duration() in parse_text.rs (units, signs, ago/later, DST, business), then epoch/zone tokens/clock
 relative_span.rs done (66 left: previous/following, 9:15am tomorrow, epoch, zones tokens, clock, half, named, reldow)
 epoch + previous/following done; remaining: zones tokens, clock, half, named, reldow, 9:15am tomorrow
+CLOCK/HALF/NAMED done via read_clock_only. 34 left: RELDOW(14), 9:15am tomorrow, ABBR/OFF zone tokens

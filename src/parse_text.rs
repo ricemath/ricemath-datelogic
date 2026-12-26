@@ -1137,15 +1137,13 @@ impl State<'_> {
                 ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
-                [] if has_on => {
-                    // `on Monday` is that weekday of the current week.
+                [] => {
+                    // A weekday alone, also after `on`, is that weekday of the current week.
+                    let _ = has_on;
                     let first = i64::from(self.week_rules().first_weekday());
                     let back = (weekday_of(today)? - first).rem_euclid(7);
                     let forward = (wd - first).rem_euclid(7);
                     return Ok(Part::Date(self.shift_days(today, forward - back)?, false));
-                }
-                [] => {
-                    return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
                 ["last"] => return Ok(Part::Date(self.weekday_from(today, wd, false)?, false)),
                 ["week"] => {
