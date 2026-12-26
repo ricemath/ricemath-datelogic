@@ -1473,7 +1473,9 @@ impl Recurrence {
             && words.extra.date_words.is_empty()
             && !words.extra.lexicon.is_empty()
         {
-            let english = words.to_english(text, true).map_err(|_| Error::ParseInvalidFrequency)?;
+            let english = words
+                .to_english(text, true)
+                .map_err(|_| Error::ParseInvalidFrequency)?;
             let mut parts: Vec<String> = english.split_whitespace().map(str::to_owned).collect();
             for i in 1..parts.len() {
                 if parts[i - 1] == "every"
