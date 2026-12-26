@@ -20,8 +20,7 @@ use crate::settings::{Clock, Context};
 use crate::zone::data::load_zone;
 use crate::zone::names::{Arg, ZoneNames, parse_offset_text};
 use crate::zone::period::{
-    epoch_from_fields, fields_of, period_at_utc, period_at_wall,
-    periods_at_wall_in,
+    epoch_from_fields, fields_of, period_at_utc, period_at_wall, periods_at_wall_in,
 };
 
 /// The groups of input forms that a request turns off. `true` turns the group off.
@@ -1910,7 +1909,6 @@ impl State<'_> {
             epoch_from_fields(&[date[0], date[1], date[2], 0, 0, 0]).map_err(invalid)? + time;
         self.wall_near(wall, forward)
     }
-
 
     fn wall_to_utc(&self, wall: i64, source: &mut Option<Zone>) -> Result<i64> {
         let owned = source.clone();
