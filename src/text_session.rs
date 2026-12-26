@@ -107,7 +107,12 @@ fn parse_in(
         };
     }
     match parse_instant(text, ctx, words, options) {
-        Err(first) if words != &english && !ascii_rejects(ctx, text) => {
+        Err(first)
+            if words != &english
+                && words.extra.words.is_empty()
+                && words.extra.date_words.is_empty()
+                && !ascii_rejects(ctx, text) =>
+        {
             parse_instant(&words.to_english_phrase(text), ctx, &english, options).map_err(|_| first)
         }
         other => other,

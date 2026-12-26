@@ -737,7 +737,8 @@ impl WordTable {
         let e = &self.extra;
         let own_day_parts = (!e.am.is_empty() && !e.am.eq_ignore_ascii_case("am"))
             || (!e.pm.is_empty() && !e.pm.eq_ignore_ascii_case("pm"));
-        let digits = |t: &str| !t.is_empty() && t.len() <= 2 && t.bytes().all(|b| b.is_ascii_digit());
+        let digits =
+            |t: &str| !t.is_empty() && t.len() <= 2 && t.bytes().all(|b| b.is_ascii_digit());
         let mut out: Vec<String> = Vec::with_capacity(tokens.len());
         let mut i = 0;
         while i < tokens.len() {
@@ -749,7 +750,10 @@ impl WordTable {
                 let clock = out.last().cloned();
                 match clock {
                     Some(c) if c.contains(':') => {}
-                    Some(c) if c.split_once('.').is_some_and(|(h, m)| digits(h) && digits(m)) => {
+                    Some(c)
+                        if c.split_once('.')
+                            .is_some_and(|(h, m)| digits(h) && digits(m)) =>
+                    {
                         out.pop();
                         out.push(c.replacen('.', ":", 1));
                     }
