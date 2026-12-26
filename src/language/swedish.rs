@@ -42,6 +42,27 @@ const LEXICON: &[(&str, &str)] = &[
     ("mitt på dagen", "noon"),
     ("em", "pm"),
     ("fm", "am"),
+    ("nu", "now"),
+    ("övermorgon", "overmorrow"),
+    ("i övermorgon", "overmorrow"),
+    ("förrgår", "ereyesterday"),
+    ("i förrgår", "ereyesterday"),
+    ("för", ""),
+    ("och", "and"),
+    ("den", ""),
+    ("första", "first"),
+    ("sista", "last"),
+    ("tredje", "3rd"),
+    ("i", "of"),
+    ("var", "every"),
+    ("kl.", "at"),
+    ("på morgonen", "am"),
+    ("på eftermiddagen", "pm"),
+    ("dagen", "day"),
+    ("månaden", "month"),
+    ("veckan", "week"),
+    ("arbetsdag", "business day"),
+    ("arbetsdagar", "business days"),
 ];
 
 /// The Swedish table.
@@ -77,6 +98,7 @@ pub(super) fn table() -> Option<WordTable> {
             am: "FM",
             pm: "EM",
             prefix_letters: true,
+            definite: "en",
             ..Extra::default()
         },
     }
