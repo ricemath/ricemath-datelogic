@@ -30,7 +30,7 @@ def array_outputs():
     """{C function name without prefix: (length, C type)} for the outputs that the header calls an array."""
     text = gp.HEADER.read_text(encoding="utf-8")
     found = {}
-    for m in re.finditer(r"an array of (\d+) `(\w+)`\. \*/\s*int32_t rm_datelogic_(\w+)\(", text):
+    for m in re.finditer(r"an array of (\d+) `(\w+)`[^/]*\*/\s*int32_t rm_datelogic_(\w+)\(", text):
         found[m.group(3)] = (int(m.group(1)), m.group(2))
     return found
 

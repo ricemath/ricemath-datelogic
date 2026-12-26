@@ -783,12 +783,12 @@ public static unsafe partial class Datelogic
         return Core.FromNative(o2);
     }
 
-    public static unsafe uint CalendarDaysInAllMonths(long year)
+    public static unsafe uint[] CalendarDaysInAllMonths(long year)
     {
-        uint o2;
+        uint[] o2 = new uint[12];
         Detail detail;
         int status;
-        status = Native.rm_datelogic_calendar_days_in_all_months(year, &o2, &detail);
+        fixed (uint* q2 = o2) { status = Native.rm_datelogic_calendar_days_in_all_months(year, q2, &detail); }
         if (status != 0) throw Core.Fail(status, detail, ArgsCalendarDaysInAllMonths);
         return o2;
     }

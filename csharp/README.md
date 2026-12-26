@@ -104,7 +104,7 @@ inputs.
 - `long CalendarDaysInMonth(long year, long month)`
 - `long CalendarDayNumber(long year, long month, long day)`
 - `DateTimeValue CalendarDateOfDayNumber(long number)`
-- `uint CalendarDaysInAllMonths(long year)`
+- `uint[] CalendarDaysInAllMonths(long year)`
 - `long CalendarExpandShortYear(long twoDigits, long currentYear)`
 - `CalendarDateOfOrdinalResult CalendarDateOfOrdinal(long year, long ordinal)`
 - `CalendarNthWeekdayResult CalendarNthWeekday(long year, long n, long weekdayNumber, long month)`

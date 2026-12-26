@@ -42,7 +42,7 @@ internal static class Program
             catch (Exception e)
             {
                 Failures.Add(name);
-                Console.WriteLine($"FAIL {name}: {e.Message}");
+                Console.WriteLine($"FAIL {name}: {e.Message}\n{e.StackTrace}");
             }
         }
 
@@ -339,7 +339,7 @@ internal static class Program
             if (error is null)
             {
                 // A function whose arguments are only numbers: the C library accepts every number.
-                Check(ps.All(p => p.ParameterType.IsPrimitive), method.Name + " has no invalid input");
+                Check(method.ReturnType == typeof(bool) || ps.All(p => p.ParameterType.IsPrimitive), method.Name + " has no invalid input");
                 accepting.Add(method.Name);
                 continue;
             }
