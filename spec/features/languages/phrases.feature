@@ -918,7 +918,7 @@ Feature: Dates, times, durations and frequencies written in each supported langu
       | ultima segunda-feira | 2040-02-27 00:00:00 |
       | próxima sexta-feira | 2040-03-02 00:00:00 |
       | segundo terça de junho 2040 | rejected |
-      | último domingo de março 2040 | rejected |
+      | último domingo de março 2040 | 2040-03-25 00:00:00 |
       | em 3 dias | 2040-03-02 10:20:30 |
       | a 3 dias | 2040-03-02 10:20:30 |
       | à 2 semanas | 2040-02-14 10:20:30 |
@@ -1218,7 +1218,7 @@ Feature: Dates, times, durations and frequencies written in each supported langu
       | cada martes | rejected |
       | cada segundo mes | rejected |
       | último viernes de cada mes | 12 2040-01-27 2040-02-24 2040-03-30 |
-      | cada día | rejected |
+      | cada día | 366 2040-01-01 2040-01-02 2040-01-03 |
 
   Scenario: Spanish names in formatted output
     Given the selected language is "Spanish"
