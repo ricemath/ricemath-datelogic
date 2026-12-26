@@ -564,6 +564,20 @@ impl WordTable {
     pub fn phrases_to_english(&self, text: &str) -> Option<String> {
         let e = &self.extra;
         if !e.rewrite {
+            // A language with its own day words has no English `now` and no English ordinal
+            // suffix (`1st`).
+            let has_own = !e.tomorrow.is_empty() && e.lexicon.is_empty();
+            let english_word = |word: &str| {
+                let lower = word.to_lowercase();
+                let digits = lower.trim_end_matches(char::is_alphabetic);
+                lower == "now"
+                    || (!digits.is_empty()
+                        && digits.bytes().all(|b| b.is_ascii_digit())
+                        && matches!(&lower[digits.len()..], "st" | "nd" | "rd" | "th"))
+            };
+            if has_own && text.split_whitespace().any(english_word) {
+                return None;
+            }
             return Some(text.to_owned());
         }
         let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
