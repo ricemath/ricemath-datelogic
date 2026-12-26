@@ -582,8 +582,10 @@ impl TextSession {
     pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
         let ctx = self.config.context();
         let words = words_of(&self.config);
+        let english_table = WordTable::english();
         let fields = |t: &str| {
-            parse_in(t, ctx, &words, &Options::default())
+            parse_instant(t, ctx, &english_table, &Options::default())
+                .or_else(|_| parse_in(t, ctx, &words, &Options::default()))
                 .ok()
                 .map(|p| p.fields)
         };
