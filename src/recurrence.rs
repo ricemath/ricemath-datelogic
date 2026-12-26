@@ -363,7 +363,14 @@ fn easter_month_day(year: i64) -> Option<(i64, i64)> {
 fn modified(modifiers: &[Modifier], c: &Civil, env: &Env) -> Option<Civil> {
     modifiers
         .iter()
-        .try_fold(*c, |event, m| m.apply(&event, env))
+        .try_fold(*c, |event, m| {
+            let moved = m.apply(&event, env)?;
+            // A moved event that lands on a time the zone skips has no event.
+            if moved != event && env.gap_shift(&moved).is_some() {
+                return None;
+            }
+            Some(moved)
+        })
 }
 
 fn shifted(c: Civil, seconds: i64) -> Option<Civil> {
@@ -2203,7 +2210,10 @@ impl Recurrence {
                 if !before_modifiers {
                     events.retain(|e| *e >= low && *e <= high);
                 }
-                if !(frequency.level() == Some(4) && env.zone.is_some() && modifiers.is_empty()) {
+                if !(matches!(frequency.level(), Some(4) | None)
+                    && env.zone.is_some()
+                    && modifiers.is_empty())
+                {
                     events.sort();
                 }
                 events
