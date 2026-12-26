@@ -488,6 +488,12 @@ impl TextSession {
         Schedule::new(seconds, days).unwrap_or_else(|_| Schedule::standard_week())
     }
 
+    /// Read a duration: its field text and kind name.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#textsession-duration` (algorithm).
+    /// - Sources: none needed; see the method section.
     /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
         let mut parse = ParseOptions::default();

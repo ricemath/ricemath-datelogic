@@ -715,30 +715,6 @@ kind = "definition"
 method = "docs/methods/date_set.md#in_zone"
 refs = []
 
-["encoding::is_known"]
-kind = "definition"
-method = "docs/methods/encoding.md#is_known"
-refs = []
-
-["encoding::decode"]
-kind = "definition"
-method = "docs/methods/encoding.md#decode"
-refs = []
-
-["encoding::auto_candidates"]
-kind = "definition"
-method = "docs/methods/encoding.md#auto_candidates"
-refs = []
-
-["text_session::TextSession::read_bytes"]
-kind = "definition"
-method = "docs/methods/text_session.md#read_bytes"
-refs = []
-
-["text_session::TextSession::repeat"]
-kind = "definition"
-method = "docs/methods/text_session.md#repeat"
-refs = []
 
 ["lifecycle::ValueItem::change_zone"]
 kind = "definition"
