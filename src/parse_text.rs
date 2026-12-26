@@ -191,7 +191,11 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
                 return None;
             }
             let scale = 10_i64.pow(u32::try_from(tail.len()).unwrap_or(0));
-            return Some((number(parts[0]), number(parts[1]), number(tail) * 60 / scale));
+            return Some((
+                number(parts[0]),
+                number(parts[1]),
+                number(tail) * 60 / scale,
+            ));
         }
         let frac_ok = !has_fraction || s.split('.').nth(1).is_some_and(digits);
         if !frac_ok || s.matches('.').count() > 1 {
@@ -216,7 +220,9 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
         let hour = number(parts[0]);
         let fraction = |text: &str, unit: i64| -> i64 {
             let scale = 10_i64.checked_pow(u32::try_from(text.len().min(15)).unwrap_or(15));
-            scale.map_or(0, |scale| number(&text[..text.len().min(15)]) * unit / scale)
+            scale.map_or(0, |scale| {
+                number(&text[..text.len().min(15)]) * unit / scale
+            })
         };
         let two = |text: &str| text.len() == 2;
         if parts.len() == 2 {
@@ -1294,7 +1300,12 @@ impl State<'_> {
             )
             .ok()?;
             let found = recurrence
-                .dates(Some([y, 1, 1, 0, 0, 0]), Some([y, 12, 31, 23, 59, 59]), false, &env)
+                .dates(
+                    Some([y, 1, 1, 0, 0, 0]),
+                    Some([y, 12, 31, 23, 59, 59]),
+                    false,
+                    &env,
+                )
                 .ok()?;
             return found.first().map(|c| [c[0], c[1], c[2]]);
         }

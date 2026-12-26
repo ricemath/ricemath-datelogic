@@ -28,6 +28,7 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `business::Calendar::list` | `rm_datelogic_business_calendar_list` | `&self, year: i64` | `Result<Vec<HolidayDay>>` | yes |
 | `business::Calendar::labels_on` | `rm_datelogic_business_calendar_labels_on` | `&self, date: [i64; 3]` | `Vec<String>` | yes |
 | `business::Calendar::is_working_day` | `rm_datelogic_business_calendar_is_working_day` | `&self, date: [i64; 3]` | `bool` | yes |
+| `business::Calendar::is_standard_week` | `rm_datelogic_business_calendar_is_standard_week` | `&self` | `bool` | yes |
 | `business::Calendar::is_working_moment` | `rm_datelogic_business_calendar_is_working_moment` | `&self, fields: [i64; 6], check_time: bool` | `Result<bool>` | yes |
 | `business::Calendar::next` | `rm_datelogic_business_calendar_next` | `&self, fields: [i64; 6], offset: u32, check_time: bool` | `Result<[i64; 6]>` | yes |
 | `business::Calendar::previous` | `rm_datelogic_business_calendar_previous` | `&self, fields: [i64; 6], offset: u32, check_time: bool` | `Result<[i64; 6]>` | yes |
@@ -288,6 +289,9 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `text_session::TextSession::kept_read` | `rm_datelogic_text_session_textsession_kept_read` | `&mut self, text: &str, options: &[&str]` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::kept_read_pattern` | `rm_datelogic_text_session_textsession_kept_read_pattern` | `&mut self, pattern: &str, text: &str` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::kept_read_onto` | `rm_datelogic_text_session_textsession_kept_read_onto` | `&mut self, text: &str, time: bool` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::working` | `rm_datelogic_text_session_textsession_working` | `&self, date: &str, with_clock: bool` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::repeat` | `rm_datelogic_text_session_textsession_repeat` | `&self, text: &str, anchor: &str, low: &str, high: &str` | `Option<Vec<String>>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::shift` | `rm_datelogic_text_session_textsession_shift` | `&self, date: &str, amount: &str` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::kept_value` | `rm_datelogic_text_session_textsession_kept_value` | `&self` | `Option<&str>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::write` | `rm_datelogic_text_session_textsession_write` | `&self, date: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::duration` | `rm_datelogic_text_session_textsession_duration` | `&self, text: &str, options: &[&str]` | `Option<(String, &'static str)>` | no: needs a handle or a table that a sheet cell cannot hold |
@@ -322,6 +326,7 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_business_calendar_list`
 - `rm_datelogic_business_calendar_labels_on`
 - `rm_datelogic_business_calendar_is_working_day`
+- `rm_datelogic_business_calendar_is_standard_week`
 - `rm_datelogic_business_calendar_is_working_moment`
 - `rm_datelogic_business_calendar_next`
 - `rm_datelogic_business_calendar_previous`
@@ -563,6 +568,9 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_text_session_textsession_kept_read`
 - `rm_datelogic_text_session_textsession_kept_read_pattern`
 - `rm_datelogic_text_session_textsession_kept_read_onto`
+- `rm_datelogic_text_session_textsession_working`
+- `rm_datelogic_text_session_textsession_repeat`
+- `rm_datelogic_text_session_textsession_shift`
 - `rm_datelogic_text_session_textsession_kept_value`
 - `rm_datelogic_text_session_textsession_write`
 - `rm_datelogic_text_session_textsession_duration`

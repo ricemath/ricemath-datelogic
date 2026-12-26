@@ -4,22 +4,22 @@
 //! of the session protocol. No method panics: a bad input gives a refusal or an error value.
 //! Decision: a date text that cannot be read gives empty texts when it is written.
 
+use crate::arithmetic::{add_interval_in_zone, instant_of_wall, wall_of};
+use crate::business::Calendar;
+use crate::business_arith::add_business_in;
 use crate::config::{Config, FileError, Report, Value};
 use crate::error::Error;
 use crate::format::{Moment, render};
+use crate::interval::Mode;
 use crate::interval::{Interval, ParseOptions, Schedule};
 use crate::language::WordTable;
 use crate::parse_text::{Options, Parsed, Zone, parse_instant};
 use crate::pattern::{Failure, parse_with_pattern};
-use crate::zone::period::{fields_of, period_at_utc};
-use crate::arithmetic::{add_interval_in_zone, instant_of_wall, wall_of};
-use crate::business::Calendar;
-use crate::business_arith::add_business_in;
-use crate::interval::Mode;
 use crate::recurrence::{Env, Recurrence, shown as recurrence_shown};
 use crate::settings::{Clock, RepeatRange};
 use crate::value::Instant;
 use crate::week::{WeekOneRule, WeekRules};
+use crate::zone::period::{fields_of, period_at_utc};
 
 /// The result of one read verb.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -382,7 +382,12 @@ impl TextSession {
             Clock::Fixed(c) | Clock::Running(c) => c.fields.map(i64::from),
             _ => [2040, 2, 28, 10, 20, 30],
         };
-        let range = match self.config.get_text("repeatrange").unwrap_or_default().as_str() {
+        let range = match self
+            .config
+            .get_text("repeatrange")
+            .unwrap_or_default()
+            .as_str()
+        {
             "year" => RepeatRange::Year,
             "month" => RepeatRange::Month,
             "week" => RepeatRange::Week,
@@ -479,10 +484,7 @@ impl TextSession {
     /// range gives no dates.
     pub fn repeat(&self, text: &str, anchor: &str, low: &str, high: &str) -> Option<Vec<String>> {
         let env = self.env();
-        let reader = |value: &str| {
-            self.fields_of_text(value)
-                .ok_or(Error::ParseUnrecognized)
-        };
+        let reader = |value: &str| self.fields_of_text(value).ok_or(Error::ParseUnrecognized);
         let args: Vec<&str> = vec![text, anchor, low, high];
         let listed = Recurrence::from_function_arguments(&args, &env, &reader)
             .and_then(|mut r| r.dates(None, None, false, &env));

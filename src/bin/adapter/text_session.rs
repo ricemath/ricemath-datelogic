@@ -107,7 +107,10 @@ fn act(state: &mut TextSession, items: &[Json]) -> Json {
         "repeat" => match state.repeat(arg(1), arg(2), arg(3), arg(4)) {
             Some(values) => object(vec![
                 ("accepted", Json::Bool(true)),
-                ("values", Json::List(values.into_iter().map(Json::Text).collect())),
+                (
+                    "values",
+                    Json::List(values.into_iter().map(Json::Text).collect()),
+                ),
             ]),
             None => object(vec![("accepted", Json::Bool(false))]),
         },
