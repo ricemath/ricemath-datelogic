@@ -611,6 +611,10 @@ impl ValueItem {
     /// [`Error::ParseUnrecognized`] for other text or a value without a date, and
     /// [`Error::SetInvalidArguments`] for a value that is not a date.
     pub fn parse_time(&mut self, text: &str, keep_end_of_day: bool) -> Result<()> {
+        // A date with no value takes the day of the fixed clock.
+        if matches!(&self.body, Body::Date(d) if d.readings.is_none()) {
+            let _ = self.parse_date("today");
+        }
         let result = match &self.body {
             Body::Date(d) => match (d.readings, crate::parse_text::read_time_text(text)) {
                 (Some(r), Ok(t)) => {
@@ -636,6 +640,56 @@ impl ValueItem {
             },
             _ => Err(Error::SetInvalidArguments),
         };
+        self.after_set(result)
+    }
+
+    /// Reads a date from `text` and keeps the clock of the value (midnight without a value).
+    ///
+    /// # Errors
+    /// The `date-only/...` errors of the partial reader, and [`Error::SetInvalidArguments`] for a
+    /// value that is not a date.
+    pub fn parse_date_only(&mut self, text: &str) -> Result<()> {
+        use crate::zone::period::{fields_of, period_at_utc};
+        let Body::Date(d) = &self.body else {
+            return self.after_set(Err(Error::SetInvalidArguments));
+        };
+        let clock = d.readings.map(|r| [r[0][3], r[0][4], r[0][5]]);
+        let read = match self.config.try_borrow() {
+            Ok(config) => {
+                let ctx = config.context();
+                crate::parse_text::partial::parse_date_only(
+                    Some(text),
+                    None,
+                    ctx,
+                    &WordTable::english(),
+                    &Options::default(),
+                )
+                .map(|v| {
+                    let local = ctx
+                        .zone()
+                        .or(Some("Etc/UTC"))
+                        .and_then(|z| period_at_utc(z, v.utc).ok().flatten())
+                        .map_or_else(
+                            || fields_of(v.utc),
+                            |p| fields_of(v.utc + i64::from(p.utoff)),
+                        );
+                    [local, local, fields_of(v.utc)]
+                })
+            }
+            Err(_) => Err(Error::SetInvalidArguments),
+        };
+        let result = read.and_then(|mut r| {
+            if let Some([h, mi, s]) = clock {
+                for slot in &mut r[..2] {
+                    *slot = [slot[0], slot[1], slot[2], h, mi, s];
+                }
+            }
+            check_date(r[0], Error::ParseUnrecognized)?;
+            if let Body::Date(d) = &mut self.body {
+                d.readings = Some(r);
+            }
+            Ok(())
+        });
         self.after_set(result)
     }
 

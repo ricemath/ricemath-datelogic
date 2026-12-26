@@ -846,6 +846,7 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
             };
             match (what, text) {
                 ("parse", Some(t)) => status(value.parse(t)),
+                ("parse-date", Some(t)) => status(value.parse_date_only(t)),
                 ("parse-time", Some(t)) => status(
                     value.parse_time(t, args.get(1).and_then(Json::as_text) == Some("skip-iso")),
                 ),
