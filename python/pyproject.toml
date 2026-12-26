@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyrmathdatelogic"
+version = "0.1.0"
+description = "Date logic over the C library of ricemath-datelogic, with ctypes and no dependency."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT OR Apache-2.0" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pyrmathdatelogic = ["py.typed", "*.so", "*.dylib", "*.dll"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py39"
+
+[tool.mypy]
+strict = true
+files = ["src"]
