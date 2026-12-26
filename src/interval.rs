@@ -528,6 +528,7 @@ impl Interval {
             tokens.pop();
             direction = true;
         } else if tokens.len() >= 2 && matches!(tokens.last(), Some(&("earlier" | "past"))) {
+            // The marker is read once; the sign is the one of the words `earlier` and `past`.
             negate = true;
             tokens.pop();
             direction = true;

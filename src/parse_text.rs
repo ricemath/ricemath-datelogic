@@ -1274,12 +1274,10 @@ impl State<'_> {
             if self.opts.other
                 && !low_ref.is_empty()
                 && low_ref.iter().all(|w| !digits(w) || w.len() < 4)
+                && (matches!(low_ref.first(), Some(&("next" | "last" | "week")))
+                    || low_ref.contains(&"week"))
             {
-                if matches!(low_ref.first(), Some(&("next" | "last" | "week")))
-                    || low_ref.contains(&"week")
-                {
-                    return Err(Error::ParseUnrecognized);
-                }
+                return Err(Error::ParseUnrecognized);
             }
             match low_ref.as_slice() {
                 ["next"] => {
