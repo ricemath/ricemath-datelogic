@@ -500,6 +500,25 @@ fn offset_exists(offset: i32) -> Result<()> {
     }
 }
 
+/// An offset that no `Etc/GMT` zone shows (a part of an hour, or beyond -12 to +14 hours) is read
+/// only when some zone has it at that instant.
+fn offset_in_use(offset: i64, utc: i64) -> Result<()> {
+    if offset % 3600 == 0 && (-12 * 3600..=14 * 3600).contains(&offset) {
+        return Ok(());
+    }
+    let in_use = crate::zone::data::all_zones().iter().any(|z| {
+        period_at_utc(&z.name, utc)
+            .ok()
+            .flatten()
+            .is_some_and(|p| i64::from(p.utoff) == offset)
+    });
+    if in_use {
+        Ok(())
+    } else {
+        Err(Error::ParseUnknownZone)
+    }
+}
+
 fn local_of(zone: &str, utc: i64) -> Result<[i64; 6]> {
     let period = period_at_utc(zone, utc)
         .map_err(|_| Error::ParseInvalidInZone)?
@@ -1913,7 +1932,11 @@ impl State<'_> {
     fn wall_to_utc(&self, wall: i64, source: &mut Option<Zone>) -> Result<i64> {
         let owned = source.clone();
         let (name, abbr) = match owned.as_ref() {
-            Some(Zone::Offset(o)) => return Ok(wall - o),
+            Some(Zone::Offset(o)) => {
+                let utc = wall - o;
+                offset_in_use(*o, utc)?;
+                return Ok(utc);
+            }
             Some(Zone::Named { name, abbr }) => (name.as_str(), abbr.as_deref()),
             None => (self.zone.as_str(), None),
         };
