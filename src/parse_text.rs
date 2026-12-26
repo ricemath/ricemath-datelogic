@@ -669,6 +669,15 @@ impl State<'_> {
             .words
             .words_to_english(&chunks, crate::language::Phrase::Date);
         let mut chunks = chunks;
+        // `previous` and `following` are the words `last` and `next`, but only when no language
+        // table already took them.
+        if self.words == &WordTable::english() && chunks.len() == 2 {
+            if chunks[0].eq_ignore_ascii_case("previous") {
+                "last".clone_into(&mut chunks[0]);
+            } else if chunks[0].eq_ignore_ascii_case("following") {
+                "next".clone_into(&mut chunks[0]);
+            }
+        }
         if !self.opts.duration {
             let low: Vec<String> = chunks.iter().map(|c| c.to_lowercase()).collect();
             let low: Vec<&str> = low.iter().map(String::as_str).collect();

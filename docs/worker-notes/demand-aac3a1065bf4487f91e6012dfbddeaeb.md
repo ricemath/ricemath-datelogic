@@ -5,3 +5,4 @@ Found 59 failing: ABBR, EPOCH, OFFSET, RELBUS, RELDST. Fixing in src/.
 - 2026-12-26T00:56:39Z launcher: no commit for 60 s; 242 s elapsed. Files changed so far: docs/worker-notes/demand-aac3a1065bf4487f91e6012dfbddeaeb.md, tools/q.py.
 Real failures: 169 (tail -60 hid them). Main cause so far: value for explicit zone should be civil time of text, universal=UTC; investigating edge_session.rs shown_value
 Committed zone-shown fix (169->118 fails). Next: rewrite duration() in parse_text.rs (units, signs, ago/later, DST, business), then epoch/zone tokens/clock
+relative_span.rs done (66 left: previous/following, 9:15am tomorrow, epoch, zones tokens, clock, half, named, reldow)
