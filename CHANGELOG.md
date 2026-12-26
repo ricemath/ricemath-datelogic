@@ -5,7 +5,22 @@ All notable changes to `ricemath-datelogic` are written here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0, a change of the minor number may change the
 API.
 
+## DL-53
+
+- Danish, Norwegian and Swedish: native phrase wording of relative days, times of day, lengths of
+  time and repetitions; the letters `å` and `ø` read like `a` and `o` when the accent is left out.
+
+## DL-54
+
+- Dutch and Finnish: native phrase wording of relative days, times of day, lengths of time and
+  repetitions.
+
 ## [0.1.0] - unreleased
+
+### Added
+
+- Excel (Office.js) package `excel/` with custom functions in the namespace `RICEMATH.DATELOGIC` over the JavaScript package, generated `functions.json` and manifest, scenario replay, a coverage test, and user page `excel/README.md`.
+- JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 
 ### Changed
 
@@ -18,6 +33,7 @@ API.
 
 ### Added
 
+- DL-61: edge cases of working time, holidays and events (653 scenarios). Working time counts in the work week and hours of the settings, a zero amount stays at the end of a work day, a week of a semi difference is a work week, an event length can be `H:M:S` or `+H:M:S`, names of one state are sorted, and the end of a span can be a state change. `tools/spec-enabled/DL-61.txt` is added.
 - C library `ricemath-datelogic-capi` (`capi/`): header `capi/include/ricemath_datelogic.h`, user page `docs/c-api.md`, a C example program that the gate compiles with `-Wall -Wextra -Werror` and runs, and a test that compares at least 300 scenarios of `spec/features/` through C and through Rust.
 
 - Text sessions (`text_session`): read, write, duration and setting verbs over one configuration, and the format edge cases of zones, selectors and a lone `Z` zone.

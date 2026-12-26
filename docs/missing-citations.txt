@@ -15,18 +15,12 @@ business_arith::add_business_in	algorithm set by the scenarios; no published sou
 business_arith::invert_business_in	algorithm set by the scenarios; no published source; method section describes the code only
 calendar::date_of_day_number	inverse of day_number; the derivation of the leap-day inversion is not written yet
 calendar::weekday	the shift for years before 1 is set by the scenarios and is not derived
-compare::compare_durations	the length comparison is in interval.rs (next part)
+compare::compare_durations	algorithm set by the scenarios; the length comparison is in interval.rs; no published source
 config::Config::load_text	algorithm set by the scenarios; no published source; method section describes the code only
 config::Config::set	algorithm set by the scenarios; no published source; method section describes the code only
-edge_calendar::civil_fields	next part
-edge_calendar::numbered_day	next part
-edge_calendar::numbered_weekday	next part
-edge_calendar::ordinal_date	next part
-edge_calendar::shown	next part
-edge_calendar::week_start_fields	next part
-edge_calendar::week_text	next part
-edge_calendar::weekday_name	next part
-edge_calendar::weekday_number	next part
+edge_calendar::civil_fields	text form set by the scenarios; no published source
+edge_calendar::ordinal_date	fraction rule for the clock set by the scenarios; no published source
+encoding::decode	decoding rules and the single-byte tables are set by the scenarios; the tables were not checked against a published source here
 events::EventSet::events	algorithm set by the scenarios; no published source; method section describes the code only
 events::EventSet::states	algorithm set by the scenarios; no published source; method section describes the code only
 events::EventSet::totals	algorithm set by the scenarios; no published source; method section describes the code only
@@ -45,51 +39,46 @@ language::WordTable::to_english	algorithm set by the scenarios; no published sou
 language::WordTable::to_english_phrase	algorithm set by the scenarios; no published source; method section describes the code only
 language::WordTable::words_to_english	algorithm set by the scenarios; no published source; method section describes the code only
 language::vocab::WordTable::translate	algorithm set by the scenarios; no published source; method section describes the code only
-settings::Context::add_event	next part
-settings::Context::add_holiday	next part
-settings::Context::all_hours	next part
-settings::Context::business_day	next part
-settings::Context::business_week	next part
-settings::Context::clock	next part
-settings::Context::events	next part
-settings::Context::first_weekday	next part
-settings::Context::fixed	next part
-settings::Context::get	next part
-settings::Context::holidays	next part
-settings::Context::keep_clock	next part
-settings::Context::month_year_order	next part
-settings::Context::nearest_prefers_later	next part
-settings::Context::new	next part
-settings::Context::set	next part
-settings::Context::short_year_rule	next part
-settings::Context::us_order	next part
-settings::Context::use_system_clock	next part
-settings::Context::week_one_rule	next part
-settings::Context::zone	next part
-supplied::date_text_flags	next part
-supplied::parse_pattern	next part
-supplied::time_text_flags	next part
-value::Instant::epoch_seconds	next part
-value::Instant::from_epoch_seconds	next part
-value::Instant::parse_shown_utc	next part
-value::Instant::utc_fields	next part
-week::WeekOneRule::parse	next part
-week::WeekRules::first_weekday	next part
-week::WeekRules::new	next part
-week::WeekRules::rule	next part
-week::WeekRules::week_in_calendar_year	next part
-week::WeekRules::week_pair	next part
-week::WeekRules::week_start	next part
-week::WeekRules::week_year_start	next part
-week::WeekRules::week_year_start_number	next part
-week::WeekRules::weeks_in_year	next part
-week::WeekRules::with_first_weekday	next part
-working::Hours::from_context	next part
-working::is_working_time	next part
-working::nearest	next part
-working::step	next part
-zone_events::active_at	next part
-zone_events::changes	next part
-zone_events::fields_from	next part
-zone_events::load	next part
-zone_events::seconds_of	next part
+settings::Context::get	settings table set by the scenarios; no published source; method section describes the code only
+settings::Context::set	settings table set by the scenarios; no published source; method section describes the code only
+supplied::date_text_flags	flag rules set by the scenarios; no published source
+supplied::parse_pattern	algorithm set by the scenarios; no published source; method section describes the code only
+supplied::time_text_flags	flag rules set by the scenarios; no published source
+text_session::TextSession::duration	algorithm set by the scenarios; no published source; method section describes the code only
+text_session::TextSession::duration_write	algorithm set by the scenarios; no published source; method section describes the code only
+text_session::TextSession::read	algorithm set by the scenarios; no published source; method section describes the code only
+text_session::TextSession::read_bytes	algorithm set by the scenarios; no published source; method section describes the code only
+text_session::TextSession::read_onto	algorithm set by the scenarios; no published source; method section describes the code only
+text_session::TextSession::read_pattern	algorithm set by the scenarios; no published source; method section describes the code only
+text_session::TextSession::repeat	algorithm set by the scenarios; no published source; method section describes the code only
+text_session::TextSession::write	algorithm set by the scenarios; no published source; method section describes the code only
+value::Instant::parse_shown_utc	shown form set by the scenarios; no published source
+week::WeekRules::week_in_calendar_year	week rules are set by the scenarios; no published source; method section describes the code only
+week::WeekRules::week_pair	week rules are set by the scenarios; the standard that they follow (ISO 8601) is paid and was not read; no derivation written
+week::WeekRules::week_year_start_number	week rules are set by the scenarios; the standard that they follow (ISO 8601) is paid and was not read; no derivation written
+working::nearest	algorithm set by the scenarios; no published source; method section describes the code only
+working::step	algorithm set by the scenarios; no published source; method section describes the code only
+zone::context::ZoneContext::current_zone	discovery order set by the scenarios; no published source; method section describes the code only
+zone::context::ZoneContext::read_current_instant	directive set by the scenarios; no published source; method section describes the code only
+zone::context::ZoneContext::set_date_setting	settings of the zone service set by the scenarios; no published source; method section describes the code only
+zone::context::ZoneContext::set_discovery_methods	method words set by the scenarios; no published source; method section describes the code only
+zone::convert::convert_places	conversion rule for repeated and skipped times set by the scenarios; no published source
+zone::convert::convert_zones	conversion rule for repeated and skipped times set by the scenarios; no published source
+zone::convert::place_of	name and abbreviation choice set by the scenarios; no published source
+zone::data::load_zone	data comes from the IANA tz database through the generator; the database documentation was not read for this entry
+zone::names::ZoneNames::define_alias	alias rules set by the scenarios; no published source; method section describes the code only
+zone::names::ZoneNames::resolve_all	resolution rules set by the scenarios; no published source; method section describes the code only
+zone::names::ZoneNames::set_abbreviation_preference	preference rules set by the scenarios; no published source; method section describes the code only
+zone::names::ZoneNames::set_offset_preference	preference rules set by the scenarios; no published source; method section describes the code only
+zone::names::parse_offset_text	offset text forms set by the scenarios; no published source
+zone::period::epoch_from_fields	uses the era method of days_from_civil; Hinnant's page was not read; no derivation written here
+zone::period::fields_of	uses the era method of days_from_civil; Hinnant's page was not read; no derivation written here
+zone::period::parse_shown	text form set by the scenarios; no published source
+zone::period::period_at_utc	period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
+zone::period::period_at_wall	period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
+zone::period::periods_at_wall_in	period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
+zone::period::periods_beginning	period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
+zone::period::periods_intersecting	period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
+zone::period::shown	uses the era method of days_from_civil; Hinnant's page was not read; no derivation written here
+zone_events::changes	algorithm set by the scenarios; no published source; method section describes the code only
+zone_events::load	event text form set by the scenarios; no published source

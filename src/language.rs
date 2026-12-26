@@ -135,8 +135,12 @@ pub struct Extra {
     pub orders: &'static [(&'static str, &'static str)],
     /// Word pairs (own word, English word) for phrases, see [`WordTable::to_english_phrase`].
     pub phrases: &'static [(&'static str, &'static str)],
+    /// The word after an hour (German `Uhr`): `17 Uhr 06` is 17:06, `5:06 Uhr` is 5:06.
+    pub hour_word: &'static str,
     /// The own word before a number that makes a time in the past (German `vor`).
     pub ago_before: &'static str,
+    /// Letters that can follow a day number in a date phrase (Dutch `1e oktober`). Empty: none.
+    pub day_suffixes: &'static [&'static str],
     /// A repeating event with `every` is read only when it names a weekday (Turkish).
     pub every_needs_weekday: bool,
     /// The own hour word after which a period separates hours and minutes (`godz. 17.06`).
@@ -581,7 +585,10 @@ impl WordTable {
                 {
                     out.push("of".to_owned());
                 }
-                out.push(english.to_owned());
+                // An empty English text drops the word (`den`, `for`).
+                if !english.is_empty() {
+                    out.push(english.to_owned());
+                }
                 continue;
             }
             let word = &tokens[i];
@@ -609,6 +616,8 @@ impl WordTable {
             };
             let ordinal_suffix = match self.extra.ordinal {
                 OrdinalStyle::Dot => ".",
+                // `hver 3. dag` is read in text sessions only (native wording).
+                OrdinalStyle::NorwegianWords if self.extra.native => ".",
                 OrdinalStyle::SwedishColon => ":e",
                 _ => "\u{0}",
             };
@@ -616,7 +625,20 @@ impl WordTable {
                 && let Some(n) = number_part(ordinal_suffix).and_then(|n| n.parse::<i64>().ok())
             {
                 out.push(OrdinalStyle::English.text(n));
+            } else if self.extra.ordinal == OrdinalStyle::SwedishColon
+                && let Some(n) = number_part(":a").or_else(|| number_part(":e"))
+            {
+                // `1:a`, `2:a`, `3:e`: the day number with the Swedish ordinal mark.
+                out.push(n.to_owned());
             } else if after_clock
+                && word.len() <= 2
+                && !word.is_empty()
+                && word.chars().all(|c| c.is_ascii_digit())
+            {
+                // `klokken 12`: an hour with no minutes is the full hour.
+                out.push(format!("{word}:00"));
+            } else if after_clock
+                && self.extra.ordinal != OrdinalStyle::NorwegianWords
                 && word.len() == 5
                 && word.as_bytes().get(2) == Some(&b'.')
                 && word
@@ -843,6 +865,11 @@ impl WordTable {
             (false, true) => &[e.native_words, e.words],
             (false, false) => &[e.words],
         };
+        let mut tokens: Vec<String> = tokens.to_vec();
+        if phrase == Phrase::Date {
+            tokens = self.clock_words(tokens);
+        }
+        let tokens = tokens.as_slice();
         let folded: Vec<String> = tokens.iter().map(|t| fold(t)).collect();
         if e.refuse_english_ampm
             && phrase == Phrase::Date
@@ -910,6 +937,11 @@ impl WordTable {
                 _ => token.as_str(),
             };
             let bare = token.strip_suffix('.').filter(|d| is_number(d));
+            if let Some(day) = self.day_without_suffix(token) {
+                out.push(day);
+                i += 1;
+                continue;
+            }
             out.push(bare.unwrap_or(token).to_owned());
             i += 1;
         }
@@ -1023,11 +1055,129 @@ impl WordTable {
                 }
             }
         }
+        if phrase == Phrase::Frequency {
+            // `every third day` is `every 3 days`; `last day every month` is `last day of every
+            // month`.
+            const ORDINALS: [&str; 10] = [
+                "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth",
+                "ninth", "tenth",
+            ];
+            if let [every, count, unit] = out.as_mut_slice() {
+                if every == "every" && !unit.ends_with('s') {
+                    if let Some(n) = ORDINALS.iter().position(|o| o == count) {
+                        *count = (n + 1).to_string();
+                        unit.push('s');
+                    }
+                }
+            }
+            if out.len() >= 4 && out[0] == "last" && out[2] == "every" && out[1] == "day" {
+                out.insert(2, "of".to_owned());
+            }
+        }
         if let Some(hour) = afternoon {
             out.push(hour);
             out.push("pm".to_owned());
         }
         out
+    }
+
+    /// The clock words of a date phrase as clock texts: `17 Uhr 06` and `17.06 Uhr` are `17:06`,
+    /// `17 Uhr` is `17:00`, and the word is dropped after a clock text. The English words `am` and
+    /// `pm` are refused (as `?`) when the language has its own words for them.
+    fn clock_words(&self, tokens: Vec<String>) -> Vec<String> {
+        let e = &self.extra;
+        let own_day_parts = (!e.am.is_empty() && !e.am.eq_ignore_ascii_case("am"))
+            || (!e.pm.is_empty() && !e.pm.eq_ignore_ascii_case("pm"));
+        let digits =
+            |t: &str| !t.is_empty() && t.len() <= 2 && t.bytes().all(|b| b.is_ascii_digit());
+        let mut out: Vec<String> = Vec::with_capacity(tokens.len());
+        let mut i = 0;
+        while i < tokens.len() {
+            let token = &tokens[i];
+            let lower = token.to_lowercase();
+            if own_day_parts && matches!(lower.as_str(), "am" | "pm") {
+                out.push("?".to_owned());
+            } else if !e.hour_word.is_empty()
+                && lower == e.hour_word
+                && !self.is_length_of_time(&tokens, i)
+            {
+                let clock = out.last().cloned();
+                match clock {
+                    Some(c) if c.contains(':') => {}
+                    Some(c)
+                        if c.split_once('.')
+                            .is_some_and(|(h, m)| digits(h) && digits(m)) =>
+                    {
+                        out.pop();
+                        out.push(c.replacen('.', ":", 1));
+                    }
+                    Some(c) if digits(&c) => {
+                        out.pop();
+                        match tokens.get(i + 1) {
+                            Some(m) if digits(m) && m.len() == 2 => {
+                                out.push(format!("{c}:{m}"));
+                                i += 1;
+                            }
+                            _ => out.push(format!("{c}:00")),
+                        }
+                    }
+                    _ => out.push("?".to_owned()),
+                }
+            } else if !e.clock_prefix.is_empty()
+                && i > 0
+                && self.is_clock_prefix(&tokens[i - 1])
+                && token
+                    .split_once('.')
+                    .is_some_and(|(h, m)| digits(h) && digits(m) && m.len() == 2)
+            {
+                out.push(token.replacen('.', ":", 1));
+            } else if let Some(day) = self.day_without_suffix(token) {
+                out.push(day);
+            } else {
+                out.push(token.clone());
+            }
+            i += 1;
+        }
+        out
+    }
+
+    /// The word is the own word for `at` before a clock time (Finnish `klo`, `kello`).
+    fn is_clock_prefix(&self, token: &str) -> bool {
+        let folded = fold(token);
+        folded == fold(self.extra.clock_prefix)
+            || self
+                .extra
+                .words
+                .iter()
+                .any(|(own, english)| *english == "at" && fold(own) == folded)
+    }
+
+    /// A day number with one of the day suffixes of the language (`1e`) as the bare number.
+    fn day_without_suffix(&self, token: &str) -> Option<String> {
+        let lower = token.to_lowercase();
+        let digits_end = lower.bytes().take_while(u8::is_ascii_digit).count();
+        let (number, suffix) = lower.split_at(digits_end);
+        (!number.is_empty() && number.len() <= 2 && self.extra.day_suffixes.contains(&suffix))
+            .then(|| number.to_owned())
+    }
+
+    /// The hour word at `index` follows or precedes a word of a length of time (`5 uur geleden`,
+    /// `over 5 uur`): it names hours, not a clock time.
+    fn is_length_of_time(&self, tokens: &[String], index: usize) -> bool {
+        let english_of = |token: &str| {
+            let folded = fold(token);
+            self.extra
+                .words
+                .iter()
+                .find(|(own, _)| fold(own) == folded)
+                .map(|(_, english)| *english)
+        };
+        let before = index
+            .checked_sub(2)
+            .and_then(|i| tokens.get(i))
+            .and_then(|t| english_of(t));
+        let after = tokens.get(index + 1).and_then(|t| english_of(t));
+        matches!(before, Some("in" | "from now")) || matches!(after, Some("ago" | "from now"))
     }
 
     /// A day number (1 to 53) written as this language writes it.
@@ -1557,10 +1707,10 @@ pub(crate) fn fold(word: &str) -> String {
         // A separate combining mark reads like the composed letter (canonical equivalence).
         .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
         .map(|c| match c {
-            'à' | 'á' | 'â' | 'ä' | 'ą' => 'a',
+            'à' | 'á' | 'â' | 'ä' | 'ą' | 'å' => 'a',
             'è' | 'é' | 'ê' | 'ë' | 'ę' => 'e',
             'ì' | 'í' | 'î' | 'ï' | 'ı' => 'i',
-            'ò' | 'ó' | 'ô' | 'ö' => 'o',
+            'ò' | 'ó' | 'ô' | 'ö' | 'ø' => 'o',
             'ù' | 'ú' | 'û' | 'ü' => 'u',
             'ç' | 'ć' | 'č' => 'c',
             'ś' | 'ş' => 's',

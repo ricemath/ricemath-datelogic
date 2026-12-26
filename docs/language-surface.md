@@ -3,6 +3,15 @@
 Each public function of the crate, with the C function that carries it to the other languages.
 `tools/check_language_surface.py` fails when a public function has no row. The C library is the
 crate `ricemath-datelogic-capi` (folder `capi/`, header `capi/include/ricemath_datelogic.h`).
+The JavaScript and TypeScript (WebAssembly) package `@ricemath/datelogic` (folder `wasm/`) carries each C
+function of this table under the camelCase name of the C name without `rm_datelogic_`, for example
+`rm_datelogic_calendar_days_in_month` is `calendarDaysInMonth`. A row without a C name has its reason in
+the last column or in the section `Rust only`; the package has no other function.
+
+The Excel (Office.js) package (folder `excel/`, namespace `RICEMATH.DATELOGIC`) carries each row whose
+column `Excel possible` is `yes`, under the id of the C name without `rm_datelogic_`, in capital
+letters, for example `CALENDAR_DAYS_IN_MONTH`. A row with `no:` has its reason in that column.
+`tools/gen_excel.mjs` writes this column; the gate checks it.
 
 Text in is a pointer and a length (UTF-8). Text out is a buffer of the caller, its length and the
 necessary length. A date-time is the struct `rm_datelogic_datetime`, a difference is
@@ -11,27 +20,27 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 
 | Rust path | C name | Inputs | Result | Excel possible |
 | --- | --- | --- | --- | --- |
-| `arithmetic::add_interval` | `rm_datelogic_arithmetic_add_interval` | `instant: Instant, interval: &Interval, subtract: bool` | `Result<Instant>` | yes |
+| `arithmetic::add_interval` | `rm_datelogic_arithmetic_add_interval` | `instant: Instant, interval: &Interval, subtract: bool` | `Result<Instant>` | no: a difference has seven fields and a sheet cell holds one value |
 | `arithmetic::add_business` | `rm_datelogic_arithmetic_add_business` | `instant: Instant, interval: &Interval, subtract: bool, day_start: i64, schedule: &Schedule` | `Result<Instant>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `arithmetic::CalcMode::from_name` | `rm_datelogic_arithmetic_calcmode_from_name` | `name: &str` | `Option<Self>` | yes |
 | `arithmetic::difference` | `rm_datelogic_arithmetic_difference` | `from: Instant, to: Instant, mode: CalcMode, schedule: &Schedule, day_start: i64` | `Result<Interval>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `arithmetic::check_size` | `rm_datelogic_arithmetic_check_size` | `interval: &Interval` | `Result<()>` | yes |
-| `arithmetic::range_interrupts` | `rm_datelogic_arithmetic_range_interrupts` | `interval: &Interval, subtract: bool` | `bool` | yes |
-| `arithmetic::invert_interval` | `rm_datelogic_arithmetic_invert_interval` | `date: Instant, interval: &Interval` | `Result<Instant>` | yes |
+| `arithmetic::check_size` | `rm_datelogic_arithmetic_check_size` | `interval: &Interval` | `Result<()>` | no: a difference has seven fields and a sheet cell holds one value |
+| `arithmetic::range_interrupts` | `rm_datelogic_arithmetic_range_interrupts` | `interval: &Interval, subtract: bool` | `bool` | no: a difference has seven fields and a sheet cell holds one value |
+| `arithmetic::invert_interval` | `rm_datelogic_arithmetic_invert_interval` | `date: Instant, interval: &Interval` | `Result<Instant>` | no: a difference has seven fields and a sheet cell holds one value |
 | `arithmetic::invert_business` | `rm_datelogic_arithmetic_invert_business` | `date: Instant, interval: &Interval, day_start: i64, schedule: &Schedule` | `Result<Instant>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `arithmetic::add_fields` | `rm_datelogic_arithmetic_add_fields` | `instant: Instant, fields: [i64; 7], subtract: bool` | `Result<Instant>` | yes |
+| `arithmetic::add_fields` | `rm_datelogic_arithmetic_add_fields` | `instant: Instant, fields: [i64; 7], subtract: bool` | `Result<Instant>` | no: a difference has seven fields and a sheet cell holds one value |
 | `arithmetic::civil` | `rm_datelogic_arithmetic_civil` | `function: &str, left: &str, right: &str, subtract: bool` | `Result<String>` | yes |
 | `business::Calendar::new` | `rm_datelogic_business_calendar_new` | `holidays: &[(String, String)], ctx: &Context, words: &WordTable, mut env: Env` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
-| `business::Calendar::hours` | `rm_datelogic_business_calendar_hours` | `&self` | `(i64, i64)` | yes |
-| `business::Calendar::len` | `rm_datelogic_business_calendar_len` | `&self` | `usize` | yes |
-| `business::Calendar::is_empty` | `rm_datelogic_business_calendar_is_empty` | `&self` | `bool` | yes |
-| `business::Calendar::list` | `rm_datelogic_business_calendar_list` | `&self, year: i64` | `Result<Vec<HolidayDay>>` | yes |
-| `business::Calendar::labels_on` | `rm_datelogic_business_calendar_labels_on` | `&self, date: [i64; 3]` | `Vec<String>` | yes |
-| `business::Calendar::is_working_day` | `rm_datelogic_business_calendar_is_working_day` | `&self, date: [i64; 3]` | `bool` | yes |
-| `business::Calendar::is_working_moment` | `rm_datelogic_business_calendar_is_working_moment` | `&self, fields: [i64; 6], check_time: bool` | `Result<bool>` | yes |
-| `business::Calendar::next` | `rm_datelogic_business_calendar_next` | `&self, fields: [i64; 6], offset: u32, check_time: bool` | `Result<[i64; 6]>` | yes |
-| `business::Calendar::previous` | `rm_datelogic_business_calendar_previous` | `&self, fields: [i64; 6], offset: u32, check_time: bool` | `Result<[i64; 6]>` | yes |
-| `business::Calendar::nearest` | `rm_datelogic_business_calendar_nearest` | `&self, fields: [i64; 6], later: Option<bool>` | `Result<[i64; 6]>` | yes |
+| `business::Calendar::hours` | `rm_datelogic_business_calendar_hours` | `&self` | `(i64, i64)` | no: needs a handle or a table that a sheet cell cannot hold |
+| `business::Calendar::len` | `rm_datelogic_business_calendar_len` | `&self` | `usize` | no: needs a handle or a table that a sheet cell cannot hold |
+| `business::Calendar::is_empty` | `rm_datelogic_business_calendar_is_empty` | `&self` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
+| `business::Calendar::list` | `rm_datelogic_business_calendar_list` | `&self, year: i64` | `Result<Vec<HolidayDay>>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `business::Calendar::labels_on` | `rm_datelogic_business_calendar_labels_on` | `&self, date: [i64; 3]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `business::Calendar::is_working_day` | `rm_datelogic_business_calendar_is_working_day` | `&self, date: [i64; 3]` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
+| `business::Calendar::is_working_moment` | `rm_datelogic_business_calendar_is_working_moment` | `&self, fields: [i64; 6], check_time: bool` | `Result<bool>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `business::Calendar::next` | `rm_datelogic_business_calendar_next` | `&self, fields: [i64; 6], offset: u32, check_time: bool` | `Result<[i64; 6]>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `business::Calendar::previous` | `rm_datelogic_business_calendar_previous` | `&self, fields: [i64; 6], offset: u32, check_time: bool` | `Result<[i64; 6]>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `business::Calendar::nearest` | `rm_datelogic_business_calendar_nearest` | `&self, fields: [i64; 6], later: Option<bool>` | `Result<[i64; 6]>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `business_arith::add_business_in` | `rm_datelogic_business_arith_add_business_in` | `cal: &Calendar, date: Instant, interval: &Interval, subtract: bool, day_start: i64, schedule: &Schedule` | `Result<Instant>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `business_arith::invert_business_in` | `rm_datelogic_business_arith_invert_business_in` | `cal: &Calendar, date: Instant, interval: &Interval, day_start: i64, schedule: &Schedule` | `Result<Instant>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `calendar::is_leap_year` | `rm_datelogic_calendar_is_leap_year` | `year: i64` | `bool` | yes |
@@ -49,29 +58,29 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `calendar::day_of_year` | `rm_datelogic_calendar_day_of_year` | `year: i64, month: i64, day: i64` | `Result<u32>` | yes |
 | `calendar::date_of_ordinal` | `rm_datelogic_calendar_date_of_ordinal` | `year: i64, ordinal: i64` | `Result<(i64, i64)>` | yes |
 | `calendar::nth_weekday` | `rm_datelogic_calendar_nth_weekday` | `year: i64, n: i64, weekday_number: i64, month: Option<i64>` | `Result<Option<(i64, i64, i64)>>` | yes |
-| `compare::compare_texts` | `rm_datelogic_compare_compare_texts` | `left: &str, right: &str, context: &Context, words: &WordTable` | `Result<i32>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `compare::compare_texts` | `rm_datelogic_compare_compare_texts` | `left: &str, right: &str, context: &Context, words: &WordTable` | `Result<i32>` | yes |
 | `compare::compare_fields` | `rm_datelogic_compare_compare_fields` | `left: &[i64], right: &[i64]` | `Result<i32>` | yes |
 | `compare::compare_durations` | `rm_datelogic_compare_compare_durations` | `left: &Interval, right: &Interval, schedule: &Schedule` | `Result<i32>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `date_set::DateValue::from_civil` | `rm_datelogic_date_set_datevalue_from_civil` | `zone: &str, fields: [i64; 6], prefer_dst: bool` | `Result<Self>` | yes |
-| `date_set::DateValue::from_utc` | `rm_datelogic_date_set_datevalue_from_utc` | `zone: &str, utc: i64` | `Result<Self>` | yes |
-| `date_set::DateValue::in_zone` | `rm_datelogic_date_set_datevalue_in_zone` | `&self, zone: &str` | `Result<Self>` | yes |
-| `date_set::DateValue::zone` | `rm_datelogic_date_set_datevalue_zone` | `&self` | `&str` | yes |
-| `date_set::DateValue::fields` | `rm_datelogic_date_set_datevalue_fields` | `&self` | `[i64; 6]` | yes |
-| `date_set::DateValue::epoch_seconds` | `rm_datelogic_date_set_datevalue_epoch_seconds` | `&self` | `i64` | yes |
-| `date_set::DateValue::fields_in` | `rm_datelogic_date_set_datevalue_fields_in` | `&self, zone: &str` | `Result<[i64; 6]>` | yes |
-| `date_set::DateValue::utc_fields` | `rm_datelogic_date_set_datevalue_utc_fields` | `&self` | `[i64; 6]` | yes |
-| `date_set::DateValue::compact` | `rm_datelogic_date_set_datevalue_compact` | `&self` | `String` | yes |
-| `date_set::DateValue::with_field` | `rm_datelogic_date_set_datevalue_with_field` | `&self, field: &str, value: i64, flag: Option<i64>` | `Result<Self>` | yes |
-| `date_set::DateValue::with_field_text` | `rm_datelogic_date_set_datevalue_with_field_text` | `&self, field: &str, value: i64, flag: Option<i64>` | `Result<Self>` | yes |
+| `date_set::DateValue::from_civil` | `rm_datelogic_date_set_datevalue_from_civil` | `zone: &str, fields: [i64; 6], prefer_dst: bool` | `Result<Self>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `date_set::DateValue::from_utc` | `rm_datelogic_date_set_datevalue_from_utc` | `zone: &str, utc: i64` | `Result<Self>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `date_set::DateValue::in_zone` | `rm_datelogic_date_set_datevalue_in_zone` | `&self, zone: &str` | `Result<Self>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `date_set::DateValue::zone` | `rm_datelogic_date_set_datevalue_zone` | `&self` | `&str` | no: needs a handle or a table that a sheet cell cannot hold |
+| `date_set::DateValue::fields` | `rm_datelogic_date_set_datevalue_fields` | `&self` | `[i64; 6]` | no: needs a handle or a table that a sheet cell cannot hold |
+| `date_set::DateValue::epoch_seconds` | `rm_datelogic_date_set_datevalue_epoch_seconds` | `&self` | `i64` | no: needs a handle or a table that a sheet cell cannot hold |
+| `date_set::DateValue::fields_in` | `rm_datelogic_date_set_datevalue_fields_in` | `&self, zone: &str` | `Result<[i64; 6]>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `date_set::DateValue::utc_fields` | `rm_datelogic_date_set_datevalue_utc_fields` | `&self` | `[i64; 6]` | no: needs a handle or a table that a sheet cell cannot hold |
+| `date_set::DateValue::compact` | `rm_datelogic_date_set_datevalue_compact` | `&self` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
+| `date_set::DateValue::with_field` | `rm_datelogic_date_set_datevalue_with_field` | `&self, field: &str, value: i64, flag: Option<i64>` | `Result<Self>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `date_set::DateValue::with_field_text` | `rm_datelogic_date_set_datevalue_with_field_text` | `&self, field: &str, value: i64, flag: Option<i64>` | `Result<Self>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `error::Error::from_code` | `rm_datelogic_error_error_from_code` | `code: &str` | `Option<Error>` | yes |
-| `format::render` | `rm_datelogic_format_render` | `pattern: &str, moment: &Moment, ctx: &Context, words: &WordTable` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
+| `format::render` | `rm_datelogic_format_render` | `pattern: &str, moment: &Moment, ctx: &Context, words: &WordTable` | `String` | yes |
 | `interval::Calc::from_name` | `rm_datelogic_interval_calc_from_name` | `name: &str` | `Option<Self>` | yes |
 | `interval::Mode::name` | `rm_datelogic_interval_mode_name` | `self` | `&'static str` | yes |
 | `interval::Kind::name` | `rm_datelogic_interval_kind_name` | `self` | `&'static str` | yes |
 | `interval::Kind::from_name` | `rm_datelogic_interval_kind_from_name` | `name: &str` | `Option<Kind>` | yes |
-| `interval::Interval::field_text` | `rm_datelogic_interval_interval_field_text` | `&self` | `String` | yes |
-| `interval::Interval::text` | `rm_datelogic_interval_interval_text` | `&self` | `String` | yes |
-| `interval::Interval::text_carry` | `rm_datelogic_interval_interval_text_carry` | `&self` | `String` | yes |
+| `interval::Interval::field_text` | `rm_datelogic_interval_interval_field_text` | `&self` | `String` | no: a difference has seven fields and a sheet cell holds one value |
+| `interval::Interval::text` | `rm_datelogic_interval_interval_text` | `&self` | `String` | no: a difference has seven fields and a sheet cell holds one value |
+| `interval::Interval::text_carry` | `rm_datelogic_interval_interval_text_carry` | `&self` | `String` | no: a difference has seven fields and a sheet cell holds one value |
 | `interval::Interval::parse` | `rm_datelogic_interval_interval_parse` | `text: &str, options: &ParseOptions, schedule: &Schedule` | `Result<Self>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `interval::Interval::parse_words` | `rm_datelogic_interval_interval_parse_words` | `text: &str, options: &ParseOptions, schedule: &Schedule, words: &crate::language::WordTable` | `Result<Self>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `interval::Interval::normalized` | `rm_datelogic_interval_interval_normalized` | `&self, schedule: &Schedule` | `Result<Self>` | no: needs a handle or a table that a sheet cell cannot hold |
@@ -85,26 +94,26 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `language::WordTable::ordinal` | `rm_datelogic_language_wordtable_ordinal` | `&self, n: i64` | `String` | yes |
 | `language::WordTable::month_of` | `rm_datelogic_language_wordtable_month_of` | `&self, word: &str` | `Option<i64>` | yes |
 | `language::WordTable::weekday_of` | `rm_datelogic_language_wordtable_weekday_of` | `&self, word: &str` | `Option<i64>` | yes |
-| `navigation::weekday_from_text` | `rm_datelogic_navigation_weekday_from_text` | `text: &str, words: &WordTable` | `Option<i64>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `navigation::weekday_from_text` | `rm_datelogic_navigation_weekday_from_text` | `text: &str, words: &WordTable` | `Option<i64>` | yes |
 | `navigation::utc_seconds` | `rm_datelogic_navigation_utc_seconds` | `zone: &str, fields: [i64; 6]` | `Result<i64>` | yes |
 | `parse::short_year` | `rm_datelogic_parse_short_year` | `two: i64, rule: ShortYearRule, current_year: i64` | `i64` | yes |
 | `parse::parse_iso_date` | `rm_datelogic_parse_parse_iso_date` | `text: &str, today: [i64; 3], rule: ShortYearRule` | `Result<[i64; 3]>` | yes |
 | `parse::parse_date_text` | `rm_datelogic_parse_parse_date_text` | `pub fn parse_date_text( text: &str, today: [i64; 3],` | `` | yes |
 | `parse_text::read_time_text` | `rm_datelogic_parse_text_read_time_text` | `text: &str` | `Result<[i64; 3]>` | yes |
-| `pattern::parse_with_pattern` | `rm_datelogic_pattern_parse_with_pattern` | `pattern: &str, text: &str, ctx: &Context, words: &WordTable` | `Result<PatternValue, Failure>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `pattern::parse_with_pattern` | `rm_datelogic_pattern_parse_with_pattern` | `pattern: &str, text: &str, ctx: &Context, words: &WordTable` | `Result<PatternValue, Failure>` | yes |
 | `recurrence::shown` | `rm_datelogic_recurrence_shown` | `c: &Civil` | `String` | yes |
-| `recurrence::Frequency::parse` | `rm_datelogic_recurrence_frequency_parse` | `text: &str` | `Result<Frequency>` | yes |
+| `recurrence::Frequency::parse` | `rm_datelogic_recurrence_frequency_parse` | `text: &str` | `Result<Frequency>` | no: it gives no value, it only changes a handle |
 | `recurrence::Frequency::text` | `rm_datelogic_recurrence_frequency_text` | `&self` | `String` | yes |
 | `recurrence::Frequency::is_fixed_date` | `rm_datelogic_recurrence_frequency_is_fixed_date` | `&self` | `bool` | yes |
-| `recurrence::Recurrence::new` | `rm_datelogic_recurrence_recurrence_new` | `none` | `Self` | yes |
-| `recurrence::Recurrence::frequency_text` | `rm_datelogic_recurrence_recurrence_frequency_text` | `&self` | `String` | yes |
-| `recurrence::Recurrence::set_frequency` | `rm_datelogic_recurrence_recurrence_set_frequency` | `&mut self, text: &str, env: &Env` | `Result<()>` | yes |
-| `recurrence::Recurrence::describe` | `rm_datelogic_recurrence_recurrence_describe` | `&self` | `String` | yes |
-| `recurrence::Recurrence::modifier_text` | `rm_datelogic_recurrence_recurrence_modifier_text` | `&self` | `String` | yes |
-| `recurrence::Recurrence::nth` | `rm_datelogic_recurrence_recurrence_nth` | `&self, n: i64, env: &Env` | `Result<Option<Civil>>` | yes |
-| `recurrence::Recurrence::dates` | `rm_datelogic_recurrence_recurrence_dates` | `&mut self, low: Option<Civil>, high: Option<Civil>, before_modifiers: bool, env: &Env` | `Result<Vec<Civil>>` | yes |
+| `recurrence::Recurrence::new` | `rm_datelogic_recurrence_recurrence_new` | `none` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
+| `recurrence::Recurrence::frequency_text` | `rm_datelogic_recurrence_recurrence_frequency_text` | `&self` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
+| `recurrence::Recurrence::set_frequency` | `rm_datelogic_recurrence_recurrence_set_frequency` | `&mut self, text: &str, env: &Env` | `Result<()>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `recurrence::Recurrence::describe` | `rm_datelogic_recurrence_recurrence_describe` | `&self` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
+| `recurrence::Recurrence::modifier_text` | `rm_datelogic_recurrence_recurrence_modifier_text` | `&self` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
+| `recurrence::Recurrence::nth` | `rm_datelogic_recurrence_recurrence_nth` | `&self, n: i64, env: &Env` | `Result<Option<Civil>>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `recurrence::Recurrence::dates` | `rm_datelogic_recurrence_recurrence_dates` | `&mut self, low: Option<Civil>, high: Option<Civil>, before_modifiers: bool, env: &Env` | `Result<Vec<Civil>>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `settings::Context::new` | `rm_datelogic_settings_context_new` | `none` | `Context` | no: needs a handle or a table that a sheet cell cannot hold |
-| `settings::Context::add_holiday` | `rm_datelogic_settings_context_add_holiday` | `&mut self, date: &str, name: &str` | `none` | yes |
+| `settings::Context::add_holiday` | `rm_datelogic_settings_context_add_holiday` | `&mut self, date: &str, name: &str` | `none` | no: it gives no value, it only changes a handle |
 | `settings::Context::get` | `rm_datelogic_settings_context_get` | `&self, name: &str` | `Result<String>` | yes |
 | `settings::Context::all_hours` | `rm_datelogic_settings_context_all_hours` | `&self` | `bool` | yes |
 | `settings::Context::nearest_prefers_later` | `rm_datelogic_settings_context_nearest_prefers_later` | `&self` | `bool` | yes |
@@ -128,10 +137,10 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `working::nearest` | `rm_datelogic_working_nearest` | `calendar: &Calendar, fields: [i64; 6], later: bool` | `Result<[i64; 6]>` | yes |
 | `zone_events::seconds_of` | `rm_datelogic_zone_events_seconds_of` | `fields: [i64; 6]` | `Option<i64>` | yes |
 | `zone_events::fields_from` | `rm_datelogic_zone_events_fields_from` | `seconds: i64` | `[i64; 6]` | yes |
-| `text_session::shown` | `rm_datelogic_text_session_shown` | `v: [i64; 6]` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
-| `encoding::is_known` | `rm_datelogic_encoding_is_known` | `name: &str` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
-| `encoding::decode` | `rm_datelogic_encoding_decode` | `name: &str, bytes: &[u8]` | `Option<String>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `encoding::auto_candidates` | `rm_datelogic_encoding_auto_candidates` | `language: &str` | `&'static [&'static str]` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::shown` | `rm_datelogic_text_session_shown` | `v: [i64; 6]` | `String` | yes |
+| `encoding::is_known` | `rm_datelogic_encoding_is_known` | `name: &str` | `bool` | yes |
+| `encoding::decode` | `rm_datelogic_encoding_decode` | `name: &str, bytes: &[u8]` | `Option<String>` | yes |
+| `encoding::auto_candidates` | `rm_datelogic_encoding_auto_candidates` | `language: &str` | `&'static [&'static str]` | yes |
 | `edge_calendar::civil_fields` | `rm_datelogic_edge_calendar_civil_fields` | `text: &str` | `Result<[i64; 6]>` | yes |
 | `edge_calendar::weekday_name` | `rm_datelogic_edge_calendar_weekday_name` | `number: i64` | `Result<&'static str>` | yes |
 | `edge_calendar::weekday_number` | `rm_datelogic_edge_calendar_weekday_number` | `name: &str` | `Result<i64>` | yes |
@@ -148,6 +157,16 @@ Names with no C function. Each has the reason in one line.
 
 | Rust path | Reason |
 | --- | --- |
+| `arithmetic::difference_with` | it takes a Rust `Schedule` and a work counter closure; the C library has `rm_datelogic_arithmetic_difference` for this |
+| `business_arith::working_seconds` | it takes a Rust `Calendar` handle and returns an `i128`; a C program uses the working-time functions of the C library |
+| `events::EventSet::new` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::with_clock_lengths` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::len` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::is_empty` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::events` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::at_instant` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::states` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::totals` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
 | `interval::Schedule::new` | a schedule is the two numbers `day_seconds` and `week_days` in each C function; the function checks them |
 | `interval::Schedule::standard_week` | the schedule 28800 and 5 is two plain numbers in the C call |
 | `interval::Schedule::day_seconds` | a schedule is two plain numbers; the caller has them |
@@ -223,13 +242,6 @@ Names with no C function. Each has the reason in one line.
 | `config::Config::search_limit` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
 | `config::Config::get_text` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
 | `config::Config::get_typed` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
-| `events::EventSet::new` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
-| `events::EventSet::len` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
-| `events::EventSet::is_empty` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
-| `events::EventSet::events` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
-| `events::EventSet::at_instant` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
-| `events::EventSet::states` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
-| `events::EventSet::totals` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
 | `lifecycle::Kind::name` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
 | `lifecycle::Kind::from_name` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
 | `lifecycle::ItemKind::from_name` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |

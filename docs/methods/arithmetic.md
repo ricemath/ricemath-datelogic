@@ -138,3 +138,11 @@ Calculates: the instant that gives `date` when a standard interval is added in t
 away the elapsed part, move to wall time, take away weeks and days, then years and months, convert with
 `instant_of_wall` in strict mode, and check by adding the interval again; a mismatch or a skipped wall
 time gives `CalculateUnusableOperand`. Gap: no published source.
+
+## difference_with
+
+Calculates: the same interval as `difference`, with an optional counter of working seconds. Steps:
+call `difference` in the same way; when the mode is a business mode and a counter is given, the
+working seconds between the start and the end come from the counter, not from the schedule. Without a
+counter the result is the result of `difference`. Errors: those of `difference` and those of the
+counter. The function is a definition: it only chooses where the count of working seconds comes from.

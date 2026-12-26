@@ -25,3 +25,12 @@ months away in the calendar; when there are months and the candidate is not in w
 start of the earlier working day; check each candidate by adding the interval again; it is the answer
 when the day is the same as `date` or the position on the working-time line is the same (the end of a work
 day is the start of the next). Else `CalculateUnusableOperand`. Gap: set by the scenarios.
+
+## working_seconds
+
+Calculates: the working seconds from `from` to `to` in a calendar with holidays. Steps: when `from`
+is after `to`, swap the two and negate the result; for each calendar day from the day of `from` to the
+day of `to` that is a working day, take the part of that day that lies inside the working hours and
+inside `[from, to]` (the first day starts at the time of `from`, the last day ends at the time of `to`),
+and add up the parts. Errors: `SetInvalidArguments` when the two instants are more than the day limit
+apart. The function is a definition: a sum of overlaps of two intervals.

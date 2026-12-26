@@ -45,6 +45,11 @@ kind = "algorithm"
 method = "docs/methods/arithmetic.md#difference"
 refs = []
 
+["arithmetic::difference_with"]
+kind = "definition"
+method = "docs/methods/arithmetic.md#difference_with"
+refs = []
+
 ["arithmetic::instant_of_wall"]
 kind = "algorithm"
 method = "docs/methods/arithmetic.md#instant_of_wall"
@@ -138,6 +143,11 @@ refs = []
 ["business_arith::add_business_in"]
 kind = "algorithm"
 method = "docs/methods/business_arith.md#add_business_in"
+refs = []
+
+["business_arith::working_seconds"]
+kind = "definition"
+method = "docs/methods/business_arith.md#working_seconds"
 refs = []
 
 ["business_arith::invert_business_in"]
@@ -630,81 +640,6 @@ refs = []
 kind = "algorithm"
 method = "docs/methods/language.md#wordtable-translate"
 
-["text_session::shown"]
-kind = "definition"
-method = "docs/methods/text_session.md#shown"
-refs = []
-
-["text_session::TextSession::new"]
-kind = "definition"
-method = "docs/methods/text_session.md#new"
-refs = []
-
-["text_session::TextSession::set"]
-kind = "definition"
-method = "docs/methods/text_session.md#set"
-refs = []
-
-["text_session::TextSession::load"]
-kind = "definition"
-method = "docs/methods/text_session.md#load"
-refs = []
-
-["text_session::TextSession::get"]
-kind = "definition"
-method = "docs/methods/text_session.md#get"
-refs = []
-
-["text_session::TextSession::read"]
-kind = "definition"
-method = "docs/methods/text_session.md#read"
-refs = []
-
-["text_session::TextSession::read_pattern"]
-kind = "definition"
-method = "docs/methods/text_session.md#read_pattern"
-refs = []
-
-["text_session::TextSession::read_onto"]
-kind = "definition"
-method = "docs/methods/text_session.md#read_onto"
-refs = []
-
-["text_session::TextSession::kept_read"]
-kind = "definition"
-method = "docs/methods/text_session.md#kept_read"
-refs = []
-
-["text_session::TextSession::kept_read_pattern"]
-kind = "definition"
-method = "docs/methods/text_session.md#kept_read_pattern"
-refs = []
-
-["text_session::TextSession::kept_read_onto"]
-kind = "definition"
-method = "docs/methods/text_session.md#kept_read_onto"
-refs = []
-
-["text_session::TextSession::kept_value"]
-kind = "definition"
-method = "docs/methods/text_session.md#kept_value"
-refs = []
-
-["text_session::TextSession::write"]
-kind = "definition"
-method = "docs/methods/text_session.md#write"
-refs = []
-
-["text_session::TextSession::duration"]
-kind = "definition"
-method = "docs/methods/text_session.md#duration"
-refs = []
-
-["text_session::TextSession::duration_write"]
-kind = "definition"
-method = "docs/methods/text_session.md#duration_write"
-refs = []
-
 ["date_set::DateValue::from_utc"]
 kind = "definition"
 method = "docs/methods/date_set.md#from_utc"
@@ -715,30 +650,6 @@ kind = "definition"
 method = "docs/methods/date_set.md#in_zone"
 refs = []
 
-["encoding::is_known"]
-kind = "definition"
-method = "docs/methods/encoding.md#is_known"
-refs = []
-
-["encoding::decode"]
-kind = "definition"
-method = "docs/methods/encoding.md#decode"
-refs = []
-
-["encoding::auto_candidates"]
-kind = "definition"
-method = "docs/methods/encoding.md#auto_candidates"
-refs = []
-
-["text_session::TextSession::read_bytes"]
-kind = "definition"
-method = "docs/methods/text_session.md#read_bytes"
-refs = []
-
-["text_session::TextSession::repeat"]
-kind = "definition"
-method = "docs/methods/text_session.md#repeat"
-refs = []
 
 ["lifecycle::ValueItem::change_zone"]
 kind = "definition"
@@ -748,6 +659,11 @@ refs = []
 ["lifecycle::ValueItem::parse_date_only"]
 kind = "definition"
 method = "docs/methods/lifecycle.md#parse_date_only"
+refs = []
+
+["events::EventSet::with_clock_lengths"]
+kind = "definition"
+method = "docs/methods/events.md#eventset-with_clock_lengths"
 refs = []
 
 ["one_call::read_interval"]
@@ -1263,4 +1179,634 @@ refs = []
 ["recurrence::Recurrence::dates"]
 kind = "definition"
 method = "docs/methods/recurrence.md#recurrence-dates"
+refs = []
+
+["edge_calendar::civil_fields"]
+kind = "algorithm"
+method = "docs/methods/edge_calendar.md#civil_fields"
+refs = []
+
+["edge_calendar::weekday_name"]
+kind = "definition"
+method = "docs/methods/edge_calendar.md#weekday_name"
+refs = []
+
+["edge_calendar::weekday_number"]
+kind = "definition"
+method = "docs/methods/edge_calendar.md#weekday_number"
+refs = []
+
+["edge_calendar::shown"]
+kind = "definition"
+method = "docs/methods/edge_calendar.md#shown"
+refs = []
+
+["edge_calendar::ordinal_date"]
+kind = "algorithm"
+method = "docs/methods/edge_calendar.md#ordinal_date"
+refs = []
+
+["edge_calendar::numbered_day"]
+kind = "definition"
+method = "docs/methods/edge_calendar.md#numbered_day"
+refs = []
+
+["edge_calendar::numbered_weekday"]
+kind = "definition"
+method = "docs/methods/edge_calendar.md#numbered_weekday"
+refs = []
+
+["edge_calendar::week_text"]
+kind = "definition"
+method = "docs/methods/edge_calendar.md#week_text"
+refs = []
+
+["edge_calendar::week_start_fields"]
+kind = "definition"
+method = "docs/methods/edge_calendar.md#week_start_fields"
+refs = []
+
+["encoding::is_known"]
+kind = "definition"
+method = "docs/methods/encoding.md#is_known"
+refs = []
+
+["encoding::decode"]
+kind = "algorithm"
+method = "docs/methods/encoding.md#decode"
+refs = []
+
+["encoding::auto_candidates"]
+kind = "definition"
+method = "docs/methods/encoding.md#auto_candidates"
+refs = []
+
+["text_session::shown"]
+kind = "definition"
+method = "docs/methods/text_session.md#shown"
+refs = []
+
+["text_session::TextSession::new"]
+kind = "definition"
+method = "docs/methods/text_session.md#textsession-new"
+refs = []
+
+["text_session::TextSession::set"]
+kind = "definition"
+method = "docs/methods/text_session.md#textsession-set"
+refs = []
+
+["text_session::TextSession::load"]
+kind = "definition"
+method = "docs/methods/text_session.md#textsession-load"
+refs = []
+
+["text_session::TextSession::get"]
+kind = "definition"
+method = "docs/methods/text_session.md#textsession-get"
+refs = []
+
+["text_session::TextSession::read"]
+kind = "algorithm"
+method = "docs/methods/text_session.md#textsession-read"
+refs = []
+
+["text_session::TextSession::read_bytes"]
+kind = "algorithm"
+method = "docs/methods/text_session.md#textsession-read_bytes"
+refs = []
+
+["text_session::TextSession::read_pattern"]
+kind = "algorithm"
+method = "docs/methods/text_session.md#textsession-read_pattern"
+refs = []
+
+["text_session::TextSession::read_onto"]
+kind = "algorithm"
+method = "docs/methods/text_session.md#textsession-read_onto"
+refs = []
+
+["text_session::TextSession::kept_read"]
+kind = "definition"
+method = "docs/methods/text_session.md#textsession-kept_read"
+refs = []
+
+["text_session::TextSession::kept_read_pattern"]
+kind = "definition"
+method = "docs/methods/text_session.md#textsession-kept_read_pattern"
+refs = []
+
+["text_session::TextSession::kept_read_onto"]
+kind = "definition"
+method = "docs/methods/text_session.md#textsession-kept_read_onto"
+refs = []
+
+["text_session::TextSession::kept_value"]
+kind = "definition"
+method = "docs/methods/text_session.md#textsession-kept_value"
+refs = []
+
+["text_session::TextSession::write"]
+kind = "algorithm"
+method = "docs/methods/text_session.md#textsession-write"
+refs = []
+
+["text_session::TextSession::repeat"]
+kind = "algorithm"
+method = "docs/methods/text_session.md#textsession-repeat"
+refs = []
+
+["text_session::TextSession::duration"]
+kind = "algorithm"
+method = "docs/methods/text_session.md#textsession-duration"
+refs = []
+
+["text_session::TextSession::duration_write"]
+kind = "algorithm"
+method = "docs/methods/text_session.md#textsession-duration_write"
+refs = []
+
+["value::Instant::from_epoch_seconds"]
+kind = "definition"
+method = "docs/methods/value.md#instant-from_epoch_seconds"
+refs = []
+
+["value::Instant::parse_shown_utc"]
+kind = "algorithm"
+method = "docs/methods/value.md#instant-parse_shown_utc"
+refs = []
+
+["value::Instant::epoch_seconds"]
+kind = "definition"
+method = "docs/methods/value.md#instant-epoch_seconds"
+refs = []
+
+["value::Instant::utc_fields"]
+kind = "definition"
+method = "docs/methods/value.md#instant-utc_fields"
+refs = []
+
+["supplied::date_text_flags"]
+kind = "algorithm"
+method = "docs/methods/supplied.md#date_text_flags"
+refs = []
+
+["supplied::time_text_flags"]
+kind = "algorithm"
+method = "docs/methods/supplied.md#time_text_flags"
+refs = []
+
+["supplied::parse_pattern"]
+kind = "algorithm"
+method = "docs/methods/supplied.md#parse_pattern"
+refs = []
+
+["week::WeekOneRule::parse"]
+kind = "definition"
+method = "docs/methods/week.md#weekonerule-parse"
+refs = []
+
+["week::WeekRules::new"]
+kind = "definition"
+method = "docs/methods/week.md#weekrules-new"
+refs = []
+
+["week::WeekRules::first_weekday"]
+kind = "definition"
+method = "docs/methods/week.md#weekrules-first_weekday"
+refs = []
+
+["week::WeekRules::rule"]
+kind = "definition"
+method = "docs/methods/week.md#weekrules-rule"
+refs = []
+
+["week::WeekRules::with_first_weekday"]
+kind = "definition"
+method = "docs/methods/week.md#weekrules-with_first_weekday"
+refs = []
+
+["week::WeekRules::week_year_start_number"]
+kind = "algorithm"
+method = "docs/methods/week.md#weekrules-week_year_start_number"
+refs = []
+
+["week::WeekRules::week_year_start"]
+kind = "definition"
+method = "docs/methods/week.md#weekrules-week_year_start"
+refs = []
+
+["week::WeekRules::weeks_in_year"]
+kind = "definition"
+method = "docs/methods/week.md#weekrules-weeks_in_year"
+refs = []
+
+["week::WeekRules::week_pair"]
+kind = "algorithm"
+method = "docs/methods/week.md#weekrules-week_pair"
+refs = []
+
+["week::WeekRules::week_in_calendar_year"]
+kind = "algorithm"
+method = "docs/methods/week.md#weekrules-week_in_calendar_year"
+refs = []
+
+["week::WeekRules::week_start"]
+kind = "definition"
+method = "docs/methods/week.md#weekrules-week_start"
+refs = []
+
+["working::Hours::from_context"]
+kind = "definition"
+method = "docs/methods/working.md#hours-from_context"
+refs = []
+
+["working::is_working_time"]
+kind = "definition"
+method = "docs/methods/working.md#is_working_time"
+refs = []
+
+["working::step"]
+kind = "algorithm"
+method = "docs/methods/working.md#step"
+refs = []
+
+["working::nearest"]
+kind = "algorithm"
+method = "docs/methods/working.md#nearest"
+refs = []
+
+["zone_events::load"]
+kind = "algorithm"
+method = "docs/methods/zone_events.md#load"
+refs = []
+
+["zone_events::active_at"]
+kind = "definition"
+method = "docs/methods/zone_events.md#active_at"
+refs = []
+
+["zone_events::changes"]
+kind = "algorithm"
+method = "docs/methods/zone_events.md#changes"
+refs = []
+
+["zone_events::seconds_of"]
+kind = "definition"
+method = "docs/methods/zone_events.md#seconds_of"
+refs = []
+
+["zone_events::fields_from"]
+kind = "definition"
+method = "docs/methods/zone_events.md#fields_from"
+refs = []
+
+["settings::Context::new"]
+kind = "definition"
+method = "docs/methods/settings.md#context-new"
+refs = []
+
+["settings::Context::fixed"]
+kind = "definition"
+method = "docs/methods/settings.md#context-fixed"
+refs = []
+
+["settings::Context::set"]
+kind = "algorithm"
+method = "docs/methods/settings.md#context-set"
+refs = []
+
+["settings::Context::keep_clock"]
+kind = "definition"
+method = "docs/methods/settings.md#context-keep_clock"
+refs = []
+
+["settings::Context::use_system_clock"]
+kind = "definition"
+method = "docs/methods/settings.md#context-use_system_clock"
+refs = []
+
+["settings::Context::add_holiday"]
+kind = "definition"
+method = "docs/methods/settings.md#context-add_holiday"
+refs = []
+
+["settings::Context::add_event"]
+kind = "definition"
+method = "docs/methods/settings.md#context-add_event"
+refs = []
+
+["settings::Context::holidays"]
+kind = "definition"
+method = "docs/methods/settings.md#context-holidays"
+refs = []
+
+["settings::Context::events"]
+kind = "definition"
+method = "docs/methods/settings.md#context-events"
+refs = []
+
+["settings::Context::get"]
+kind = "algorithm"
+method = "docs/methods/settings.md#context-get"
+refs = []
+
+["settings::Context::clock"]
+kind = "definition"
+method = "docs/methods/settings.md#context-clock"
+refs = []
+
+["settings::Context::zone"]
+kind = "definition"
+method = "docs/methods/settings.md#context-zone"
+refs = []
+
+["settings::Context::business_week"]
+kind = "definition"
+method = "docs/methods/settings.md#context-business_week"
+refs = []
+
+["settings::Context::business_day"]
+kind = "definition"
+method = "docs/methods/settings.md#context-business_day"
+refs = []
+
+["settings::Context::all_hours"]
+kind = "definition"
+method = "docs/methods/settings.md#context-all_hours"
+refs = []
+
+["settings::Context::nearest_prefers_later"]
+kind = "definition"
+method = "docs/methods/settings.md#context-nearest_prefers_later"
+refs = []
+
+["settings::Context::first_weekday"]
+kind = "definition"
+method = "docs/methods/settings.md#context-first_weekday"
+refs = []
+
+["settings::Context::week_one_rule"]
+kind = "definition"
+method = "docs/methods/settings.md#context-week_one_rule"
+refs = []
+
+["settings::Context::us_order"]
+kind = "definition"
+method = "docs/methods/settings.md#context-us_order"
+refs = []
+
+["settings::Context::month_year_order"]
+kind = "definition"
+method = "docs/methods/settings.md#context-month_year_order"
+refs = []
+
+["settings::Context::short_year_rule"]
+kind = "definition"
+method = "docs/methods/settings.md#context-short_year_rule"
+refs = []
+
+["zone::context::ZoneContext::new"]
+kind = "definition"
+method = "docs/methods/zone_context.md#zonecontext-new"
+refs = []
+
+["zone::context::ZoneContext::with_now"]
+kind = "definition"
+method = "docs/methods/zone_context.md#zonecontext-with_now"
+refs = []
+
+["zone::context::ZoneContext::names"]
+kind = "definition"
+method = "docs/methods/zone_context.md#zonecontext-names"
+refs = []
+
+["zone::context::ZoneContext::names_mut"]
+kind = "definition"
+method = "docs/methods/zone_context.md#zonecontext-names_mut"
+refs = []
+
+["zone::context::ZoneContext::set_environment"]
+kind = "definition"
+method = "docs/methods/zone_context.md#zonecontext-set_environment"
+refs = []
+
+["zone::context::ZoneContext::set_date_setting"]
+kind = "algorithm"
+method = "docs/methods/zone_context.md#zonecontext-set_date_setting"
+refs = []
+
+["zone::context::ZoneContext::read_current_instant"]
+kind = "algorithm"
+method = "docs/methods/zone_context.md#zonecontext-read_current_instant"
+refs = []
+
+["zone::context::ZoneContext::set_discovery_methods"]
+kind = "algorithm"
+method = "docs/methods/zone_context.md#zonecontext-set_discovery_methods"
+refs = []
+
+["zone::context::ZoneContext::current_zone"]
+kind = "algorithm"
+method = "docs/methods/zone_context.md#zonecontext-current_zone"
+refs = []
+
+["zone::convert::Failure::code"]
+kind = "definition"
+method = "docs/methods/zone_convert.md#failure-code"
+refs = []
+
+["zone::convert::convert_zones"]
+kind = "algorithm"
+method = "docs/methods/zone_convert.md#convert_zones"
+refs = []
+
+["zone::convert::convert_places"]
+kind = "algorithm"
+method = "docs/methods/zone_convert.md#convert_places"
+refs = []
+
+["zone::convert::place_of"]
+kind = "algorithm"
+method = "docs/methods/zone_convert.md#place_of"
+refs = []
+
+["zone::convert::convert_text"]
+kind = "definition"
+method = "docs/methods/zone_convert.md#convert_text"
+refs = []
+
+["zone::data::release"]
+kind = "definition"
+method = "docs/methods/zone_data.md#release"
+refs = []
+
+["zone::data::source_checksum"]
+kind = "definition"
+method = "docs/methods/zone_data.md#source_checksum"
+refs = []
+
+["zone::data::link_target"]
+kind = "definition"
+method = "docs/methods/zone_data.md#link_target"
+refs = []
+
+["zone::data::names"]
+kind = "definition"
+method = "docs/methods/zone_data.md#names"
+refs = []
+
+["zone::data::load_zone"]
+kind = "algorithm"
+method = "docs/methods/zone_data.md#load_zone"
+refs = []
+
+["zone::data::ZoneData::type_at"]
+kind = "definition"
+method = "docs/methods/zone_data.md#zonedata-type_at"
+refs = []
+
+["zone::data::all_zones"]
+kind = "definition"
+method = "docs/methods/zone_data.md#all_zones"
+refs = []
+
+["zone::names::parse_offset_text"]
+kind = "algorithm"
+method = "docs/methods/zone_names.md#parse_offset_text"
+refs = []
+
+["zone::names::offset_of_numbers"]
+kind = "definition"
+method = "docs/methods/zone_names.md#offset_of_numbers"
+refs = []
+
+["zone::names::ZoneNames::new"]
+kind = "definition"
+method = "docs/methods/zone_names.md#zonenames-new"
+refs = []
+
+["zone::names::ZoneNames::configured_zone"]
+kind = "definition"
+method = "docs/methods/zone_names.md#zonenames-configured_zone"
+refs = []
+
+["zone::names::ZoneNames::set_configured_zone"]
+kind = "definition"
+method = "docs/methods/zone_names.md#zonenames-set_configured_zone"
+refs = []
+
+["zone::names::ZoneNames::has_offset_preference"]
+kind = "definition"
+method = "docs/methods/zone_names.md#zonenames-has_offset_preference"
+refs = []
+
+["zone::names::ZoneNames::lookup_name"]
+kind = "definition"
+method = "docs/methods/zone_names.md#zonenames-lookup_name"
+refs = []
+
+["zone::names::ZoneNames::define_alias"]
+kind = "algorithm"
+method = "docs/methods/zone_names.md#zonenames-define_alias"
+refs = []
+
+["zone::names::ZoneNames::set_abbreviation_preference"]
+kind = "algorithm"
+method = "docs/methods/zone_names.md#zonenames-set_abbreviation_preference"
+refs = []
+
+["zone::names::ZoneNames::set_offset_preference"]
+kind = "algorithm"
+method = "docs/methods/zone_names.md#zonenames-set_offset_preference"
+refs = []
+
+["zone::names::ZoneNames::resolve_all"]
+kind = "algorithm"
+method = "docs/methods/zone_names.md#zonenames-resolve_all"
+refs = []
+
+["zone::names::ZoneNames::resolve_first"]
+kind = "definition"
+method = "docs/methods/zone_names.md#zonenames-resolve_first"
+refs = []
+
+["zone::period::Period::wall_start"]
+kind = "definition"
+method = "docs/methods/zone_period.md#period-wall_start"
+refs = []
+
+["zone::period::Period::wall_end"]
+kind = "definition"
+method = "docs/methods/zone_period.md#period-wall_end"
+refs = []
+
+["zone::period::epoch_from_fields"]
+kind = "algorithm"
+method = "docs/methods/zone_period.md#epoch_from_fields"
+refs = [{ work = "hinnant2013", locator = "missing", read = "none", role = "see-also" }]
+
+["zone::period::parse_shown"]
+kind = "algorithm"
+method = "docs/methods/zone_period.md#parse_shown"
+refs = []
+
+["zone::period::shown"]
+kind = "algorithm"
+method = "docs/methods/zone_period.md#shown"
+refs = [{ work = "hinnant2013", locator = "missing", read = "none", role = "see-also" }]
+
+["zone::period::fields_of"]
+kind = "algorithm"
+method = "docs/methods/zone_period.md#fields_of"
+refs = [{ work = "hinnant2013", locator = "missing", read = "none", role = "see-also" }]
+
+["zone::period::offset_text"]
+kind = "definition"
+method = "docs/methods/zone_period.md#offset_text"
+refs = []
+
+["zone::period::offset_compact"]
+kind = "definition"
+method = "docs/methods/zone_period.md#offset_compact"
+refs = []
+
+["zone::period::period_at_utc"]
+kind = "algorithm"
+method = "docs/methods/zone_period.md#period_at_utc"
+refs = []
+
+["zone::period::period_at_wall"]
+kind = "algorithm"
+method = "docs/methods/zone_period.md#period_at_wall"
+refs = []
+
+["zone::period::periods_beginning"]
+kind = "algorithm"
+method = "docs/methods/zone_period.md#periods_beginning"
+refs = []
+
+["zone::period::periods_intersecting"]
+kind = "algorithm"
+method = "docs/methods/zone_period.md#periods_intersecting"
+refs = []
+
+["zone::period::periods_at_wall_in"]
+kind = "algorithm"
+method = "docs/methods/zone_period.md#periods_at_wall_in"
+refs = []
+
+["zone::names::ZoneNames::uses_abbreviation"]
+kind = "definition"
+method = "docs/methods/zone_names.md#zonenames-uses_abbreviation"
+refs = []
+
+["zone::names::ZoneNames::abbreviation_fits_offset"]
+kind = "definition"
+method = "docs/methods/zone_names.md#zonenames-abbreviation_fits_offset"
+refs = []
+
+["zone::names::ZoneNames::zones_showing"]
+kind = "definition"
+method = "docs/methods/zone_names.md#zonenames-zones_showing"
 refs = []
