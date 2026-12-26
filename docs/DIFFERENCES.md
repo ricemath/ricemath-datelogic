@@ -1098,6 +1098,15 @@ By rule 2 (a word with its accents left out reads like the word), `d'aqui a 2 me
 gives `2040-04-28 10:20:30`, the same as `d'aquí a 2 mesos`. By rule 8 (listed unit forms joined with
 "and"), `1 any 6 mesos` has the value `1:6:0:0:0:0:0`. There is no exact-accent flag.
 
+### DL-60 decisions
+
+- Interval text shows a sign on a field only when the field before (the last one not zero) has the other sign.
+- A colon text with seven fields needs all seven written; an empty field needs a shorter form (`::::::1` is refused).
+- A lone number word (`one`) counts seconds, like a lone digit text.
+- A repeated wall-clock reading reached by adding days is the earlier instant, also in a zone with a negative saving.
+- Finding the start for an interval takes back weeks, then years and months, then days that were added; days that were taken away go back before the months.
+- A semi or approx difference over a skipped reading is counted again without the clock change, so that adding it leads to the second date.
+
 ### DL-59: edge cases of zones
 
 - A rule change that falls on the first instant of a zone line is made. Its clock reading uses the
