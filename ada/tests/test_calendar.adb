@@ -749,6 +749,7 @@ package body Test_Calendar is
       Surface : constant Cells.Vector := Split (Slurp ("docs/language-surface.md"), Ada.Characters.Latin_1.LF);
       Readme  : constant String := Lower (Slurp ("ada/README.md"));
       Source  : constant String := Lower (Slurp ("ada/src/ricemath_datelogic-calendar.ads"));
+      Week_Source : constant String := Lower (Slurp ("ada/src/ricemath_datelogic-week.ads"));
       Seen    : Natural := 0;
    begin
       Assert (not Has (Readme, "not written yet"), "README: 'not written yet' is no reason");
@@ -764,6 +765,14 @@ package body Test_Calendar is
                if Modul = "calendar" then
                   Assert (Has (Source, " " & Lower (Name) & " ") or else Has (Source, " " & Lower (Name) & ";")
                           or else Has (Source, " " & Lower (Name) & "_in_year"), "calendar function missing: " & Path);
+               elsif Modul = "week" then
+                  --  parse is Parse_Rule and new is Make_Rules; the other names are the same.
+                  declare
+                     Ada_Name : constant String :=
+                       (if Name = "parse" then "parse_rule" elsif Name = "new" then "make_rules" else Lower (Name));
+                  begin
+                     Assert (Has (Week_Source, Ada_Name), "week function missing: " & Path);
+                  end;
                else
                   --  Other modules: the page names the module with the reason, as a line "- module `x`: reason".
                   Assert (Has (Readme, "module `" & Lower (Modul) & "`"), "README does not name module " & Modul);

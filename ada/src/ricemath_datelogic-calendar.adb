@@ -49,7 +49,7 @@ package body Ricemath_Datelogic.Calendar is
    begin
       if Two_Digits not in 0 .. 99 then
          return Fail_Int ("two_digits", Bad_Args);
-      elsif abs Current_Year > Year_Limit then
+      elsif Current_Year not in -Year_Limit .. Year_Limit then
          return Fail_Int ("current_year", Bad_Args);
       end if;
       Start := Current_Year - Short_Year_Window;
@@ -57,7 +57,7 @@ package body Ricemath_Datelogic.Calendar is
    end Expand_Short_Year;
 
    function Check_Date (Year, Month, Day : Int) return Boolean is
-     (abs Year <= Year_Limit and then Month in 1 .. 12
+     (Year in -Year_Limit .. Year_Limit and then Month in 1 .. 12
       and then Day in 1 .. Int (Length_Of (Year, Month)));
 
    function Day_Number (Year, Month, Day : Int) return Int_Result is
@@ -78,7 +78,7 @@ package body Ricemath_Datelogic.Calendar is
    function Date_Of_Day_Number (Number : Int) return Triple_Result is
       Z, Era, Day_Of_Era, Year_Of_Era, Day_Of_Year, Shifted, Day, Month : Int;
    begin
-      if abs Number > Year_Limit * 366 then
+      if Number not in -Year_Limit * 366 .. Year_Limit * 366 then
          return Fail_Triple ("number", Bad_Args);
       end if;
       Z := Number + 305;
@@ -166,7 +166,7 @@ package body Ricemath_Datelogic.Calendar is
    function Date_Of_Ordinal (Year, Ordinal : Int) return Triple_Result is
       Left : Int := Ordinal;
    begin
-      if abs Year > Year_Limit or else Ordinal < 1 or else Ordinal > Int (Days_In_Year (Year)) then
+      if Year not in -Year_Limit .. Year_Limit or else Ordinal < 1 or else Ordinal > Int (Days_In_Year (Year)) then
          return Fail_Triple ("ordinal", Bad_Args);
       end if;
       for M in 1 .. 12 loop
@@ -196,7 +196,7 @@ package body Ricemath_Datelogic.Calendar is
          First_Month := Month;
          Length := Int (Length_Of (Year, Month));
       end if;
-      if abs N > 53 then
+      if N not in -53 .. 53 then
          return (Status => Success, A | B | C => 0, Found => False);
       end if;
       W := Weekday (Year, First_Month, 1);
