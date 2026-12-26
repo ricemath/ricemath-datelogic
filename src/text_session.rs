@@ -171,6 +171,14 @@ fn phrase_of(
         .map(|english| (english, WordTable::english()))
 }
 
+/// A word `am` or `pm` in the text, alone or after a clock (`5:06pm`), in any letter case.
+fn has_english_ampm(text: &str) -> bool {
+    text.split_whitespace().any(|token| {
+        let mark = token.trim_start_matches(|c: char| c.is_ascii_digit() || c == ':');
+        mark.eq_ignore_ascii_case("am") || mark.eq_ignore_ascii_case("pm")
+    })
+}
+
 impl Default for TextSession {
     fn default() -> Self {
         Self::new()
@@ -362,6 +370,10 @@ impl TextSession {
             return Read::Refused("unrecognized");
         };
         if time {
+            // English `am` and `pm` are not words of some languages (Russian, Turkish).
+            if words.extra.refuse_english_ampm && has_english_ampm(&text) {
+                return Read::Refused("unrecognized");
+            }
             let now = parse_instant("now", ctx, &words, &options).map(|n| n.fields);
             if let Some(found) = now.ok().and_then(|n| read_clock_only(&text, n)) {
                 return match found {
