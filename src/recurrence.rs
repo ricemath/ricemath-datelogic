@@ -919,7 +919,8 @@ impl Frequency {
                     Item::Value(w) => out.push(nth_in_range(first, first + length - 1, wd, w)),
                     Item::Span(a, b) if d != 0 => {
                         // A span of positions counts from the start or the end of the month.
-                        let count = (first + length - 1
+                        let count = (first + length
+                            - 1
                             - (first + (wd - weekday_of_day(first)).rem_euclid(7)))
                         .div_euclid(7)
                             + 1;
