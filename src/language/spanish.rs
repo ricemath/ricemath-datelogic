@@ -84,7 +84,13 @@ static VOCAB: Vocab = Vocab {
         ("todos los", "all the"),
     ],
     units: &[("segundo", "second")],
-    after: &[("pasado", "last"), ("próximo", "next"), ("proximo", "next"), ("próxima", "next"), ("proxima", "next")],
+    after: &[
+        ("pasado", "last"),
+        ("próximo", "next"),
+        ("proximo", "next"),
+        ("próxima", "next"),
+        ("proxima", "next"),
+    ],
     ago_prefix: &["hace"],
     duration_ago_prefix: &[],
 };

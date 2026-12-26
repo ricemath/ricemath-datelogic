@@ -9,11 +9,11 @@ use crate::error::Error;
 use crate::format::{Moment, render};
 use crate::interval::{Interval, ParseOptions, Schedule};
 use crate::language::{PhraseKind, WordTable};
+use crate::parse_text::{Options, Parsed, Zone, parse_instant};
+use crate::pattern::{Failure, parse_with_pattern};
 use crate::recurrence::{Env, Recurrence};
 use crate::settings::RepeatRange;
 use crate::week::WeekRules;
-use crate::parse_text::{Options, Parsed, Zone, parse_instant};
-use crate::pattern::{Failure, parse_with_pattern};
 use crate::zone::period::{fields_of, period_at_utc};
 
 /// The result of one read verb.
