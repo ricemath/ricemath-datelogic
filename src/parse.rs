@@ -320,6 +320,7 @@ fn named_roles(shape: &str, first_len: usize) -> Option<&'static str> {
         }
         // A two-digit year before a month name that is joined to its day is not a form.
         "n Mn" if year_first => "yd",
+        "n Mn" => "dy",
         _ => return None,
     })
 }

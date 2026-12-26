@@ -311,7 +311,67 @@ fn ordinal_suffix(w: &str) -> Option<i64> {
     let lower = w.to_lowercase();
     let at = lower.find(|c: char| !c.is_ascii_digit())?;
     let (n, suffix) = lower.split_at(at);
-    (at > 0 && at <= 2 && matches!(suffix, "st" | "nd" | "rd" | "th")).then(|| number(n))
+    let value = number(n);
+    // English: 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th, 21st.
+    let right = match (value % 10, value % 100) {
+        (_, 11..=13) => "th",
+        (1, _) => "st",
+        (2, _) => "nd",
+        (3, _) => "rd",
+        _ => "th",
+    };
+    (at > 0 && at <= 2 && suffix == right).then_some(value)
+}
+
+/// English ordinal words of the days 1 to 31 (`ninth`, `twenty-first`), in lower case.
+fn day_ordinal_word(w: &str) -> Option<i64> {
+    const UNITS: [&str; 19] = [
+        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
+        "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth",
+        "seventeenth", "eighteenth", "nineteenth",
+    ];
+    let unit = |u: &str| UNITS.iter().position(|n| *n == u).and_then(|i| i64::try_from(i + 1).ok());
+    match w {
+        "twentieth" => Some(20),
+        "thirtieth" => Some(30),
+        _ => {
+            if let Some(rest) = w.strip_prefix("twenty-") {
+                return unit(rest).filter(|n| *n <= 9).map(|n| n + 20);
+            }
+            if let Some(rest) = w.strip_prefix("thirty-") {
+                return unit(rest).filter(|n| *n == 1).map(|n| n + 30);
+            }
+            unit(w)
+        }
+    }
+}
+
+/// The words of a written date with the English forms of the day made plain: ordinal words and
+/// the word `one` become digits, `of` and `day of` after a day are dropped, and a period
+/// (a comma between digits) becomes a blank.
+fn written_words(original: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (i, w) in original.iter().enumerate() {
+        let lower = w.to_lowercase();
+        let day_before = out.last().is_some_and(|p| digits(p));
+        if lower == "of" && day_before && i + 1 < original.len() {
+            continue;
+        }
+        if lower == "day"
+            && day_before
+            && original.get(i + 1).is_some_and(|n| n.eq_ignore_ascii_case("of"))
+        {
+            continue;
+        }
+        if let Some(n) = ordinal_suffix(w).or_else(|| day_ordinal_word(&lower)).or_else(|| (lower == "one").then_some(1)) {
+            out.push(n.to_string());
+        } else if w.contains('.') && w.bytes().any(|b| b.is_ascii_digit()) && w.bytes().any(|b| b.is_ascii_alphabetic()) {
+            out.push(w.replace('.', " "));
+        } else {
+            out.push(w.clone());
+        }
+    }
+    out
 }
 
 fn ordinal_word(w: &str) -> Option<i64> {
@@ -1238,11 +1298,9 @@ impl State<'_> {
             if original.iter().all(|w| digits(w)) {
                 candidates.push(original.join("/"));
             }
-            let stripped: Vec<String> = original
-                .iter()
-                .map(|w| ordinal_suffix(w).map_or_else(|| w.clone(), |n| n.to_string()))
-                .collect();
+            let stripped = written_words(original);
             candidates.push(stripped.join(" "));
+            candidates.push(stripped.join(" ").replace(['.', ','], " "));
             for text in candidates {
                 match parse_date_text_with(&text, today, self.ctx, self.words, false) {
                     Ok(found) => return Ok(Part::Date(found.date, found.end_of_day)),
