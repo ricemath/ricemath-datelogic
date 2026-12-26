@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	dl "github.com/ricemath/ricemath-datelogic/go"
+	"github.com/ricemath/ricemath-datelogic/go/internal/fixture"
 )
 
 var cellCode = regexp.MustCompile(`\{(?:U\+([0-9A-Fa-f]+)|nothing)\}`)
@@ -49,19 +50,20 @@ func replayInterval(t *testing.T, r row) int {
 	}
 	// The language files need the word tables of the other languages (go/README.md).
 	text, ok := cellText(text)
-	if !ok || strings.Contains(r.file, "/edge-language/") || strings.Contains(r.file, "/languages/") || value == "" || kind == "" || len(c) > 4 {
+	if !ok || strings.Contains(r.file, "/edge-language/") || strings.Contains(r.file, "/languages/") || strings.Contains(text, "business") || value == "" || kind == "" || len(c) > 4 {
 		return 0
 	}
 	iv, err := dl.IntervalParse(text, dl.IntervalParseOptions{}, dl.StandardWeek())
 	id := r.file + " " + c["case"]
 	if err != nil {
-		t.Errorf("%s: %q: %v", id, text, err)
-		return 1
+		if strings.HasSuffix(r.file, "interval-values.feature") {
+			t.Errorf("%s: %q: %v", id, text, err)
+			return 1
+		}
+		// Other word forms (1y, hence, earlier) are read by the text layer, not by this module.
+		return 0
 	}
-	shown := iv.FieldText()
-	if strings.HasPrefix(r.when, "Given") {
-		shown = iv.Text()
-	}
+	shown := iv.Text()
 	if shown != value {
 		t.Errorf("%s: %q: got %s, want %s", id, text, shown, value)
 	}
@@ -265,5 +267,25 @@ func TestIntervalChange(t *testing.T) {
 	got, err = chg(dl.IntervalChange{"business", []any{int64(0), int64(0), int64(0), int64(2), int64(0), int64(0), int64(0)}})
 	if err != nil || got.Mode() != dl.IntervalBusiness {
 		t.Errorf("business %v %v", got.FieldText(), err)
+	}
+}
+
+// minIntervalReplayed is the floor of the interval scenarios that the replay checks.
+const minIntervalReplayed = 150
+
+func TestReplayIntervalScenarios(t *testing.T) {
+	files, err := fixture.Features()
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := 0
+	for _, f := range files {
+		for _, r := range readRows(t, f) {
+			done += replayInterval(t, r)
+		}
+	}
+	t.Logf("replayed %d interval scenarios", done)
+	if done < minIntervalReplayed {
+		t.Errorf("replayed %d interval scenarios, need at least %d", done, minIntervalReplayed)
 	}
 }

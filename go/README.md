@@ -9,15 +9,16 @@ is an argument; without `WithNow` the system clock is used.
 
 - `encoding`, `calendar`, `week`, `edge_calendar` and `error` (all functions).
 - `language`, `offset_text`, `relative_span` and `supplied`: `WordTable` (`NewWordTable`, `MonthOf`, `WeekdayOf`, `Ordinal`), `DateTextFlags`, `TimeTextFlags`; the rest has a reason below.
+- `interval` and `value`: `Interval` (parse, text, normalize, convert, combine, compare, render, change), `Schedule`, `IntervalMode`, `IntervalKind`, `IntervalCalc`, and `Instant`. The Go names have the prefix `Interval` where `Kind` or `Mode` would clash with an existing Go type.
 - Finished functions of `compare` (`compare_fields`), `arithmetic` (`CalcMode::from_name`) and
   `settings` (the instant type, settings options, zone names and language tables).
 
 ## Modules that are open
 
 `arithmetic` (rest), `business`, `business_arith`, `compare` (rest), `config`, `date_set`, `events`,
-`format`, `interval`, `lifecycle`, `navigation`, `one_call`, `parse`,
+`format`, `lifecycle`, `navigation`, `one_call`, `parse`,
 `parse_text`, `partial`, `pattern`, `recurrence`, `serialized`, `settings` (rest),
-`text_session`, `value`, `working` and `zone_events`. The rows DATELOGIC-GO-PORT-R01 to R10 port them.
+`text_session`, `working` and `zone_events`. The rows DATELOGIC-GO-PORT-R01 to R10 port them.
 `openModules` in `coverage_test.go` has the same list.
 
 ## Reasons
@@ -38,3 +39,9 @@ is an argument; without `WithNow` the system clock is used.
 - `offset_text::OffsetParsed::formatted` — returns inner Rust values of `OffsetParsed`; the text of a zone offset is a part of the date_set and zone functions
 - `offset_text::parse_offset_datetime` — takes `ZoneNames` and returns `OffsetParsed`, inner Rust values; it needs the zone-aware parser of the parse rows
 - `supplied::parse_pattern` — takes the Rust `Options` and the `Parsed` result; it needs the parse types of the parse rows
+- `interval::Calc::from_name` — Go gives it as `IntervalCalcFromName`; `Kind` and `Calc` are already Go names of other types
+- `interval::Kind::from_name` — Go gives it as `IntervalKindFromName`; `Kind` is the Go type of an error code
+- `interval::Schedule::new` — the Go constructor is `NewSchedule`; Go names a constructor with the prefix New
+- `interval::Schedule::standard_week` — Go gives it as `StandardWeek`
+- `interval::Interval::new` — the Go constructor is `NewInterval`; Go names a constructor with the prefix New
+- `interval::Interval::parse_words` — it needs `WordTable::words_to_english` and the phrase lexicons of the 16 languages, which the Go tables do not hold; `IntervalParse` reads English text and a later row adds the other languages
