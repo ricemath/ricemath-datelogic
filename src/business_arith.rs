@@ -45,8 +45,7 @@ fn next_working(cal: &Calendar, number: i64, step: i64) -> Result<i64> {
 ///
 /// - Method: `docs/methods/business_arith.md#search_working` (definition).
 /// - Sources: none needed; see the method section.
-#[doc(hidden)]
-pub fn search_working(cal: &Calendar, mut number: i64, step: i64) -> (Result<i64>, i64) {
+pub(crate) fn search_working(cal: &Calendar, mut number: i64, step: i64) -> (Result<i64>, i64) {
     let mut asked = 0;
     while asked < NO_WORKING_DAYS {
         number += step;
