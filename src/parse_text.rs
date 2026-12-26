@@ -785,8 +785,15 @@ impl State<'_> {
 
     fn extract_time(&self, chunks: Vec<String>) -> Result<(Vec<String>, Option<Hms>)> {
         let mut list: Vec<Tok> = Vec::new();
+        let mut previous = String::new();
         for chunk in chunks {
-            let (date, time) = self.split_compound(&chunk);
+            // The count after `epoch` is a number, not a compact date and time.
+            let (date, time) = if previous.eq_ignore_ascii_case("epoch") {
+                (chunk.clone(), None)
+            } else {
+                self.split_compound(&chunk)
+            };
+            previous.clone_from(&chunk);
             match time {
                 Some(t) => {
                     list.push(Tok::W(date));
