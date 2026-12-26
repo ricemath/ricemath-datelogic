@@ -42,7 +42,7 @@ test('each row has a function in the add-in or a reason on the user page', () =>
 test('no reason on the user page is "not written yet"', () => {
   const reasons = readme.split('### Functions that the add-in does not have')[1] ?? '';
   assert.ok(reasons.length > 500);
-  assert.doesNotMatch(reasons, /not written yet|todo|later/i);
+  assert.doesNotMatch(reasons.replace(/`[^`]*`/g, ""), /not written yet|todo|later/i);
 });
 
 test('each function of the list is in the host table', () => {

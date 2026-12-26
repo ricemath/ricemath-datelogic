@@ -1,3 +1,76 @@
+# datelogic for Excel
+
+This add-in gives the functions of the datelogic library to Excel sheets. Each function is a sheet
+function with a name that starts with `DATELOGIC.`. The add-in calls the C library of this repository.
+It has no date logic of its own, so a result in Excel is the result of the library.
+
+## Limits of Excel
+
+- A date is an Excel date number, in and out. Excel has no date before 1900-03-01 in this add-in
+  (date number 61). A date number below 61 gives `#NUM!`.
+- A cell has no time zone. All dates are civil dates and times without a zone.
+- The part after the decimal point of a date number is the time of the day.
+- A function that needs a handle (settings, a business calendar, a recurrence or a date value with a
+  zone) or a list of results is not in the add-in. The list of these functions and the reason for each
+  one is in the section "Functions" below.
+
+## Settings and the present time
+
+- The language is an argument of the functions that read or write words. Give it as text, for example `en`.
+- The date order, the holidays and the working day are settings of the library. They need a handle, so
+  the add-in does not have them. The functions that are in the add-in use the default settings.
+- The present time is an argument (`today` or `now`). When you leave it out, the add-in uses the clock of
+  the system and says so here. A result that uses the clock of the system can change from day to day.
+
+## Install from the source folder
+
+1. Install the Rust tools and the cross compiler `x86_64-w64-mingw32-gcc`.
+2. In the source folder, run `bash tools/check_xll.sh`. This builds the file `target/xll/datelogic.xll`.
+3. In Excel, open File, Options, Add-ins, Manage Excel Add-ins, Go, Browse. Choose `datelogic.xll`.
+4. Type `=DATELOGIC.CALENDAR_DAYS_IN_MONTH(2024,2)` in a cell. The result is 29.
+
+## Example
+
+The test program `target/xll/host` runs the same code as the add-in. Each line is a function name
+and its arguments. An argument is a number, `s:` and a text, or empty when the argument is missing.
+
+```
+calendar_days_in_month|2024|2
+calendar_is_leap_year|2023
+calendar_weekday|2024|2|29
+calendar_civil_from_epoch|86400
+language_wordtable_ordinal|s:en|3
+calendar_days_in_month|2024|s:two
+calendar_days_in_month|2024
+last_error
+```
+
+## Output
+
+```
+n:29
+b:0
+n:4
+n:25570
+s:3rd
+e:#VALUE! kind=type argument=month
+e:#VALUE! kind=missing argument=month
+s:kind=missing argument=month
+```
+
+In Excel, `n:` is a number, `b:` is TRUE or FALSE, `s:` is text and `e:` is an error. The number 25570
+is the date 1970-01-02.
+
+## How to read an error
+
+- `#VALUE!` means that an argument has the wrong type or is missing.
+- `#NUM!` means that the library does not accept the value, or that a date is outside the Excel dates.
+- The function `DATELOGIC.LAST_ERROR()` gives text with the error kind and the name of the argument,
+  for example `kind=type argument=month`. When the library names no argument, the name is `none`.
+- An error never stops Excel. The next function works as usual.
+
+## Functions
+
 <!-- functions:begin -->
 
 ### Functions in the add-in
@@ -99,3 +172,7 @@ Each name is `DATELOGIC.` and the C name in capital letters, without `rm_datelog
 - Rust only (the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work): ``text_session::TextSession::new``, ``text_session::TextSession::set``, ``text_session::TextSession::load``, ``text_session::TextSession::get``, ``text_session::TextSession::read``, ``text_session::TextSession::read_pattern``, ``text_session::TextSession::read_onto``, ``text_session::TextSession::kept_read``, ``text_session::TextSession::kept_read_pattern``, ``text_session::TextSession::kept_read_onto``, ``text_session::TextSession::kept_value``, ``text_session::TextSession::write``, ``text_session::TextSession::duration``, ``text_session::TextSession::duration_write``, ``text_session::TextSession::read_bytes``, ``text_session::TextSession::repeat``.
 
 <!-- functions:end -->
+
+## Release notes
+
+- 0.1.0: first version. The add-in has the scalar functions of the library for Excel sheets.
