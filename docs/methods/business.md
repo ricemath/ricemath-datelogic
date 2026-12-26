@@ -68,3 +68,7 @@ Calculates: the working day nearest to a date with the time unchanged. Steps: a 
 Else test distances 1 to 4000 days; at each distance the day after and the day before are tried; a tie
 goes to the later day when `later` is true (the argument, else the setting `NearestPrefersLater`), else
 to the earlier. No working day within the search is `DatesOutOfRange`. Gap: set by the scenarios.
+
+## calendar-is_standard_week
+
+Definition: true when the work week is Monday to Friday. No error.

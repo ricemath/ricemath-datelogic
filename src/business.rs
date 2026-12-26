@@ -244,6 +244,11 @@ impl Calendar {
     }
 
     /// Whether the work week is Monday to Friday.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-is_standard_week` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn is_standard_week(&self) -> bool {
         self.env.work_week == Env::MONDAY_TO_FRIDAY
     }

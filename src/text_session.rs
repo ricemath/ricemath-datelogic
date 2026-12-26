@@ -617,6 +617,11 @@ impl TextSession {
 
     /// Add a duration text to a date text: the sum, shown. A business duration counts in the
     /// working time of the settings. Decision: a sum that cannot be made is refused as `failure`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#shift` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn shift(&self, date: &str, amount: &str) -> Read {
         let ctx = self.config.context();
         let words = words_of(&self.config);
@@ -692,6 +697,11 @@ impl TextSession {
     }
 
     /// Whether a date text is a working moment (`with_clock`) or a working day.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#working` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn working(&self, date: &str, with_clock: bool) -> bool {
         self.fields_of_text(date)
             .and_then(|f| self.calendar().is_working_moment(f, with_clock).ok())

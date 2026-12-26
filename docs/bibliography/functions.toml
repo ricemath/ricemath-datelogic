@@ -410,3 +410,18 @@ refs = []
 kind = "definition"
 method = "docs/methods/lifecycle.md#parse_date_only"
 refs = []
+
+["business::Calendar::is_standard_week"]
+kind = "definition"
+method = "docs/methods/business.md#calendar-is_standard_week"
+refs = []
+
+["text_session::TextSession::shift"]
+kind = "definition"
+method = "docs/methods/text_session.md#shift"
+refs = []
+
+["text_session::TextSession::working"]
+kind = "definition"
+method = "docs/methods/text_session.md#working"
+refs = []
