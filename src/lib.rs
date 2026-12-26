@@ -26,6 +26,7 @@ pub mod parse;
 pub mod parse_text;
 pub mod pattern;
 pub mod recurrence;
+pub(crate) mod relative_span;
 pub mod serialized;
 pub mod settings;
 pub mod text_session;

@@ -60,3 +60,13 @@ Errors: `SetUnknownField`; `SetInvalidDateArgument` for a value outside the rang
 Calculates: one change request on a value (`date`, `time`, `zone`, `zdate` or a field name).
 Steps: (1) no selector gives `SetUnknownField`; (2) the selector is lower-cased; (3) a selector that is not `date` or `zdate` must be a field name, `time` or `zone`, else `SetUnknownField`; (4) for these, `Current::Unset` gives `Ok(None)` and `Current::Failed(e)` gives `Err(e)`; (5) the selector then picks the change of the whole date, the clock, the zone, the zone with a date, or one field, with the typed arguments (`SetArg`).
 Errors: see the rustdoc. Where the scenarios are silent the module comment gives the decisions (year range, flag type, occurrence choice).
+
+
+
+## from_utc
+
+Calculates: Makes a date value from an instant (seconds from 1970-01-01 UTC) seen in a named zone; the local fields come from the zone offset at that instant. An unknown zone or an instant outside the supported range gives `SetInvalidDate`.
+
+## in_zone
+
+Calculates: Shows the same instant in another zone: it does `from_utc` with the instant of the value, so only the zone and the local fields change.

@@ -64,12 +64,33 @@ def table_paths(doc):
     return paths
 
 
+def table_c_names(doc):
+    """The C names in the second column of the table rows."""
+    names = set()
+    for line in pathlib.Path(doc).read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("|") and len(cells) > 1 and re.fullmatch(r"`rm_datelogic_\w+`", cells[1]):
+            names.add(cells[1].strip("`"))
+    return names
+
+
+def duplicate_paths(doc):
+    """Rust paths that are the first column of more than one table row."""
+    seen, twice = set(), set()
+    for line in pathlib.Path(doc).read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("|") and cells and cells[0].startswith("`"):
+            (twice if cells[0] in seen else seen).add(cells[0])
+    return sorted(c.strip("`") for c in twice)
+
+
 def main():
     here = pathlib.Path(__file__).resolve().parent.parent
     ap = argparse.ArgumentParser()
     ap.add_argument("--doc", default=str(here / "docs" / "language-surface.md"))
     ap.add_argument("--root", default=str(here))
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--header", default=str(here / "capi" / "include" / "ricemath_datelogic.h"))
     args = ap.parse_args()
     funcs = public_functions(pathlib.Path(args.root) / "src")
     if args.list:
@@ -80,7 +101,15 @@ def main():
     missing = [name for name, _ in funcs if name not in have]
     for name in missing:
         print(f"missing in the table: {name}")
-    if missing:
+    header = pathlib.Path(args.header)
+    in_header = set(re.findall(r"\b(rm_datelogic_\w+)\(", header.read_text(encoding="utf-8"))) if header.is_file() else set()
+    absent = sorted(table_c_names(args.doc) - in_header)
+    for name in absent:
+        print(f"missing in the header (a name needs a C function or a Rust only row): {name}")
+    twice = duplicate_paths(args.doc)
+    for name in twice:
+        print(f"in two table rows: {name}")
+    if missing or absent or twice:
         return 1
     print(f"language surface: {len(funcs)} public functions, all in the table")
     return 0

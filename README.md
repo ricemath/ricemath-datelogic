@@ -59,6 +59,12 @@ spec/run.sh
 
 The examples fail until the functions are available.
 
+## C library
+
+The workspace crate `ricemath-datelogic-capi` in `capi/` is a C library. Its header is
+`capi/include/ricemath_datelogic.h`. [docs/c-api.md](docs/c-api.md) has the build steps, one
+complete example with its output, how to read an error, and each function.
+
 ## Licence
 
 You can use this library under the MIT licence ([LICENSE-MIT](LICENSE-MIT)) or the Apache License 2.0

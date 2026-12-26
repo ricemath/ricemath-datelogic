@@ -15,9 +15,10 @@ step() { printf '\n== %s\n' "$*"; }
 step "cargo fmt --check"
 cargo fmt --all --check
 
-step "language surface table and C header"
+step "language surface table, C header, and workflow lines"
 python3 tools/check_language_surface.py
 python3 tools/gen_capi.py --check
+python3 tools/check_workflow_lines.py
 
 step "sources and methods register"
 python3 -I tools/bibliography.py --check
@@ -27,6 +28,9 @@ cargo clippy --offline $J --workspace --all-targets -- -D warnings
 
 step "cargo test"
 cargo test --offline $J --workspace
+
+step "C library: example program and page docs/c-api.md"
+bash tools/check_c_api.sh
 
 step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps

@@ -437,6 +437,10 @@ struct Cap {
     flag: bool,
     zone: String,
     abbr: Option<String>,
+    /// The zone text is a link name that is not an abbreviation (such as `Japan`).
+    link: bool,
+    /// The zone is a letter of RFC 822 for an unknown word, which no zone of the data has.
+    letter: bool,
 }
 
 fn cap(_letter: char, n: i64, flag: bool) -> Cap {
@@ -596,6 +600,8 @@ impl Matcher<'_> {
                         let mut c = cap(letter, 0, false);
                         c.zone = zone;
                         c.abbr = abbr;
+                        c.link = crate::zone::data::link_target(&token).is_some()
+                            && !token.bytes().all(|b| b.is_ascii_uppercase());
                         vec![(end, c)]
                     }
                     None if token.bytes().all(|b| b.is_ascii_uppercase()) && end > pos => {
@@ -609,7 +615,9 @@ impl Matcher<'_> {
                             b'Z' => 0,
                             _ => return Vec::new(),
                         };
-                        vec![(end, cap(letter, hours * 3600, true))]
+                        let mut c = cap(letter, hours * 3600, true);
+                        c.letter = true;
+                        vec![(end, c)]
                     }
                     _ => Vec::new(),
                 }
@@ -974,10 +982,18 @@ pub fn parse_with_pattern(
             if caps[EPOCH].set && end < matcher.text.len() {
                 return Err(Failure::Error(Error::PatternUnrecognized));
             }
-            // An epoch count with a zone text that was read: the zone is not known.
-            if compiled.letters.contains(&'s') && compiled.letters.contains(&'Z') && caps[ZONE].set
-            {
-                return Err(Failure::Error(Error::PatternErrorUnknownZone));
+            // An epoch count has no wall clock, so only a zone that the text names by a link
+            // name, or an offset that a real zone can have (a multiple of 15 minutes), is known.
+            if caps[EPOCH].set && !caps[EPOCH].flag && caps[ZONE].set {
+                let z = &caps[ZONE];
+                let known = if z.flag {
+                    z.n % 900 == 0 && !z.letter
+                } else {
+                    z.link
+                };
+                if !known && (compiled.letters.contains(&'Z') || z.flag) {
+                    return Err(Failure::Error(Error::PatternErrorUnknownZone));
+                }
             }
             return evaluate(&caps, ctx).map_err(Failure::Error);
         }
