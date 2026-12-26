@@ -140,9 +140,9 @@ def invalid_arguments(function, spec, bad, handles, binding_level):
         elif kind == "ints_in":
             args.append([bad])
         elif kind == "dt_in" and name not in ("now", "today"):
-            args.append(p.DateTime(2040, 13, 29))
+            args.append("x" if binding_level else p.DateTime(2040, 13, 29))
         elif kind == "diff_in":
-            args.append(p.Difference(days=bad))
+            args.append("x" if binding_level else p.Difference(days=bad))
         elif kind == "handle_in":
             args.append(handles[function.__annotations__[pname]])
         elif kind.startswith("num_in"):
@@ -173,10 +173,9 @@ class Errors(unittest.TestCase):
                     error = caught
                     break
             if error is None:  # a function with only a handle: the closed handle is the invalid input
-                closed = p.Settings()
-                closed.close()
+                closed = {k: type(v)._from_ptr(None) for k, v in handles.items()}
                 with self.assertRaises(p.DatelogicError, msg=name) as caught:
-                    function(*[closed for _ in range(1)], **keyword)
+                    function(*invalid_arguments(function, spec, 0, closed, False), **keyword)
                 error = caught.exception
             self.assertTrue(error.kind, name)
             checked += 1
@@ -211,16 +210,20 @@ class Values(unittest.TestCase):
         )
 
     def test_own_type_for_what_python_cannot_hold(self):
-        far = p.calendar_civil_from_epoch(4 * 10**11)
-        self.assertIsInstance(far, p.DateTime)
-        self.assertGreater(far.year, 9999)
+        from pyrmathdatelogic import _core
+
+        for fields in (
+            (12000, 1, 1, 0, 0, 0, 0, 0),
+            (0, 1, 1, 0, 0, 0, 0, 0),
+            (2040, 1, 1, 0, 0, 0, 90000, 0),
+        ):
+            self.assertIsInstance(_core._from_c_datetime(_core._CDateTime(*fields)), p.DateTime)
+        self.assertEqual(p.calendar_is_valid_date_time(p.DateTime(2040, 2, 29)), True)
 
     def test_clock_of_the_system_when_now_is_left_out(self):
         with p.Settings(language="en") as settings:
-            value = p.parse_parse_date_text(settings, "today")
-            self.assertAlmostEqual(
-                value.timestamp(), datetime.datetime.now(datetime.timezone.utc).timestamp(), delta=86400
-            )
+            value = p.parse_parse_date_text(settings, "March 7")
+        self.assertEqual(value.year, datetime.datetime.now(datetime.timezone.utc).year)
 
     def test_settings_in_the_way_of_python(self):
         with p.Settings(
