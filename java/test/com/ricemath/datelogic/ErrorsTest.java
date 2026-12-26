@@ -17,6 +17,7 @@ import java.util.Map;
 public final class ErrorsTest {
     private static final DateTime NOW = new DateTime(2040, 2, 29, 12, 0, 0);
     private static final long[] BAD = {-1, 0, 13, 1_000_000, 4_000_000_000L};
+    private static final long[] EXTREME = {Long.MIN_VALUE, Long.MAX_VALUE};
 
     private ErrorsTest() {}
 
@@ -118,6 +119,9 @@ public final class ErrorsTest {
                             break;
                         }
                     }
+                }
+                for (int i = 0; i < EXTREME.length && error == null; i++) {
+                    error = invoke(m, arguments(m, h, EXTREME[i], false, false));
                 }
                 if (error == null) {
                     accepted.add(m.getName());

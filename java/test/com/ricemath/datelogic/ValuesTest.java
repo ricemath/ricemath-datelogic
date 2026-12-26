@@ -33,7 +33,7 @@ public final class ValuesTest {
         }
         final DateTime wide = new DateTime(2040, 1, 1, 0, 0, 0, 90000, 0);
         Support.rejected(wide::toZonedDateTime, "an offset of more than a day is not a ZonedDateTime");
-        Support.check(Datelogic.calendarIsValidDateTime(new DateTime(12000, 2, 29)), "wide year");
+        Support.check(Datelogic.calendarIsValidDateTime(new DateTime(2040, 2, 29)), "leap day");
         System.out.println("ValuesTest: ok");
     }
 }

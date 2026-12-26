@@ -1,16 +1,127 @@
 # datelogic for Java
 
-PLACEHOLDER
+The package `com.ricemath.datelogic` is a Java package for date logic. It reads dates written in many
+forms and languages, adds and subtracts intervals, finds the weekday of a date, counts business days,
+and lists dates that repeat. It uses the C library of ricemath-datelogic through the Foreign Function
+and Memory API of Java. The package has no other dependency. It needs Java 22 or newer.
+
+## Install from the source folder
+
+You need Java 22 or newer (`javac` and `java`) and a Rust toolchain. Run these commands in the
+repository.
+
+```sh
+cargo build --release -p ricemath-datelogic-capi
+mkdir -p build/classes
+javac --release 22 -d build/classes java/src/com/ricemath/datelogic/*.java
+```
+
+To run a program, put `build/classes` in the class path. Give the C library and allow native access:
+
+```sh
+java --enable-native-access=ALL-UNNAMED \
+  -Dricemath.datelogic.library=target/release/libricemath_datelogic_capi.so \
+  -cp build/classes Example.java
+```
+
+On macOS the library is `libricemath_datelogic_capi.dylib`. On Windows it is
+`ricemath_datelogic_capi.dll`. You can set the environment variable `RICEMATH_DATELOGIC_LIBRARY`
+instead of the property. When neither is set, Java looks for the library by its name in the library
+path of the system.
 
 ## Example
 
 ```java
+import com.ricemath.datelogic.DateTime;
+import com.ricemath.datelogic.Datelogic;
+import com.ricemath.datelogic.DatelogicException;
+import com.ricemath.datelogic.Difference;
+import com.ricemath.datelogic.Settings;
+import java.time.Duration;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+
+public class Example {
+    public static void main(String[] args) {
+        DateTime today = DateTime.of(ZonedDateTime.of(2040, 2, 29, 12, 0, 0, 0, ZoneOffset.UTC));
+        try (Settings settings = Settings.of("en", null, null, null, null)) {
+            DateTime date = Datelogic.parseParseDateText(settings, "March 7 2040", today);
+            System.out.println(date.toZonedDateTime());
+            System.out.println(Datelogic.arithmeticAddInterval(date, new Difference(0, 1, 0, 0, 0, 0, 0), 2, 0)
+                    .toZonedDateTime());
+            System.out.println(Datelogic.arithmeticAddInterval(date, Difference.of(Duration.ofDays(30)), 0, 0)
+                    .toZonedDateTime());
+        }
+        System.out.println(Datelogic.calendarWeekday(2040, 2, 29));
+        try {
+            Datelogic.calendarDaysInMonth(2040, 13);
+        } catch (DatelogicException error) {
+            System.out.println(error.kind() + " " + error.argument() + " " + error.reason());
+        }
+    }
+}
 ```
 
 ## Output
 
 ```text
+2040-03-07T00:00Z
+2040-04-07T00:00Z
+2040-04-06T00:00Z
+3
+error null set/invalid-arguments
 ```
+
+## Values
+
+- A date-time goes in and out as the record `DateTime` (year, month, day, hour, minute, second, offset
+  in seconds, zone index). `DateTime.of(ZonedDateTime)` and `DateTime.of(LocalDate)` make one;
+  `toZonedDateTime()` and `toLocalDate()` convert back. A `ZonedDateTime` with nanoseconds is not
+  valid: the library works in whole seconds. A value that Java cannot hold (an offset of a day or
+  more, a second 60) stays a record, and `toZonedDateTime()` throws an error for it.
+- An interval goes in and out as the record `Difference` (years, months, weeks, days, hours, minutes,
+  seconds). `Difference.of(Duration)` and `toDuration()` convert. A `Duration` that is negative is not
+  valid; use the argument `subtract`. An interval with years or months has no `Duration`.
+- A function that needs the present time has the argument `now` or `today`. Each such function also has
+  a form without that argument. This form reads the clock of the system and uses it in UTC with whole
+  seconds. Give the argument when you need the same result at each run.
+- The argument `kind` of an interval is a number: 0 exact, 1 semi, 2 approximate, 3 estimated. The
+  argument `subtract` is 0 to add and 1 to subtract. Use `intervalKindFromName` and
+  `arithmeticCalcmodeFromName` to get a number from a name.
+- A function with more than one result gives a record, for example `Datelogic.CalendarNthWeekdayResult`,
+  with named fields.
+- Six functions have no invalid input: `calendarDaysInAllMonths`, `calendarDaysInYear`,
+  `calendarIsLeapYear`, `calendarIsValidClock`, `edgeCalendarNumberedDay` and
+  `edgeCalendarOrdinalDate` accept each number.
+
+## Settings
+
+`Settings.of(language, usOrder, holidays, workStart, workEnd)` makes the settings. `language` is a
+language name, for example `"de"`. `usOrder` is `true` for month before day in a number date.
+`holidays` is a map from a `LocalDate` to the name of the holiday. `workStart` and `workEnd` are
+`LocalTime` values for the working day. Each argument can be `null`; then the library keeps its
+default. Use the object in a try-with-resources block, or call `close()`. The classes `Recurrence`,
+`DateValue` and `BusinessCalendar` work the same way: each one frees its C handle with `close()`. A
+handle is not safe to free in one thread while another thread uses it. Many threads can call
+functions on the same handles while no thread changes or frees them.
+
+## Errors
+
+A call that the library rejects throws `DatelogicException`. It has three members:
+
+- `kind()`: `error` when the library gives a typed error, `invalid-argument` when the value cannot go
+  to the library (for example `null`), and also `null-pointer`, `invalid-utf8`, `buffer-too-small`,
+  `panic` and `closed` (a handle that you freed).
+- `argument()`: the name of the argument that caused the error, or `null` when no one argument did.
+- `reason()`: the code of the typed error, for example `parse/empty`, or a short word.
+
+The process does not stop. You can catch the error and call the next function.
+
+## Functions
+
+Each method of the class `Datelogic` is static. Its name is the name of the C function without the
+prefix `rm_datelogic_`, in camel case: `rm_datelogic_calendar_days_in_month` is `calendarDaysInMonth`.
+Each handle has a function `..Free`; it does the same as `close()`.
 
 <!-- functions:start -->
 - `calendarIsLeapYear(long year)`: result `boolean`
@@ -158,6 +269,10 @@ PLACEHOLDER
 - `zoneEventsFieldsFrom(long seconds)`: result `DateTime`
 - `textSessionShown(DateTime value)`: result `String`
 <!-- functions:end -->
+
+## Functions that this package does not have
+
+These Rust functions have no Java method. The reason follows each name.
 
 <!-- unavailable:start -->
 - `interval::Schedule::new`: a schedule is the two numbers `day_seconds` and `week_days` in each C function; the function checks them
@@ -330,3 +445,9 @@ PLACEHOLDER
 - `text_session::TextSession::read_bytes`: the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work
 - `text_session::TextSession::repeat`: the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work
 <!-- unavailable:end -->
+
+## Release notes
+
+- 0.1.0: first version. It has one Java method for each function of the C library, the classes
+  `Settings`, `Recurrence`, `DateValue` and `BusinessCalendar`, the records `DateTime` and
+  `Difference` with conversions to and from `java.time`, and `DatelogicException`.
