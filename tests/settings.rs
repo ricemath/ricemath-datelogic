@@ -70,7 +70,7 @@ fn invalid_values_are_errors_and_keep_the_value() {
         ("FirstWeekday", "8"),
         ("FirstWeekday", ""),
         ("FirstWeekday", "x"),
-        ("ShortYearRule", "100"),
+        ("ShortYearRule", "101"),
         ("ShortYearRule", "C1"),
         ("ShortYearRule", "-1"),
         ("OmittedTime", "noon"),
@@ -103,6 +103,9 @@ fn invalid_values_are_errors_and_keep_the_value() {
         assert_eq!(c.set(n, v), Err(Error::SetInvalidArguments), "{n}={v:?}");
         assert_eq!(c, before, "{n}={v:?} changed the context");
     }
+    // Spec EC-VAL-065: a window of exactly 100 years is a valid short-year rule.
+    let mut c = Context::fixed();
+    assert!(c.set("ShortYearRule", "100").is_ok());
     let mut c = Context::new();
     assert_eq!(c.set("NoSuchSetting", "1"), Err(Error::SetUnknownOption));
     assert_eq!(c.get("NoSuchSetting"), Err(Error::SetUnknownOption));
