@@ -710,3 +710,63 @@ refs = []
 kind = "definition"
 method = "docs/methods/parse.md#parse_date_text_with"
 refs = []
+
+["serialized::FieldKind::from_name"]
+kind = "definition"
+method = "docs/methods/serialized.md#fieldkind-from_name"
+refs = []
+
+["serialized::BusinessDay::from_context"]
+kind = "definition"
+method = "docs/methods/serialized.md#businessday-from_context"
+refs = []
+
+["serialized::split_fields"]
+kind = "definition"
+method = "docs/methods/serialized.md#split_fields"
+refs = []
+
+["serialized::join_fields"]
+kind = "definition"
+method = "docs/methods/serialized.md#join_fields"
+refs = []
+
+["serialized::date_text"]
+kind = "definition"
+method = "docs/methods/serialized.md#date_text"
+refs = []
+
+["serialized::read_date"]
+kind = "definition"
+method = "docs/methods/serialized.md#read_date"
+refs = []
+
+["serialized::read_duration"]
+kind = "definition"
+method = "docs/methods/serialized.md#read_duration"
+refs = []
+
+["pattern::parse_with_pattern"]
+kind = "definition"
+method = "docs/methods/pattern.md#parse_with_pattern"
+refs = []
+
+["parse_text::Options::skip"]
+kind = "definition"
+method = "docs/methods/parse_text.md#options-skip"
+refs = []
+
+["parse_text::parse_instant"]
+kind = "definition"
+method = "docs/methods/parse_text.md#parse_instant"
+refs = []
+
+["parse_text::read_time_text"]
+kind = "definition"
+method = "docs/methods/parse_text.md#read_time_text"
+refs = []
+
+["parse_text::replace_time"]
+kind = "definition"
+method = "docs/methods/parse_text.md#replace_time"
+refs = []
