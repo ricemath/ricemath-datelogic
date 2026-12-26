@@ -5,10 +5,16 @@ All notable changes to `ricemath-datelogic` are written here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0, a change of the minor number may change the
 API.
 
+## DL-54
+
+- Dutch and Finnish: native phrase wording of relative days, times of day, lengths of time and
+  repetitions.
+
 ## [0.1.0] - unreleased
 
 ### Added
 
+- Excel (Office.js) package `excel/` with custom functions in the namespace `RICEMATH.DATELOGIC` over the JavaScript package, generated `functions.json` and manifest, scenario replay, a coverage test, and user page `excel/README.md`.
 - JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 
 ### Changed

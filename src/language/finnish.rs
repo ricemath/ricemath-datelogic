@@ -1,6 +1,6 @@
 //! The Finnish word table. Months and weekdays: Unicode CLDR 49.1.0, `fi/ca-gregorian.json`
 //! (abbreviated names, and the wide names without their case ending). The case forms
-//! (`helmikuuta`, `syyskuun`, `maanantaina`), `yesterdayeilen`, and the phrase words come from
+//! (`helmikuuta`, `syyskuun`, `maanantaina`), `eilen`, and the phrase words come from
 //! the scenarios (`spec/features/languages/phrases.feature`) and from `fi/dateFields.json`.
 
 use super::{Extra, Names, OrdinalStyle, WordTable};
@@ -44,6 +44,60 @@ const PHRASES: &[(&str, &str)] = &[
     ("kymmenen", "10"),
 ];
 
+/// Words that every phrase reads, in addition to `PHRASES`.
+const WORDS: &[(&str, &str)] = &[
+    ("joka kuukauden viimeinen päivä", "last day every month"),
+    ("nyt", "now"),
+    ("viime", "last"),
+    ("ensi", "next"),
+    ("viimeinen", "last"),
+    ("sitten", "ago"),
+    ("päästä", "from now"),
+    ("myöhemmin", "from now"),
+    ("päivää", "days"),
+    ("päivän", "days"),
+    ("päivä", "day"),
+    ("tuntia", "hours"),
+    ("tunti", "hour"),
+    ("viikkoa", "weeks"),
+    ("viikolla", "week"),
+    ("viikko", "week"),
+    ("kuukautta", "months"),
+    ("kuussa", "month"),
+    ("kuukausi", "month"),
+    ("vuotta", "years"),
+    ("vuonna", "year"),
+    ("vuosi", "year"),
+    ("minuuttia", "minutes"),
+    ("minuutti", "minute"),
+    ("sekuntia", "seconds"),
+    ("sekunti", "second"),
+    ("joka", "every"),
+    ("ja", ""),
+    ("kello", "at"),
+    ("klo", "at"),
+    ("keskiyöllä", "midnight"),
+    ("keskiyö", "midnight"),
+    ("keskipäivällä", "noon"),
+    ("keskipäivä", "noon"),
+    ("illalla", "pm"),
+    ("yksi", "1"),
+    ("kaksi", "2"),
+    ("kolme", "3"),
+    ("kolmen", "3"),
+    ("kolmas", "third"),
+    ("neljä", "4"),
+    ("viisi", "5"),
+    ("kuusi", "6"),
+    ("seitsemän", "7"),
+    ("kahdeksan", "8"),
+    ("yhdeksän", "9"),
+    ("kymmenen", "10"),
+];
+
+/// Words that only a date or a time reads: the marks for before and after noon.
+const DATE_WORDS: &[(&str, &str)] = &[("ap", "am"), ("ip", "pm")];
+
 /// The Finnish table.
 pub(super) fn table() -> WordTable {
     let n = |full: &str, short: &[&str]| Names::new(full, short);
@@ -54,8 +108,8 @@ pub(super) fn table() -> WordTable {
             n("maaliskuu", &["maalis", "maaliskuuta", "maaliskuun"]),
             n("huhtikuu", &["huhti", "huhtikuuta", "huhtikuun"]),
             n("toukokuu", &["touko", "toukokuuta", "toukokuun"]),
-            n("kesäkuu", &["kesä", "kesäkuuta", "kesäkuun"]),
-            n("heinäkuu", &["heinä", "heinäkuuta", "heinäkuun"]),
+            n("kesäkuu", &["kesa", "kesä", "kesäkuuta", "kesäkuun"]),
+            n("heinäkuu", &["heina", "heinä", "heinäkuuta", "heinäkuun"]),
             n("elokuu", &["elo", "elokuuta", "elokuun"]),
             n("syyskuu", &["syys", "syyskuuta", "syyskuun"]),
             n("lokakuu", &["loka", "lokakuuta", "lokakuun"]),
@@ -72,7 +126,9 @@ pub(super) fn table() -> WordTable {
             n("sunnuntai", &["su", "sunnuntaina"]),
         ],
         extra: Extra {
-            yesterday: "yesterdayeilen",
+            yesterday: "eilen",
+            day_after_tomorrow: "ylihuomenna",
+            day_before_yesterday: "toissapäivänä",
             today: "tänään",
             tomorrow: "huomenna",
             am: "AM",
@@ -80,6 +136,9 @@ pub(super) fn table() -> WordTable {
             letters: ["ma", "ti", "ke", "to", "pe", "la", "su"],
             ordinal: OrdinalStyle::Period,
             phrases: PHRASES,
+            words: WORDS,
+            date_words: DATE_WORDS,
+            clock_prefix: "klo",
             ..Extra::default()
         },
     }

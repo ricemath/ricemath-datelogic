@@ -15,7 +15,7 @@ use crate::language::{PhraseKind, WordTable};
 use crate::parse_text::{Options, Parsed, Zone, parse_instant, read_clock_only};
 use crate::pattern::{Failure, parse_with_pattern};
 use crate::recurrence::{Env, Recurrence};
-use crate::settings::{Clock, RepeatRange};
+use crate::settings::{Clock, Context, RepeatRange};
 use crate::value::Instant;
 use crate::week::{WeekOneRule, WeekRules};
 use crate::zone::period::{fields_of, period_at_utc};
@@ -128,6 +128,216 @@ fn reason(error: &Error) -> &'static str {
     }
 }
 
+/// Letters with a separate combining mark (canonical equivalence of Unicode): base, mark, letter.
+const COMPOSED: &[(char, char, char)] = &[
+    ('a', '\u{0308}', 'ä'),
+    ('e', '\u{0308}', 'ë'),
+    ('i', '\u{0308}', 'ï'),
+    ('o', '\u{0308}', 'ö'),
+    ('u', '\u{0308}', 'ü'),
+    ('y', '\u{0308}', 'ÿ'),
+    ('A', '\u{0308}', 'Ä'),
+    ('E', '\u{0308}', 'Ë'),
+    ('I', '\u{0308}', 'Ï'),
+    ('O', '\u{0308}', 'Ö'),
+    ('U', '\u{0308}', 'Ü'),
+    ('Y', '\u{0308}', 'Ÿ'),
+    ('a', '\u{0301}', 'á'),
+    ('e', '\u{0301}', 'é'),
+    ('i', '\u{0301}', 'í'),
+    ('o', '\u{0301}', 'ó'),
+    ('u', '\u{0301}', 'ú'),
+    ('y', '\u{0301}', 'ý'),
+    ('A', '\u{0301}', 'Á'),
+    ('E', '\u{0301}', 'É'),
+    ('I', '\u{0301}', 'Í'),
+    ('O', '\u{0301}', 'Ó'),
+    ('U', '\u{0301}', 'Ú'),
+    ('Y', '\u{0301}', 'Ý'),
+    ('c', '\u{0301}', 'ć'),
+    ('C', '\u{0301}', 'Ć'),
+    ('n', '\u{0301}', 'ń'),
+    ('N', '\u{0301}', 'Ń'),
+    ('s', '\u{0301}', 'ś'),
+    ('S', '\u{0301}', 'Ś'),
+    ('z', '\u{0301}', 'ź'),
+    ('Z', '\u{0301}', 'Ź'),
+    ('a', '\u{0300}', 'à'),
+    ('e', '\u{0300}', 'è'),
+    ('i', '\u{0300}', 'ì'),
+    ('o', '\u{0300}', 'ò'),
+    ('u', '\u{0300}', 'ù'),
+    ('y', '\u{0300}', 'ỳ'),
+    ('A', '\u{0300}', 'À'),
+    ('E', '\u{0300}', 'È'),
+    ('I', '\u{0300}', 'Ì'),
+    ('O', '\u{0300}', 'Ò'),
+    ('U', '\u{0300}', 'Ù'),
+    ('Y', '\u{0300}', 'Ỳ'),
+    ('n', '\u{0300}', 'ǹ'),
+    ('N', '\u{0300}', 'Ǹ'),
+    ('a', '\u{0302}', 'â'),
+    ('e', '\u{0302}', 'ê'),
+    ('i', '\u{0302}', 'î'),
+    ('o', '\u{0302}', 'ô'),
+    ('u', '\u{0302}', 'û'),
+    ('y', '\u{0302}', 'ŷ'),
+    ('A', '\u{0302}', 'Â'),
+    ('E', '\u{0302}', 'Ê'),
+    ('I', '\u{0302}', 'Î'),
+    ('O', '\u{0302}', 'Ô'),
+    ('U', '\u{0302}', 'Û'),
+    ('Y', '\u{0302}', 'Ŷ'),
+    ('c', '\u{0302}', 'ĉ'),
+    ('C', '\u{0302}', 'Ĉ'),
+    ('s', '\u{0302}', 'ŝ'),
+    ('S', '\u{0302}', 'Ŝ'),
+    ('z', '\u{0302}', 'ẑ'),
+    ('Z', '\u{0302}', 'Ẑ'),
+    ('a', '\u{030a}', 'å'),
+    ('u', '\u{030a}', 'ů'),
+    ('y', '\u{030a}', 'ẙ'),
+    ('A', '\u{030a}', 'Å'),
+    ('U', '\u{030a}', 'Ů'),
+    ('a', '\u{0303}', 'ã'),
+    ('e', '\u{0303}', 'ẽ'),
+    ('i', '\u{0303}', 'ĩ'),
+    ('o', '\u{0303}', 'õ'),
+    ('u', '\u{0303}', 'ũ'),
+    ('y', '\u{0303}', 'ỹ'),
+    ('A', '\u{0303}', 'Ã'),
+    ('E', '\u{0303}', 'Ẽ'),
+    ('I', '\u{0303}', 'Ĩ'),
+    ('O', '\u{0303}', 'Õ'),
+    ('U', '\u{0303}', 'Ũ'),
+    ('Y', '\u{0303}', 'Ỹ'),
+    ('n', '\u{0303}', 'ñ'),
+    ('N', '\u{0303}', 'Ñ'),
+    ('e', '\u{0327}', 'ȩ'),
+    ('E', '\u{0327}', 'Ȩ'),
+    ('c', '\u{0327}', 'ç'),
+    ('C', '\u{0327}', 'Ç'),
+    ('n', '\u{0327}', 'ņ'),
+    ('N', '\u{0327}', 'Ņ'),
+    ('s', '\u{0327}', 'ş'),
+    ('S', '\u{0327}', 'Ş'),
+    ('a', '\u{030c}', 'ǎ'),
+    ('e', '\u{030c}', 'ě'),
+    ('i', '\u{030c}', 'ǐ'),
+    ('o', '\u{030c}', 'ǒ'),
+    ('u', '\u{030c}', 'ǔ'),
+    ('A', '\u{030c}', 'Ǎ'),
+    ('E', '\u{030c}', 'Ě'),
+    ('I', '\u{030c}', 'Ǐ'),
+    ('O', '\u{030c}', 'Ǒ'),
+    ('U', '\u{030c}', 'Ǔ'),
+    ('c', '\u{030c}', 'č'),
+    ('C', '\u{030c}', 'Č'),
+    ('n', '\u{030c}', 'ň'),
+    ('N', '\u{030c}', 'Ň'),
+    ('s', '\u{030c}', 'š'),
+    ('S', '\u{030c}', 'Š'),
+    ('z', '\u{030c}', 'ž'),
+    ('Z', '\u{030c}', 'Ž'),
+];
+
+/// The text with each letter and following combining mark read as the composed letter.
+fn compose(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        let joined = chars.peek().and_then(|m| {
+            COMPOSED
+                .iter()
+                .find(|(b, mark, _)| *b == c && mark == m)
+                .map(|(_, _, letter)| *letter)
+        });
+        if let Some(letter) = joined {
+            chars.next();
+            out.push(letter);
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// The table is the English one; the `native` flag is not a difference of language.
+fn is_english(words: &WordTable) -> bool {
+    let mut table = words.clone();
+    table.extra.native = false;
+    table == WordTable::english()
+}
+
+/// True when the encoding is ASCII and the text has other letters.
+fn ascii_rejects(ctx: &Context, text: &str) -> bool {
+    !text.is_ascii()
+        && ctx
+            .get("encoding")
+            .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"))
+}
+
+/// The phrase as English words: by the vocabulary of the language when it has one, else by
+/// `to_english`. `None` when a word is not known.
+fn english_of(
+    ctx: &Context,
+    words: &WordTable,
+    text: &str,
+    kind: PhraseKind,
+    names: bool,
+) -> Option<String> {
+    let composed = compose(text);
+    let text = composed.as_str();
+    if words.extra.vocab.is_some() {
+        if ascii_rejects(ctx, text) {
+            return None;
+        }
+        words.translate(text, kind)
+    } else if is_english(words)
+        || !words.extra.words.is_empty()
+        || !words.extra.date_words.is_empty()
+    {
+        Some(text.to_owned())
+    } else {
+        words.to_english(text, names).ok()
+    }
+}
+
+/// Read a date text in the language of the table. A text that the table does not read is tried
+/// again as English words; when both fail, the error of the first reading is the answer.
+fn parse_in(
+    text: &str,
+    ctx: &Context,
+    words: &WordTable,
+    options: &Options,
+) -> Result<Parsed, Error> {
+    let composed = compose(text);
+    let text = composed.as_str();
+    let english = WordTable::english();
+    if words.extra.vocab.is_some() {
+        return match english_of(ctx, words, text, PhraseKind::Date, false) {
+            Some(translated) => parse_instant(&translated, ctx, &english, options),
+            None => Err(Error::ParseUnrecognized),
+        };
+    }
+    match parse_instant(text, ctx, words, options) {
+        Err(first)
+            if !is_english(words)
+                && words.extra.words.is_empty()
+                && words.extra.date_words.is_empty()
+                && !ascii_rejects(ctx, text) =>
+        {
+            // A text with no word of the language in it is not read as English.
+            let phrase = words.to_english_phrase(text);
+            if phrase == text {
+                return Err(first);
+            }
+            parse_instant(&phrase, ctx, &english, options).map_err(|_| first)
+        }
+        other => other,
+    }
+}
+
 /// The words of the language that the configuration selects.
 fn words_of(config: &Config) -> WordTable {
     let mut table = selected_words(config);
@@ -207,30 +417,6 @@ fn moment_in_text_zone(parsed: &Parsed) -> Option<Moment> {
         abbreviation,
         current_standard: None,
     })
-}
-
-/// The phrase as the parsers read it, and the word table to read it with. A language with a
-/// phrase vocabulary is translated into English words first; a word that the vocabulary does
-/// not know, or a letter outside ASCII under the encoding ASCII, gives `None`.
-fn phrase_of(
-    config: &Config,
-    words: &WordTable,
-    text: &str,
-    kind: PhraseKind,
-) -> Option<(String, WordTable)> {
-    if words.extra.vocab.is_none() {
-        return Some((text.to_owned(), words.clone()));
-    }
-    let ascii = config
-        .context()
-        .get("encoding")
-        .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"));
-    if ascii && !text.is_ascii() {
-        return None;
-    }
-    words
-        .translate(text, kind)
-        .map(|english| (english, WordTable::english()))
 }
 
 /// A word `am` or `pm` in the text, alone or after a clock (`5:06pm`), in any letter case.
@@ -328,15 +514,7 @@ impl TextSession {
             }
         }
         let ctx = self.config.context();
-        let Some((text, words)) = phrase_of(
-            &self.config,
-            &words_of(&self.config),
-            text,
-            PhraseKind::Date,
-        ) else {
-            return Read::Refused("unrecognized");
-        };
-        match parse_instant(&text, ctx, &words, &chosen) {
+        match parse_in(text, ctx, &words_of(&self.config), &chosen) {
             Ok(parsed) => Self::from_parsed(&parsed),
             Err(error) => Read::Refused(reason(&error)),
         }
@@ -381,10 +559,12 @@ impl TextSession {
     }
 
     fn from_parsed(parsed: &Parsed) -> Read {
-        match Moment::from_parsed(parsed) {
-            // A text that names a zone is shown in that zone.
-            Ok(m) => accepted(&moment_in_text_zone(parsed).unwrap_or(m)),
-            Err(error) => Read::Refused(reason(&error)),
+        match moment_in_text_zone(parsed) {
+            Some(m) => accepted(&m),
+            None => match Moment::from_parsed(parsed) {
+                Ok(m) => accepted(&m),
+                Err(error) => Read::Refused(reason(&error)),
+            },
         }
     }
 
@@ -427,24 +607,26 @@ impl TextSession {
     /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn read_onto(&self, base: &str, text: &str, time: bool) -> Read {
         let ctx = self.config.context();
-        let own = words_of(&self.config);
+        let words = words_of(&self.config);
         let options = Options::default();
-        let Some((base, words)) = phrase_of(&self.config, &own, base, PhraseKind::Date) else {
+        let Ok(b) = parse_in(base, ctx, &words, &options) else {
             return Read::Refused("failure");
-        };
-        let Ok(b) = parse_instant(&base, ctx, &words, &options) else {
-            return Read::Refused("failure");
-        };
-        let Some((text, words)) = phrase_of(&self.config, &own, text, PhraseKind::Date) else {
-            return Read::Refused("unrecognized");
         };
         if time {
+            let (clock_text, clock_words) = if words.extra.vocab.is_some() {
+                let Some(english) = english_of(ctx, &words, text, PhraseKind::Date, false) else {
+                    return Read::Refused("unrecognized");
+                };
+                (english, WordTable::english())
+            } else {
+                (text.to_owned(), words.clone())
+            };
             // English `am` and `pm` are not words of some languages (Russian, Turkish).
-            if words.extra.refuse_english_ampm && has_english_ampm(&text) {
+            if clock_words.extra.refuse_english_ampm && has_english_ampm(&clock_text) {
                 return Read::Refused("unrecognized");
             }
-            let now = parse_instant("now", ctx, &words, &options).map(|n| n.fields);
-            if let Some(found) = now.ok().and_then(|n| read_clock_only(&text, n)) {
+            let now = parse_instant("now", ctx, &clock_words, &options).map(|n| n.fields);
+            if let Some(found) = now.ok().and_then(|n| read_clock_only(&clock_text, n)) {
                 return match found {
                     Ok((h, m, s)) => {
                         let combined = Parsed {
@@ -459,7 +641,7 @@ impl TextSession {
                 };
             }
         }
-        let t = match parse_instant(&text, ctx, &words, &options) {
+        let t = match parse_in(text, ctx, &words, &options) {
             Ok(t) => t,
             Err(error) => return Read::Refused(reason(&error)),
         };
@@ -542,7 +724,7 @@ impl TextSession {
     pub fn write(&self, date: &str, patterns: &[&str]) -> Vec<String> {
         let ctx = self.config.context();
         let words = words_of(&self.config);
-        let moment = parse_instant(date, ctx, &words, &Options::default())
+        let moment = parse_in(date, ctx, &words, &Options::default())
             .ok()
             .and_then(|p| moment_in_text_zone(&p));
         patterns
@@ -613,6 +795,24 @@ impl TextSession {
         Schedule::new(seconds, days).unwrap_or_else(|_| Schedule::standard_week())
     }
 
+    /// A duration text in the language of the settings.
+    fn parse_duration(
+        &self,
+        text: &str,
+        parse: &ParseOptions,
+        schedule: &Schedule,
+    ) -> Option<Interval> {
+        let ctx = self.config.context();
+        let words = words_of(&self.config);
+        let english = english_of(ctx, &words, text, PhraseKind::Duration, false)?;
+        let table = if words.extra.vocab.is_some() {
+            WordTable::english()
+        } else {
+            words
+        };
+        Interval::parse_words(&english, parse, schedule, &table).ok()
+    }
+
     /// Read a duration: its field text and kind name.
     ///
     /// # References
@@ -634,23 +834,7 @@ impl TextSession {
             .split_whitespace()
             .filter(|w| !w.eq_ignore_ascii_case("and"))
             .collect();
-        let own = words_of(&self.config);
-        let schedule = self.schedule();
-        let value = if own.extra.vocab.is_none() {
-            // The translated phrase first; else the word table of the language reads it itself.
-            Interval::parse_words(
-                &own.to_english_phrase(&joined.join(" ")),
-                &parse,
-                &schedule,
-                &WordTable::english(),
-            )
-            .or_else(|_| Interval::parse_words(&joined.join(" "), &parse, &schedule, &own))
-            .ok()?
-        } else {
-            let (text, words) =
-                phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?;
-            Interval::parse_words(&text, &parse, &schedule, &words).ok()?
-        };
+        let value = self.parse_duration(&joined.join(" "), &parse, &self.schedule())?;
         Some((value.field_text(), value.mode().name()))
     }
 
@@ -663,15 +847,7 @@ impl TextSession {
     /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
         let schedule = self.schedule();
-        let value = phrase_of(
-            &self.config,
-            &words_of(&self.config),
-            text,
-            PhraseKind::Duration,
-        )
-        .and_then(|(text, words)| {
-            Interval::parse_words(&text, &ParseOptions::default(), &schedule, &words).ok()
-        });
+        let value = self.parse_duration(text, &ParseOptions::default(), &schedule);
         patterns
             .iter()
             .map(|p| {
@@ -693,20 +869,20 @@ impl TextSession {
     /// - Sources: none needed; see the method section.
     /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
+        let ctx = self.config.context();
         let own = words_of(&self.config);
-        if own.extra.vocab.is_none() {
-            // The translated phrase first; else the word table of the language reads it itself.
-            let first = self.repeat_with(
-                &own.to_english_phrase(text),
-                &WordTable::english(),
-                base,
-                start,
-                end,
-            );
-            return first.or_else(|| self.repeat_with(text, &own, base, start, end));
+        let translated = english_of(ctx, &own, text, PhraseKind::Date, true).and_then(|english| {
+            let table = if own.extra.vocab.is_some() {
+                WordTable::english()
+            } else {
+                own.clone()
+            };
+            self.repeat_with(&english, &table, base, start, end)
+        });
+        if translated.is_some() || own.extra.vocab.is_some() {
+            return translated;
         }
-        let (english, words) = phrase_of(&self.config, &own, text, PhraseKind::Date)?;
-        self.repeat_with(&english, &words, base, start, end)
+        self.repeat_with(text, &own, base, start, end)
     }
 
     fn repeat_with(
@@ -720,12 +896,7 @@ impl TextSession {
         let ctx = self.config.context();
         let own = words_of(&self.config);
         let day = |t: &str| -> Option<[i64; 6]> {
-            if let Some((text, words)) = phrase_of(&self.config, &own, t, PhraseKind::Date) {
-                if let Ok(p) = parse_instant(&text, ctx, &words, &Options::default()) {
-                    return Some(p.fields);
-                }
-            }
-            if let Ok(p) = parse_instant(t, ctx, &own, &Options::default()) {
+            if let Ok(p) = parse_in(t, ctx, &own, &Options::default()) {
                 return Some(p.fields);
             }
             // A plain `yyyy-mm-dd` limit is the start of that day.
@@ -782,16 +953,18 @@ impl TextSession {
     pub fn shift(&self, date: &str, amount: &str) -> Read {
         let ctx = self.config.context();
         let own = words_of(&self.config);
-        let Some((text, words)) = phrase_of(&self.config, &own, date, PhraseKind::Date) else {
-            return Read::Refused("unrecognized");
-        };
-        let parsed = match parse_instant(&text, ctx, &words, &Options::default()) {
+        let parsed = match parse_in(date, ctx, &own, &Options::default()) {
             Ok(parsed) => parsed,
             Err(error) => return Read::Refused(reason(&error)),
         };
         let schedule = self.schedule();
-        let Some(interval) = phrase_of(&self.config, &own, amount, PhraseKind::Duration).and_then(
-            |(text, words)| {
+        let Some(interval) = english_of(ctx, &own, amount, PhraseKind::Duration, false).and_then(
+            |text| {
+                let words = if own.extra.vocab.is_some() {
+                    WordTable::english()
+                } else {
+                    own.clone()
+                };
                 Interval::parse_words(&text, &ParseOptions::default(), &schedule, &words).ok()
             },
         ) else {
@@ -830,8 +1003,7 @@ impl TextSession {
     pub fn working(&self, date: &str, with_clock: bool) -> Option<bool> {
         let ctx = self.config.context();
         let own = words_of(&self.config);
-        let (text, words) = phrase_of(&self.config, &own, date, PhraseKind::Date)?;
-        let parsed = parse_instant(&text, ctx, &words, &Options::default()).ok()?;
+        let parsed = parse_in(date, ctx, &own, &Options::default()).ok()?;
         self.calendar()
             .is_working_moment(parsed.fields, with_clock)
             .ok()
