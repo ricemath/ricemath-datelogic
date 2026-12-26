@@ -396,8 +396,13 @@ impl TextSession {
                 parse.mode_word = Some((*name).to_owned());
             }
         }
-        let value = Interval::parse(text, &parse, &self.schedule()).ok()?;
-        Some((value.field_text(), value.kind().name()))
+        // The word `and` only joins the parts of a duration (`2 days and 3 hours`).
+        let joined: Vec<&str> = text
+            .split_whitespace()
+            .filter(|w| !w.eq_ignore_ascii_case("and"))
+            .collect();
+        let value = Interval::parse(&joined.join(" "), &parse, &self.schedule()).ok()?;
+        Some((value.field_text(), value.mode().name()))
     }
 
     /// Write a duration with each pattern; empty texts when the duration is not valid.
