@@ -16,13 +16,29 @@ import gen_python as gp
 ROOT = gp.ROOT
 OUT = ROOT / "csharp" / "src" / "Functions.g.cs"
 README = ROOT / "csharp" / "README.md"
-CSTYPE = {"int64_t": "long", "int32_t": "int", "uint32_t": "uint", "size_t": "nuint", "double": "double"}
-PUBLIC = {"int64_t": "long", "int32_t": "int", "uint32_t": "uint", "size_t": "ulong", "double": "double"}
+CSTYPE = {
+    "int64_t": "long",
+    "int32_t": "int",
+    "uint32_t": "uint",
+    "size_t": "nuint",
+    "double": "double",
+}
+PUBLIC = {
+    "int64_t": "long",
+    "int32_t": "int",
+    "uint32_t": "uint",
+    "size_t": "ulong",
+    "double": "double",
+}
 KEYWORDS = {
     "from", "function", "out", "ref", "params", "string", "object", "event", "base", "in", "is", "as",
     "checked", "default", "fixed", "lock", "operator", "namespace", "new", "return", "this", "to", "value",
 }  # fmt: skip
-HANDLE_NATIVE = {"settings": "Settings", "recurrence": "Recurrence", "datevalue": "DateValue"}
+HANDLE_NATIVE = {
+    "settings": "Settings",
+    "recurrence": "Recurrence",
+    "datevalue": "DateValue",
+}
 HANDLE_NATIVE["business_calendar"] = "BusinessCalendar"
 
 
@@ -30,7 +46,9 @@ def array_outputs():
     """{C function name without prefix: (length, C type)} for the outputs that the header calls an array."""
     text = gp.HEADER.read_text(encoding="utf-8")
     found = {}
-    for m in re.finditer(r"an array of (\d+) `(\w+)`[^/]*\*/\s*int32_t rm_datelogic_(\w+)\(", text):
+    for m in re.finditer(
+        r"an array of (\d+) `(\w+)`[^/]*\*/\s*int32_t rm_datelogic_(\w+)\(", text
+    ):
         found[m.group(3)] = (int(m.group(1)), m.group(2))
     return found
 
@@ -81,115 +99,152 @@ def c_base(p):
     return p.replace("*", " ").replace("const ", " ").split()[0]
 
 
-def build_function(fname, raw, spec, params):
-    """The C# text of one method, its signature text and the result record (or None)."""
-    method = pascal(fname)
-    by_raw = dict(zip(raw, params))
-    required, optional, preps, fixed, call, outs, locals_ = [], [], [], [], [], [], []
-    retry = None
-    n = 0
-    for kind, name, _w in spec:
-        n += 1
+class Parts:
+    """The lists that one method is built from; each add_* method handles one argument kind."""
+
+    def __init__(self, fname, raw, params):
+        self.fname, self.params = fname, params
+        self.by_raw = dict(zip(raw, params))
+        self.required, self.optional, self.preps = [], [], []
+        self.fixed, self.call, self.outs, self.locals_ = [], [], [], []
+        self.retry = None
+        self.n = 0
+
+    def add(self, kind, name):
+        self.n += 1
         pid = ident(name)
-        if kind == "text_in":
-            required.append(f"string {pid}")
-            preps.append(f'byte[] t{n} = Core.Utf8({pid}, "{name}", out int n{n});')
-            fixed.append(f"byte* p{n} = t{n}")
-            call += [f"p{n}", f"(nuint)n{n}"]
-        elif kind == "ints_in":
-            required.append(f"long[] {pid}")
-            preps.append(f'long[] a{n} = Core.Pad({pid}, "{name}");')
-            fixed.append(f"long* p{n} = a{n}")
-            call += [f"p{n}", f"(nuint){pid}.Length"]
-        elif kind == "dt_in":
-            if name in ("now", "today"):
-                optional.append(f"DateTimeValue? {pid} = null")
-                preps.append(f"DateTimeNative d{n} = Core.ToNative(Core.Clock({pid}));")
-            else:
-                required.append(f"DateTimeValue {pid}")
-                preps.append(f"DateTimeNative d{n} = Core.ToNative({pid});")
-            call.append(f"&d{n}")
-        elif kind == "diff_in":
-            required.append(f"DifferenceValue {pid}")
-            preps.append(f"DifferenceNative f{n} = Core.ToNative({pid});")
-            call.append(f"&f{n}")
-        elif kind == "handle_in":
-            cls = gp.handle_class(fname, name, params)
-            required.append(f"{cls} {pid}")
-            call.append(f'Core.Pointer({pid}, "{name}")')
-        elif kind.startswith("num_in"):
-            ct = kind.split(":")[1]
-            required.append(f"{PUBLIC[ct]} {pid}")
-            call.append(f"(nuint){pid}" if ct == "size_t" else pid)
-        elif kind == "text_out":
-            retry = "text"
-            locals_.append("byte[] buf = new byte[256];")
-            call += ["pb", "(nuint)buf.Length", "&need"]
-            outs.append(("string", "Text", "Core.Text(buf, need)"))
-        elif kind == "dt_list_out":
-            retry = "dates"
-            locals_.append("DateTimeNative[] buf = new DateTimeNative[16];")
-            call += ["pb", "(nuint)buf.Length", "&need"]
-            outs.append(("DateTimeValue[]", "Dates", "Core.Dates(buf, need)"))
+        base = kind.split(":")[0]
+        handler = getattr(self, "add_" + base, None)
+        if handler is None:
+            self.add_out(kind, name)
         else:
-            p = by_raw.get(name, "")
-            nm = pascal(name) if name != "out" else "Value"
-            if kind.startswith("num_out") and name == "out" and fname in ARRAYS:
-                length, ct = ARRAYS[fname]
-                locals_.append(f"{CSTYPE[ct]}[] o{n} = new {CSTYPE[ct]}[{length}];")
-                fixed.append(f"{CSTYPE[ct]}* q{n} = o{n}")
-                outs.append((f"{CSTYPE[ct]}[]", "Values", f"o{n}"))
-                call.append(f"q{n}")
-                continue
-            if kind == "dt_out":
-                locals_.append(f"DateTimeNative o{n};")
-                outs.append(("DateTimeValue", nm, f"Core.FromNative(o{n})"))
-            elif kind == "diff_out":
-                locals_.append(f"DifferenceNative o{n};")
-                outs.append(("DifferenceValue", nm, f"Core.FromNative(o{n})"))
-            elif kind == "handle_out":
-                cls = gp.HANDLES[name]
-                locals_.append(f"nint o{n};")
-                outs.append((cls, cls, f"new {cls}(o{n})"))
-            elif kind == "bool_out":
-                locals_.append(f"{CSTYPE[c_base(p)]} o{n};")
-                outs.append(("bool", nm, f"o{n} != 0"))
-            else:
-                ct = c_base(p)
-                locals_.append(f"{CSTYPE[ct]} o{n};")
-                conv = f"(ulong)o{n}" if ct == "size_t" else f"o{n}"
-                outs.append((PUBLIC[ct], nm, conv))
-            call.append(f"&o{n}")
-    call.append("&detail")
-    sig_args = ", ".join(required + optional)
-    field = f"Args{method}"
-    names = ", ".join(f'"{camel(r.removesuffix("_length"))}"' for r in raw[:-1])
-    if fname.endswith("_free"):
-        cls = gp.handle_class(fname, "handle", params)
-        text = f"    public static void {method}({cls} handle) => Core.Close(handle);\n"
-        return text, f"void {method}({cls} handle)", None, f"    private static readonly string[] {field} = [{names}];\n"
-    record = None
+            handler(kind, name, pid)
+
+    def add_text_in(self, kind, name, pid):
+        n = self.n
+        self.required.append(f"string {pid}")
+        self.preps.append(f'byte[] t{n} = Core.Utf8({pid}, "{name}", out int n{n});')
+        self.fixed.append(f"byte* p{n} = t{n}")
+        self.call += [f"p{n}", f"(nuint)n{n}"]
+
+    def add_ints_in(self, kind, name, pid):
+        n = self.n
+        self.required.append(f"long[] {pid}")
+        self.preps.append(f'long[] a{n} = Core.Pad({pid}, "{name}");')
+        self.fixed.append(f"long* p{n} = a{n}")
+        self.call += [f"p{n}", f"(nuint){pid}.Length"]
+
+    def add_dt_in(self, kind, name, pid):
+        n = self.n
+        if name in ("now", "today"):
+            self.optional.append(f"DateTimeValue? {pid} = null")
+            self.preps.append(
+                f"DateTimeNative d{n} = Core.ToNative(Core.Clock({pid}));"
+            )
+        else:
+            self.required.append(f"DateTimeValue {pid}")
+            self.preps.append(f"DateTimeNative d{n} = Core.ToNative({pid});")
+        self.call.append(f"&d{n}")
+
+    def add_diff_in(self, kind, name, pid):
+        n = self.n
+        self.required.append(f"DifferenceValue {pid}")
+        self.preps.append(f"DifferenceNative f{n} = Core.ToNative({pid});")
+        self.call.append(f"&f{n}")
+
+    def add_handle_in(self, kind, name, pid):
+        cls = gp.handle_class(self.fname, name, self.params)
+        self.required.append(f"{cls} {pid}")
+        self.call.append(f'Core.Pointer({pid}, "{name}")')
+
+    def add_num_in(self, kind, name, pid):
+        ct = kind.split(":")[1]
+        self.required.append(f"{PUBLIC[ct]} {pid}")
+        self.call.append(f"(nuint){pid}" if ct == "size_t" else pid)
+
+    def add_text_out(self, kind, name, pid):
+        self.retry = "text"
+        self.locals_.append("byte[] buf = new byte[256];")
+        self.call += ["pb", "(nuint)buf.Length", "&need"]
+        self.outs.append(("string", "Text", "Core.Text(buf, need)"))
+
+    def add_dt_list_out(self, kind, name, pid):
+        self.retry = "dates"
+        self.locals_.append("DateTimeNative[] buf = new DateTimeNative[16];")
+        self.call += ["pb", "(nuint)buf.Length", "&need"]
+        self.outs.append(("DateTimeValue[]", "Dates", "Core.Dates(buf, need)"))
+
+    def add_out(self, kind, name):
+        n = self.n
+        nm = pascal(name) if name != "out" else "Value"
+        if kind.startswith("num_out") and name == "out" and self.fname in ARRAYS:
+            length, ct = ARRAYS[self.fname]
+            self.locals_.append(f"{CSTYPE[ct]}[] o{n} = new {CSTYPE[ct]}[{length}];")
+            self.fixed.append(f"{CSTYPE[ct]}* q{n} = o{n}")
+            self.outs.append((f"{CSTYPE[ct]}[]", "Values", f"o{n}"))
+            self.call.append(f"q{n}")
+            return
+        fixed_kinds = {
+            "dt_out": ("DateTimeNative", "DateTimeValue", f"Core.FromNative(o{n})"),
+            "diff_out": (
+                "DifferenceNative",
+                "DifferenceValue",
+                f"Core.FromNative(o{n})",
+            ),
+        }
+        if kind in fixed_kinds:
+            native, public, conv = fixed_kinds[kind]
+            self.locals_.append(f"{native} o{n};")
+            self.outs.append((public, nm, conv))
+        else:
+            self.add_scalar_out(kind, name, nm)
+        self.call.append(f"&o{n}")
+
+    def add_scalar_out(self, kind, name, nm):
+        n = self.n
+        if kind == "handle_out":
+            cls = gp.HANDLES[name]
+            self.locals_.append(f"nint o{n};")
+            self.outs.append((cls, cls, f"new {cls}(o{n})"))
+            return
+        ct = c_base(self.by_raw.get(name, ""))
+        self.locals_.append(f"{CSTYPE[ct]} o{n};")
+        if kind == "bool_out":
+            self.outs.append(("bool", nm, f"o{n} != 0"))
+        else:
+            conv = f"(ulong)o{n}" if ct == "size_t" else f"o{n}"
+            self.outs.append((PUBLIC[ct], nm, conv))
+
+
+def result_type(method, outs):
+    """(C# return type, result record text or None)."""
     if not outs:
-        ret = "void"
-    elif len(outs) == 1:
-        ret = outs[0][0]
-    else:
-        seen, fields = {}, []
-        for t, nm, _ in outs:
-            seen[nm] = seen.get(nm, 0) + 1
-            fields.append(f"{t} {nm}{seen[nm] if seen[nm] > 1 else ''}")
-        ret = f"{method}Result"
-        record = f"public readonly record struct {ret}({', '.join(fields)});\n"
+        return "void", None
+    if len(outs) == 1:
+        return outs[0][0], None
+    seen, fields = {}, []
+    for t, nm, _ in outs:
+        seen[nm] = seen.get(nm, 0) + 1
+        fields.append(f"{t} {nm}{seen[nm] if seen[nm] > 1 else ''}")
+    ret = f"{method}Result"
+    return ret, f"public readonly record struct {ret}({', '.join(fields)});\n"
+
+
+def call_lines(parts, field):
+    """The body lines of a method: set-up, the native call (with a grow loop) and the error check."""
+    retry = parts.retry
     body = ["    {"]
-    body += [f"        {x}" for x in preps + locals_]
+    body += [f"        {x}" for x in parts.preps + parts.locals_]
     if retry:
         body.append("        nuint need = 0;")
     body += ["        Detail detail;", "        int status;"]
     if retry:
-        fixed.append("byte* pb = buf" if retry == "text" else "DateTimeNative* pb = buf")
-    invoke = f"status = Native.rm_datelogic_{fname}({', '.join(call)});"
-    if fixed:
-        invoke = "".join(f"fixed ({f}) " for f in fixed) + "{ " + invoke + " }"
+        parts.fixed.append(
+            "byte* pb = buf" if retry == "text" else "DateTimeNative* pb = buf"
+        )
+    invoke = f"status = Native.rm_datelogic_{parts.fname}({', '.join(parts.call)});"
+    if parts.fixed:
+        invoke = "".join(f"fixed ({f}) " for f in parts.fixed) + "{ " + invoke + " }"
     if retry:
         grow = "new byte[need]" if retry == "text" else "new DateTimeNative[need]"
         body += [
@@ -203,17 +258,41 @@ def build_function(fname, raw, spec, params):
     else:
         body.append(f"        {invoke}")
     body.append(f"        if (status != 0) throw Core.Fail(status, detail, {field});")
+    return body
+
+
+def build_function(fname, raw, spec, params):
+    """The C# text of one method, its signature text and the result record (or None)."""
+    method = pascal(fname)
+    parts = Parts(fname, raw, params)
+    for kind, name, _w in spec:
+        parts.add(kind, name)
+    parts.call.append("&detail")
+    sig_args = ", ".join(parts.required + parts.optional)
+    field = f"Args{method}"
+    names = ", ".join(f'"{camel(r.removesuffix("_length"))}"' for r in raw[:-1])
+    field_text = f"    private static readonly string[] {field} = [{names}];\n"
+    if fname.endswith("_free"):
+        cls = gp.handle_class(fname, "handle", params)
+        text = f"    public static void {method}({cls} handle) => Core.Close(handle);\n"
+        return text, f"void {method}({cls} handle)", None, field_text
+    outs = parts.outs
+    ret, record = result_type(method, outs)
+    body = call_lines(parts, field)
     if ret != "void":
-        value = outs[0][2] if len(outs) == 1 else f"new {ret}({', '.join(o[2] for o in outs)})"
+        value = (
+            outs[0][2]
+            if len(outs) == 1
+            else f"new {ret}({', '.join(o[2] for o in outs)})"
+        )
         body.append(f"        return {value};")
     body.append("    }")
-    text = f"    public static unsafe {ret} {method}({sig_args})\n" + "\n".join(body) + "\n"
-    return (
-        text,
-        f"{ret} {method}({sig_args})",
-        record,
-        f"    private static readonly string[] {field} = [{names}];\n",
+    text = (
+        f"    public static unsafe {ret} {method}({sig_args})\n"
+        + "\n".join(body)
+        + "\n"
     )
+    return text, f"{ret} {method}({sig_args})", record, field_text
 
 
 def generate():
@@ -275,7 +354,9 @@ def main():
         new = gp.splice(gp.splice(readme, MARK, lines), MARK2, gp.readme_unavailable())
     if check:
         if not OUT.exists() or OUT.read_text(encoding="utf-8") != code or new != readme:
-            print("gen_csharp: csharp/ is not equal to the generated text; run tools/gen_csharp.py")
+            print(
+                "gen_csharp: csharp/ is not equal to the generated text; run tools/gen_csharp.py"
+            )
             return 1
         print(f"gen_csharp: {len(sigs)} functions, files are current")
         return 0
