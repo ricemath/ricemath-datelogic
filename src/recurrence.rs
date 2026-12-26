@@ -47,6 +47,25 @@ impl Env {
     /// The work week Monday to Friday.
     pub const MONDAY_TO_FRIDAY: [bool; 7] = [true, true, true, true, true, false, false];
 
+    /// A step of whole elapsed seconds from a local time: the local time after `elapsed`
+    /// seconds of real time. `None` when there is no zone or the zone has no data there.
+    fn elapsed_step(&self, base_wall: i64, elapsed: i64) -> Option<Civil> {
+        use crate::zone::period::{period_at_utc, period_at_wall};
+        let zone = self.zone.as_deref()?;
+        let from = match period_at_wall(zone, base_wall, true).ok()? {
+            Some(p) => p,
+            None => {
+                let shift = self.gap_shift(&civil_of_seconds(base_wall)?)?;
+                period_at_wall(zone, base_wall.checked_add(shift)?, true).ok()??
+            }
+        };
+        let utc = base_wall
+            .checked_sub(i64::from(from.utoff))?
+            .checked_add(elapsed)?;
+        let to = period_at_utc(zone, utc).ok()??;
+        civil_of_seconds(utc.checked_add(i64::from(to.utoff))?)
+    }
+
     /// For a local time that the zone skips: the seconds to add to reach the first valid
     /// time. `None` when there is no zone or the time exists.
     fn gap_shift(&self, c: &Civil) -> Option<i64> {
@@ -906,11 +925,24 @@ impl Frequency {
                     .ok_or(out)?,
             )
             .ok_or(out)?;
+        if months == 0 && days == 0 && secs > 0 {
+            if let Some(civil) = env.elapsed_step(base, n.checked_mul(secs).ok_or(out)?) {
+                if !(1..=9999).contains(&civil[0]) {
+                    return Err(out);
+                }
+                return Ok(Some(civil));
+            }
+        }
         let civil = civil_of_seconds(base.checked_add(delta).ok_or(out)?).ok_or(out)?;
         if !(1..=9999).contains(&civil[0]) {
             return Err(out);
         }
         let shift = env.gap_shift(&civil).unwrap_or(0);
+        // Before the anchor, a time that the zone skips has no event; after it, the event moves
+        // to the first valid time.
+        if n < 0 && shift != 0 {
+            return Ok(None);
+        }
         Ok(Some(
             civil_of_seconds(seconds_of(&civil).ok_or(out)? + shift).ok_or(out)?,
         ))
