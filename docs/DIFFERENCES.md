@@ -1120,4 +1120,4 @@ reply `{"value": "refused"}`, but `Then the request is refused` in other scenari
 - A rule of an `edge.session` recurrence is in the numeric form; a phrase is refused there (REC-LIM-027, -030, -031).
 - With the range setting `none`, no stored limit and no temporary limit, a rule that is not a fixed date lists nothing (REC-LIM-065).
 - The attempts limit counts each period without an answer in a search for the next event (REC-LIM-049 to -053).
-- A day range that counts from both ends of the month is refused when the period of the anchor has a day on a skipped local time (REC-LIM-074, -075).
+- A day range that counts from both ends of the month is refused when the period of the anchor has a day on a skipped local time and the list has an event; a list with no event stays empty (REC-LIM-074, -075, SCR-RFL-008).
