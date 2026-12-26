@@ -45,44 +45,6 @@ language::WordTable::to_english	algorithm set by the scenarios; no published sou
 language::WordTable::to_english_phrase	algorithm set by the scenarios; no published source; method section describes the code only
 language::WordTable::words_to_english	algorithm set by the scenarios; no published source; method section describes the code only
 language::vocab::WordTable::translate	algorithm set by the scenarios; no published source; method section describes the code only
-lifecycle::Item::add_holiday	next part
-lifecycle::Item::as_value	next part
-lifecycle::Item::as_value_mut	next part
-lifecycle::Item::configure	next part
-lifecycle::Item::create	next part
-lifecycle::Item::item_kind	next part
-lifecycle::Item::services	next part
-lifecycle::Item::setting	next part
-lifecycle::Item::setting_names	next part
-lifecycle::ItemKind::from_name	next part
-lifecycle::Kind::from_name	next part
-lifecycle::Kind::name	next part
-lifecycle::ValueItem::civil	next part
-lifecycle::ValueItem::configure	next part
-lifecycle::ValueItem::error	next part
-lifecycle::ValueItem::fields	next part
-lifecycle::ValueItem::input	next part
-lifecycle::ValueItem::kind	next part
-lifecycle::ValueItem::modifier_list	next part
-lifecycle::ValueItem::occurrence	next part
-lifecycle::ValueItem::occurrence_step	next part
-lifecycle::ValueItem::occurrences	next part
-lifecycle::ValueItem::parse	next part
-lifecycle::ValueItem::parse_pattern	next part
-lifecycle::ValueItem::parse_time	next part
-lifecycle::ValueItem::predicates	next part
-lifecycle::ValueItem::read_civil	next part
-lifecycle::ValueItem::recurrence_date	next part
-lifecycle::ValueItem::serialized	next part
-lifecycle::ValueItem::set_date	next part
-lifecycle::ValueItem::set_date_field	next part
-lifecycle::ValueItem::set_date_value	next part
-lifecycle::ValueItem::set_field	next part
-lifecycle::ValueItem::set_frequency	next part
-lifecycle::ValueItem::set_modifiers	next part
-lifecycle::ValueItem::store_error_code	next part
-lifecycle::ValueItem::take_error	next part
-lifecycle::Via::from_name	next part
 recurrence::Frequency::is_fixed_date	next part
 recurrence::Frequency::parse	next part
 recurrence::Frequency::text	next part

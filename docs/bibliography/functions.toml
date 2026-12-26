@@ -820,3 +820,193 @@ refs = []
 kind = "definition"
 method = "docs/methods/partial.md#parse_prefix"
 refs = []
+
+["lifecycle::Kind::name"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#kind-name"
+refs = []
+
+["lifecycle::Kind::from_name"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#kind-from_name"
+refs = []
+
+["lifecycle::ItemKind::from_name"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#itemkind-from_name"
+refs = []
+
+["lifecycle::Via::from_name"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#via-from_name"
+refs = []
+
+["lifecycle::Item::create"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-create"
+refs = []
+
+["lifecycle::Item::item_kind"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-item_kind"
+refs = []
+
+["lifecycle::Item::as_value"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-as_value"
+refs = []
+
+["lifecycle::Item::as_value_mut"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-as_value_mut"
+refs = []
+
+["lifecycle::Item::services"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-services"
+refs = []
+
+["lifecycle::Item::add_holiday"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-add_holiday"
+refs = []
+
+["lifecycle::Item::configure"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-configure"
+refs = []
+
+["lifecycle::Item::setting"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-setting"
+refs = []
+
+["lifecycle::Item::setting_names"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-setting_names"
+refs = []
+
+["lifecycle::ValueItem::kind"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-kind"
+refs = []
+
+["lifecycle::ValueItem::predicates"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-predicates"
+refs = []
+
+["lifecycle::ValueItem::input"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-input"
+refs = []
+
+["lifecycle::ValueItem::error"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-error"
+refs = []
+
+["lifecycle::ValueItem::take_error"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-take_error"
+refs = []
+
+["lifecycle::ValueItem::parse"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-parse"
+refs = []
+
+["lifecycle::ValueItem::set_field"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_field"
+refs = []
+
+["lifecycle::ValueItem::set_date"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_date"
+refs = []
+
+["lifecycle::ValueItem::parse_time"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-parse_time"
+refs = []
+
+["lifecycle::ValueItem::serialized"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-serialized"
+refs = []
+
+["lifecycle::ValueItem::fields"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-fields"
+refs = []
+
+["lifecycle::ValueItem::configure"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-configure"
+refs = []
+
+["lifecycle::ValueItem::set_frequency"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_frequency"
+refs = []
+
+["lifecycle::ValueItem::set_date_field"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_date_field"
+refs = []
+
+["lifecycle::ValueItem::set_date_value"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_date_value"
+refs = []
+
+["lifecycle::ValueItem::store_error_code"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-store_error_code"
+refs = []
+
+["lifecycle::ValueItem::parse_pattern"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-parse_pattern"
+refs = []
+
+["lifecycle::ValueItem::civil"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-civil"
+refs = []
+
+["lifecycle::ValueItem::read_civil"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-read_civil"
+refs = []
+
+["lifecycle::ValueItem::occurrences"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-occurrences"
+refs = []
+
+["lifecycle::ValueItem::occurrence"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-occurrence"
+refs = []
+
+["lifecycle::ValueItem::occurrence_step"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-occurrence_step"
+refs = []
+
+["lifecycle::ValueItem::set_modifiers"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_modifiers"
+refs = []
+
+["lifecycle::ValueItem::recurrence_date"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-recurrence_date"
+refs = []
+
+["lifecycle::ValueItem::modifier_list"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-modifier_list"
+refs = []
