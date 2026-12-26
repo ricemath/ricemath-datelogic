@@ -9,7 +9,7 @@ use crate::error::Error;
 use crate::format::{Moment, render};
 use crate::interval::{Interval, ParseOptions, Schedule};
 use crate::language::WordTable;
-use crate::parse_text::{Options, Parsed, Zone, parse_instant};
+use crate::parse_text::{Options, Parsed, Zone, parse_instant, read_clock_only};
 use crate::pattern::{Failure, parse_with_pattern};
 use crate::zone::period::{fields_of, period_at_utc};
 
@@ -222,6 +222,23 @@ impl TextSession {
         let Ok(b) = parse_instant(base, ctx, &words, &options) else {
             return Read::Refused("failure");
         };
+        if time {
+            let now = parse_instant("now", ctx, &words, &options).map(|n| n.fields);
+            if let Some(found) = now.ok().and_then(|n| read_clock_only(text, n)) {
+                return match found {
+                    Ok((h, m, s)) => {
+                        let combined = Parsed {
+                            fields: [b.fields[0], b.fields[1], b.fields[2], h, m, s],
+                            source_zone: None,
+                            source: None,
+                            ..b.clone()
+                        };
+                        Self::from_parsed(&combined)
+                    }
+                    Err(error) => Read::Refused(reason(&error)),
+                };
+            }
+        }
         let t = match parse_instant(text, ctx, &words, &options) {
             Ok(t) => t,
             Err(error) => return Read::Refused(reason(&error)),
