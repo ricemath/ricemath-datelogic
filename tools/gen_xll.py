@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Write the generated files of excel-xll/ from the C header and docs/language-surface.md.
 
 Usage: gen_xll.py [--check]
@@ -23,7 +22,7 @@ SCALARS = ("int64_t", "int32_t", "uint32_t", "double")
 
 def declarations():
     out = {}
-    for m in re.finditer(r"^int32_t (rm_datelogic_\w+)\((.*)\);$", HEADER.read_text(), re.M):
+    for m in re.finditer(r"^int32_t (rm_datelogic_\w+)\((.*)\);$", HEADER.read_text(), re.MULTILINE):
         out[m.group(1)] = [p.strip() for p in m.group(2).split(",")]
     return out
 
@@ -101,8 +100,7 @@ def build():
 
 def c_arg_call(params, args):
     """The argument list of the C call."""
-    call, ai = [], 0
-    k = 0
+    call = []
     for p in params:
         if p.startswith("size_t") and "_length" in p:
             continue
@@ -124,8 +122,23 @@ def c_arg_call(params, args):
         else:
             nm = p.split()[-1]
             call.append(f"({p.split()[0]}){nm}")
-        k += 1
     return call
+
+
+def c_locals(args, out, params):
+    """The local variable lines of one generated function."""
+    ctypes = {"num": "double", "text": "const char *", "date": "rm_datelogic_datetime"}
+    lines = [f"    {ctypes[k]} {p}{'' if k == 'date' else ' = 0'};" for k, p in args]
+    lines.append("    rm_datelogic_detail detail = {0, -1, 0};")
+    extra = {
+        "text": ["    uint8_t buf[4096];", "    size_t needed = 0;"],
+        "date": ["    rm_datelogic_datetime dt_out;"],
+    }
+    lines += extra.get(out, [])
+    if out in ("num", "bool"):
+        wide = "int64_t *out" in " ".join(params)
+        lines.append("    int64_t res = 0;" if wide else "    int32_t res = 0;")
+    return lines
 
 
 def gen_c(supported):
@@ -137,20 +150,7 @@ def gen_c(supported):
             continue
         lines.append(f"static const char *const N_{name}[] = {{{', '.join(chr(34) + n + chr(34) for n in names)}}};")
         lines.append(f"static void f_{name}(const xv *a, int n, xv *o) {{")
-        decl = []
-        for _, pname in args:
-            pass
-        for idx, (kind, pname) in enumerate(args):
-            ctype = {"num": "double", "text": "const char *", "date": "rm_datelogic_datetime"}[kind]
-            decl.append(f"    {ctype} {pname}{' = 0' if kind != 'date' else ''};")
-        lines += decl
-        lines.append("    rm_datelogic_detail detail = {0, -1, 0};")
-        if out == "text":
-            lines.append("    uint8_t buf[4096];\n    size_t needed = 0;")
-        if out in ("num", "bool"):
-            lines.append("    int64_t res = 0;" if "int64_t *out" in " ".join(params) else "    int32_t res = 0;")
-        if out == "date":
-            lines.append("    rm_datelogic_datetime dt_out;")
+        lines += c_locals(args, out, params)
         for idx, (kind, pname) in enumerate(args):
             fn = {"num": "xll_arg_num", "text": "xll_arg_text", "date": "xll_arg_date"}[kind]
             opt = "1" if pname in ("today", "now") else "0"
@@ -220,7 +220,7 @@ def gen_readme_section(supported, other):
     out.append("### Functions that the add-in does not have, with the reason\n")
     for (kind, reason), items in other.items():
         why = reason.removeprefix("no: ").strip()
-        names = ", ".join(f"`{i}`" if kind != "rust" else f"`{i}`" for i in items)
+        names = ", ".join(f"`{i}`" for i in items)
         if kind == "rust":
             out.append(f"- Rust only ({why}): {names}.")
         else:
@@ -238,7 +238,7 @@ def main():
     }
     text = README.read_text() if README.exists() else f"{BEGIN}\n{END}\n"
     section = gen_readme_section(supported, other)
-    files[README] = re.sub(re.escape(BEGIN) + ".*" + re.escape(END), lambda _: section, text, flags=re.S)
+    files[README] = re.sub(re.escape(BEGIN) + ".*" + re.escape(END), lambda _: section, text, flags=re.DOTALL)
     bad = 0
     for path, content in files.items():
         if "--check" in sys.argv:
