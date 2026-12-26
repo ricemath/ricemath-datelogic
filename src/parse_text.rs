@@ -1742,7 +1742,9 @@ impl State<'_> {
         let mut calendar: Option<crate::business::Calendar> = None;
         for (_, name) in self.ctx.holidays() {
             let name = name.trim();
-            if name.is_empty() {
+            // A word that the date text already reads (an ordinal word such as `Fourth`) is
+            // never the name of a holiday, as a weekday name is not.
+            if name.is_empty() || day_ordinal_word(&name.to_lowercase()).is_some() {
                 continue;
             }
             let year = if text == name {
