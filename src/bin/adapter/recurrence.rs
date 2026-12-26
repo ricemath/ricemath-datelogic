@@ -115,7 +115,7 @@ fn settings_of(config: Option<&Json>) -> Option<Settings> {
         range: RepeatRange::None,
         zone: None,
         work_week: Env::MONDAY_TO_FRIDAY,
-        tomorrow_first: false,
+        tomorrow_first: true,
         holidays: None,
         search_limit: 100,
     };
