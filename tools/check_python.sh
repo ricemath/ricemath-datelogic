@@ -6,12 +6,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD"
-for tool in python3 ruff; do
+for tool in python3 ruff mypy; do
   command -v "$tool" >/dev/null || { echo "check_python: missing tool: $tool" >&2; exit 1; }
 done
 python3 -c "import setuptools, wheel, venv" 2>/dev/null \
   || { echo "check_python: missing python modules setuptools, wheel, venv" >&2; exit 1; }
-python3 -m mypy --version >/dev/null 2>&1 || { echo "check_python: missing tool: mypy" >&2; exit 1; }
 python3 tools/gen_python.py --check
 
 cargo build --offline -p ricemath-datelogic-capi -p ricemath-datelogic
@@ -33,7 +32,7 @@ python3 -m venv "$work/venv"
 RUFF="ruff --isolated"; RUFF_ARGS="--line-length 110 --target-version py39"
 $RUFF check $RUFF_ARGS --select E,F,I,W,B,UP --ignore E501 --extend-exclude python/src/pyrmathdatelogic/_functions.py python tools/gen_python.py
 $RUFF format $RUFF_ARGS --check --extend-exclude python/src/pyrmathdatelogic/_functions.py python tools/gen_python.py
-python3 -m mypy --strict --python-executable "$work/venv/bin/python" -p pyrmathdatelogic
+mypy --strict --python-executable "$work/venv/bin/python" -p pyrmathdatelogic
 
 # The tests run in the new environment, against the installed wheel and not the source folder.
 (cd "$work" && PYRM_REPO="$root" "$work/venv/bin/python" -I -m unittest discover -s "$root/python/tests" -t "$root/python/tests")
