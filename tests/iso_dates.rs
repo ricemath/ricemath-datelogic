@@ -66,3 +66,27 @@ fn no_panic_on_odd_input() {
     }
     assert!(!ISO_TEMPLATES.is_empty());
 }
+
+#[test]
+fn week_letter_in_lower_case_and_a_week_without_year_are_read() {
+    assert_eq!(parse_iso_date("2040w093", TODAY, RULE), Ok([2040, 2, 29]));
+    assert_eq!(parse_iso_date("W09", TODAY, RULE), Ok([2040, 2, 27]));
+    assert!(parse_iso_date("W093", TODAY, RULE).is_err());
+}
+
+#[test]
+fn a_week_form_without_year_may_pass_the_end_of_the_year() {
+    assert_eq!(
+        parse_iso_date("-W53-5", [2044, 1, 1], RULE),
+        Ok([2045, 1, 6])
+    );
+    assert_eq!(
+        parse_iso_date("2040-W53-1", TODAY, RULE),
+        Err(Error::ParseInvalidDate)
+    );
+}
+
+#[test]
+fn text_with_a_multibyte_dash_is_a_typed_error_and_no_panic() {
+    assert!(parse_iso_date("2039\u{2013}02\u{2013}28", TODAY, RULE).is_err());
+}

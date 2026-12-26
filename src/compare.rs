@@ -24,6 +24,11 @@ fn sign(order: Ordering) -> i32 {
 ///
 /// # Errors
 /// The `parse` error of the first text that cannot be read, left text first.
+///
+/// # References
+///
+/// - Method: `docs/methods/compare.md#compare_texts` (definition).
+/// - Sources: none needed; see the method section.
 pub fn compare_texts(left: &str, right: &str, context: &Context, words: &WordTable) -> Result<i32> {
     let options = Options::default();
     let a = parse_instant(left, context, words, &options)?;
@@ -36,6 +41,11 @@ pub fn compare_texts(left: &str, right: &str, context: &Context, words: &WordTab
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] when a collection does not have exactly six fields.
+///
+/// # References
+///
+/// - Method: `docs/methods/compare.md#compare_fields` (definition).
+/// - Sources: none needed; see the method section.
 pub fn compare_fields(left: &[i64], right: &[i64]) -> Result<i32> {
     if left.len() != 6 || right.len() != 6 {
         return Err(Error::SetInvalidArguments);
@@ -47,6 +57,12 @@ pub fn compare_fields(left: &[i64], right: &[i64]) -> Result<i32> {
 ///
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] when the modes differ (standard and business).
+///
+/// # References
+///
+/// - Method: `docs/methods/compare.md#compare_durations` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: the length comparison is in interval.rs (next part)
 pub fn compare_durations(left: &Interval, right: &Interval, schedule: &Schedule) -> Result<i32> {
     left.compare(right, schedule)
 }

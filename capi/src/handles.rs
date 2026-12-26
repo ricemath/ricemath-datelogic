@@ -16,7 +16,7 @@ use ricemath_datelogic::working::{Hours, step};
 
 /// Opaque settings: language, date order, holidays and working day.
 pub struct rm_datelogic_settings {
-    ctx: Context,
+    pub(crate) ctx: Context,
 }
 
 /// Opaque recurrence: a frequency, an anchor and bounds.
@@ -69,6 +69,15 @@ fn env_of(ctx: &Context, now: Civil) -> Env {
         holidays: None,
         search_limit: 100,
     }
+}
+
+pub(crate) fn settings_ref<'a>(h: *const rm_datelogic_settings) -> Result<&'a Context, Fail> {
+    settings_in(h)
+}
+
+/// The Rust calendar of the settings at the time `now`.
+pub(crate) fn calendar_for(ctx: &Context, now: Civil) -> Calendar {
+    Calendar::new(ctx.holidays(), ctx, &words_of(ctx), env_of(ctx, now))
 }
 
 fn settings_in<'a>(h: *const rm_datelogic_settings) -> Result<&'a Context, Fail> {
@@ -385,6 +394,119 @@ pub unsafe extern "C" fn rm_datelogic_recurrence_recurrence_dates(
             // SAFETY: the caller gives `capacity` writable values at `out`, and `i < capacity`.
             unsafe { *std::ptr::from_mut(out).add(i) = from_fields(*d) };
         }
+        Ok(())
+    })
+}
+
+/// `working::is_working_time`: writes 1 when the date-time is in the working week and the working
+/// hours of the settings and no holiday. The calendar is built for the date-time.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_datelogic_working_is_working_time(
+    handle: *const rm_datelogic_settings,
+    value: *const rm_datelogic_datetime,
+    out: *mut i32,
+    detail: *mut rm_datelogic_detail,
+) -> i32 {
+    run(detail, || {
+        let ctx = settings_in(handle)?;
+        let c = civil_of(input(value, 1)?)?;
+        let out = output(out, 2)?;
+        let calendar = Calendar::new(ctx.holidays(), ctx, &words_of(ctx), env_of(ctx, c));
+        *out = i32::from(ricemath_datelogic::working::is_working_time(
+            &calendar,
+            Hours::from_context(ctx),
+            c,
+        ));
+        Ok(())
+    })
+}
+
+/// `working::nearest`: writes the nearest working day; `later` not 0 prefers the later day.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_datelogic_working_nearest(
+    handle: *const rm_datelogic_settings,
+    value: *const rm_datelogic_datetime,
+    later: i32,
+    out: *mut rm_datelogic_datetime,
+    detail: *mut rm_datelogic_detail,
+) -> i32 {
+    run(detail, || {
+        let ctx = settings_in(handle)?;
+        let c = civil_of(input(value, 1)?)?;
+        let out = output(out, 3)?;
+        let calendar = Calendar::new(ctx.holidays(), ctx, &words_of(ctx), env_of(ctx, c));
+        *out = from_fields(
+            ricemath_datelogic::working::nearest(&calendar, c, later != 0).map_err(typed)?,
+        );
+        Ok(())
+    })
+}
+
+/// `business_arith::add_business_in`: like `rm_datelogic_arithmetic_add_business`, with the
+/// holidays and the working week of the settings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_datelogic_business_arith_add_business_in(
+    handle: *const rm_datelogic_settings,
+    value: *const rm_datelogic_datetime,
+    difference: *const rm_datelogic_difference,
+    kind: i32,
+    subtract: i32,
+    day_start: i64,
+    day_seconds: i64,
+    week_days: i64,
+    out: *mut rm_datelogic_datetime,
+    detail: *mut rm_datelogic_detail,
+) -> i32 {
+    run(detail, || {
+        let ctx = settings_in(handle)?;
+        let c = civil_of(input(value, 1)?)?;
+        let i = crate::surface::interval_of(difference, 1, kind, 2)?;
+        let s = crate::surface::schedule_of(day_seconds, week_days)?;
+        let out = output(out, 8)?;
+        let calendar = Calendar::new(ctx.holidays(), ctx, &words_of(ctx), env_of(ctx, c));
+        let r = ricemath_datelogic::business_arith::add_business_in(
+            &calendar,
+            to_instant(input(value, 1)?)?,
+            &i,
+            subtract != 0,
+            day_start,
+            &s,
+        )
+        .map_err(typed)?;
+        *out = from_fields(r.utc_fields());
+        Ok(())
+    })
+}
+
+/// `business_arith::invert_business_in`: the inverse of `add_business_in`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_datelogic_business_arith_invert_business_in(
+    handle: *const rm_datelogic_settings,
+    value: *const rm_datelogic_datetime,
+    difference: *const rm_datelogic_difference,
+    kind: i32,
+    day_start: i64,
+    day_seconds: i64,
+    week_days: i64,
+    out: *mut rm_datelogic_datetime,
+    detail: *mut rm_datelogic_detail,
+) -> i32 {
+    run(detail, || {
+        let ctx = settings_in(handle)?;
+        let c = civil_of(input(value, 1)?)?;
+        let i = crate::surface::interval_of(difference, 1, kind, 2)?;
+        let s = crate::surface::schedule_of(day_seconds, week_days)?;
+        let out = output(out, 7)?;
+        let calendar = Calendar::new(ctx.holidays(), ctx, &words_of(ctx), env_of(ctx, c));
+        let r = ricemath_datelogic::business_arith::invert_business_in(
+            &calendar,
+            to_instant(input(value, 1)?)?,
+            &i,
+            day_start,
+            &s,
+        )
+        .map_err(typed)?;
+        *out = from_fields(r.utc_fields());
         Ok(())
     })
 }
