@@ -14,6 +14,7 @@ API.
 
 ### Changed
 
+- Zones (DL-59): a rule change on the first instant of a zone line counts as made; zone names rank zones that use an offset or label today first, and `std` or `dst` only orders; an offset with a label that contradicts it is rejected; two readings of a repeated hour compare equal on the clock of the first zone.
 - Mixed scripts: `next week Sunday` gives a date, `-9-W02-3` is rejected, and `following` and `preceding` after an empty listing and a second listing after new modifiers give correct results.
 - Language phrases: `avui` is the start of the day, `sidste mandag`, `siste mandag` and `lundi dernier` are the weekday before today, and Russian `3 дня позже` keeps the time of day.
 

@@ -1104,3 +1104,13 @@ Words come from the scenarios and from `data/cldr-49.1.0/`. Decisions:
 - Finnish `eilen` is yesterday (CLDR `fi` word; DL-54 patches `phrases.feature`). The older
   `yesterdayeilen` form is rejected now.
 - Finnish `kesa` and `heina` (without dots) are the short month names written by `%b`.
+
+### DL-59: edge cases of zones
+
+- A rule change that falls on the first instant of a zone line is made. Its clock reading uses the
+  offset of the line before, which was running when the line ended.
+- A zone that still uses an offset or label comes first in a list; then `WELL_KNOWN`; then more periods; then name.
+- `std` and `dst` change only the order of the list. `stdonly` and `dstonly` filter.
+- A label after an offset (`-0600 EST`) that no zone uses with that offset is rejected.
+- In a session, `compare` and the non-exact differences read both dates on the clock of the first
+  zone, so the two readings of a repeated hour are equal and have a semi difference of zero.

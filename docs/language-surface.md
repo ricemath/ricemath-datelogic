@@ -64,6 +64,8 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `config::Config::get_text` | `rm_datelogic_config_config_get_text` | `&self, name: &str` | `crate::Result<String>` | yes |
 | `config::Config::get_typed` | `rm_datelogic_config_config_get_typed` | `&self, name: &str` | `crate::Result<Value>` | yes |
 | `date_set::DateValue::from_civil` | `rm_datelogic_date_set_datevalue_from_civil` | `zone: &str, fields: [i64; 6], prefer_dst: bool` | `Result<Self>` | yes |
+| `date_set::DateValue::from_utc` | `rm_datelogic_date_set_datevalue_from_utc` | `zone: &str, utc: i64` | `Result<Self>` | yes |
+| `date_set::DateValue::in_zone` | `rm_datelogic_date_set_datevalue_in_zone` | `&self, zone: &str` | `Result<Self>` | yes |
 | `date_set::DateValue::from_parsed` | `rm_datelogic_date_set_datevalue_from_parsed` | `parsed: &Parsed` | `Result<Self>` | yes |
 | `date_set::DateValue::zone` | `rm_datelogic_date_set_datevalue_zone` | `&self` | `&str` | yes |
 | `date_set::DateValue::fields` | `rm_datelogic_date_set_datevalue_fields` | `&self` | `[i64; 6]` | yes |
@@ -312,6 +314,8 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 
 These names are for part 2 (handles) and for later work. The header has no function with these names.
 
+- `rm_datelogic_date_set_datevalue_from_utc`
+- `rm_datelogic_date_set_datevalue_in_zone`
 - `rm_datelogic_arithmetic_add_interval`
 - `rm_datelogic_arithmetic_add_business`
 - `rm_datelogic_arithmetic_calcmode_from_name`
