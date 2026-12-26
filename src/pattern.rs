@@ -398,9 +398,6 @@ fn check(letters: &[char]) -> Result<(), Error> {
     if has("LU") && !(has("L") && has("U")) {
         return Err(Error::PatternErrorSundayWeekIncomplete);
     }
-    if letters.is_empty() || !has("YymfbhBjdeEHkiIMSpsoGWLU") {
-        return Err(Error::PatternErrorDateIncomplete);
-    }
     if has("j") && has("mfbhBdeE") {
         return Err(Error::PatternErrorDayTwice);
     }
@@ -433,6 +430,9 @@ fn check(letters: &[char]) -> Result<(), Error> {
         if count(set) > 1 {
             return Err(error);
         }
+    }
+    if letters.is_empty() || !has("YymfbhBjdeEHkiIMSpsoGWLUaAvwZzN") {
+        return Err(Error::PatternErrorDateIncomplete);
     }
     Ok(())
 }
