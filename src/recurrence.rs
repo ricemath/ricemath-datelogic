@@ -2201,7 +2201,11 @@ impl Recurrence {
                 if !before_modifiers {
                     events.retain(|e| *e >= low && *e <= high);
                 }
-                events.sort();
+                // Listed positions can come out of order; a clock repeated by a zone change
+                // must keep its order, so only dates of whole days are sorted.
+                if !modifiers.is_empty() || frequency.first_fixed <= 4 {
+                    events.sort();
+                }
                 events
             });
         match &result {
