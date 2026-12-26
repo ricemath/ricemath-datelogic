@@ -9,6 +9,7 @@ API.
 
 ### Added
 
+- Fortran package `ricemath_datelogic` (`fortran/`, `fpm`, `iso_c_binding` over the C library): a subroutine for each C function with optional `stat` and `errmsg`, user page `fortran/README.md`, and tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md`, give one invalid input to each function and run the example of the page.
 - JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 
 ### Changed

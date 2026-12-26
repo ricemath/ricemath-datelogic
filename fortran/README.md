@@ -66,7 +66,7 @@ library rejects the call, `stat` is not 0, `errmsg` has the text, and the progra
 The value of `stat` is the kind: `rm_null_pointer` (1), `rm_invalid_utf8` (2), `rm_buffer_too_small` (3),
 `rm_error` (4) or `rm_panic` (5). The text of `errmsg` has the form `kind: argument NAME: reason`. `NAME` is
 the name of the argument that the library rejected (`none` when it is not one argument). `reason` is the
-error code of the library, for example `invalid-date`, and it is empty for kinds other than `error`.
+error code of the library, for example `parse/invalid-date`, and it is empty for kinds other than `error`.
 
 ```fortran
 call calendar_days_in_month(2040_rm_int64, 13_rm_int64, days, stat=status, errmsg=message)

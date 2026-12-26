@@ -66,6 +66,11 @@ The workspace crate `ricemath-datelogic-wasm` in `wasm/` compiles the C library 
 package `@ricemath/datelogic` in `wasm/js/` carries all its functions to JavaScript and TypeScript
 (Node 22). The user page is [wasm/js/README.md](wasm/js/README.md).
 
+## Fortran
+
+The module `ricemath_datelogic` in `fortran/` (an `fpm` package over the C library) has a subroutine for each
+C function, with optional `stat` and `errmsg`. The user page is [fortran/README.md](fortran/README.md).
+
 ## C library
 
 The workspace crate `ricemath-datelogic-capi` in `capi/` is a C library. Its header is

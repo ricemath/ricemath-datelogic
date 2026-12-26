@@ -58,6 +58,7 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
 | `tools/gate.sh` | Format, lints, tests, documentation and the scenarios of all finished tasks. It must be green before you finish. |
 | `tools/check_c_api.sh` | Gate step of the C library: it compiles `capi/tests/example.c` with `-Wall -Wextra -Werror`, runs it, and compares the code, the output and the function names with `docs/c-api.md`. |
 | `tools/check_wasm.sh` | Gate step of the JavaScript and TypeScript package in `wasm/`: it builds the module, checks the declarations with `tsc` (strict) and runs the Node tests. After a change of the C header, run `python3 tools/gen_wasm.py`. |
+| `tools/check_fortran.sh` | Gate step of the Fortran package in `fortran/`: it builds the module with `gfortran -std=f2018 -Wall -Wextra -Werror`, runs the tests with `fpm test` and compares the example of the page. After a change of the C header, run `python3 tools/gen_fortran.py`. |
 | `tools/spec_enabled.sh DL-24` | The scenarios of one task, finished or not |
 | `cargo build && spec/run.sh` | All scenarios with the adapter of this repository |
 | `spec/run.sh test_calendar.py` | One family |
