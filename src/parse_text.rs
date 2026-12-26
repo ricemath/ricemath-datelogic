@@ -1215,7 +1215,16 @@ impl State<'_> {
                 }
                 today[0] = y;
             }
-            let found = parse_date_text_with(date, today, self.ctx, self.words, true)?;
+            let found = match parse_date_text_with(date, today, self.ctx, self.words, true) {
+                Ok(found) => found,
+                Err(error) => match (year, self.rule_day(date, year)) {
+                    (Some(_), Some(day)) => crate::parse::DateText {
+                        date: day,
+                        end_of_day: false,
+                    },
+                    _ => return Err(error),
+                },
+            };
             let mut day = found.date;
             if fixed_year && year.is_some_and(|y| y != day[0]) {
                 continue;
@@ -1230,6 +1239,25 @@ impl State<'_> {
             return Ok(Some(Part::Date(day, false)));
         }
         Ok(None)
+    }
+
+    /// The day of a holiday definition that is a rule (a written rule or a recurrence) in a year.
+    fn rule_day(&self, definition: &str, year: Option<i64>) -> Option<[i64; 3]> {
+        let y = year?;
+        if definition.contains('*') {
+            let calendar = crate::business::Calendar::new(
+                &[(definition.to_owned(), "x".to_owned())],
+                self.ctx,
+                self.words,
+                crate::business::probe_env(),
+            );
+            return calendar.list(y).ok()?.first().map(|d| d.date);
+        }
+        let mut skip = Options::default();
+        skip.skip("skip-holidays");
+        let text = format!("{definition} {y}");
+        let found = parse_instant(&text, self.ctx, self.words, &skip).ok()?;
+        Some([found.fields[0], found.fields[1], found.fields[2]])
     }
 
     fn duration(&self, low: &[&str]) -> Result<Part> {

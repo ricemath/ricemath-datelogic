@@ -129,7 +129,7 @@ fn read_recurrence(text: &str, ctx: &Context, words: &WordTable) -> Option<Kind>
     })
 }
 
-fn probe_env() -> Env {
+pub(crate) fn probe_env() -> Env {
     Env {
         rules: crate::week::WeekRules::default(),
         now: [2040, 1, 1, 0, 0, 0],
