@@ -81,7 +81,7 @@ Feature: Occurrences of a recurrence inside date ranges
     And "r" does "range-start" with ["2041-07-01"]
     And "r" does "range-end" with ["2041-12-31"]
     Then "r" answers "occurrences" as []
-    And "r" answers "following" as ["2041-03-01 00:00:00", 0]
+    And "r" answers "following" as [null, 0]
     And "r" answers "preceding" as [null, 0]
 
   Scenario: SCR-REC-013 a fixed time that the zone skips is left out of a list
@@ -118,7 +118,7 @@ Feature: Occurrences of a recurrence inside date ranges
     When "r" does "frequency" with ["*2041:3:0:10,16,17:12:0:0"]
     Then "r" answers "occurrences" with ["2041-01-01", "2041-12-31"] as ["2041-03-10 12:00:00", "2041-03-16 12:00:00", "2041-03-17 12:00:00"]
     When "r" does "modifiers" with ["cwn"]
-    Then "r" answers "occurrences" with ["2041-01-01", "2041-12-31"] as []
+    Then "r" answers "occurrences" with ["2041-01-01", "2041-12-31"] as ["2041-03-11 12:00:00", "2041-03-15 12:00:00", "2041-03-18 12:00:00"]
 
   Scenario: SCR-REC-018 an unknown modifier in a list
     Given a recurrence "r"
