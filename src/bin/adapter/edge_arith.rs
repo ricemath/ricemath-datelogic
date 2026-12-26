@@ -76,11 +76,11 @@ fn act(state: &mut Session, action: &Json) -> Json {
                 ("text", text(s(action, "text"))),
                 ("args", Json::List(args)),
             ]);
-            answer(state.act(&inner), "fields")
+            answer(state.act(&inner), "value")
         }
         "show interval" => {
             let inner = object(vec![("do", text("read_value")), ("name", text(name))]);
-            answer(state.act(&inner), "fields")
+            answer(state.act(&inner), "value")
         }
         "interval kind" => {
             let inner = object(vec![("do", text("read_value")), ("name", text(name))]);
@@ -99,7 +99,7 @@ fn act(state: &mut Session, action: &Json) -> Json {
                 ("name", text(name)),
                 ("to", text(s(action, "kind"))),
             ]);
-            answer(state.act(&inner), "fields")
+            answer(state.act(&inner), "value")
         }
         "combine intervals" => {
             let direction = i64::from(s(action, "how") == "subtract");
@@ -110,7 +110,7 @@ fn act(state: &mut Session, action: &Json) -> Json {
                 ("right", text(s(action, "other"))),
                 ("args", Json::List(vec![Json::Int(direction)])),
             ]);
-            answer(state.act(&inner), "fields")
+            answer(state.act(&inner), "value")
         }
         "compare intervals" => {
             let inner = object(vec![
@@ -175,7 +175,7 @@ fn act(state: &mut Session, action: &Json) -> Json {
                     _ => rejected("range"),
                 }
             } else {
-                answer(record, "fields")
+                answer(record, "value")
             };
             if answered.get("rejected").is_some() {
                 if let Some(old) = saved {
