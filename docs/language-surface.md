@@ -15,7 +15,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `arithmetic::add_business` | `rm_datelogic_arithmetic_add_business` | `instant: Instant, interval: &Interval, subtract: bool, day_start: i64, schedule: &Schedule` | `Result<Instant>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `arithmetic::CalcMode::from_name` | `rm_datelogic_arithmetic_calcmode_from_name` | `name: &str` | `Option<Self>` | yes |
 | `arithmetic::difference` | `rm_datelogic_arithmetic_difference` | `from: Instant, to: Instant, mode: CalcMode, schedule: &Schedule, day_start: i64` | `Result<Interval>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `arithmetic::difference_with` | `rm_datelogic_arithmetic_difference_with` | `from: Instant, to: Instant, mode: CalcMode, schedule: &Schedule, day_start: i64, counter: Option<WorkCounter<'_>>` | `Result<Interval>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `arithmetic::check_size` | `rm_datelogic_arithmetic_check_size` | `interval: &Interval` | `Result<()>` | yes |
 | `arithmetic::range_interrupts` | `rm_datelogic_arithmetic_range_interrupts` | `interval: &Interval, subtract: bool` | `bool` | yes |
 | `arithmetic::invert_interval` | `rm_datelogic_arithmetic_invert_interval` | `date: Instant, interval: &Interval` | `Result<Instant>` | yes |
@@ -35,7 +34,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `business::Calendar::nearest` | `rm_datelogic_business_calendar_nearest` | `&self, fields: [i64; 6], later: Option<bool>` | `Result<[i64; 6]>` | yes |
 | `business_arith::add_business_in` | `rm_datelogic_business_arith_add_business_in` | `cal: &Calendar, date: Instant, interval: &Interval, subtract: bool, day_start: i64, schedule: &Schedule` | `Result<Instant>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `business_arith::invert_business_in` | `rm_datelogic_business_arith_invert_business_in` | `cal: &Calendar, date: Instant, interval: &Interval, day_start: i64, schedule: &Schedule` | `Result<Instant>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `business_arith::working_seconds` | `rm_datelogic_business_arith_working_seconds` | `cal: &Calendar, from: Instant, to: Instant` | `Result<i128>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `calendar::is_leap_year` | `rm_datelogic_calendar_is_leap_year` | `year: i64` | `bool` | yes |
 | `calendar::days_in_year` | `rm_datelogic_calendar_days_in_year` | `year: i64` | `u32` | yes |
 | `calendar::days_in_month` | `rm_datelogic_calendar_days_in_month` | `year: i64, month: i64` | `Result<u32>` | yes |
@@ -66,14 +64,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `date_set::DateValue::with_field` | `rm_datelogic_date_set_datevalue_with_field` | `&self, field: &str, value: i64, flag: Option<i64>` | `Result<Self>` | yes |
 | `date_set::DateValue::with_field_text` | `rm_datelogic_date_set_datevalue_with_field_text` | `&self, field: &str, value: i64, flag: Option<i64>` | `Result<Self>` | yes |
 | `error::Error::from_code` | `rm_datelogic_error_error_from_code` | `code: &str` | `Option<Error>` | yes |
-| `events::EventSet::new` | `rm_datelogic_events_eventset_new` | `events: &[(String, String)], ctx: &Context, words: &WordTable, env: Env` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
-| `events::EventSet::with_clock_lengths` | `rm_datelogic_events_eventset_with_clock_lengths` | `events: &[(String, String)], ctx: &Context, words: &WordTable, env: Env` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
-| `events::EventSet::len` | `rm_datelogic_events_eventset_len` | `&self` | `usize` | yes |
-| `events::EventSet::is_empty` | `rm_datelogic_events_eventset_is_empty` | `&self` | `bool` | yes |
-| `events::EventSet::events` | `rm_datelogic_events_eventset_events` | `&self, from: i64, to: i64` | `Result<Vec<Event>>` | yes |
-| `events::EventSet::at_instant` | `rm_datelogic_events_eventset_at_instant` | `&self, at: i64` | `Result<Vec<Event>>` | yes |
-| `events::EventSet::states` | `rm_datelogic_events_eventset_states` | `&self, from: i64, to: i64` | `Result<Vec<State>>` | yes |
-| `events::EventSet::totals` | `rm_datelogic_events_eventset_totals` | `&self, from: i64, to: i64, combined: bool` | `Result<BTreeMap<String, i64>>` | yes |
 | `format::render` | `rm_datelogic_format_render` | `pattern: &str, moment: &Moment, ctx: &Context, words: &WordTable` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
 | `interval::Calc::from_name` | `rm_datelogic_interval_calc_from_name` | `name: &str` | `Option<Self>` | yes |
 | `interval::Mode::name` | `rm_datelogic_interval_mode_name` | `self` | `&'static str` | yes |
@@ -158,6 +148,16 @@ Names with no C function. Each has the reason in one line.
 
 | Rust path | Reason |
 | --- | --- |
+| `arithmetic::difference_with` | it takes a Rust `Schedule` and a work counter closure; the C library has `rm_datelogic_arithmetic_difference` for this |
+| `business_arith::working_seconds` | it takes a Rust `Calendar` handle and returns an `i128`; a C program uses the working-time functions of the C library |
+| `events::EventSet::new` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::with_clock_lengths` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::len` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::is_empty` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::events` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::at_instant` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::states` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
+| `events::EventSet::totals` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
 | `interval::Schedule::new` | a schedule is the two numbers `day_seconds` and `week_days` in each C function; the function checks them |
 | `interval::Schedule::standard_week` | the schedule 28800 and 5 is two plain numbers in the C call |
 | `interval::Schedule::day_seconds` | a schedule is two plain numbers; the caller has them |
