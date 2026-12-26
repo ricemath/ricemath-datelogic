@@ -27,9 +27,9 @@ func pascal(s string) string {
 var openModules = map[string]bool{
 	"arithmetic": true, "business": true, "business_arith": true, "compare": true,
 	"config": true, "date_set": true, "events": true, "format": true, "interval": true,
-	"language": true, "lifecycle": true, "navigation": true, "offset_text": true,
+	"lifecycle": true, "navigation": true,
 	"one_call": true, "parse": true, "parse_text": true, "partial": true, "pattern": true,
-	"recurrence": true, "serialized": true, "settings": true, "supplied": true,
+	"recurrence": true, "serialized": true, "settings": true,
 	"text_session": true, "value": true, "working": true, "zone_events": true,
 }
 

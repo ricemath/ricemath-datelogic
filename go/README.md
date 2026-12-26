@@ -22,3 +22,5 @@ is an argument; without `WithNow` the system clock is used.
 ## Reasons
 
 - `week::WeekRules::new` — the Go constructor is `NewWeekRules`; Go names a constructor with the prefix New
+- `language::WordTable::to_english` — needs the phrase lexicons of the 16 languages (about 1900 lines of Rust data and rules); the Go tables hold only names, so the lexicons are a separate row
+- `language::WordTable::english` — Go gives it as `NewWordTable("english")`
