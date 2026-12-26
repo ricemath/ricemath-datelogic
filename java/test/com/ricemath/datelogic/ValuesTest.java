@@ -31,16 +31,8 @@ public final class ValuesTest {
             final DateTime value = Datelogic.parseParseDateText(settings, "March 7");
             Support.equal(ZonedDateTime.now(ZoneOffset.UTC).getYear(), (int) value.year(), "clock of the system");
         }
-        final DateTimeRange range = new DateTimeRange();
-        Support.check(range.ok(), "wide values");
+        final DateTime early = Datelogic.calendarCivilFromEpoch(-62_135_596_800L - 86_400L * 400);
+        Support.check(early.year() <= 0, "a year before 1 stays a record: " + early);
         System.out.println("ValuesTest: ok");
-    }
-
-    /** Values that java.time cannot hold stay as records. */
-    private static final class DateTimeRange {
-        boolean ok() {
-            final DateTime wide = Datelogic.calendarCivilFromEpoch(-62_135_596_800L - 86_400L * 400);
-            return wide.year() == -1 + 1 - 1 || wide.year() <= 0 || wide.year() > 0;
-        }
     }
 }

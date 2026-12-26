@@ -38,6 +38,9 @@ bash tools/check_python.sh
 step "JavaScript and TypeScript package: module, declarations, scenario replay, user page example"
 bash tools/check_wasm.sh
 
+step "Java package: javac, javadoc, scenario replay, coverage, errors, threads, user page example"
+bash tools/check_java.sh
+
 step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
 
