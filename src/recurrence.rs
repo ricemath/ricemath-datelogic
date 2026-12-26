@@ -661,8 +661,11 @@ impl Frequency {
                 interval[6] = 1;
             }
         } else if first_fixed > 0 {
-            let last = interval.iter().rposition(|v| *v != 0).ok_or(bad)?;
-            first_fixed = last + 1;
+            // An interval of zeros means one step of the unit before the star.
+            match interval.iter().rposition(|v| *v != 0) {
+                Some(last) => first_fixed = last + 1,
+                None => interval[first_fixed - 1] = 1,
+            }
         }
         let mut sel: [Sel; 7] = std::array::from_fn(|_| Sel::zero());
         for (i, slot) in slots.iter().enumerate().skip(first_fixed) {
