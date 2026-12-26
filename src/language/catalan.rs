@@ -63,7 +63,7 @@ const PHRASES: &[(&str, &str)] = &[
     ("tres", "3"),
     ("any", "year"),
     ("anys", "years"),
-    ("i", "and"),
+    ("i", ""),
     ("el", ""),
     ("la", ""),
     ("l'", ""),

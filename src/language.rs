@@ -571,7 +571,23 @@ impl WordTable {
         if !e.rewrite {
             return Some(text.to_owned());
         }
+        let text = compose(text);
         let mut tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
+        // `17 h 06` and `17 h` are the clock readings `17h06` and `17h`.
+        let mark = e.hour_mark;
+        if !mark.is_empty() {
+            let is_digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
+            let mut at = 0;
+            while at + 1 < tokens.len() {
+                if is_digits(&tokens[at]) && tokens[at + 1].to_lowercase() == mark {
+                    let minutes = tokens.get(at + 2).filter(|t| t.len() == 2 && is_digits(t)).cloned();
+                    let joined = format!("{}{}{}", tokens[at], mark, minutes.as_deref().unwrap_or(""));
+                    tokens.drain(at..at + 2 + usize::from(minutes.is_some()));
+                    tokens.insert(at, joined);
+                }
+                at += 1;
+            }
+        }
         if let [only] = tokens.as_slice() {
             if let Some((_, english)) = e.alone.iter().find(|(own, _)| fold(own) == fold(only)) {
                 return Some((*english).to_owned());
@@ -1021,7 +1037,50 @@ const FOREIGN: &[&str] = &[
     "in",
     "at",
     "from",
+    "am",
+    "pm",
 ];
+
+/// The text with a letter and a following combining mark joined to the composed letter
+/// (`e` and U+0301 give `é`). A mark that has no composed letter is kept.
+fn compose(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        let joined = out.chars().last().and_then(|base| {
+            let composed = match (base, c) {
+                ('a', '\u{300}') => 'à',
+                ('e', '\u{300}') => 'è',
+                ('i', '\u{300}') => 'ì',
+                ('o', '\u{300}') => 'ò',
+                ('u', '\u{300}') => 'ù',
+                ('a', '\u{301}') => 'á',
+                ('e', '\u{301}') => 'é',
+                ('i', '\u{301}') => 'í',
+                ('o', '\u{301}') => 'ó',
+                ('u', '\u{301}') => 'ú',
+                ('a', '\u{302}') => 'â',
+                ('e', '\u{302}') => 'ê',
+                ('i', '\u{302}') => 'î',
+                ('o', '\u{302}') => 'ô',
+                ('u', '\u{302}') => 'û',
+                ('e', '\u{308}') => 'ë',
+                ('i', '\u{308}') => 'ï',
+                ('u', '\u{308}') => 'ü',
+                ('c', '\u{327}') => 'ç',
+                ('n', '\u{303}') => 'ñ',
+                _ => return None,
+            };
+            Some(composed)
+        });
+        if let Some(composed) = joined {
+            out.pop();
+            out.push(composed);
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
 
 /// The word without letter case, accents and typographic apostrophes.
 pub(crate) fn fold(word: &str) -> String {
