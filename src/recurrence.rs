@@ -180,6 +180,31 @@ impl Modifier {
         }
     }
 
+    /// Whether a list of modifiers can never give an event: a move that always ends on one
+    /// weekday, followed by a filter that refuses that weekday.
+    fn contradict(list: &[Modifier]) -> bool {
+        let mut known: Option<i64> = None;
+        for m in list {
+            match *m {
+                Self::PreviousDay(d)
+                | Self::PreviousOrThis(d)
+                | Self::NextDay(d)
+                | Self::NextOrThis(d)
+                | Self::WeekDay(d) => known = Some(d),
+                Self::Easter => known = Some(7),
+                Self::Weekday(d) if known.is_some_and(|k| k != d) => return true,
+                Self::NotWeekday(d) if known == Some(d) => return true,
+                Self::Forward(n) | Self::Backward(n) | Self::ForwardWork(n)
+                | Self::BackwardWork(n) if n != 0 => known = None,
+                Self::Closest(_) | Self::NearestWork | Self::NextWork | Self::PreviousWork => {
+                    known = None;
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
     /// An upper bound, in days, of how far this modifier moves an event.
     fn reach(self) -> i64 {
         match self {
@@ -2024,6 +2049,11 @@ impl Recurrence {
         }
         let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
         let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
+        if Modifier::contradict(&self.modifiers) {
+            // No event can pass: the rule is refused at once, not searched.
+            self.error = Some(Error::DatesSearchLimit);
+            return Err(Error::DatesSearchLimit);
+        }
         if low > high {
             return Ok(Vec::new());
         }

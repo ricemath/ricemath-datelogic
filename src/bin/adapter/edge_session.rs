@@ -159,6 +159,9 @@ struct State {
     values: HashMap<String, Option<DateValue>>,
     recurrences: HashMap<String, Recurrence>,
     holidays: Vec<(String, String)>,
+    /// The setting `prefer later day`; a tie between two workdays goes to the earlier day
+    /// until a session asks for the later one.
+    prefer_later: bool,
 }
 
 impl State {
@@ -391,7 +394,7 @@ impl State {
             range,
             zone: Some(self.zone()),
             work_week,
-            tomorrow_first: context.nearest_prefers_later(),
+            tomorrow_first: self.prefer_later,
             holidays: None,
             search_limit: self.config.search_limit(),
         };
@@ -774,6 +777,7 @@ fn session(request: &Json) -> Outcome {
         values: HashMap::new(),
         recurrences: HashMap::new(),
         holidays: pairs_of(request.get("holidays")),
+        prefer_later: false,
     };
     for pair in request
         .get("settings")
@@ -783,6 +787,9 @@ fn session(request: &Json) -> Outcome {
         if let Some([Json::Text(name), Json::Text(v)]) = pair.as_list() {
             if !apply_setting(&mut state.config, name, v) {
                 return Outcome::Rejected("value/invalid-request".to_owned());
+            }
+            if name == "prefer later day" {
+                state.prefer_later = v == "yes";
             }
         }
     }
