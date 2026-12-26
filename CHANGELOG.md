@@ -14,6 +14,7 @@ API.
 
 ### Added
 
+- DL-61: edge cases of working time, holidays and events (653 scenarios). Working time counts in the work week and hours of the settings, a zero amount stays at the end of a work day, a week of a semi difference is a work week, an event length can be `H:M:S` or `+H:M:S`, names of one state are sorted, and the end of a span can be a state change. `tools/spec-enabled/DL-61.txt` is added.
 - The executable specification (`spec/`): 5496 scenarios and the adapter protocol.
 - The zone data (IANA release 2026c) and the language data (Unicode CLDR 49.1.0) in `data/`.
 - The structure of the crate and an adapter that answers `not-implemented` to each operation.

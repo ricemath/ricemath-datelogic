@@ -582,3 +582,46 @@ mod dashed_tests {
         assert!(point_of("-", &ctx, &words).is_none());
     }
 }
+
+#[cfg(test)]
+mod length_tests {
+    use super::*;
+
+    #[test]
+    fn short_and_clock_lengths_are_read_and_junk_is_not() {
+        assert_eq!(field_length("+1:00:00"), Some(HOUR));
+        assert_eq!(field_length("+1:00"), None);
+        assert_eq!(field_length("+x:00:00"), None);
+        assert_eq!(clock_length("2:00:00"), Some(2 * HOUR));
+        assert_eq!(clock_length("0:00:00"), None);
+    }
+
+    #[test]
+    fn states_list_sorted_names_and_the_change_at_the_end_of_the_span() {
+        let ctx = Context::fixed();
+        let defs = vec![
+            ("2040-06-01 10:00:00 ; 2:00:00".to_owned(), "Zed".to_owned()),
+            ("2040-06-01 10:00:00 ; 2 hours".to_owned(), "Abe".to_owned()),
+            ("2040-06-01 12:00:00 ; +1:00:00".to_owned(), "Noon".to_owned()),
+        ];
+        let words = WordTable::english();
+        let env = crate::recurrence::Env {
+            rules: Default::default(),
+            now: [2040, 1, 1, 0, 0, 0],
+            range: crate::settings::RepeatRange::None,
+            zone: None,
+            work_week: crate::recurrence::Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let set = EventSet::new(&defs, &ctx, &words, env);
+        assert_eq!(set.len(), 3);
+        let from = calendar::epoch_seconds(2040, 6, 1, 11, 30, 0).unwrap();
+        let to = calendar::epoch_seconds(2040, 6, 1, 12, 0, 0).unwrap();
+        let states = set.states(from, to).unwrap();
+        assert_eq!(states.len(), 2);
+        assert_eq!(states[0].names, vec!["Abe".to_owned(), "Zed".to_owned()]);
+        assert_eq!(states[1].names, vec!["Noon".to_owned()]);
+    }
+}
