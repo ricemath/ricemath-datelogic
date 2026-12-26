@@ -800,6 +800,21 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
     if what == "events" {
         return events_action(items, defs, name, args);
     }
+    if what == "undo" {
+        // Undoing is the addition with direction 2: the date that the duration moves onto this one.
+        let (Some(right), Some(Item::Value(_))) = (args.first(), items.get(name)) else {
+            return rejected();
+        };
+        let Some((value, error)) = calculate(items, (name, ""), right, &[Json::Int(2)]) else {
+            return rejected();
+        };
+        let first = if value.is_empty() {
+            Json::Null
+        } else {
+            Json::Text(value)
+        };
+        return reply(Json::List(vec![first, Json::Text(error)]));
+    }
     if matches!(what, "add" | "difference" | "sum") {
         let Some(right) = args.first() else {
             return rejected();
