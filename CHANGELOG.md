@@ -9,6 +9,7 @@ API.
 
 ### Changed
 
+- Settings edge cases (DL-51): a period clock reads a long or large third field as a fraction of the minute and cuts a fraction of the seconds; a language that the parser reads natively refuses English `now` and `1st`; `epoch N` is read in a language with a vocabulary; an ordinal word is never a holiday name.
 - Recurrence limits (DL-62): a rule that is refused shows at once in a session; a list of positions keeps a position that is written twice; a range of weeks counts from both ends of the month; the number of attempts limits a search for the next event; a mixed range of days refuses a period with a skipped local time.
 - Written and ISO date edge cases: `2040w093` and `W09` are read, a week form without a year can pass the end of the year, `52nd Friday in 2041` and `last Monday March 2041` are read, `Sunday week 22` and `Sunday 22nd week in 2041` are read, a weekday name alone is the last such day, a weekday beside an ISO date and clock or in parentheses is refused, and a multibyte dash no longer panics.
 - Zones (DL-59): a rule change on the first instant of a zone line counts as made; zone names rank zones that use an offset or label today first, and `std` or `dst` only orders; an offset with a label that contradicts it is rejected; two readings of a repeated hour compare equal on the clock of the first zone.
