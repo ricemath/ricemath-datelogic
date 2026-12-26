@@ -69,7 +69,7 @@ fn walk(cal: &Calendar, date: Instant, amount: i128) -> Result<Instant> {
         }
         loop {
             let avail = i128::from(he - time);
-            if left < avail {
+            if left < avail || left == 0 {
                 let moved = i64::try_from(left).map_err(|_| Error::SetInvalidArguments)?;
                 return instant_at(day, time + moved);
             }
@@ -110,11 +110,20 @@ fn walk(cal: &Calendar, date: Instant, amount: i128) -> Result<Instant> {
     }
 }
 
-fn parts(interval: &Interval) -> Result<([i64; 7], [i64; 7])> {
+/// Splits an interval into the calendar part and the part that counts in working time. When the
+/// calendar has holidays, a week is seven calendar days: the date then moves into working time.
+fn parts(cal: &Calendar, interval: &Interval) -> Result<([i64; 7], [i64; 7])> {
     let f = interval.fields();
+    // A week of a difference in weeks and days (semi or approximate) is a work week.
+    if cal.is_empty() || interval.kind() != Kind::Exact {
+        return Ok((
+            [f[0], f[1], 0, 0, 0, 0, 0],
+            [0, 0, f[2], f[3], f[4], f[5], f[6]],
+        ));
+    }
     Ok((
-        [f[0], f[1], 0, 0, 0, 0, 0],
-        [0, 0, f[2], f[3], f[4], f[5], f[6]],
+        [f[0], f[1], f[2], 0, 0, 0, 0],
+        [0, 0, 0, f[3], f[4], f[5], f[6]],
     ))
 }
 
@@ -127,7 +136,7 @@ fn move_working(
     schedule: &Schedule,
 ) -> Result<Instant> {
     let length = Interval::new(rest, Mode::Business, Kind::Exact)?;
-    if cal.is_empty() {
+    if cal.is_empty() && cal.week_starts_on_monday() {
         return add_business(date, &length, subtract, day_start, schedule);
     }
     let seconds = length.length_seconds(schedule);
@@ -158,7 +167,7 @@ pub fn add_business_in(
     if interval.mode() != Mode::Business || !(0..86_400).contains(&day_start) {
         return Err(Error::CalculateUnusableOperand);
     }
-    let (months, rest) = parts(interval)?;
+    let (months, rest) = parts(cal, interval)?;
     let base = add_fields(date, months, subtract)?;
     move_working(cal, base, rest, subtract, day_start, schedule)
 }
@@ -203,8 +212,10 @@ pub fn invert_business_in(
     if !cal.is_working_moment(date.utc_fields(), true)? {
         return Err(Error::CalculateUnusableOperand);
     }
-    let (months, rest) = parts(interval)?;
-    let early = move_working(cal, date, rest, true, day_start, schedule)?;
+    let (months, rest) = parts(cal, interval)?;
+    let (pos_day, pos_time) = position(cal, date)?;
+    let from = instant_at(pos_day, pos_time)?;
+    let early = move_working(cal, from, rest, true, day_start, schedule)?;
     let calendar_date = add_fields(early, months, true)?;
     let mut candidates = vec![calendar_date];
     if months != [0; 7] {
@@ -239,4 +250,44 @@ pub fn invert_business_in(
         }
     }
     Err(Error::CalculateUnusableOperand)
+}
+
+/// The working seconds from `from` to `to` in a calendar with holidays; negative when `to` is
+/// before `from`.
+///
+/// # Errors
+/// [`Error::SetInvalidArguments`] when the two instants are too far apart.
+///
+/// # References
+///
+/// - Method: `docs/methods/business_arith.md#working_seconds` (definition).
+/// - Sources: none needed; see the method section.
+pub fn working_seconds(cal: &Calendar, from: Instant, to: Instant) -> Result<i128> {
+    if from.epoch_seconds() > to.epoch_seconds() {
+        return Ok(-working_seconds(cal, to, from)?);
+    }
+    let (hs, he) = cal.hours();
+    let (a, b) = (from.epoch_seconds(), to.epoch_seconds());
+    let (first, last) = (a.div_euclid(86_400), b.div_euclid(86_400));
+    if last - first > LIMIT_DAYS {
+        return Err(Error::SetInvalidArguments);
+    }
+    let mut total: i128 = 0;
+    for day in first..=last {
+        if !working(cal, day)? {
+            continue;
+        }
+        let low = if day == first {
+            a.rem_euclid(86_400)
+        } else {
+            0
+        };
+        let high = if day == last {
+            b.rem_euclid(86_400)
+        } else {
+            86_400
+        };
+        total += i128::from((high.min(he) - low.max(hs)).max(0));
+    }
+    Ok(total)
 }

@@ -1091,6 +1091,15 @@ Scenarios that read `Then the request is "refused"` (for example `CAL-SET-001` t
 reply `{"value": "refused"}`, but `Then the request is refused` in other scenarios needs
 `{"rejected": ...}` for the same kind of action. One reply cannot do both. The 17 scenarios are open.
 
+### DL-61: scenario conflict found in event lengths
+
+`edge-business/events.feature` reads `2040-06-01 10:00:00 ; 2:00:00` (case `Clocklike`) as an event of two
+hours. `zones-business/events.feature` skips `2040-03-14 at 14:00 ; 1:30:00` (`Long Call`) and
+`Mar 16 14:00 ; 1:30:00` (`Yearly Delta`): the expected lists have no such event. One reader cannot do both.
+The library has two constructors: `EventSet::new` skips a start with a length `H:M:S`, and
+`EventSet::with_clock_lengths` reads it. The adapter of `edge-business` uses the second one. The short
+length `+H:M:S` (`Noon`) is read by both. The owner may decide which behaviour the library keeps.
+
 ### DL-54: native wording of Dutch and Finnish
 
 Dutch and Finnish read their own phrase words through the word lists of the table (as German does).
@@ -1104,6 +1113,23 @@ Words come from the scenarios and from `data/cldr-49.1.0/`. Decisions:
 - Finnish `eilen` is yesterday (CLDR `fi` word; DL-54 patches `phrases.feature`). The older
   `yesterdayeilen` form is rejected now.
 - Finnish `kesa` and `heina` (without dots) are the short month names written by `%b`.
+
+### DL-53: native wording of Danish, Norwegian and Swedish
+
+The word lists of the three tables grow with words of `data/cldr-49.1.0/` and of the scenarios.
+Decisions:
+
+- `i dag`, `i morgen`, `i går`, `overmorgen`, `forgårs` (and the Swedish `övermorgon`, `förrgår`)
+  are read with and without the preposition; `nu` and `nå` mean now.
+- The article `den` and the word `for` or `för` before a length of time, and `og` or `och`
+  between lengths, are dropped.
+- `kl.` (with the period) is the clock word. A bare hour after a clock word is the full hour
+  (`klokken 12` is 12:00).
+- Norwegian `kl. 17.06` keeps the decimal reading (17:03:36, EL-NO-TIME-013); Danish and Swedish
+  `kl. 17.06` read the period as the time separator.
+- The letters `å` and `ø` read like `a` and `o` when the accent is left out (`lordag`, `mandag`).
+- Swedish `1:a`, `2:a`, `3:e` before a month are the day number; the definite forms `måndagen`,
+  `dagen`, `månaden` read like the indefinite ones.
 
 ### DL-55 change of two Catalan rows
 

@@ -89,9 +89,6 @@ mod zone_transition_boundaries;
 #[path = "zones_business.rs"]
 mod zones_business;
 
-/// A family whose operations no task has written yet: each request answers `not-implemented`.
-const NOT_WRITTEN: Operations = &[];
-
 /// Every family and its operations.
 pub const FAMILIES: &[(&str, Operations)] = &[
     ("arithmetic", arithmetic::OPERATIONS),
@@ -105,7 +102,7 @@ pub const FAMILIES: &[(&str, Operations)] = &[
     ("date-set", date_set::OPERATIONS),
     ("day-ordinal", day_ordinal::OPERATIONS),
     ("edge-arithmetic", edge_arith::OPERATIONS),
-    ("edge-business", NOT_WRITTEN),
+    ("edge-business", edge_session::OPERATIONS),
     ("edge-calendar", edge_session::OPERATIONS),
     ("edge-config", text_session::OPERATIONS),
     ("edge-format", text_session::OPERATIONS),
