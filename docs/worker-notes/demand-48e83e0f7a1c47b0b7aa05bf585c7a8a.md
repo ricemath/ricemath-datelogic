@@ -1,0 +1,1 @@
+- Start: no merge in progress, tree clean, no conflict markers; origin/dev-001 (4f128770) already ancestor of HEAD. Will run gate to verify.
