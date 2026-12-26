@@ -153,6 +153,12 @@ fn year_end(year: i64) -> Civil {
 impl Calendar {
     /// Builds a calendar from definitions and names. A definition that no form reads is skipped.
     /// `env` gives the work week and the settings of the recurrences.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-new` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn new(
         holidays: &[(String, String)],
         ctx: &Context,
@@ -218,16 +224,31 @@ impl Calendar {
     }
 
     /// The start and the end of the working day, in seconds after midnight.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-hours` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn hours(&self) -> (i64, i64) {
         self.hours
     }
 
     /// The number of usable definitions.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-len` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn len(&self) -> usize {
         self.items.len()
     }
 
     /// Whether the calendar has no usable definition.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-is_empty` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn is_empty(&self) -> bool {
         self.items.is_empty()
     }
@@ -365,6 +386,12 @@ impl Calendar {
     ///
     /// # Errors
     /// [`Error::DatesOutOfRange`] for a year outside 1 to 9999. Year 1 has no holiday.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-list` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn list(&self, year: i64) -> Result<Vec<HolidayDay>> {
         if let Some((_, days)) = self.cache.borrow().iter().find(|(y, _)| *y == year) {
             return Ok(days.clone());
@@ -440,6 +467,11 @@ impl Calendar {
     }
 
     /// The names of the holidays on a day. Empty for no holiday or a date out of range.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-labels_on` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn labels_on(&self, date: [i64; 3]) -> Vec<String> {
         self.list(date[0])
             .ok()
@@ -449,12 +481,22 @@ impl Calendar {
     }
 
     /// Whether a day is a working day: a day of the work week without a holiday.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-is_working_day` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn is_working_day(&self, date: [i64; 3]) -> bool {
         self.weekday_working(date) && self.labels_on(date).is_empty()
     }
 
     /// Whether a moment is a working moment: a working day and, with `check_time`, a time inside
     /// the working hours (both ends count). Errors: [`Error::DatesOutOfRange`] for a bad date.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-is_working_moment` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn is_working_moment(&self, fields: [i64; 6], check_time: bool) -> Result<bool> {
         let date = [fields[0], fields[1], fields[2]];
         check_date(fields)?;
@@ -523,6 +565,12 @@ impl Calendar {
 
     /// Moves `offset` working days forward from the first working moment at or after `fields`.
     /// Errors: [`Error::DatesOutOfRange`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-next` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn next(&self, fields: [i64; 6], offset: u32, check_time: bool) -> Result<[i64; 6]> {
         let start = self.adjusted(fields, check_time)?;
         self.step(start, i64::from(offset), 1)
@@ -531,6 +579,12 @@ impl Calendar {
     /// Moves `offset` working days back from the first working moment at or after `fields`.
     /// Offset 0 gives the same moment as [`Calendar::next`].
     /// Errors: [`Error::DatesOutOfRange`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-previous` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn previous(&self, fields: [i64; 6], offset: u32, check_time: bool) -> Result<[i64; 6]> {
         let start = self.adjusted(fields, check_time)?;
         self.step(start, i64::from(offset), -1)
@@ -558,6 +612,12 @@ impl Calendar {
     /// The working day nearest to `fields`, with the time of day unchanged. A tie goes to the
     /// later day when `later` is true (`None`: the setting `NearestPrefersLater`).
     /// Errors: [`Error::DatesOutOfRange`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/business.md#calendar-nearest` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn nearest(&self, fields: [i64; 6], later: Option<bool>) -> Result<[i64; 6]> {
         check_date(fields)?;
         let date = [fields[0], fields[1], fields[2]];
