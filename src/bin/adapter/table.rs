@@ -24,6 +24,8 @@ mod date_comparison;
 mod date_set;
 #[path = "day_ordinal.rs"]
 mod day_ordinal;
+#[path = "edge_arith.rs"]
+mod edge_arith;
 #[path = "edge_session.rs"]
 mod edge_session;
 #[path = "epoch.rs"]
@@ -58,6 +60,8 @@ mod rendering;
 mod replace_time;
 #[path = "scripted_cases.rs"]
 mod scripted_cases;
+#[path = "text_session.rs"]
+mod text_session;
 #[path = "value_lifecycle.rs"]
 mod value_lifecycle;
 #[path = "value_serialization.rs"]
@@ -100,15 +104,15 @@ pub const FAMILIES: &[(&str, Operations)] = &[
     ("date-comparison", date_comparison::OPERATIONS),
     ("date-set", date_set::OPERATIONS),
     ("day-ordinal", day_ordinal::OPERATIONS),
-    ("edge-arithmetic", NOT_WRITTEN),
+    ("edge-arithmetic", edge_arith::OPERATIONS),
     ("edge-business", NOT_WRITTEN),
     ("edge-calendar", edge_session::OPERATIONS),
-    ("edge-config", NOT_WRITTEN),
-    ("edge-format", NOT_WRITTEN),
-    ("edge-language", NOT_WRITTEN),
-    ("edge-parsing", NOT_WRITTEN),
+    ("edge-config", text_session::OPERATIONS),
+    ("edge-format", text_session::OPERATIONS),
+    ("edge-language", text_session::OPERATIONS),
+    ("edge-parsing", text_session::OPERATIONS),
     ("edge-recurrence", NOT_WRITTEN),
-    ("edge-zones", NOT_WRITTEN),
+    ("edge-zones", edge_session::OPERATIONS),
     ("epoch", epoch::OPERATIONS),
     ("fixed-offsets", fixed_offsets::OPERATIONS),
     ("input-history", input_history::OPERATIONS),
@@ -123,7 +127,7 @@ pub const FAMILIES: &[(&str, Operations)] = &[
     ("pattern-parsing", pattern_parsing::OPERATIONS),
     ("recurrence", recurrence::OPERATIONS),
     ("rendering", rendering::OPERATIONS),
-    ("reading-more", NOT_WRITTEN),
+    ("reading-more", scripted_cases::OPERATIONS),
     ("replace-time", replace_time::OPERATIONS),
     ("scripted-cases", scripted_cases::OPERATIONS),
     ("value-lifecycle", value_lifecycle::OPERATIONS),

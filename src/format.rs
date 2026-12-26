@@ -71,7 +71,14 @@ impl Moment {
             current_standard: load_zone(&parsed.zone)
                 .ok()
                 .and_then(|data| data.footer)
-                .and_then(|footer| footer_standard(&footer)),
+                .and_then(|footer| footer_standard(&footer))
+                .or_else(|| {
+                    // A zone with no daylight saving part today: the offset at the epoch.
+                    period_at_utc(&parsed.zone, 0)
+                        .ok()
+                        .flatten()
+                        .map(|p| p.utoff)
+                }),
         })
     }
 
@@ -404,6 +411,16 @@ impl Render<'_> {
             return None;
         }
         let n: i64 = number.parse().ok()?;
+        // A number has no more digits than the largest value of its selector. Only the month and ordinal
+        // selectors accept a leading zero, as in the two-digit month.
+        let max_digits = match name {
+            "B" | "b" | "E" => 2,
+            _ => 1,
+        };
+        let leading_zero = number.len() > 1 && number.starts_with('0');
+        if number.len() > max_digits || (leading_zero && !matches!(name, "B" | "b" | "E")) {
+            return None;
+        }
         let in_range = |max: i64| (1..=max).contains(&n).then_some(n);
         match name {
             "A" => Some(self.weekday_name(in_range(7)?, false)),

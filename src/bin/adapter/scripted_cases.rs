@@ -270,6 +270,17 @@ fn lookup_pair(result: Result<Option<Civil>, Error>) -> Json {
     }
 }
 
+/// A step past the last supported year answers "Not found" and keeps no error.
+fn step_pair(result: Result<Option<Civil>, Error>) -> Json {
+    match result {
+        Err(e) if e.code() == "dates/out-of-range" => reply(Json::List(vec![
+            Json::Null,
+            Json::Text("Not found".to_owned()),
+        ])),
+        other => lookup_pair(other),
+    }
+}
+
 /// Actions on a recurrence that need other named values.
 fn recurrence_action(
     items: &mut HashMap<String, Item>,
@@ -336,8 +347,8 @@ fn recurrence_on(
             Some(Json::Int(n)) => Some(lookup_pair(value.occurrence(*n))),
             _ => None,
         },
-        "following" => Some(lookup_pair(value.occurrence_step(true))),
-        "preceding" => Some(lookup_pair(value.occurrence_step(false))),
+        "following" => Some(step_pair(value.occurrence_step(true))),
+        "preceding" => Some(step_pair(value.occurrence_step(false))),
         _ => None,
     }
 }
@@ -624,6 +635,14 @@ fn events_action(
     else {
         return rejected();
     };
+    // A listing form that is not known answers one empty list.
+    if args
+        .iter()
+        .skip(1)
+        .any(|a| a.as_text().is_some_and(|t| t != "dates"))
+    {
+        return reply(Json::List(vec![Json::List(Vec::new())]));
+    }
     let dates = args.iter().any(|a| a.as_text() == Some("dates"));
     let mut members = vec![member("at", Json::Text(at))];
     match args.first() {
@@ -697,6 +716,14 @@ fn duration_action(
     let value = items.get_mut(name)?.as_value_mut()?;
     if value.kind() != Kind::Duration {
         return None;
+    }
+    // A duration that failed to read has no fields to set: its reading error stays.
+    if what == "assign"
+        && value
+            .take_error(false)
+            .is_some_and(|e| e.code() == "parse/invalid-duration")
+    {
+        return Some(reply(Json::Int(1)));
     }
     let text = calc_text(value);
     let mut actions = vec![Json::Object(vec![
@@ -781,6 +808,21 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
     if what == "events" {
         return events_action(items, defs, name, args);
     }
+    if what == "undo" {
+        // Undoing is the addition with direction 2: the date that the duration moves onto this one.
+        let (Some(right), Some(Item::Value(_))) = (args.first(), items.get(name)) else {
+            return rejected();
+        };
+        let Some((value, error)) = calculate(items, (name, ""), right, &[Json::Int(2)]) else {
+            return rejected();
+        };
+        let first = if value.is_empty() {
+            Json::Null
+        } else {
+            Json::Text(value)
+        };
+        return reply(Json::List(vec![first, Json::Text(error)]));
+    }
     if matches!(what, "add" | "difference" | "sum") {
         let Some(right) = args.first() else {
             return rejected();
@@ -818,11 +860,16 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
             _ => rejected(),
         },
         _ => {
+            let limit = match item.setting("repeatsearchlimit") {
+                Ok(ricemath_datelogic::config::Value::Number(n)) => n,
+                _ => 0,
+            };
             let Some(value) = item.as_value_mut() else {
                 return rejected();
             };
             match (what, text) {
                 ("parse", Some(t)) => status(value.parse(t)),
+                ("parse-date", Some(t)) => status(value.parse_date_only(t)),
                 ("parse-time", Some(t)) => status(
                     value.parse_time(t, args.get(1).and_then(Json::as_text) == Some("skip-iso")),
                 ),
@@ -848,6 +895,7 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
                         _ => rejected(),
                     }
                 }
+                ("change-zone", Some(t)) => status(value.change_zone(t)),
                 ("parse-format", Some(t)) => {
                     match args
                         .get(1)
@@ -860,9 +908,16 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
                         _ => rejected(),
                     }
                 }
-                ("error", _) => reply(Json::Text(
-                    value.take_error(false).map_or("", |e| e.code()).to_owned(),
-                )),
+                ("error", _) => {
+                    let code = value.take_error(false).map_or("", |e| e.code());
+                    // With a positive attempt limit the failed search names its attempts.
+                    if code == "dates/search-limit" && limit > 0 {
+                        return reply(Json::Text(format!(
+                            "[_locate_n] Unable to find an interval in {limit} attempts"
+                        )));
+                    }
+                    reply(Json::Text(code.to_owned()))
+                }
                 ("value", _) => {
                     let f = value.fields(None);
                     match f.as_slice() {

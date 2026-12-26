@@ -9,10 +9,14 @@ API.
 
 ### Changed
 
+- Written and ISO date edge cases: `2040w093` and `W09` are read, a week form without a year can pass the end of the year, `52nd Friday in 2041` and `last Monday March 2041` are read, `Sunday week 22` and `Sunday 22nd week in 2041` are read, a weekday name alone is the last such day, a weekday beside an ISO date and clock or in parentheses is refused, and a multibyte dash no longer panics.
+- Zones (DL-59): a rule change on the first instant of a zone line counts as made; zone names rank zones that use an offset or label today first, and `std` or `dst` only orders; an offset with a label that contradicts it is rejected; two readings of a repeated hour compare equal on the clock of the first zone.
 - Mixed scripts: `next week Sunday` gives a date, `-9-W02-3` is rejected, and `following` and `preceding` after an empty listing and a second listing after new modifiers give correct results.
 - Language phrases: `avui` is the start of the day, `sidste mandag`, `siste mandag` and `lundi dernier` are the weekday before today, and Russian `3 дня позже` keeps the time of day.
 
 ### Added
+
+- Text sessions (`text_session`): read, write, duration and setting verbs over one configuration, and the format edge cases of zones, selectors and a lone `Z` zone.
 
 - The executable specification (`spec/`): 5496 scenarios and the adapter protocol.
 - The zone data (IANA release 2026c) and the language data (Unicode CLDR 49.1.0) in `data/`.
@@ -34,7 +38,11 @@ API.
 
 ## Unreleased
 
+- DL-63: reading cases; a known abbreviation with a wrong offset is `parse/invalid-in-zone`.
+
 - C library, part 1: `capi/` crate with the shared base and the functions that need no handle,
   `docs/language-surface.md` and its check tool.
 - DL-58: `edge.session` adapter operation for the family `edge-calendar`; library module
   `edge_calendar`; a strict weekday seek never keeps the present day.
+
+- DL-52: bytes are read under named encodings and under the encodings a language tries by itself; a bare weekday is that day in the current week; text sessions list repetitions and give the duration mode; fixed a panic on a 16-byte chunk with multi-byte letters.

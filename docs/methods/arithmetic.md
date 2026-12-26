@@ -110,6 +110,21 @@ skips: with `strict` an error `CalculateUnusableOperand`; else take the offset o
 before (`later`) or one day after, and `t = wall − utoff`. Gap: the rule for skipped times is set by the
 scenarios and has no published source.
 
+## instant_of_wall_preferring
+
+Calculates: as `instant_of_wall`, with a choice for a wall time that the zone shows twice. Steps: ask
+the zone data for the period that contains the wall time; when `prefer_dst` is true, take the daylight
+period (the earlier one at the usual end of summer time), else the later period; then `t = wall − utoff`.
+A skipped time follows `instant_of_wall`. Gap: the choice is set by the scenarios and has no published
+source.
+
+## add_interval_in_zone_preferring
+
+Calculates: as `add_interval_in_zone`, with the same choice for a result wall time that the zone shows
+twice. Steps: the calendar fields move the wall clock; the wall time converts with
+`instant_of_wall_preferring`, and `prefer_dst` applies only when the movement is forward; then hours,
+minutes and seconds are added as elapsed seconds with checked arithmetic. Gap: no published source.
+
 ## add_interval_in_zone
 
 Calculates: a standard interval added to an instant in a zone. Steps: years, months, weeks and days
