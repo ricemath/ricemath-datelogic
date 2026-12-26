@@ -11,7 +11,7 @@ use ricemath_datelogic::parse;
 use ricemath_datelogic::parse_text;
 use ricemath_datelogic::pattern::{self, Failure};
 use ricemath_datelogic::settings::ShortYearRule;
-use ricemath_datelogic::supplied;
+use ricemath_datelogic::parse_text::supplied;
 
 /// The reason written by `rm_datelogic_pattern_parse_with_pattern` for a pattern that is not a
 /// valid regular expression.
