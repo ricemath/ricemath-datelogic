@@ -40,7 +40,6 @@ pub fn table() -> WordTable {
                 ("geçen", "ago"),
                 ("gelecek", "next"),
                 ("son", "last"),
-                ("her", "every"),
                 ("gece yarısı", "midnight"),
                 ("hafta", "week"),
                 ("ay", "month"),
