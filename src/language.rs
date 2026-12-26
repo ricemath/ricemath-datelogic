@@ -121,6 +121,8 @@ pub struct Extra {
     pub phrases: &'static [(&'static str, &'static str)],
     /// The own word before a number that makes a time in the past (German `vor`).
     pub ago_before: &'static str,
+    /// A repeating event with `every` is read only when it names a weekday (Turkish).
+    pub every_needs_weekday: bool,
 }
 
 /// The kind of phrase that [`WordTable::to_english`] reads.
@@ -703,6 +705,13 @@ impl WordTable {
             && (self.month_of(&out[2]).is_some() || matches!(out[2].as_str(), "every" | "each"))
         {
             out.insert(2, "of".to_owned());
+        }
+        if phrase == Phrase::Frequency
+            && e.every_needs_weekday
+            && out.iter().any(|t| t == "every")
+            && !out.iter().any(|t| self.weekday_of(t).is_some())
+        {
+            return Vec::new();
         }
         if phrase == Phrase::Frequency {
             const DAYS: [&str; 7] = [
