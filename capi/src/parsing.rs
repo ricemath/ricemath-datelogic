@@ -9,9 +9,9 @@ use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::navigation;
 use ricemath_datelogic::parse;
 use ricemath_datelogic::parse_text;
+use ricemath_datelogic::parse_text::supplied;
 use ricemath_datelogic::pattern::{self, Failure};
 use ricemath_datelogic::settings::ShortYearRule;
-use ricemath_datelogic::parse_text::supplied;
 
 /// The reason written by `rm_datelogic_pattern_parse_with_pattern` for a pattern that is not a
 /// valid regular expression.
@@ -101,7 +101,12 @@ pub unsafe extern "C" fn rm_datelogic_encoding_auto_candidates(
 ) -> i32 {
     run(detail, || {
         let language = get_text(language, language_length, 0)?;
-        put_text(&encoding::auto_candidates(language).join("\n"), buffer, capacity, needed)
+        put_text(
+            &encoding::auto_candidates(language).join("\n"),
+            buffer,
+            capacity,
+            needed,
+        )
     })
 }
 
@@ -304,9 +309,8 @@ pub unsafe extern "C" fn rm_datelogic_parse_parse_iso_date(
         to_instant(t)?;
         let rule = short_rule(rule_kind, rule_n)?;
         let out = output(out, 5)?;
-        let [y, m, d] =
-            parse::parse_iso_date(text, [t.year, t.month.into(), t.day.into()], rule)
-                .map_err(typed)?;
+        let [y, m, d] = parse::parse_iso_date(text, [t.year, t.month.into(), t.day.into()], rule)
+            .map_err(typed)?;
         *out = from_fields([y, m, d, 0, 0, 0]);
         Ok(())
     })
@@ -354,11 +358,14 @@ pub unsafe extern "C" fn rm_datelogic_pattern_parse_with_pattern(
         let utc = output(out_utc, 5)?;
         let offset = output(out_offset, 6)?;
         let words = WordTable::selected(&ctx.get("language").unwrap_or_default());
-        let value = pattern::parse_with_pattern(pattern, text, ctx, &words).map_err(|f| match f {
-            Failure::InvalidRegex => Fail(RM_DATELOGIC_ERROR, 1, RM_DATELOGIC_PATTERN_INVALID_REGEX),
-            Failure::NoMatch => Fail(RM_DATELOGIC_ERROR, 3, RM_DATELOGIC_PATTERN_NO_MATCH),
-            Failure::Error(e) => typed(e),
-        })?;
+        let value =
+            pattern::parse_with_pattern(pattern, text, ctx, &words).map_err(|f| match f {
+                Failure::InvalidRegex => {
+                    Fail(RM_DATELOGIC_ERROR, 1, RM_DATELOGIC_PATTERN_INVALID_REGEX)
+                }
+                Failure::NoMatch => Fail(RM_DATELOGIC_ERROR, 3, RM_DATELOGIC_PATTERN_NO_MATCH),
+                Failure::Error(e) => typed(e),
+            })?;
         *utc = value.utc;
         *offset = value.offset;
         Ok(())
