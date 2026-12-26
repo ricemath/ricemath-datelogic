@@ -1191,6 +1191,7 @@ impl Frequency {
         limits: Limits,
         pass: &dyn Fn(&Civil) -> Option<Civil>,
     ) -> Result<Vec<Civil>> {
+        let before_modifiers = limits != Limits::Moved;
         if self.impossible() {
             // A listing of whole unmodified periods has nothing to list; it is no failure.
             if before_modifiers && env.search_limit > 0 {
@@ -1198,7 +1199,6 @@ impl Frequency {
             }
             return Err(Error::DatesSearchLimit);
         }
-        let before_modifiers = limits != Limits::Moved;
         let event_bounds = limits == Limits::Events;
         let inside = |e: &Civil| e >= low && e <= high;
         let Some(level) = self.level() else {
