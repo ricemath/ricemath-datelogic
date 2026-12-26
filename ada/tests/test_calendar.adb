@@ -9,6 +9,7 @@ package body Test_Calendar is
    use AUnit.Assertions;
    use Ricemath_Datelogic;
    use Ricemath_Datelogic.Calendar;
+   use type Ada.Containers.Count_Type;
 
    package Cells is new Ada.Containers.Indefinite_Vectors (Positive, String);
 
@@ -44,8 +45,7 @@ package body Test_Calendar is
       return R;
    end Row_Cells;
 
-   function Open_Feature (Path : String) return Ada.Text_IO.File_Type is
-      F : Ada.Text_IO.File_Type;
+   procedure Open_Feature (F : in out Ada.Text_IO.File_Type; Path : String) is
    begin
       begin
          Ada.Text_IO.Open (F, Ada.Text_IO.In_File, "../spec/features/" & Path);
@@ -53,14 +53,14 @@ package body Test_Calendar is
          when Ada.Text_IO.Name_Error =>
             Ada.Text_IO.Open (F, Ada.Text_IO.In_File, "../../spec/features/" & Path);
       end;
-      return F;
    end Open_Feature;
 
    --  Table rows of a feature file (not the headers: a header starts with a lower-case word).
    function Rows (Path : String) return Cells.Vector is
-      F : Ada.Text_IO.File_Type := Open_Feature (Path);
+      F : Ada.Text_IO.File_Type;
       V : Cells.Vector;
    begin
+      Open_Feature (F, Path);
       while not Ada.Text_IO.End_Of_File (F) loop
          declare
             L : constant String := Trim (Ada.Text_IO.Get_Line (F));
@@ -417,7 +417,7 @@ package body Test_Calendar is
       for L of Surface loop
          if Starts (L, "| `") then
             declare
-               Path  : constant String := L (L'First + 3 .. L'First + 2 + Ada.Strings.Fixed.Index (L (L'First + 3 .. L'Last), "`") - 1);
+               Path  : constant String := L (L'First + 3 .. Ada.Strings.Fixed.Index (L (L'First + 3 .. L'Last), "`") - 1);
                Colon : constant Natural := Ada.Strings.Fixed.Index (Path, "::");
                Modul : constant String := Path (Path'First .. Colon - 1);
                Name  : constant String := Path (Ada.Strings.Fixed.Index (Path, "::", Ada.Strings.Backward) + 2 .. Path'Last);
