@@ -141,6 +141,12 @@ fn move_working(
 /// [`Error::CalculateUnusableOperand`] for a standard interval or a bad day start;
 /// [`Error::SetInvalidArguments`] when the result is outside the years 1 to 9999 or no working
 /// day is near.
+///
+/// # References
+///
+/// - Method: `docs/methods/business_arith.md#add_business_in` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn add_business_in(
     cal: &Calendar,
     date: Instant,
@@ -178,6 +184,12 @@ fn position(cal: &Calendar, date: Instant) -> Result<(i64, i64)> {
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for a standard interval, a date outside working time or
 /// when no date gives `date`; [`Error::SetInvalidArguments`] outside the years 1 to 9999.
+///
+/// # References
+///
+/// - Method: `docs/methods/business_arith.md#invert_business_in` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn invert_business_in(
     cal: &Calendar,
     date: Instant,
