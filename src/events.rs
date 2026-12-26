@@ -15,7 +15,7 @@
 //! Decisions where the scenarios are silent: a definition that no form reads is skipped; the
 //! modifiers of a recurrence are not read; times are civil seconds without a zone; a list
 //! of changes with an event that has no start holds only its first state; a state change at the
-//! end of a span is listed (the range includes both ends); a span of more than 200 years is an error.
+//! end of a span is not listed, except in `with_clock_lengths` sets, where it is; a span of more than 200 years is an error.
 
 use crate::calendar;
 use crate::error::{Error, Result};
@@ -84,6 +84,8 @@ pub struct State {
 pub struct EventSet {
     items: Vec<(Shape, String)>,
     env: Env,
+    /// Whether a state change exactly at the end of a span is listed (the `edge-business` reading).
+    closed_span: bool,
 }
 
 fn point_of(text: &str, ctx: &Context, words: &WordTable) -> Option<Point> {
@@ -313,7 +315,11 @@ impl EventSet {
                 read_shape(definition, ctx, words, clock_lengths).map(|shape| (shape, name.clone()))
             })
             .collect();
-        Self { items, env }
+        Self {
+            items,
+            env,
+            closed_span: clock_lengths,
+        }
     }
 
     /// The number of usable definitions.
@@ -452,7 +458,7 @@ impl EventSet {
         let mut points: Vec<i64> = Vec::new();
         for e in &events {
             for t in [e.start, e.end.checked_add(1)].into_iter().flatten() {
-                if t > from && t <= to {
+                if t > from && (t < to || (self.closed_span && t == to)) {
                     points.push(t);
                 }
             }
