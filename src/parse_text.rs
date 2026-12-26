@@ -869,7 +869,13 @@ impl State<'_> {
         let low_ref: Vec<&str> = low.iter().map(String::as_str).collect();
         if let Some(wd) = wd {
             match low_ref.as_slice() {
-                [] | ["next"] => {
+                [] => {
+                    // A bare weekday name is that day of the week of today (the week starts on
+                    // Monday), the same date for a name that is today.
+                    let delta = wd - weekday_of(today)?;
+                    return Ok(Part::Date(self.shift_days(today, delta)?, false));
+                }
+                ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
                 ["last"] => return Ok(Part::Date(self.weekday_from(today, wd, false)?, false)),
