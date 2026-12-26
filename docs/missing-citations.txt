@@ -83,16 +83,6 @@ lifecycle::ValueItem::set_modifiers	next part
 lifecycle::ValueItem::store_error_code	next part
 lifecycle::ValueItem::take_error	next part
 lifecycle::Via::from_name	next part
-partial::Stored::civil	next part
-partial::Stored::converted	next part
-partial::Stored::from_parsed	next part
-partial::Stored::local_fields	next part
-partial::Stored::utc_fields	next part
-partial::Stored::with_field	next part
-partial::Stored::zone_label	next part
-partial::parse_date_only	next part
-partial::parse_prefix	next part
-partial::parse_time_only	next part
 recurrence::Frequency::is_fixed_date	next part
 recurrence::Frequency::parse	next part
 recurrence::Frequency::text	next part

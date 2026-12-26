@@ -43,6 +43,11 @@ pub struct Options {
 
 impl Options {
     /// Turns off the group of an option name (`skip-iso` and so on). `false` for an unknown name.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/parse_text.md#options-skip` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn skip(&mut self, name: &str) -> bool {
         match name {
             "skip-iso" => self.iso = true,
@@ -374,6 +379,11 @@ fn local_of(zone: &str, utc: i64) -> Result<[i64; 6]> {
 /// # Errors
 /// [`Error::ParseEmpty`] for an empty text (also the text `0`), and the other `parse` errors of
 /// `spec/PROTOCOL.md`, section 1.6, for text that no form reads.
+///
+/// # References
+///
+/// - Method: `docs/methods/parse_text.md#parse_instant` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_instant(
     text: &str,
     ctx: &Context,
@@ -1377,6 +1387,11 @@ impl State<'_> {
 ///
 /// # Errors
 /// [`Error::ParseUnrecognized`] for any other text.
+///
+/// # References
+///
+/// - Method: `docs/methods/parse_text.md#read_time_text` (definition).
+/// - Sources: none needed; see the method section.
 pub fn read_time_text(text: &str) -> Result<[i64; 3]> {
     let two = |s: &str| digits(s) && s.len() == 2;
     let t = if two(text) {
@@ -1399,6 +1414,11 @@ pub fn read_time_text(text: &str) -> Result<[i64; 3]> {
 /// `YYYYMMDDHH:MM:SS` in the zone of the date text (or the local zone), or `None` when the date
 /// text cannot be read, the time is outside `00:00:00` to `24:00:00`, or the zone skips that
 /// local time.
+///
+/// # References
+///
+/// - Method: `docs/methods/parse_text.md#replace_time` (definition).
+/// - Sources: none needed; see the method section.
 pub fn replace_time(
     date_text: &str,
     time: [i64; 3],

@@ -770,3 +770,53 @@ refs = []
 kind = "definition"
 method = "docs/methods/parse_text.md#replace_time"
 refs = []
+
+["partial::Stored::from_parsed"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-from_parsed"
+refs = []
+
+["partial::Stored::civil"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-civil"
+refs = []
+
+["partial::Stored::with_field"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-with_field"
+refs = []
+
+["partial::Stored::converted"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-converted"
+refs = []
+
+["partial::Stored::utc_fields"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-utc_fields"
+refs = []
+
+["partial::Stored::local_fields"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-local_fields"
+refs = []
+
+["partial::Stored::zone_label"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-zone_label"
+refs = []
+
+["partial::parse_date_only"]
+kind = "definition"
+method = "docs/methods/partial.md#parse_date_only"
+refs = []
+
+["partial::parse_time_only"]
+kind = "definition"
+method = "docs/methods/partial.md#parse_time_only"
+refs = []
+
+["partial::parse_prefix"]
+kind = "definition"
+method = "docs/methods/partial.md#parse_prefix"
+refs = []
