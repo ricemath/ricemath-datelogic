@@ -738,18 +738,14 @@ pub fn invert_interval_in_zone(zone: &str, date: Instant, interval: &Interval) -
         return Err(Error::CalculateUnusableOperand);
     }
     let f = interval.fields();
+    let early = shift_utc(date, elapsed_seconds(f)?, true)?;
     let found = if f[..4].iter().all(|v| *v == 0) {
-        shift_utc(date, elapsed_seconds(f)?, true)?
+        early
     } else {
-        // The calendar part is undone first, so a step out of the range makes the operand
-        // unusable even when the elapsed part would bring the result back.
-        let wall = wall_of(zone, date)?;
-        let wall = add_fields(wall, [f[0], f[1], 0, 0, 0, 0, 0], true)
-            .map_err(|_| Error::CalculateUnusableOperand)?;
-        let wall = add_fields(wall, [0, 0, f[2], f[3], 0, 0, 0], true)
-            .map_err(|_| Error::CalculateUnusableOperand)?;
-        let early = instant_of_wall(zone, wall, false, true)?;
-        shift_utc(early, elapsed_seconds(f)?, true)?
+        let wall = wall_of(zone, early)?;
+        let wall = add_fields(wall, [0, 0, f[2], f[3], 0, 0, 0], true)?;
+        let wall = add_fields(wall, [f[0], f[1], 0, 0, 0, 0, 0], true)?;
+        instant_of_wall(zone, wall, false, true)?
     };
     if add_interval_in_zone(zone, found, interval, false)? == date {
         Ok(found)
