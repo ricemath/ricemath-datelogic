@@ -46,8 +46,10 @@ pub fn table() -> WordTable {
                 ("saat", "at"),
             ],
             words: &[
+                ("geçen", "ago"),
                 ("gelecek", "next"),
                 ("son", "last"),
+                ("her", "every"),
                 ("gece yarısı", "midnight"),
                 ("hafta", "week"),
                 ("ay", "month"),

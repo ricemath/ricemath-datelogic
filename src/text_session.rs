@@ -61,6 +61,12 @@ fn reason(error: &Error) -> &'static str {
 
 /// The words of the language that the configuration selects.
 fn words_of(config: &Config) -> WordTable {
+    let mut table = selected_words(config);
+    table.extra.native = true;
+    table
+}
+
+fn selected_words(config: &Config) -> WordTable {
     let name = config.get_text("language").unwrap_or_default();
     let full = match name.to_ascii_lowercase().as_str() {
         "fr" => "french",
