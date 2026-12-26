@@ -356,19 +356,20 @@ fn read_number(token: &str) -> Option<Number> {
     if rest.is_empty() {
         return None;
     }
-    if rest.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+    if rest.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
         let (whole, frac) = match rest.split_once('.') {
             Some((w, f)) => (w, Some(f)),
             None => (rest, None),
         };
-        if whole.is_empty() || whole.len() > 12 || !whole.chars().all(|c| c.is_ascii_digit()) {
+        // `.5` and `5.` are numbers; a point alone is not.
+        if rest == "." || whole.len() > 12 || !whole.chars().all(|c| c.is_ascii_digit()) {
             return None;
         }
-        let whole: i64 = whole.parse().ok()?;
+        let whole: i64 = if whole.is_empty() { 0 } else { whole.parse().ok()? };
         let frac = match frac {
-            None => 0.0,
+            None | Some("") => 0.0,
             Some(f) => {
-                if f.is_empty() || f.len() > 12 || !f.chars().all(|c| c.is_ascii_digit()) {
+                if f.len() > 12 || !f.chars().all(|c| c.is_ascii_digit()) {
                     return None;
                 }
                 format!("0.{f}").parse::<f64>().ok()?
@@ -700,7 +701,7 @@ impl Interval {
             }
             let moved = f * ratio[i];
             if i == 6 {
-                whole[6] += moved.round() as i64;
+                whole[6] += moved.trunc() as i64;
                 continue;
             }
             let t = target[i];
