@@ -1246,6 +1246,22 @@ impl Frequency {
         if last - first > ENUMERATE_LIMIT {
             return Err(Error::DatesOutOfRange);
         }
+        // A span of days that counts from both ends of the month has no answer when the
+        // period of the anchor has a day on a local time that the zone skips.
+        let mixed_span = level == 1
+            && self.sel[3]
+                .0
+                .iter()
+                .any(|i| matches!(*i, Item::Span(a, b) if (a > 0) != (b > 0)));
+        if mixed_span
+            && self
+                .events_of_unit_raw(level, base, env)
+                .iter()
+                .flatten()
+                .any(|c| env.gap_shift(c).is_some())
+        {
+            return Err(Error::DatesSearchLimit);
+        }
         let mut out = Vec::new();
         let mut empty_run = 0_i64;
         if env.search_limit < 0 {
