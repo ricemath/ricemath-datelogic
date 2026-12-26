@@ -413,7 +413,9 @@ impl TextSession {
             search_limit: 100,
         };
         let mut recurrence = Recurrence::new();
-        if let Err(e) = recurrence.set_frequency_words(&english, &env, &words) { eprintln!("F {e:?}"); return None; }
+        recurrence
+            .set_frequency_words(&english, &env, &words)
+            .ok()?;
         let dates = recurrence
             .dates(
                 Some(low),
@@ -421,7 +423,7 @@ impl TextSession {
                 false,
                 &env,
             )
-            .map_err(|e| eprintln!("D {e:?}")).ok()?;
+            .ok()?;
         Some(dates.iter().map(|d| crate::recurrence::shown(d)).collect())
     }
 }

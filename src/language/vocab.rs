@@ -78,6 +78,17 @@ impl WordTable {
             } else if let Some(month) = after_number.then(|| self.month_of(bare)).flatten() {
                 out.push(name_of(&english, month, true)?);
             } else if let Some(word) = lookup(vocab.words, bare) {
+                // `de` before a number or between a day number and a month is not written in
+                // English: `31 de enero de 2041` is `31 january 2041`.
+                if word == "of" {
+                    let next = tokens.get(i + 1).map(String::as_str).unwrap_or("");
+                    let digit = next.chars().next().is_some_and(|c| c.is_ascii_digit());
+                    let month = after_number && self.month_of(next.trim_end_matches('.')).is_some();
+                    if digit || month {
+                        i += 1;
+                        continue;
+                    }
+                }
                 out.push(word.to_owned());
             } else if let Some(day) = self.weekday_of(bare) {
                 out.push(name_of(&english, day, false)?);
