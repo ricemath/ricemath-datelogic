@@ -1,0 +1,20 @@
+diff --git a/spec/features/pattern-parsing/edges.feature b/spec/features/pattern-parsing/edges.feature
+index f532c325..9dfb3358 100644
+--- a/spec/features/pattern-parsing/edges.feature
++++ b/spec/features/pattern-parsing/edges.feature
+@@ -27,7 +27,6 @@ Feature: Explicit-pattern boundaries, rejected patterns and zones
+       | %y-%m-%d          | 51-01-02               | 1951-01-02 00:00:00 | 1951-01-02 00:00:00 |
+       | %y-%m-%d          | 50-01-02               | 2050-01-02 00:00:00 | 2050-01-02 00:00:00 |
+       | %G-W%W            | 2040-W09               | 2040-02-27 00:00:00 | 2040-02-27 00:00:00 |
+-      | %G-%W             | 2040-53                | 2040-12-31 00:00:00 | 2040-12-31 00:00:00 |
+       | %L-W%U            | 2040-W09               | 2040-02-26 00:00:00 | 2040-02-26 00:00:00 |
+       | %Y-%m-%d %v       | 2040-02-29 W           | 2040-02-29 00:00:00 | 2040-02-29 00:00:00 |
+       | %a %Y-%m-%d       | Wednesday 2040-02-29   | 2040-02-29 00:00:00 | 2040-02-29 00:00:00 |
+@@ -64,6 +63,7 @@ Feature: Explicit-pattern boundaries, rejected patterns and zones
+       | %Y-%m-%d %v     | 2040-02-29 T     | pattern/wrong-weekday |
+       | %v              | W                | pattern/wrong-weekday |
+       | %G-W%W-%w %H:%M | 2040-W09-3 16:05 | pattern/wrong-weekday |
++      | %G-%W           | 2040-53          | pattern/invalid-date  |
+       | %s              | 0                | pattern/empty         |
+ 
+   Scenario: An empty text is rejected before matching

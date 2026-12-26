@@ -1124,6 +1124,7 @@ gives `2040-04-28 10:20:30`, the same as `d'aquí a 2 mesos`. By rule 8 (listed 
 - With `%H` and `%p`, an hour above 12 with PM is refused; an AM mark with such an hour is accepted and ignored.
 - Text of more than 1000 words, or with a run of more than 1000 blanks inside it, is refused. Pattern text may have 100000 characters.
 - `-0`, `+0` and `-1` (one digit with a sign) are seconds from the clock. Longer signed numbers keep their date meaning.
+- Spec change (owner decision 2f187fa5, `tools/spec-changes/DL-50.patch`): the DL-18 example `%G-%W` | `2040-53` (`spec/features/pattern-parsing/edges.feature`) moves from the accepted table to the refused table with `pattern/invalid-date`. A date text that names a week that does not exist is refused, for each pattern (same rule as EP-PAT-072). There is no special rule for a literal W before `%W`.
 ## DL-63 decisions
 
 - The scenario DG2-PAR-004 (`spec/features/reading-more/parsing.feature`) is @undecided by the owner (section 3). `tools/spec_enabled.sh` deselects it for DL-63 and expects 59 scenarios. Input: parse `2041-01-01 -0400 EST`. Answer of the scenario: `2041-01-01 10:04:00`. Answer of the library: `2041-01-01 04:00:00` (the offset alone decides the instant). No rule gives 10:04:00, so the library has no code for it.
