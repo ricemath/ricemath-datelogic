@@ -514,9 +514,9 @@ impl ZoneNames {
 
     /// Whether a zone other than a link of that name shows `abbr` in some period.
     pub fn uses_abbreviation(&self, abbr: &str) -> bool {
-        self.zones.iter().any(|z| {
-            !z.name.eq_ignore_ascii_case(abbr) && type_sequence(z).any(|t| t.abbr == abbr)
-        })
+        self.zones
+            .iter()
+            .any(|z| !z.name.eq_ignore_ascii_case(abbr) && type_sequence(z).any(|t| t.abbr == abbr))
     }
 
     /// Whether a zone that shows `abbr` in some period also has a period with the offset

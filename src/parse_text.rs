@@ -1427,7 +1427,11 @@ impl State<'_> {
             }
             Part::Keep(date) => self.wall_to_utc(at(date, time.unwrap_or(now_time))?, source)?,
         };
-        let source = if resolved.is_some() { &resolved } else { source };
+        let source = if resolved.is_some() {
+            &resolved
+        } else {
+            source
+        };
         let source_zone = match source {
             Some(Zone::Named { name, .. }) => Some(name.clone()),
             _ => None,
