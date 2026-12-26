@@ -132,8 +132,8 @@ func TestConfigClocks(t *testing.T) {
 	// 2024-03-31 02:30 does not exist in Paris (the clocks skip it).
 	rep = dl.Report{}
 	cfg.Set("FixedClock", "2024-03-31-02:30:00,Europe/Paris", noFiles, &rep)
-	if hasCode(rep, "invalid-zone") {
-		t.Logf("skipped time rejected: %v", rep.Diagnostics)
+	if !hasCode(rep, "invalid-zone") {
+		t.Errorf("a skipped wall time must be rejected: %v", rep.Diagnostics)
 	}
 	rep = dl.Report{}
 	cfg.Set("FixedClock", "now", noFiles, &rep)
