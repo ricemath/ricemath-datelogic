@@ -97,3 +97,23 @@ fn each_built_c_name_is_in_the_header() {
     }
     assert!(built >= 15);
 }
+
+#[test]
+fn a_c_name_that_is_not_in_the_header_and_not_open_fails_the_tool() {
+    let dir = std::env::temp_dir().join(format!("rm_surface_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let header = std::fs::read_to_string(root().join("capi/include/ricemath_datelogic.h")).unwrap();
+    let cut = header.replace(
+        "int32_t rm_datelogic_working_step(",
+        "int32_t rm_datelogic_gone(",
+    );
+    let copy = dir.join("h.h");
+    std::fs::write(&copy, cut).unwrap();
+    let out = python(&[
+        "tools/check_language_surface.py",
+        "--header",
+        copy.to_str().unwrap(),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("rm_datelogic_working_step"));
+}
