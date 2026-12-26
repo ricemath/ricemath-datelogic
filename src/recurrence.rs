@@ -50,6 +50,33 @@ impl Env {
 
     /// For a local time that the zone skips: the seconds to add to reach the first valid
     /// time. `None` when there is no zone or the time exists.
+    /// The seconds of a local time on the clock of the zone, counted as elapsed time. Without
+    /// a zone, or for a time that the zone skips, the local reading serves.
+    fn elapsed_of(&self, c: &Civil) -> Option<i64> {
+        use crate::zone::period::period_at_wall;
+        let wall = seconds_of(c)?;
+        let Some(zone) = self.zone.as_deref() else {
+            return Some(wall);
+        };
+        let wall = wall + self.gap_shift(c).unwrap_or(0);
+        Some(match period_at_wall(zone, wall, true) {
+            Ok(Some(period)) => wall - i64::from(period.utoff),
+            _ => wall,
+        })
+    }
+
+    /// The local reading of elapsed seconds: the inverse of [`Env::elapsed_of`].
+    fn wall_of_elapsed(&self, elapsed: i64) -> Option<i64> {
+        use crate::zone::period::period_at_utc;
+        let Some(zone) = self.zone.as_deref() else {
+            return Some(elapsed);
+        };
+        Some(match period_at_utc(zone, elapsed) {
+            Ok(Some(period)) => elapsed + i64::from(period.utoff),
+            _ => elapsed,
+        })
+    }
+
     fn gap_shift(&self, c: &Civil) -> Option<i64> {
         use crate::zone::period::period_at_wall;
         let zone = self.zone.as_deref()?;
@@ -739,8 +766,8 @@ impl Frequency {
             1 => c[0] * 12 + c[1] - 1,
             2 => week_start(day_of(c)?, env),
             3 => day_of(c)?,
-            4 => seconds_of(c)?.div_euclid(3600),
-            _ => seconds_of(c)?.div_euclid(60),
+            4 => env.elapsed_of(c)?.div_euclid(3600),
+            _ => env.elapsed_of(c)?.div_euclid(60),
         })
     }
 
@@ -793,6 +820,7 @@ impl Frequency {
         }
         let Some(start) = unit
             .checked_mul(if level == 4 { 3600 } else { 60 })
+            .and_then(|elapsed| env.wall_of_elapsed(elapsed))
             .and_then(civil_of_seconds)
         else {
             return out;
