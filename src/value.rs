@@ -21,6 +21,11 @@ impl Instant {
     ///
     /// # Errors
     /// [`Error::SetInvalidArguments`] when the year would be outside 1 to 9999.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/value.md#instant-from_epoch_seconds` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_epoch_seconds(seconds: i64) -> Result<Self> {
         calendar::civil_from_epoch(seconds)?;
         Ok(Self { seconds })
@@ -31,6 +36,12 @@ impl Instant {
     /// # Errors
     /// [`Error::ParseUnrecognized`] for another form, and [`Error::ParseInvalidDate`] for a date
     /// or time that does not exist.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/value.md#instant-parse_shown_utc` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: shown form set by the scenarios; no published source
     pub fn parse_shown_utc(text: &str) -> Result<Self> {
         let mut parts = text.split(' ');
         let (Some(date), Some(clock), Some(zone), None) =
@@ -60,11 +71,21 @@ impl Instant {
     }
 
     /// Epoch seconds of the instant.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/value.md#instant-epoch_seconds` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn epoch_seconds(self) -> i64 {
         self.seconds
     }
 
     /// The UTC fields `[year, month, day, hour, minute, second]`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/value.md#instant-utc_fields` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn utc_fields(self) -> [i64; 6] {
         calendar::civil_from_epoch(self.seconds).unwrap_or([1, 1, 1, 0, 0, 0])
     }

@@ -15,9 +15,9 @@ use crate::language::{PhraseKind, WordTable};
 use crate::parse_text::{Options, Parsed, Zone, parse_instant, read_clock_only};
 use crate::pattern::{Failure, parse_with_pattern};
 use crate::recurrence::{Env, Recurrence};
-use crate::settings::RepeatRange;
+use crate::settings::{Clock, RepeatRange};
 use crate::value::Instant;
-use crate::week::WeekRules;
+use crate::week::{WeekOneRule, WeekRules};
 use crate::zone::period::{fields_of, period_at_utc};
 
 /// The forms that a text session requires of a setting value, before the configuration reads
@@ -130,6 +130,12 @@ fn reason(error: &Error) -> &'static str {
 
 /// The words of the language that the configuration selects.
 fn words_of(config: &Config) -> WordTable {
+    let mut table = selected_words(config);
+    table.extra.native = true;
+    table
+}
+
+fn selected_words(config: &Config) -> WordTable {
     let name = config.get_text("language").unwrap_or_default();
     let full = match name.to_ascii_lowercase().as_str() {
         "fr" => "french",
@@ -227,6 +233,14 @@ fn phrase_of(
         .map(|english| (english, WordTable::english()))
 }
 
+/// A word `am` or `pm` in the text, alone or after a clock (`5:06pm`), in any letter case.
+fn has_english_ampm(text: &str) -> bool {
+    text.split_whitespace().any(|token| {
+        let mark = token.trim_start_matches(|c: char| c.is_ascii_digit() || c == ':');
+        mark.eq_ignore_ascii_case("am") || mark.eq_ignore_ascii_case("pm")
+    })
+}
+
 impl Default for TextSession {
     fn default() -> Self {
         Self::new()
@@ -238,7 +252,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#new` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-new` (definition).
     /// - Sources: none needed; see the method section.
     pub fn new() -> Self {
         Self {
@@ -252,7 +266,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#set` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-set` (definition).
     /// - Sources: none needed; see the method section.
     pub fn set(
         &mut self,
@@ -279,7 +293,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#load` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-load` (definition).
     /// - Sources: none needed; see the method section.
     pub fn load(&mut self, text: &str, files: &dyn Fn(&str) -> Result<String, FileError>) -> bool {
         let mut report = Report::default();
@@ -291,7 +305,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#get` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-get` (definition).
     /// - Sources: none needed; see the method section.
     pub fn get(&self, name: &str) -> Value {
         self.config
@@ -303,8 +317,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#read` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-read` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn read(&self, text: &str, options: &[&str]) -> Read {
         let mut chosen = Options::default();
         for name in options {
@@ -334,8 +349,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#read_bytes` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-read_bytes` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn read_bytes(&self, bytes: &[u8]) -> Read {
         if let Some(named) = self.bytes_encoding.as_deref() {
             return match crate::encoding::decode(named, bytes) {
@@ -376,8 +392,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#read_pattern` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-read_pattern` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn read_pattern(&self, pattern: &str, text: &str) -> Read {
         let ctx = self.config.context();
         match parse_with_pattern(pattern, text, ctx, &words_of(&self.config)) {
@@ -405,8 +422,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#read_onto` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-read_onto` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn read_onto(&self, base: &str, text: &str, time: bool) -> Read {
         let ctx = self.config.context();
         let own = words_of(&self.config);
@@ -421,6 +439,10 @@ impl TextSession {
             return Read::Refused("unrecognized");
         };
         if time {
+            // English `am` and `pm` are not words of some languages (Russian, Turkish).
+            if words.extra.refuse_english_ampm && has_english_ampm(&text) {
+                return Read::Refused("unrecognized");
+            }
             let now = parse_instant("now", ctx, &words, &options).map(|n| n.fields);
             if let Some(found) = now.ok().and_then(|n| read_clock_only(&text, n)) {
                 return match found {
@@ -470,7 +492,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#kept_read` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-kept_read` (definition).
     /// - Sources: none needed; see the method section.
     pub fn kept_read(&mut self, text: &str, options: &[&str]) -> Read {
         let record = self.read(text, options);
@@ -481,7 +503,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#kept_read_pattern` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-kept_read_pattern` (definition).
     /// - Sources: none needed; see the method section.
     pub fn kept_read_pattern(&mut self, pattern: &str, text: &str) -> Read {
         let record = self.read_pattern(pattern, text);
@@ -492,7 +514,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#kept_read_onto` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-kept_read_onto` (definition).
     /// - Sources: none needed; see the method section.
     pub fn kept_read_onto(&mut self, text: &str, time: bool) -> Read {
         let base = self.kept.clone().unwrap_or_else(|| "now".to_owned());
@@ -504,7 +526,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#kept_value` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-kept_value` (definition).
     /// - Sources: none needed; see the method section.
     pub fn kept_value(&self) -> Option<&str> {
         self.kept.as_deref()
@@ -514,8 +536,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#write` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-write` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn write(&self, date: &str, patterns: &[&str]) -> Vec<String> {
         let ctx = self.config.context();
         let words = words_of(&self.config);
@@ -530,6 +553,48 @@ impl TextSession {
                     .map_or(String::new(), |m| render(p, m, ctx, &words))
             })
             .collect()
+    }
+
+    /// The recurrence environment of the settings.
+    fn env(&self) -> Env {
+        let ctx = self.config.context();
+        let rule = WeekOneRule::parse(&self.config.get_text("weekonerule").unwrap_or_default())
+            .unwrap_or(WeekOneRule::January(4));
+        let rules = WeekRules::new(i64::from(ctx.first_weekday()), rule).unwrap_or_default();
+        let now = match ctx.clock() {
+            Clock::Fixed(c) | Clock::Running(c) => c.fields.map(i64::from),
+            _ => [2040, 2, 28, 10, 20, 30],
+        };
+        let range = match self
+            .config
+            .get_text("repeatrange")
+            .unwrap_or_default()
+            .as_str()
+        {
+            "year" => RepeatRange::Year,
+            "month" => RepeatRange::Month,
+            "week" => RepeatRange::Week,
+            "day" => RepeatRange::Day,
+            "all" => RepeatRange::All,
+            _ => RepeatRange::None,
+        };
+        let (first, last) = ctx.business_week();
+        let mut work_week = [false; 7];
+        for day in first..=last {
+            if let Some(slot) = work_week.get_mut(usize::from(day).wrapping_sub(1)) {
+                *slot = true;
+            }
+        }
+        Env {
+            rules,
+            now,
+            range,
+            zone: ctx.zone().map(str::to_owned),
+            work_week,
+            tomorrow_first: ctx.nearest_prefers_later(),
+            holidays: None,
+            search_limit: 100,
+        }
     }
 
     /// The business schedule of the settings: the working day and the working days of a week.
@@ -552,8 +617,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#duration` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-duration` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
         let mut parse = ParseOptions::default();
         for name in options {
@@ -569,15 +635,22 @@ impl TextSession {
             .filter(|w| !w.eq_ignore_ascii_case("and"))
             .collect();
         let own = words_of(&self.config);
-        let (text, words) = if own.extra.vocab.is_none() {
-            (
-                own.to_english_phrase(&joined.join(" ")),
-                WordTable::english(),
+        let schedule = self.schedule();
+        let value = if own.extra.vocab.is_none() {
+            // The translated phrase first; else the word table of the language reads it itself.
+            Interval::parse_words(
+                &own.to_english_phrase(&joined.join(" ")),
+                &parse,
+                &schedule,
+                &WordTable::english(),
             )
+            .or_else(|_| Interval::parse_words(&joined.join(" "), &parse, &schedule, &own))
+            .ok()?
         } else {
-            phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?
+            let (text, words) =
+                phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?;
+            Interval::parse_words(&text, &parse, &schedule, &words).ok()?
         };
-        let value = Interval::parse_words(&text, &parse, &self.schedule(), &words).ok()?;
         Some((value.field_text(), value.mode().name()))
     }
 
@@ -585,8 +658,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#duration_write` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-duration_write` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
         let schedule = self.schedule();
         let value = phrase_of(
@@ -615,24 +689,59 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#repeat` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-repeat` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
+        let own = words_of(&self.config);
+        if own.extra.vocab.is_none() {
+            // The translated phrase first; else the word table of the language reads it itself.
+            let first = self.repeat_with(
+                &own.to_english_phrase(text),
+                &WordTable::english(),
+                base,
+                start,
+                end,
+            );
+            return first.or_else(|| self.repeat_with(text, &own, base, start, end));
+        }
+        let (english, words) = phrase_of(&self.config, &own, text, PhraseKind::Date)?;
+        self.repeat_with(&english, &words, base, start, end)
+    }
+
+    fn repeat_with(
+        &self,
+        english: &str,
+        words: &WordTable,
+        base: &str,
+        start: &str,
+        end: &str,
+    ) -> Option<Vec<String>> {
         let ctx = self.config.context();
         let own = words_of(&self.config);
-        let (english, words) = if own.extra.vocab.is_none() {
-            (own.to_english_phrase(text), WordTable::english())
-        } else {
-            phrase_of(&self.config, &own, text, PhraseKind::Date)?
+        let day = |t: &str| -> Option<[i64; 6]> {
+            if let Some((text, words)) = phrase_of(&self.config, &own, t, PhraseKind::Date) {
+                if let Ok(p) = parse_instant(&text, ctx, &words, &Options::default()) {
+                    return Some(p.fields);
+                }
+            }
+            if let Ok(p) = parse_instant(t, ctx, &own, &Options::default()) {
+                return Some(p.fields);
+            }
+            // A plain `yyyy-mm-dd` limit is the start of that day.
+            let parts: Vec<i64> = t
+                .split('-')
+                .map(|p| p.parse().ok())
+                .collect::<Option<_>>()?;
+            let [y, m, d] = <[i64; 3]>::try_from(parts).ok()?;
+            Some([y, m, d, 0, 0, 0])
         };
         // A limit that is empty is the stored bound: the range of the setting `RepeatRange`.
         let limit = |t: &str| -> Option<Option<crate::recurrence::Civil>> {
             if t.is_empty() {
                 return Some(None);
             }
-            let (text, words) = phrase_of(&self.config, &own, t, PhraseKind::Date)?;
-            let parsed = parse_instant(&text, ctx, &words, &Options::default()).ok()?;
-            Some(Some(parsed.fields))
+            Some(Some(day(t)?))
         };
         let low = limit(start)?;
         let high = limit(end)?;
@@ -640,7 +749,7 @@ impl TextSession {
         let env = self.env();
         let mut recurrence = Recurrence::new();
         recurrence
-            .set_frequency_words(&english, &env, &words)
+            .set_frequency_words(english, &env, words)
             .ok()?;
         let dates = match recurrence.dates(
             low,
@@ -654,46 +763,6 @@ impl TextSession {
             Err(_) => return None,
         };
         Some(dates.iter().map(crate::recurrence::shown).collect())
-    }
-
-    /// The environment of recurrences and of the business calendar: the settings of the
-    /// configuration (work week, week rules, clock, zone).
-    fn env(&self) -> Env {
-        let ctx = self.config.context();
-        let rule = crate::week::WeekOneRule::parse(
-            &self.config.get_text("weekonerule").unwrap_or_default(),
-        )
-        .unwrap_or(crate::week::WeekOneRule::January(4));
-        let rules = WeekRules::new(i64::from(ctx.first_weekday()), rule).unwrap_or_default();
-        let now = match ctx.clock() {
-            crate::settings::Clock::Fixed(c) | crate::settings::Clock::Running(c) => {
-                c.fields.map(i64::from)
-            }
-            _ => [2040, 2, 28, 10, 20, 30],
-        };
-        let range = match self
-            .config
-            .get_text("repeatrange")
-            .unwrap_or_default()
-            .as_str()
-        {
-            "year" => RepeatRange::Year,
-            "month" => RepeatRange::Month,
-            "week" => RepeatRange::Week,
-            "day" => RepeatRange::Day,
-            "all" => RepeatRange::All,
-            _ => RepeatRange::None,
-        };
-        Env {
-            rules,
-            now,
-            range,
-            zone: ctx.zone().map(str::to_owned),
-            work_week: Env::MONDAY_TO_FRIDAY,
-            tomorrow_first: ctx.nearest_prefers_later(),
-            holidays: None,
-            search_limit: 100,
-        }
     }
 
     /// The business calendar of the settings and the holidays now in force.

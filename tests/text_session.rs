@@ -43,6 +43,37 @@ fn a_text_that_names_a_zone_is_written_in_that_zone() {
 }
 
 #[test]
+fn repeat_with_a_bad_phrase_or_limit_gives_no_dates_and_no_panic() {
+    let session = TextSession::new();
+    for (text, low, high) in [
+        ("", "2041-01-01", "2041-01-05"),
+        ("no such phrase", "2041-01-01", "2041-01-05"),
+        ("every day", "x", "2041-01-05"),
+        ("every day", "2041-01-01", "2041-13"),
+        ("every day", "", ""),
+    ] {
+        assert!(
+            session.repeat(text, low, low, high).is_none(),
+            "{text:?} {low:?}"
+        );
+    }
+}
+
+#[test]
+fn repeat_lists_the_dates_of_an_english_phrase() {
+    let session = TextSession::new();
+    let dates = session.repeat("every 3 days", "2041-10-28", "2041-10-28", "2041-11-05");
+    assert_eq!(
+        dates,
+        Some(vec![
+            "2041-10-28 00:00:00".to_owned(),
+            "2041-10-31 00:00:00".to_owned(),
+            "2041-11-03 00:00:00".to_owned(),
+        ])
+    );
+}
+
+#[test]
 fn repeat_gives_none_for_bad_text_and_never_panics() {
     let session = TextSession::new();
     assert!(session.repeat("", "", "x", "y").is_none());

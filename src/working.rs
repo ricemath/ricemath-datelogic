@@ -43,6 +43,11 @@ fn clock_seconds(text: &str) -> Option<i64> {
 
 impl Hours {
     /// The hours of the settings. A setting that cannot be read gives `09:00` to `17:00`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/working.md#hours-from_context` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_context(ctx: &Context) -> Self {
         if ctx.get("BusinessDayAllHours").is_ok_and(|v| v == "1") {
             return Self {
@@ -72,6 +77,11 @@ fn seconds_of(fields: [i64; 6]) -> i64 {
 }
 
 /// Whether a time is inside the working hours of a working day.
+///
+/// # References
+///
+/// - Method: `docs/methods/working.md#is_working_time` (definition).
+/// - Sources: none needed; see the method section.
 pub fn is_working_time(calendar: &Calendar, hours: Hours, fields: [i64; 6]) -> bool {
     let clock = seconds_of(fields);
     calendar.is_working_day(day_of(fields)) && (hours.start..=hours.end).contains(&clock)
@@ -128,6 +138,12 @@ fn forward(calendar: &Calendar, hours: Hours, fields: [i64; 6]) -> Result<[i64; 
 /// # Errors
 /// [`Error::ParseInvalidDate`] for fields that do not exist, [`Error::DatesOutOfRange`] when the
 /// result leaves the years 1 to 9999 or no working day is near.
+///
+/// # References
+///
+/// - Method: `docs/methods/working.md#step` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn step(
     calendar: &Calendar,
     hours: Hours,
@@ -178,6 +194,12 @@ pub fn step(
 /// # Errors
 /// [`Error::ParseInvalidDate`] for fields that do not exist, [`Error::DatesOutOfRange`] when no
 /// working day is found.
+///
+/// # References
+///
+/// - Method: `docs/methods/working.md#nearest` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn nearest(calendar: &Calendar, fields: [i64; 6], later: bool) -> Result<[i64; 6]> {
     epoch_from_fields(&fields).map_err(|_| Error::ParseInvalidDate)?;
     if calendar.is_working_day(day_of(fields)) {

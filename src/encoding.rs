@@ -80,8 +80,9 @@ fn utf32(bytes: &[u8], big: bool) -> Option<String> {
 ///
 /// # References
 ///
-/// - Method: `docs/methods/encoding.md#decode` (definition).
+/// - Method: `docs/methods/encoding.md#decode` (algorithm).
 /// - Sources: none needed; see the method section.
+/// - Gap: decoding rules and the single-byte tables are set by the scenarios; the tables were not checked against a published source here
 pub fn decode(name: &str, bytes: &[u8]) -> Option<String> {
     let n = canonical(name);
     match n.as_str() {

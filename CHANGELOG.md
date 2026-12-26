@@ -7,6 +7,10 @@ API.
 
 ## [0.1.0] - unreleased
 
+### Added
+
+- JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
+
 ### Changed
 
 - Settings edge cases (DL-51): a period clock reads a long or large third field as a fraction of the minute and cuts a fraction of the seconds; a language that the parser reads natively refuses English `now` and `1st`; `epoch N` is read in a language with a vocabulary; an ordinal word is never a holiday name.
