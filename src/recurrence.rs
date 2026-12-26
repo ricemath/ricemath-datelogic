@@ -632,7 +632,7 @@ impl Frequency {
         let in_month = f == 2 || (f <= 1 && !sel[1].is_zero());
         if f <= 2 {
             let max_week = if in_month { 5 } else { 53 };
-            if sel[2].has_span() || !sel[2].within(-max_week, max_week) {
+            if (sel[2].has_span() && !in_month) || !sel[2].within(-max_week, max_week) {
                 return Err(bad);
             }
             if sel[2].is_zero() {
