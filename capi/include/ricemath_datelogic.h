@@ -186,6 +186,20 @@ int32_t rm_datelogic_recurrence_set_upper(rm_datelogic_recurrence *handle, const
 /* and their number to `needed`; with too small a capacity nothing is written. */
 int32_t rm_datelogic_recurrence_recurrence_dates(const rm_datelogic_recurrence *handle, const rm_datelogic_settings *settings, const rm_datelogic_datetime *now, const rm_datelogic_datetime *low, const rm_datelogic_datetime *high, rm_datelogic_datetime *out, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
 
+/* `working::is_working_time`: writes 1 when the date-time is in the working week and the working */
+/* hours of the settings and no holiday. The calendar is built for the date-time. */
+int32_t rm_datelogic_working_is_working_time(const rm_datelogic_settings *handle, const rm_datelogic_datetime *value, int32_t *out, rm_datelogic_detail *detail);
+
+/* `working::nearest`: writes the nearest working day; `later` not 0 prefers the later day. */
+int32_t rm_datelogic_working_nearest(const rm_datelogic_settings *handle, const rm_datelogic_datetime *value, int32_t later, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `business_arith::add_business_in`: like `rm_datelogic_arithmetic_add_business`, with the */
+/* holidays and the working week of the settings. */
+int32_t rm_datelogic_business_arith_add_business_in(const rm_datelogic_settings *handle, const rm_datelogic_datetime *value, const rm_datelogic_difference *difference, int32_t kind, int32_t subtract, int64_t day_start, int64_t day_seconds, int64_t week_days, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `business_arith::invert_business_in`: the inverse of `add_business_in`. */
+int32_t rm_datelogic_business_arith_invert_business_in(const rm_datelogic_settings *handle, const rm_datelogic_datetime *value, const rm_datelogic_difference *difference, int32_t kind, int64_t day_start, int64_t day_seconds, int64_t week_days, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
 /* `edge_calendar::civil_fields`: reads `Y-M-D` or `Y-M-D h:m:s`. */
 int32_t rm_datelogic_edge_calendar_civil_fields(const uint8_t *text, size_t text_length, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
 
