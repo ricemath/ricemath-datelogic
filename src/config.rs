@@ -387,6 +387,8 @@ impl Config {
                 if seconds(s) >= seconds(e) {
                     return invalid(report);
                 }
+                // Working hours that are set replace the 24-hour working day.
+                let _ = next.set("businessdayallhours", "0");
                 self.ctx = next;
                 self.all_hours_text = None;
             }
