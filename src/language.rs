@@ -59,11 +59,27 @@ pub struct WordTable {
     pub extra: Extra,
 }
 
+/// A switch that does not count in the comparison of two word tables: a table of the default
+/// English equals a table of the named English.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DayPhrases(pub bool);
+
+impl PartialEq for DayPhrases {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for DayPhrases {}
+
 /// The words of a language that are neither months nor weekdays. Sources: Unicode CLDR 49.1.0,
 /// `dateFields.json` (relative days) and `ca-gregorian.json` (day periods); `Mittag` and the
 /// Swedish `kl` come from the scenarios.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Extra {
+    /// The English phrases `day after tomorrow` and `day before yesterday` are read. Set only
+    /// when the language is named in the configuration.
+    pub day_phrases: DayPhrases,
     /// The word for the day before today.
     pub yesterday: &'static str,
     /// The word for today.
@@ -123,8 +139,23 @@ pub struct Extra {
     pub hour_word: &'static str,
     /// The own word before a number that makes a time in the past (German `vor`).
     pub ago_before: &'static str,
+<<<<<<< HEAD
     /// Letters that can follow a day number in a date phrase (Dutch `1e oktober`). Empty: none.
     pub day_suffixes: &'static [&'static str],
+=======
+    /// A repeating event with `every` is read only when it names a weekday (Turkish).
+    pub every_needs_weekday: bool,
+    /// The own hour word after which a period separates hours and minutes (`godz. 17.06`).
+    pub period_hour_word: &'static str,
+    /// English `am` and `pm` are not words of the language: a text with them is refused.
+    pub refuse_english_ampm: bool,
+    /// The native wording is read (text sessions): the lists below come first.
+    pub native: bool,
+    /// Date words that only the native wording reads.
+    pub native_date_words: &'static [(&'static str, &'static str)],
+    /// Words that only the native wording reads.
+    pub native_words: &'static [(&'static str, &'static str)],
+>>>>>>> 7f31e90951ca846ca75a3d52989073b91edb0f16
     /// Words that mean `now` only when they are the whole text (Italian `ora`, which is also
     /// the word for `hour`).
     pub alone: &'static [(&'static str, &'static str)],
@@ -622,7 +653,7 @@ impl WordTable {
         if !e.rewrite {
             return Some(text.to_owned());
         }
-        let text = compose(text);
+        let text = compose_marks(text);
         let mut tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
         // `17 h 06` and `17 h` are the clock readings `17h06` and `17h`.
         let mark = e.hour_mark;
@@ -808,15 +839,16 @@ impl WordTable {
     /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn words_to_english(&self, tokens: &[String], phrase: Phrase) -> Vec<String> {
         let e = &self.extra;
-        if e.words.is_empty() && e.date_words.is_empty() {
+        if e.words.is_empty() && e.date_words.is_empty() && e.native_words.is_empty() {
             return tokens.to_vec();
         }
         let is_number =
             |t: &str| !t.is_empty() && t.len() <= 3 && t.bytes().all(|b| b.is_ascii_digit());
-        let tables: &[&[(&str, &str)]] = if phrase == Phrase::Date {
-            &[e.date_words, e.words]
-        } else {
-            &[e.words]
+        let tables: &[&[(&str, &str)]] = match (phrase == Phrase::Date, e.native) {
+            (true, true) => &[e.native_date_words, e.date_words, e.native_words, e.words],
+            (true, false) => &[e.date_words, e.words],
+            (false, true) => &[e.native_words, e.words],
+            (false, false) => &[e.words],
         };
         let mut tokens: Vec<String> = tokens.to_vec();
         if phrase == Phrase::Date {
@@ -824,6 +856,13 @@ impl WordTable {
         }
         let tokens = tokens.as_slice();
         let folded: Vec<String> = tokens.iter().map(|t| fold(t)).collect();
+        if e.refuse_english_ampm
+            && phrase == Phrase::Date
+            && folded.iter().any(|t| matches!(t.as_str(), "am" | "pm"))
+        {
+            return vec!["unrecognized".to_owned(), "word".to_owned()];
+        }
+        let mut period_at: Option<usize> = None;
         let mut out: Vec<String> = Vec::new();
         let mut afternoon: Option<String> = None;
         let mut i = 0;
@@ -833,6 +872,27 @@ impl WordTable {
                     let parts: Vec<String> = native.split(' ').map(fold).collect();
                     let end = i + parts.len();
                     if end <= tokens.len() && folded[i..end] == parts[..] {
+                        // `saat` after a count is a unit; a dropped word only ends a text.
+                        let table_is_date = phrase == Phrase::Date
+                            && (std::ptr::eq(*table, e.date_words)
+                                || std::ptr::eq(*table, e.native_date_words));
+                        if table_is_date
+                            && ((*english == "at" && out.last().is_some_and(|p| is_number(p)))
+                                || (english.is_empty() && end != tokens.len()))
+                        {
+                            continue;
+                        }
+                        // `5:06 дня` is the afternoon.
+                        if phrase == Phrase::Date
+                            && !e.pm_unit.is_empty()
+                            && fold(e.pm_unit) == parts.join(" ")
+                            && end == tokens.len()
+                            && out.last().is_some_and(|p| p.contains(':'))
+                        {
+                            out.push("pm".to_owned());
+                            i = end;
+                            continue 'next;
+                        }
                         let hour = out.last().filter(|p| is_number(p)).cloned();
                         // A number is an hour only after `at`: `3 дня позже` is a duration.
                         let after_at = out.len() >= 2 && out[out.len() - 2] == "at";
@@ -845,12 +905,22 @@ impl WordTable {
                                 .filter(|h| h.parse::<i64>().is_ok_and(|n| (1..=12).contains(&n)));
                         }
                         out.extend(english.split_whitespace().map(str::to_owned));
+                        if !e.period_hour_word.is_empty()
+                            && fold(e.period_hour_word) == parts.join(" ")
+                        {
+                            period_at = Some(out.len());
+                        }
                         i = end;
                         continue 'next;
                     }
                 }
             }
             let token = &tokens[i];
+            // The ordinal mark of a day number (`1-е`).
+            let token = match token.split_once('-') {
+                Some((d, mark)) if is_number(d) && matches!(mark, "е" | "й" | "го") => d,
+                _ => token.as_str(),
+            };
             let bare = token.strip_suffix('.').filter(|d| is_number(d));
             if let Some(day) = self.day_without_suffix(token) {
                 out.push(day);
@@ -860,6 +930,52 @@ impl WordTable {
             out.push(bare.unwrap_or(token).to_owned());
             i += 1;
         }
+        // A unit with no number before `ago` counts one (`год назад`).
+        if out.len() == 2
+            && out[1] == "ago"
+            && matches!(
+                out[0].as_str(),
+                "year" | "month" | "week" | "day" | "hour" | "minute" | "second"
+            )
+        {
+            out.insert(0, "1".to_owned());
+        }
+        // After the hour word of the language, a period separates hours and minutes.
+        if let Some(at) = period_at {
+            if let Some(item) = out.get_mut(at) {
+                let parts: Vec<&str> = item.split('.').collect();
+                if (2..=3).contains(&parts.len())
+                    && parts.iter().all(|p| {
+                        (1..=2).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit())
+                    })
+                {
+                    *item = parts.join(":");
+                }
+            }
+        }
+        // `at 17 hours`: the hour word after the hour is dropped.
+        if phrase == Phrase::Date
+            && out.len() >= 3
+            && out[out.len() - 3] == "at"
+            && is_number(&out[out.len() - 2])
+            && out[out.len() - 1] == "hours"
+        {
+            out.pop();
+            let at = out.len() - 1;
+            out[at] = format!("{}:00", out[at]);
+        }
+        // A day period before the time (`sabah 5:06`) goes after it.
+        if phrase == Phrase::Date {
+            for i in 0..out.len().saturating_sub(1) {
+                if matches!(out[i].as_str(), "am" | "pm")
+                    && out[i + 1].contains(':')
+                    && (i == 0 || out[i - 1] != "at")
+                {
+                    out.swap(i, i + 1);
+                    break;
+                }
+            }
+        }
         if out.len() > 1 && out[0] == "ago" {
             out.remove(0);
             out.push("ago".to_owned());
@@ -868,11 +984,21 @@ impl WordTable {
             out[0] = "in".to_owned();
         }
         if out.len() > 2
-            && out[0] == "last"
+            && matches!(
+                out[0].as_str(),
+                "last" | "first" | "second" | "third" | "fourth" | "fifth"
+            )
             && self.weekday_of(&out[1]).is_some()
             && (self.month_of(&out[2]).is_some() || matches!(out[2].as_str(), "every" | "each"))
         {
             out.insert(2, "of".to_owned());
+        }
+        if phrase == Phrase::Frequency
+            && e.every_needs_weekday
+            && out.iter().any(|t| t == "every")
+            && !out.iter().any(|t| self.weekday_of(t).is_some())
+        {
+            return Vec::new();
         }
         if phrase == Phrase::Frequency {
             const DAYS: [&str; 7] = [
@@ -1181,6 +1307,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_combining_mark_composes_with_its_letter_and_odd_input_stays() {
+        assert_eq!(compose_marks("e\u{301}"), "é");
+        assert_eq!(compose_marks("x\u{301}"), "x\u{301}");
+        assert_eq!(compose_marks("\u{301}"), "\u{301}");
+        assert_eq!(compose_marks(""), "");
+        assert_eq!(fold("S\u{327}ubat"), fold("şubat"));
+    }
+
+    #[test]
+    fn a_text_with_english_am_or_pm_is_refused_in_russian_and_turkish() {
+        let words = |t: &str| t.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
+        for name in ["Russian", "Turkish"] {
+            let table = WordTable::selected(name);
+            let out = table.words_to_english(&words("5:06 pm"), Phrase::Date);
+            assert_ne!(out, words("5:06 pm"), "{name}");
+        }
+    }
+
+    #[test]
     fn phrases_become_english_words_and_bad_input_never_panics() {
         let words = |t: &str| t.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
         let polish = WordTable::selected("Polish");
@@ -1275,40 +1420,264 @@ const FOREIGN: &[&str] = &[
     "from",
 ];
 
-/// The text with a letter and a following combining mark joined to the composed letter
-/// (`e` and U+0301 give `é`). A mark that has no composed letter is kept.
-fn compose(text: &str) -> String {
+/// Letter, combining mark and the composed letter (canonical equivalence of the letters of the
+/// supported languages).
+const COMPOSED: [(char, char, char); 239] = [
+    ('a', '\u{0300}', 'à'),
+    ('a', '\u{0301}', 'á'),
+    ('a', '\u{0302}', 'â'),
+    ('a', '\u{0303}', 'ã'),
+    ('a', '\u{0306}', 'ă'),
+    ('a', '\u{0307}', 'ȧ'),
+    ('a', '\u{0308}', 'ä'),
+    ('a', '\u{0328}', 'ą'),
+    ('a', '\u{030c}', 'ǎ'),
+    ('b', '\u{0307}', 'ḃ'),
+    ('c', '\u{0301}', 'ć'),
+    ('c', '\u{0302}', 'ĉ'),
+    ('c', '\u{0307}', 'ċ'),
+    ('c', '\u{0327}', 'ç'),
+    ('c', '\u{030c}', 'č'),
+    ('d', '\u{0307}', 'ḋ'),
+    ('d', '\u{0327}', 'ḑ'),
+    ('d', '\u{030c}', 'ď'),
+    ('e', '\u{0300}', 'è'),
+    ('e', '\u{0301}', 'é'),
+    ('e', '\u{0302}', 'ê'),
+    ('e', '\u{0303}', 'ẽ'),
+    ('e', '\u{0306}', 'ĕ'),
+    ('e', '\u{0307}', 'ė'),
+    ('e', '\u{0308}', 'ë'),
+    ('e', '\u{0327}', 'ȩ'),
+    ('e', '\u{0328}', 'ę'),
+    ('e', '\u{030c}', 'ě'),
+    ('f', '\u{0307}', 'ḟ'),
+    ('g', '\u{0301}', 'ǵ'),
+    ('g', '\u{0302}', 'ĝ'),
+    ('g', '\u{0306}', 'ğ'),
+    ('g', '\u{0307}', 'ġ'),
+    ('g', '\u{0327}', 'ģ'),
+    ('g', '\u{030c}', 'ǧ'),
+    ('h', '\u{0302}', 'ĥ'),
+    ('h', '\u{0307}', 'ḣ'),
+    ('h', '\u{0308}', 'ḧ'),
+    ('h', '\u{0327}', 'ḩ'),
+    ('h', '\u{030c}', 'ȟ'),
+    ('i', '\u{0300}', 'ì'),
+    ('i', '\u{0301}', 'í'),
+    ('i', '\u{0302}', 'î'),
+    ('i', '\u{0303}', 'ĩ'),
+    ('i', '\u{0306}', 'ĭ'),
+    ('i', '\u{0308}', 'ï'),
+    ('i', '\u{0328}', 'į'),
+    ('i', '\u{030c}', 'ǐ'),
+    ('j', '\u{0302}', 'ĵ'),
+    ('j', '\u{030c}', 'ǰ'),
+    ('k', '\u{0301}', 'ḱ'),
+    ('k', '\u{0327}', 'ķ'),
+    ('k', '\u{030c}', 'ǩ'),
+    ('l', '\u{0301}', 'ĺ'),
+    ('l', '\u{0327}', 'ļ'),
+    ('l', '\u{030c}', 'ľ'),
+    ('m', '\u{0301}', 'ḿ'),
+    ('m', '\u{0307}', 'ṁ'),
+    ('n', '\u{0300}', 'ǹ'),
+    ('n', '\u{0301}', 'ń'),
+    ('n', '\u{0303}', 'ñ'),
+    ('n', '\u{0307}', 'ṅ'),
+    ('n', '\u{0327}', 'ņ'),
+    ('n', '\u{030c}', 'ň'),
+    ('o', '\u{0300}', 'ò'),
+    ('o', '\u{0301}', 'ó'),
+    ('o', '\u{0302}', 'ô'),
+    ('o', '\u{0303}', 'õ'),
+    ('o', '\u{0306}', 'ŏ'),
+    ('o', '\u{0307}', 'ȯ'),
+    ('o', '\u{0308}', 'ö'),
+    ('o', '\u{0328}', 'ǫ'),
+    ('o', '\u{030c}', 'ǒ'),
+    ('p', '\u{0301}', 'ṕ'),
+    ('p', '\u{0307}', 'ṗ'),
+    ('r', '\u{0301}', 'ŕ'),
+    ('r', '\u{0307}', 'ṙ'),
+    ('r', '\u{0327}', 'ŗ'),
+    ('r', '\u{030c}', 'ř'),
+    ('s', '\u{0301}', 'ś'),
+    ('s', '\u{0302}', 'ŝ'),
+    ('s', '\u{0307}', 'ṡ'),
+    ('s', '\u{0327}', 'ş'),
+    ('s', '\u{030c}', 'š'),
+    ('t', '\u{0307}', 'ṫ'),
+    ('t', '\u{0308}', 'ẗ'),
+    ('t', '\u{0327}', 'ţ'),
+    ('t', '\u{030c}', 'ť'),
+    ('u', '\u{0300}', 'ù'),
+    ('u', '\u{0301}', 'ú'),
+    ('u', '\u{0302}', 'û'),
+    ('u', '\u{0303}', 'ũ'),
+    ('u', '\u{0306}', 'ŭ'),
+    ('u', '\u{0308}', 'ü'),
+    ('u', '\u{0328}', 'ų'),
+    ('u', '\u{030c}', 'ǔ'),
+    ('v', '\u{0303}', 'ṽ'),
+    ('w', '\u{0300}', 'ẁ'),
+    ('w', '\u{0301}', 'ẃ'),
+    ('w', '\u{0302}', 'ŵ'),
+    ('w', '\u{0307}', 'ẇ'),
+    ('w', '\u{0308}', 'ẅ'),
+    ('x', '\u{0307}', 'ẋ'),
+    ('x', '\u{0308}', 'ẍ'),
+    ('y', '\u{0300}', 'ỳ'),
+    ('y', '\u{0301}', 'ý'),
+    ('y', '\u{0302}', 'ŷ'),
+    ('y', '\u{0303}', 'ỹ'),
+    ('y', '\u{0307}', 'ẏ'),
+    ('y', '\u{0308}', 'ÿ'),
+    ('z', '\u{0301}', 'ź'),
+    ('z', '\u{0302}', 'ẑ'),
+    ('z', '\u{0307}', 'ż'),
+    ('z', '\u{030c}', 'ž'),
+    ('A', '\u{0300}', 'À'),
+    ('A', '\u{0301}', 'Á'),
+    ('A', '\u{0302}', 'Â'),
+    ('A', '\u{0303}', 'Ã'),
+    ('A', '\u{0306}', 'Ă'),
+    ('A', '\u{0307}', 'Ȧ'),
+    ('A', '\u{0308}', 'Ä'),
+    ('A', '\u{0328}', 'Ą'),
+    ('A', '\u{030c}', 'Ǎ'),
+    ('B', '\u{0307}', 'Ḃ'),
+    ('C', '\u{0301}', 'Ć'),
+    ('C', '\u{0302}', 'Ĉ'),
+    ('C', '\u{0307}', 'Ċ'),
+    ('C', '\u{0327}', 'Ç'),
+    ('C', '\u{030c}', 'Č'),
+    ('D', '\u{0307}', 'Ḋ'),
+    ('D', '\u{0327}', 'Ḑ'),
+    ('D', '\u{030c}', 'Ď'),
+    ('E', '\u{0300}', 'È'),
+    ('E', '\u{0301}', 'É'),
+    ('E', '\u{0302}', 'Ê'),
+    ('E', '\u{0303}', 'Ẽ'),
+    ('E', '\u{0306}', 'Ĕ'),
+    ('E', '\u{0307}', 'Ė'),
+    ('E', '\u{0308}', 'Ë'),
+    ('E', '\u{0327}', 'Ȩ'),
+    ('E', '\u{0328}', 'Ę'),
+    ('E', '\u{030c}', 'Ě'),
+    ('F', '\u{0307}', 'Ḟ'),
+    ('G', '\u{0301}', 'Ǵ'),
+    ('G', '\u{0302}', 'Ĝ'),
+    ('G', '\u{0306}', 'Ğ'),
+    ('G', '\u{0307}', 'Ġ'),
+    ('G', '\u{0327}', 'Ģ'),
+    ('G', '\u{030c}', 'Ǧ'),
+    ('H', '\u{0302}', 'Ĥ'),
+    ('H', '\u{0307}', 'Ḣ'),
+    ('H', '\u{0308}', 'Ḧ'),
+    ('H', '\u{0327}', 'Ḩ'),
+    ('H', '\u{030c}', 'Ȟ'),
+    ('I', '\u{0300}', 'Ì'),
+    ('I', '\u{0301}', 'Í'),
+    ('I', '\u{0302}', 'Î'),
+    ('I', '\u{0303}', 'Ĩ'),
+    ('I', '\u{0306}', 'Ĭ'),
+    ('I', '\u{0307}', 'İ'),
+    ('I', '\u{0308}', 'Ï'),
+    ('I', '\u{0328}', 'Į'),
+    ('I', '\u{030c}', 'Ǐ'),
+    ('J', '\u{0302}', 'Ĵ'),
+    ('K', '\u{0301}', 'Ḱ'),
+    ('K', '\u{0327}', 'Ķ'),
+    ('K', '\u{030c}', 'Ǩ'),
+    ('L', '\u{0301}', 'Ĺ'),
+    ('L', '\u{0327}', 'Ļ'),
+    ('L', '\u{030c}', 'Ľ'),
+    ('M', '\u{0301}', 'Ḿ'),
+    ('M', '\u{0307}', 'Ṁ'),
+    ('N', '\u{0300}', 'Ǹ'),
+    ('N', '\u{0301}', 'Ń'),
+    ('N', '\u{0303}', 'Ñ'),
+    ('N', '\u{0307}', 'Ṅ'),
+    ('N', '\u{0327}', 'Ņ'),
+    ('N', '\u{030c}', 'Ň'),
+    ('O', '\u{0300}', 'Ò'),
+    ('O', '\u{0301}', 'Ó'),
+    ('O', '\u{0302}', 'Ô'),
+    ('O', '\u{0303}', 'Õ'),
+    ('O', '\u{0306}', 'Ŏ'),
+    ('O', '\u{0307}', 'Ȯ'),
+    ('O', '\u{0308}', 'Ö'),
+    ('O', '\u{0328}', 'Ǫ'),
+    ('O', '\u{030c}', 'Ǒ'),
+    ('P', '\u{0301}', 'Ṕ'),
+    ('P', '\u{0307}', 'Ṗ'),
+    ('R', '\u{0301}', 'Ŕ'),
+    ('R', '\u{0307}', 'Ṙ'),
+    ('R', '\u{0327}', 'Ŗ'),
+    ('R', '\u{030c}', 'Ř'),
+    ('S', '\u{0301}', 'Ś'),
+    ('S', '\u{0302}', 'Ŝ'),
+    ('S', '\u{0307}', 'Ṡ'),
+    ('S', '\u{0327}', 'Ş'),
+    ('S', '\u{030c}', 'Š'),
+    ('T', '\u{0307}', 'Ṫ'),
+    ('T', '\u{0327}', 'Ţ'),
+    ('T', '\u{030c}', 'Ť'),
+    ('U', '\u{0300}', 'Ù'),
+    ('U', '\u{0301}', 'Ú'),
+    ('U', '\u{0302}', 'Û'),
+    ('U', '\u{0303}', 'Ũ'),
+    ('U', '\u{0306}', 'Ŭ'),
+    ('U', '\u{0308}', 'Ü'),
+    ('U', '\u{0328}', 'Ų'),
+    ('U', '\u{030c}', 'Ǔ'),
+    ('V', '\u{0303}', 'Ṽ'),
+    ('W', '\u{0300}', 'Ẁ'),
+    ('W', '\u{0301}', 'Ẃ'),
+    ('W', '\u{0302}', 'Ŵ'),
+    ('W', '\u{0307}', 'Ẇ'),
+    ('W', '\u{0308}', 'Ẅ'),
+    ('X', '\u{0307}', 'Ẋ'),
+    ('X', '\u{0308}', 'Ẍ'),
+    ('Y', '\u{0300}', 'Ỳ'),
+    ('Y', '\u{0301}', 'Ý'),
+    ('Y', '\u{0302}', 'Ŷ'),
+    ('Y', '\u{0303}', 'Ỹ'),
+    ('Y', '\u{0307}', 'Ẏ'),
+    ('Y', '\u{0308}', 'Ÿ'),
+    ('Z', '\u{0301}', 'Ź'),
+    ('Z', '\u{0302}', 'Ẑ'),
+    ('Z', '\u{0307}', 'Ż'),
+    ('Z', '\u{030c}', 'Ž'),
+    ('и', '\u{0300}', 'ѝ'),
+    ('и', '\u{0306}', 'й'),
+    ('и', '\u{0308}', 'ӥ'),
+    ('И', '\u{0300}', 'Ѝ'),
+    ('И', '\u{0306}', 'Й'),
+    ('И', '\u{0308}', 'Ӥ'),
+    ('е', '\u{0300}', 'ѐ'),
+    ('е', '\u{0306}', 'ӗ'),
+    ('е', '\u{0308}', 'ё'),
+    ('Е', '\u{0300}', 'Ѐ'),
+    ('Е', '\u{0306}', 'Ӗ'),
+    ('Е', '\u{0308}', 'Ё'),
+];
+
+/// The text with each letter and following combining mark replaced by the composed letter.
+pub(crate) fn compose_marks(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        let joined = out.chars().last().and_then(|base| {
-            let composed = match (base, c) {
-                ('a', '\u{300}') => 'à',
-                ('e', '\u{300}') => 'è',
-                ('i', '\u{300}') => 'ì',
-                ('o', '\u{300}') => 'ò',
-                ('u', '\u{300}') => 'ù',
-                ('a', '\u{301}') => 'á',
-                ('e', '\u{301}') => 'é',
-                ('i', '\u{301}') => 'í',
-                ('o', '\u{301}') => 'ó',
-                ('u', '\u{301}') => 'ú',
-                ('a', '\u{302}') => 'â',
-                ('e', '\u{302}') => 'ê',
-                ('i', '\u{302}') => 'î',
-                ('o', '\u{302}') => 'ô',
-                ('u', '\u{302}') => 'û',
-                ('e', '\u{308}') => 'ë',
-                ('i', '\u{308}') => 'ï',
-                ('u', '\u{308}') => 'ü',
-                ('c', '\u{327}') => 'ç',
-                ('n', '\u{303}') => 'ñ',
-                _ => return None,
-            };
-            Some(composed)
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        let composed = chars.peek().and_then(|m| {
+            COMPOSED
+                .iter()
+                .find(|(b, mark, _)| *b == c && mark == m)
+                .map(|(_, _, done)| *done)
         });
-        if let Some(composed) = joined {
-            out.pop();
-            out.push(composed);
+        if let Some(done) = composed {
+            chars.next();
+            out.push(done);
         } else {
             out.push(c);
         }
@@ -1320,6 +1689,8 @@ fn compose(text: &str) -> String {
 pub(crate) fn fold(word: &str) -> String {
     word.chars()
         .flat_map(char::to_lowercase)
+        // A separate combining mark reads like the composed letter (canonical equivalence).
+        .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
         .map(|c| match c {
             'à' | 'á' | 'â' | 'ä' | 'ą' => 'a',
             'è' | 'é' | 'ê' | 'ë' | 'ę' => 'e',
@@ -1330,6 +1701,8 @@ pub(crate) fn fold(word: &str) -> String {
             'ś' | 'ş' => 's',
             'ğ' => 'g',
             'ł' => 'l',
+            'й' => 'и',
+            'ё' => 'е',
             'ż' | 'ź' | 'ž' => 'z',
             'ń' | 'ñ' => 'n',
             '’' => '\'',

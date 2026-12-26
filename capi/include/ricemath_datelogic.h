@@ -220,7 +220,7 @@ int32_t rm_datelogic_edge_calendar_shown(const rm_datelogic_datetime *value, int
 
 /* `edge_calendar::ordinal_date`: `found` is 0 when there is no such day; `has_fraction` is 1 */
 /* when the day number has a fraction. */
-int32_t rm_datelogic_edge_calendar_ordinal_date(int64_t year, f64 day, rm_datelogic_datetime *out, int32_t *found, int32_t *has_fraction, rm_datelogic_detail *detail);
+int32_t rm_datelogic_edge_calendar_ordinal_date(int64_t year, double day, rm_datelogic_datetime *out, int32_t *found, int32_t *has_fraction, rm_datelogic_detail *detail);
 
 /* `edge_calendar::numbered_day`: `found` is 0 when the number has no date. */
 int32_t rm_datelogic_edge_calendar_numbered_day(int64_t number, rm_datelogic_datetime *out, int32_t *found, rm_datelogic_detail *detail);
@@ -372,7 +372,7 @@ int32_t rm_datelogic_date_set_datevalue_fields_in(const rm_datelogic_datevalue *
 
 /* Makes a calendar handle from a copy of the settings. `now` is the present time, an argument. */
 /* Free it with `rm_datelogic_business_calendar_free`. */
-int32_t rm_datelogic_business_calendar_new(const handles::rm_datelogic_settings *settings, const rm_datelogic_datetime *now, rm_datelogic_business_calendar * *out, rm_datelogic_detail *detail);
+int32_t rm_datelogic_business_calendar_new(const rm_datelogic_settings *settings, const rm_datelogic_datetime *now, rm_datelogic_business_calendar * *out, rm_datelogic_detail *detail);
 
 /* Frees a calendar handle. */
 int32_t rm_datelogic_business_calendar_free(rm_datelogic_business_calendar *handle, rm_datelogic_detail *detail);
@@ -468,6 +468,55 @@ int32_t rm_datelogic_parse_text_read_time_text(const uint8_t *text, size_t text_
 /* `RM_DATELOGIC_PATTERN_INVALID_REGEX`; a text that does not match gives reason */
 /* `RM_DATELOGIC_PATTERN_NO_MATCH`; any other error gives the number of the error. */
 int32_t rm_datelogic_pattern_parse_with_pattern(const rm_datelogic_settings *handle, const uint8_t *pattern, size_t pattern_length, const uint8_t *text, size_t text_length, int64_t *out_utc, int64_t *out_offset, rm_datelogic_detail *detail);
+
+/* `Recurrence::frequency_text`: the frequency text of the handle (empty when none is set). */
+int32_t rm_datelogic_recurrence_recurrence_frequency_text(const rm_datelogic_recurrence *handle, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Recurrence::describe`: the description of the recurrence. */
+int32_t rm_datelogic_recurrence_recurrence_describe(const rm_datelogic_recurrence *handle, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Recurrence::modifier_text`: the modifiers, joined with a comma. */
+int32_t rm_datelogic_recurrence_recurrence_modifier_text(const rm_datelogic_recurrence *handle, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Recurrence::nth`: the date number `n`. `found` is 1 and `out` is written, or `found` is 0 */
+/* when there is no such date. `now` is the present time, an argument. */
+int32_t rm_datelogic_recurrence_recurrence_nth(const rm_datelogic_recurrence *handle, const rm_datelogic_settings *settings, const rm_datelogic_datetime *now, int64_t n, rm_datelogic_datetime *out, int32_t *found, rm_datelogic_detail *detail);
+
+/* `Frequency::parse`: returns status 0 when the text is a frequency, and the error otherwise. */
+int32_t rm_datelogic_recurrence_frequency_parse(const uint8_t *text, size_t text_length, rm_datelogic_detail *detail);
+
+/* `Frequency::text`: the standard form of a frequency text. */
+int32_t rm_datelogic_recurrence_frequency_text(const uint8_t *text, size_t text_length, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Frequency::is_fixed_date`: writes 1 or 0 for a frequency text. */
+int32_t rm_datelogic_recurrence_frequency_is_fixed_date(const uint8_t *text, size_t text_length, int32_t *out, rm_datelogic_detail *detail);
+
+/* `recurrence::shown`: the text `YYYY-MM-DD HH:MM:SS` of a date-time struct. */
+int32_t rm_datelogic_recurrence_shown(const rm_datelogic_datetime *value, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `settings::Context::get`: the text of a setting by its name. */
+int32_t rm_datelogic_settings_context_get(const rm_datelogic_settings *handle, const uint8_t *name, size_t name_length, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `settings::Context::first_weekday`: writes the number 1 to 7. */
+int32_t rm_datelogic_settings_context_first_weekday(const rm_datelogic_settings *handle, int32_t *out, rm_datelogic_detail *detail);
+
+/* `settings::Context::us_order`: writes 1 or 0. */
+int32_t rm_datelogic_settings_context_us_order(const rm_datelogic_settings *handle, int32_t *out, rm_datelogic_detail *detail);
+
+/* `settings::Context::all_hours`: writes 1 or 0. */
+int32_t rm_datelogic_settings_context_all_hours(const rm_datelogic_settings *handle, int32_t *out, rm_datelogic_detail *detail);
+
+/* `settings::Context::nearest_prefers_later`: writes 1 or 0. */
+int32_t rm_datelogic_settings_context_nearest_prefers_later(const rm_datelogic_settings *handle, int32_t *out, rm_datelogic_detail *detail);
+
+/* `zone_events::seconds_of`: the local seconds of a date-time struct. */
+int32_t rm_datelogic_zone_events_seconds_of(const rm_datelogic_datetime *value, int64_t *out, rm_datelogic_detail *detail);
+
+/* `zone_events::fields_from`: the date-time struct of local seconds. */
+int32_t rm_datelogic_zone_events_fields_from(int64_t seconds, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `text_session::shown`: the text `YYYY-MM-DD hh:mm:ss` of a date-time struct. */
+int32_t rm_datelogic_text_session_shown(const rm_datelogic_datetime *value, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
 
 #ifdef __cplusplus
 }

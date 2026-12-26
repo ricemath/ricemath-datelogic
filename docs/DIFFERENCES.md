@@ -1075,7 +1075,7 @@ Calls that are not certain (reason in brackets):
 
 - Rejected working-day words (not in any list; `Werktage` also includes Saturday in Germany): DE-DUR-017/018, ES-DUR-017/018, CA-DUR-017, PT-DUR-017, NO-DUR-017, PL-DUR-017, TR-DUR-017, FI-DUR-017/018, FR-DUR-018.
 - Rejected although a native speaker uses them daily: DE täglich, alle 3 Tage, kommenden, vorigen; NL aanstaande, iedere dag; FI kuluttua, seuraava; PT daqui a, atrás, semana que vem, ano que vem, todos os dias; ES todos los días, antes de ayer; IT tutti i giorni, ieri l'altro; RU ежедневно; SV var tredje dag; all Polish and Turkish repetitions.
-- Accepted although one part is not listed exactly: EN day after tomorrow and day before yesterday (CLDR English has no such phrase); NO idag, imorgen, igår; DA/NO/SV overmorgen, forgårs, övermorgon, förrgår without the preposition; SV förra måndagen; RO luni viitoare; CA vinent (CLDR has it only for a quarter); NO sist (CLDR short form "sist man.").
+- Accepted although one part is not listed exactly: NO idag, imorgen, igår; DA/NO/SV overmorgen, forgårs, övermorgon, förrgår without the preposition; SV förra måndagen; RO luni viitoare; CA vinent (CLDR has it only for a quarter); NO sist (CLDR short form "sist man.").
 
 ### DL-64 correction: short-year setting 0 in leap-year requests
 
@@ -1135,3 +1135,10 @@ gives `2040-04-28 10:20:30`, the same as `d'aquí a 2 mesos`. By rule 8 (listed 
 
 - The scenario DG2-PAR-004 (`spec/features/reading-more/parsing.feature`) is @undecided by the owner (section 3). `tools/spec_enabled.sh` deselects it for DL-63 and expects 59 scenarios. Input: parse `2041-01-01 -0400 EST`. Answer of the scenario: `2041-01-01 10:04:00`. Answer of the library: `2041-01-01 04:00:00` (the offset alone decides the instant). No rule gives 10:04:00, so the library has no code for it.
 - A label after an offset that a zone shows as an abbreviation, but with a different offset (`+0900 EST`), is `parse/invalid-in-zone`. A bare zone name there (`+0900 MET`) is not recognized (`value/no-value`).
+
+## DL-62 part 3: decisions of the recurrence session
+
+- A rule of an `edge.session` recurrence is in the numeric form; a phrase is refused there (REC-LIM-027, -030, -031).
+- With the range setting `none`, no stored limit and no temporary limit, a rule that is not a fixed date lists nothing (REC-LIM-065).
+- The attempts limit counts each period without an answer in a search for the next event (REC-LIM-049 to -053).
+- A day range that counts from both ends of the month is refused when the period of the anchor has a day on a skipped local time and the list has an event; a list with no event stays empty (REC-LIM-074, -075, SCR-RFL-008).

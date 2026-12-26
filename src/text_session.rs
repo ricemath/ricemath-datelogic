@@ -9,11 +9,17 @@ use crate::error::Error;
 use crate::format::{Moment, render};
 use crate::interval::{Interval, ParseOptions, Schedule};
 use crate::language::{PhraseKind, WordTable};
-use crate::parse_text::{Options, Parsed, Zone, parse_instant};
+use crate::parse_text::{Options, Parsed, Zone, parse_instant, read_clock_only};
 use crate::pattern::{Failure, parse_with_pattern};
+<<<<<<< HEAD
 use crate::recurrence::{Env, Recurrence, shown as shown_civil};
 use crate::settings::{Context, RepeatRange};
 use crate::week::WeekRules;
+=======
+use crate::recurrence::{Env, Recurrence};
+use crate::settings::{Clock, RepeatRange};
+use crate::week::{WeekOneRule, WeekRules};
+>>>>>>> 7f31e90951ca846ca75a3d52989073b91edb0f16
 use crate::zone::period::{fields_of, period_at_utc};
 
 /// The result of one read verb.
@@ -271,6 +277,12 @@ fn parse_in(
 
 /// The words of the language that the configuration selects.
 fn words_of(config: &Config) -> WordTable {
+    let mut table = selected_words(config);
+    table.extra.native = true;
+    table
+}
+
+fn selected_words(config: &Config) -> WordTable {
     let name = config.get_text("language").unwrap_or_default();
     let full = match name.to_ascii_lowercase().as_str() {
         "fr" => "french",
@@ -278,9 +290,15 @@ fn words_of(config: &Config) -> WordTable {
         "es" => "spanish",
         "nl" => "dutch",
         "sv" => "swedish",
-        other => return WordTable::for_language(other).unwrap_or_else(WordTable::english),
+        other => {
+            let mut table = WordTable::for_language(other).unwrap_or_else(WordTable::english);
+            table.extra.day_phrases = crate::language::DayPhrases(config.language_named());
+            return table;
+        }
     };
-    WordTable::for_language(full).unwrap_or_else(WordTable::english)
+    let mut table = WordTable::for_language(full).unwrap_or_else(WordTable::english);
+    table.extra.day_phrases = crate::language::DayPhrases(config.language_named());
+    table
 }
 
 fn accepted(moment: &Moment) -> Read {
@@ -338,6 +356,41 @@ fn moment_in_text_zone(parsed: &Parsed) -> Option<Moment> {
     })
 }
 
+<<<<<<< HEAD
+=======
+/// The phrase as the parsers read it, and the word table to read it with. A language with a
+/// phrase vocabulary is translated into English words first; a word that the vocabulary does
+/// not know, or a letter outside ASCII under the encoding ASCII, gives `None`.
+fn phrase_of(
+    config: &Config,
+    words: &WordTable,
+    text: &str,
+    kind: PhraseKind,
+) -> Option<(String, WordTable)> {
+    if words.extra.vocab.is_none() {
+        return Some((text.to_owned(), words.clone()));
+    }
+    let ascii = config
+        .context()
+        .get("encoding")
+        .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"));
+    if ascii && !text.is_ascii() {
+        return None;
+    }
+    words
+        .translate(text, kind)
+        .map(|english| (english, WordTable::english()))
+}
+
+/// A word `am` or `pm` in the text, alone or after a clock (`5:06pm`), in any letter case.
+fn has_english_ampm(text: &str) -> bool {
+    text.split_whitespace().any(|token| {
+        let mark = token.trim_start_matches(|c: char| c.is_ascii_digit() || c == ':');
+        mark.eq_ignore_ascii_case("am") || mark.eq_ignore_ascii_case("pm")
+    })
+}
+
+>>>>>>> 7f31e90951ca846ca75a3d52989073b91edb0f16
 impl Default for TextSession {
     fn default() -> Self {
         Self::new()
@@ -516,7 +569,38 @@ impl TextSession {
         let Ok(b) = parse_in(base, ctx, &words, &options) else {
             return Read::Refused("failure");
         };
+<<<<<<< HEAD
         let t = match parse_in(text, ctx, &words, &options) {
+=======
+        let Ok(b) = parse_instant(&base, ctx, &words, &options) else {
+            return Read::Refused("failure");
+        };
+        let Some((text, words)) = phrase_of(&self.config, &own, text, PhraseKind::Date) else {
+            return Read::Refused("unrecognized");
+        };
+        if time {
+            // English `am` and `pm` are not words of some languages (Russian, Turkish).
+            if words.extra.refuse_english_ampm && has_english_ampm(&text) {
+                return Read::Refused("unrecognized");
+            }
+            let now = parse_instant("now", ctx, &words, &options).map(|n| n.fields);
+            if let Some(found) = now.ok().and_then(|n| read_clock_only(&text, n)) {
+                return match found {
+                    Ok((h, m, s)) => {
+                        let combined = Parsed {
+                            fields: [b.fields[0], b.fields[1], b.fields[2], h, m, s],
+                            source_zone: None,
+                            source: None,
+                            ..b.clone()
+                        };
+                        Self::from_parsed(&combined)
+                    }
+                    Err(error) => Read::Refused(reason(&error)),
+                };
+            }
+        }
+        let t = match parse_instant(&text, ctx, &words, &options) {
+>>>>>>> 7f31e90951ca846ca75a3d52989073b91edb0f16
             Ok(t) => t,
             Err(error) => return Read::Refused(reason(&error)),
         };
@@ -609,6 +693,48 @@ impl TextSession {
                     .map_or(String::new(), |m| render(p, m, ctx, &words))
             })
             .collect()
+    }
+
+    /// The recurrence environment of the settings.
+    fn env(&self) -> Env {
+        let ctx = self.config.context();
+        let rule = WeekOneRule::parse(&self.config.get_text("weekonerule").unwrap_or_default())
+            .unwrap_or(WeekOneRule::January(4));
+        let rules = WeekRules::new(i64::from(ctx.first_weekday()), rule).unwrap_or_default();
+        let now = match ctx.clock() {
+            Clock::Fixed(c) | Clock::Running(c) => c.fields.map(i64::from),
+            _ => [2040, 2, 28, 10, 20, 30],
+        };
+        let range = match self
+            .config
+            .get_text("repeatrange")
+            .unwrap_or_default()
+            .as_str()
+        {
+            "year" => RepeatRange::Year,
+            "month" => RepeatRange::Month,
+            "week" => RepeatRange::Week,
+            "day" => RepeatRange::Day,
+            "all" => RepeatRange::All,
+            _ => RepeatRange::None,
+        };
+        let (first, last) = ctx.business_week();
+        let mut work_week = [false; 7];
+        for day in first..=last {
+            if let Some(slot) = work_week.get_mut(usize::from(day).wrapping_sub(1)) {
+                *slot = true;
+            }
+        }
+        Env {
+            rules,
+            now,
+            range,
+            zone: ctx.zone().map(str::to_owned),
+            work_week,
+            tomorrow_first: ctx.nearest_prefers_later(),
+            holidays: None,
+            search_limit: 100,
+        }
     }
 
     /// The business schedule of the settings: the working day and the working days of a week.
@@ -712,7 +838,27 @@ impl TextSession {
             .split_whitespace()
             .filter(|w| !w.eq_ignore_ascii_case("and"))
             .collect();
+<<<<<<< HEAD
         let value = self.parse_duration(&joined.join(" "), &parse, &self.schedule())?;
+=======
+        let own = words_of(&self.config);
+        let schedule = self.schedule();
+        let value = if own.extra.vocab.is_none() {
+            // The translated phrase first; else the word table of the language reads it itself.
+            Interval::parse_words(
+                &own.to_english_phrase(&joined.join(" ")),
+                &parse,
+                &schedule,
+                &WordTable::english(),
+            )
+            .or_else(|_| Interval::parse_words(&joined.join(" "), &parse, &schedule, &own))
+            .ok()?
+        } else {
+            let (text, words) =
+                phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?;
+            Interval::parse_words(&text, &parse, &schedule, &words).ok()?
+        };
+>>>>>>> 7f31e90951ca846ca75a3d52989073b91edb0f16
         Some((value.field_text(), value.mode().name()))
     }
 
@@ -734,4 +880,77 @@ impl TextSession {
             })
             .collect()
     }
+<<<<<<< HEAD
+=======
+
+    /// The dates of a repetition text from `start` to `end` (both days included). `None` when
+    /// the text, a limit or the search is refused.
+    ///
+    /// Decision: the base of the repetition is the first limit.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#repeat` (definition).
+    /// - Sources: none needed; see the method section.
+    pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
+        let own = words_of(&self.config);
+        if own.extra.vocab.is_none() {
+            // The translated phrase first; else the word table of the language reads it itself.
+            let first = self.repeat_with(
+                &own.to_english_phrase(text),
+                &WordTable::english(),
+                base,
+                start,
+                end,
+            );
+            return first.or_else(|| self.repeat_with(text, &own, base, start, end));
+        }
+        let (english, words) = phrase_of(&self.config, &own, text, PhraseKind::Date)?;
+        self.repeat_with(&english, &words, base, start, end)
+    }
+
+    fn repeat_with(
+        &self,
+        english: &str,
+        words: &WordTable,
+        base: &str,
+        start: &str,
+        end: &str,
+    ) -> Option<Vec<String>> {
+        let ctx = self.config.context();
+        let own = words_of(&self.config);
+        let day = |t: &str| -> Option<[i64; 6]> {
+            if let Some((text, words)) = phrase_of(&self.config, &own, t, PhraseKind::Date) {
+                if let Ok(p) = parse_instant(&text, ctx, &words, &Options::default()) {
+                    return Some(p.fields);
+                }
+            }
+            if let Ok(p) = parse_instant(t, ctx, &own, &Options::default()) {
+                return Some(p.fields);
+            }
+            // A plain `yyyy-mm-dd` limit is the start of that day.
+            let parts: Vec<i64> = t
+                .split('-')
+                .map(|p| p.parse().ok())
+                .collect::<Option<_>>()?;
+            let [y, m, d] = <[i64; 3]>::try_from(parts).ok()?;
+            Some([y, m, d, 0, 0, 0])
+        };
+        let low = day(start)?;
+        let high = day(end)?;
+        let _ = base;
+        let env = self.env();
+        let mut recurrence = Recurrence::new();
+        recurrence.set_frequency_words(english, &env, words).ok()?;
+        let dates = recurrence
+            .dates(
+                Some(low),
+                Some([high[0], high[1], high[2], 23, 59, 59]),
+                false,
+                &env,
+            )
+            .ok()?;
+        Some(dates.iter().map(crate::recurrence::shown).collect())
+    }
+>>>>>>> 7f31e90951ca846ca75a3d52989073b91edb0f16
 }
