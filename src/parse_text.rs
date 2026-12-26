@@ -780,7 +780,14 @@ impl State<'_> {
             }
             // `GMT+5`: an offset written after the name GMT.
             if i > 0 && chunk.len() > 4 && chunk[..3].eq_ignore_ascii_case("gmt") && signed(&chunk[3..]) {
-                if let Some(o) = parse_offset_text(&chunk[3..]) {
+                let tail = &chunk[3..];
+                // One hour digit is allowed here: `GMT+5` is `+05`.
+                let padded = if tail.len() == 2 {
+                    format!("{}0{}", &tail[..1], &tail[1..])
+                } else {
+                    tail.to_owned()
+                };
+                if let Some(o) = parse_offset_text(&padded) {
                     offset_exists(o)?;
                     chunks.remove(i);
                     return Ok(Some(Zone::Offset(i64::from(o))));
@@ -829,7 +836,7 @@ impl State<'_> {
                     }
                 }
                 if chunk.len() > 1
-                    && chunk.ends_with('Z')
+                    && chunk.ends_with(['Z', 'z'])
                     && chunk[..chunk.len() - 1].ends_with(|c: char| c.is_ascii_digit())
                 {
                     chunks[i] = chunk[..chunk.len() - 1].to_owned();
