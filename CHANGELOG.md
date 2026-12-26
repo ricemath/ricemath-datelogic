@@ -9,6 +9,7 @@ API.
 
 ### Added
 
+- C# package `Ricemath.Datelogic` (`csharp/`): `LibraryImport` over the C library, one static method for each function, record structs for results, `DatelogicException`, conversions to `DateTimeOffset`, `DateOnly` and `TimeSpan`, user page `csharp/README.md`; the gate runs `dotnet format`, 300 scenarios and the example of the page.
 - JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 
 ### Changed

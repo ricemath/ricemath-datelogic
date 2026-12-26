@@ -49,7 +49,11 @@ catch (DatelogicException error)
 ## Output
 
 ```text
-OUTPUT
+2040-03-07 00:00:00Z
+2040-04-07 00:00:00Z
+2040-04-06 00:00:00Z
+3
+error none set/invalid-arguments
 ```
 
 ## Values

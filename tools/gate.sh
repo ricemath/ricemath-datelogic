@@ -35,6 +35,9 @@ bash tools/check_c_api.sh
 step "Python package: wheel, ruff, mypy --strict, scenarios, page example"
 bash tools/check_python.sh
 
+step "C# package: assembly, dotnet format, scenarios, page example"
+bash tools/check_csharp.sh
+
 step "JavaScript and TypeScript package: module, declarations, scenario replay, user page example"
 bash tools/check_wasm.sh
 
