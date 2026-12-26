@@ -636,6 +636,19 @@ impl State<'_> {
                 continue;
             }
             let names = ZoneNames::new();
+            // A word that a zone shows as its abbreviation is an abbreviation, also when a
+            // backward link has the same name (`CET`, `WET`, `EST`); `MET` is only a name.
+            if upper && chunk.bytes().all(|b| b.is_ascii_uppercase()) {
+                if let Ok(Some(name)) = names.resolve_first(&[Arg::Text(chunk.clone())]) {
+                    if names.lookup_name(&chunk).is_none_or(|n| n != name) {
+                        chunks.remove(i);
+                        return Ok(Some(Zone::Named {
+                            name,
+                            abbr: Some(chunk),
+                        }));
+                    }
+                }
+            }
             if let Some(name) = names.lookup_name(&chunk) {
                 chunks.remove(i);
                 return Ok(Some(Zone::Named { name, abbr: None }));
