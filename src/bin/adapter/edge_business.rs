@@ -25,7 +25,9 @@ fn names_text(names: &[String]) -> String {
     if names.is_empty() {
         "-".to_owned()
     } else {
-        names.join("+")
+        let mut sorted = names.to_vec();
+        sorted.sort();
+        sorted.join("+")
     }
 }
 

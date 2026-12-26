@@ -418,7 +418,6 @@ impl EventSet {
                     names.push(e.name.clone());
                 }
             }
-            names.sort();
             names
         };
         let mut points: Vec<i64> = Vec::new();
