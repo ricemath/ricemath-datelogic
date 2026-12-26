@@ -139,10 +139,8 @@ pub struct Extra {
     pub hour_word: &'static str,
     /// The own word before a number that makes a time in the past (German `vor`).
     pub ago_before: &'static str,
-<<<<<<< HEAD
     /// Letters that can follow a day number in a date phrase (Dutch `1e oktober`). Empty: none.
     pub day_suffixes: &'static [&'static str],
-=======
     /// A repeating event with `every` is read only when it names a weekday (Turkish).
     pub every_needs_weekday: bool,
     /// The own hour word after which a period separates hours and minutes (`godz. 17.06`).
@@ -155,7 +153,6 @@ pub struct Extra {
     pub native_date_words: &'static [(&'static str, &'static str)],
     /// Words that only the native wording reads.
     pub native_words: &'static [(&'static str, &'static str)],
->>>>>>> 7f31e90951ca846ca75a3d52989073b91edb0f16
     /// Words that mean `now` only when they are the whole text (Italian `ora`, which is also
     /// the word for `hour`).
     pub alone: &'static [(&'static str, &'static str)],
