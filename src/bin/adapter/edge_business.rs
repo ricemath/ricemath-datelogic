@@ -266,11 +266,7 @@ impl State {
             };
             let calendar = self.calendar();
             let count = |x: Instant, y: Instant| working_seconds(&calendar, x, y);
-            let counter: Option<WorkCounter<'_>> = if calendar.is_empty() {
-                None
-            } else {
-                Some(&count)
-            };
+            let counter: Option<WorkCounter<'_>> = Some(&count);
             let value = difference_with(a, b, mode, &self.schedule()?, self.day_start(), counter)?;
             if how == "subtract" {
                 let mut f = value.fields();
