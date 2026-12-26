@@ -6,7 +6,7 @@
 //! working time. The end of a work day and the start of the next one are the same position on
 //! the line of working time.
 
-use crate::arithmetic::add_fields;
+use crate::arithmetic::{add_business, add_fields};
 use crate::business::Calendar;
 use crate::calendar;
 use crate::error::{Error, Result};
@@ -132,10 +132,13 @@ fn move_working(
     date: Instant,
     rest: [i64; 7],
     subtract: bool,
-    _day_start: i64,
+    day_start: i64,
     schedule: &Schedule,
 ) -> Result<Instant> {
     let length = Interval::new(rest, Mode::Business, Kind::Exact)?;
+    if cal.is_empty() {
+        return add_business(date, &length, subtract, day_start, schedule);
+    }
     let seconds = length.length_seconds(schedule);
     walk(cal, date, if subtract { -seconds } else { seconds })
 }
