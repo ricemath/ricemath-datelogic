@@ -501,6 +501,7 @@ impl TextSession {
             phrase_of(&self.config, &own, text, PhraseKind::Date)?
         };
         let day = |t: &str| parse_instant(t, ctx, &own, &Options::default()).ok();
+        eprintln!("{:?} {:?} {:?}", day(start).map(|x| x.fields), day(end).map(|x| x.fields), Recurrence::new().set_frequency_words(&english, &self.env(), &words));
         let low = day(start)?.fields;
         let high = day(end)?.fields;
         let _ = base;
