@@ -309,9 +309,11 @@ impl TextSession {
     }
 
     fn keep(&mut self, record: Read) -> Read {
-        if let Read::Accepted { value, .. } = &record {
-            self.kept = Some(value.clone());
-        }
+        // A refused text clears the kept value, so later text starts clean.
+        self.kept = match &record {
+            Read::Accepted { value, .. } => Some(value.clone()),
+            Read::Refused(_) => None,
+        };
         record
     }
 
