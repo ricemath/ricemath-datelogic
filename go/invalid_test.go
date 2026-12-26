@@ -45,6 +45,7 @@ func TestInvalidInputs(t *testing.T) {
 		{"WeekdayName", func() error { _, e := dl.WeekdayName(8); return e }, dl.KindSetInvalidArguments, "number"},
 		{"WeekdayNumber", func() error { _, e := dl.WeekdayNumber("x"); return e }, dl.KindSetInvalidArguments, "name"},
 		{"OrdinalDate", func() error { _, _, e := dl.OrdinalDate(2040, math.Inf(1)); return e }, dl.KindSetInvalidArguments, "day"},
+		{"CompareFields", func() error { _, e := dl.CompareFields(nil, nil); return e }, dl.KindSetInvalidArguments, "left"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

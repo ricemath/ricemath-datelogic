@@ -153,3 +153,27 @@ func TestEdgeCalendar(t *testing.T) {
 		t.Fatal(f, err)
 	}
 }
+
+func TestCompareFieldsAndErrorFromCode(t *testing.T) {
+	a, b := []int64{2040, 1, 1, 0, 0, 0}, []int64{2040, 1, 1, 0, 0, 1}
+	for _, c := range []struct {
+		l, r []int64
+		want int
+	}{{a, b, -1}, {b, a, 1}, {a, a, 0}} {
+		if g, err := dl.CompareFields(c.l, c.r); err != nil || g != c.want {
+			t.Fatal(g, err)
+		}
+	}
+	if _, err := dl.CompareFields(a[:5], b); !errors.Is(err, &dl.Error{Kind: dl.KindSetInvalidArguments, Arg: "left"}) {
+		t.Fatal(err)
+	}
+	if _, err := dl.CompareFields(a, nil); !errors.Is(err, &dl.Error{Kind: dl.KindSetInvalidArguments, Arg: "right"}) {
+		t.Fatal(err)
+	}
+	if k, ok := dl.ErrorFromCode("set/invalid-date"); !ok || k != dl.KindSetInvalidDate {
+		t.Fatal(k, ok)
+	}
+	if _, ok := dl.ErrorFromCode(""); ok {
+		t.Fatal("empty")
+	}
+}

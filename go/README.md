@@ -7,7 +7,7 @@ is an argument; without `WithNow` the system clock is used.
 
 ## Ported modules
 
-- `calendar` (all functions), `week` and `edge_calendar` (all functions), the instant type, settings, zone names and language tables.
+- `calendar` (all functions), `week` and `edge_calendar` (all functions), `compare::compare_fields`, `error::Error::from_code`, the instant type, settings, zone names and language tables.
 
 ## Not ported
 
