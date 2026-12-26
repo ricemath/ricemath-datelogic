@@ -339,7 +339,7 @@ internal static class Program
             if (error is null)
             {
                 // A function whose arguments are only numbers: the C library accepts every number.
-                                accepting.Add(method.Name);
+                accepting.Add(method.Name);
                 continue;
             }
 
