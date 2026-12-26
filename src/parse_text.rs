@@ -587,12 +587,19 @@ impl State<'_> {
                         });
                     if let Some(label) = label {
                         // A known label that no zone uses with this offset is a conflict.
+                        // An abbreviation that a zone shows is a wrong pair; a bare zone name is
+                        // not recognized with an offset.
+                        let used = ZoneNames::new().uses_abbreviation(&label);
                         let asked = [Arg::Text(label), Arg::Text(chunk.clone())];
                         if matches!(
                             ZoneNames::new().resolve_all(&asked),
                             crate::zone::names::Resolution::Zones(found) if found.is_empty()
                         ) {
-                            return Err(Error::ParseInvalidInZone);
+                            return Err(if used {
+                                Error::ParseInvalidInZone
+                            } else {
+                                Error::ParseUnrecognized
+                            });
                         }
                         chunks.remove(i);
                     }
