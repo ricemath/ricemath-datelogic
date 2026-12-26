@@ -575,7 +575,7 @@ impl TextSession {
         let ctx = self.config.context();
         let own = words_of(&self.config);
         let (english, words) = if !own.extra.lexicon.is_empty() {
-            (own.to_english(text, true).ok()?, own.clone())
+            (own.to_english_with(text, true, true).ok()?, own.clone())
         } else if own.extra.vocab.is_none() {
             (own.to_english_phrase(text), WordTable::english())
         } else {

@@ -95,6 +95,7 @@ pub(super) fn table() -> Option<WordTable> {
             am: "FM",
             pm: "EM",
             prefix_letters: true,
+            decimal_clock: true,
             ..Extra::default()
         },
     }

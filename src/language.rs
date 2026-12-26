@@ -103,6 +103,9 @@ pub struct Extra {
     /// up to three words is read as a whole. The value `in|of` stands for a word that means
     /// `in` before a number and `of` before another word. See [`WordTable::to_english`].
     pub lexicon: &'static [(&'static str, &'static str)],
+    /// A period between hours and minutes after the clock word is a decimal mark (Norwegian
+    /// `kl. 17.06` is 17:03:36), not a separator.
+    pub decimal_clock: bool,
     /// The ending of the definite form of a weekday name (Swedish `en`: `måndagen`). Empty:
     /// the language has none.
     pub definite: &'static str,
@@ -499,6 +502,17 @@ impl WordTable {
     /// - Sources: none needed; see the method section.
     /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn to_english(&self, text: &str, names: bool) -> crate::Result<String> {
+        self.to_english_with(text, names, false)
+    }
+
+    /// [`Self::to_english`]; with `session` a Norwegian day number with a period after `hver`
+    /// is read (the text session reads `hver 3. dag`, the phrase grammar does not).
+    pub(crate) fn to_english_with(
+        &self,
+        text: &str,
+        names: bool,
+        session: bool,
+    ) -> crate::Result<String> {
         const MONTHS: [&str; 12] = [
             "january",
             "february",
@@ -612,6 +626,7 @@ impl WordTable {
             let ordinal_suffix = match self.extra.ordinal {
                 OrdinalStyle::Dot => ".",
                 OrdinalStyle::SwedishColon => ":e",
+                OrdinalStyle::NorwegianWords if session => ".",
                 _ => "\u{0}",
             };
             let before_month = tokens.get(i).is_some_and(|next| self.month_of(next).is_some());
@@ -629,6 +644,13 @@ impl WordTable {
                 // Swedish `1:a oktober`: the day number with its ordinal ending.
                 out.push(n.to_owned());
             } else if after_clock
+                && (1..=2).contains(&word.len())
+                && word.chars().all(|c| c.is_ascii_digit())
+            {
+                // `klokken 12` is the clock reading 12:00.
+                out.push(format!("{word}:00"));
+            } else if after_clock
+                && !self.extra.decimal_clock
                 && word.len() == 5
                 && word.as_bytes().get(2) == Some(&b'.')
                 && word
