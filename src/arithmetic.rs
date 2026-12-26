@@ -662,8 +662,23 @@ pub fn wall_of(zone: &str, instant: Instant) -> Result<Instant> {
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for a skipped time with `strict`; zone errors.
 pub fn instant_of_wall(zone: &str, wall: Instant, later: bool, strict: bool) -> Result<Instant> {
+    instant_of_wall_preferring(zone, wall, later, strict, false)
+}
+
+/// As [`instant_of_wall`], but a time that the zone shows twice is the daylight one when
+/// `prefer_dst` is true (the earlier of the two in the usual change at the end of summer time).
+///
+/// # Errors
+/// As [`instant_of_wall`].
+pub fn instant_of_wall_preferring(
+    zone: &str,
+    wall: Instant,
+    later: bool,
+    strict: bool,
+    prefer_dst: bool,
+) -> Result<Instant> {
     let seconds = wall.epoch_seconds();
-    let utc = if let Some(period) = period_at_wall(zone, seconds, false)? {
+    let utc = if let Some(period) = period_at_wall(zone, seconds, prefer_dst)? {
         seconds - i64::from(period.utoff)
     } else if strict {
         return Err(Error::CalculateUnusableOperand);
@@ -708,6 +723,21 @@ pub fn add_interval_in_zone(
     interval: &Interval,
     subtract: bool,
 ) -> Result<Instant> {
+    add_interval_in_zone_preferring(zone, instant, interval, subtract, false)
+}
+
+/// As [`add_interval_in_zone`]; a result wall-clock time that the zone shows twice is the
+/// daylight one when `prefer_dst` is true.
+///
+/// # Errors
+/// As [`add_interval_in_zone`].
+pub fn add_interval_in_zone_preferring(
+    zone: &str,
+    instant: Instant,
+    interval: &Interval,
+    subtract: bool,
+    prefer_dst: bool,
+) -> Result<Instant> {
     if interval.mode() != Mode::Standard {
         return Err(Error::CalculateUnusableOperand);
     }
@@ -718,11 +748,12 @@ pub fn add_interval_in_zone(
         let start = wall_of(zone, instant)?;
         let wall = add_fields(start, [f[0], f[1], f[2], f[3], 0, 0, 0], subtract)?;
         // A skipped time moves in the direction of the movement.
-        instant_of_wall(
+        instant_of_wall_preferring(
             zone,
             wall,
             wall.epoch_seconds() >= start.epoch_seconds(),
             false,
+            prefer_dst,
         )?
     };
     shift_utc(moved, elapsed_seconds(f)?, subtract)

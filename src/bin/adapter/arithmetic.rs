@@ -6,7 +6,7 @@ use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
 use ricemath_datelogic::arithmetic::{
-    CalcMode, add_interval_in_zone, check_size, civil, difference, instant_of_wall,
+    CalcMode, add_interval_in_zone_preferring, check_size, civil, difference, instant_of_wall,
     invert_interval_in_zone, range_interrupts, wall_of,
 };
 use ricemath_datelogic::business::Calendar;
@@ -218,6 +218,8 @@ pub(super) struct Session {
     slots: HashMap<String, Slot>,
     context: Context,
     holidays: Vec<(String, String)>,
+    /// Edge mode: a time shown twice keeps the daylight reading.
+    pub(super) edge: bool,
 }
 
 impl Session {
@@ -252,10 +254,13 @@ impl Session {
         if let Some(parsed) = with_clock {
             let zone = parsed.source_zone.clone().unwrap_or(parsed.zone.clone());
             // A wall-clock time that the zone shows twice is the later one.
-            let value = Instant::from_epoch_seconds(parsed.utc)
-                .ok()
-                .and_then(|v| wall_of(&zone, v).ok())
-                .and_then(|w| instant_of_wall(&zone, w, true, false).ok());
+            let value = Instant::from_epoch_seconds(parsed.utc).ok().and_then(|v| {
+                if self.edge {
+                    return Some(v);
+                }
+                let w = wall_of(&zone, v).ok()?;
+                instant_of_wall(&zone, w, true, false).ok()
+            });
             // A wall-clock time that the zone skips is not a date.
             let shown = value.and_then(|v| wall_of(&zone, v).ok());
             let mut local = self.context.clone();
@@ -324,6 +329,7 @@ impl Session {
             slots: HashMap::new(),
             context: business_context(None),
             holidays: Vec::new(),
+            edge: true,
         })
     }
 
@@ -578,7 +584,7 @@ impl Session {
                 let moved = if i.mode() == Mode::Business {
                     self.calculate_business(&zone, date, &i, 0)
                 } else {
-                    add_interval_in_zone(&zone, date, &i, false)
+                    add_interval_in_zone_preferring(&zone, date, &i, false, false)
                 }
                 .map_err(zone_error)?;
                 let shown = wall_of(&zone, moved).map_err(zone_error)?;
@@ -825,7 +831,7 @@ impl Session {
                 } else if direction == 2 {
                     invert_interval_in_zone(&zone, date, &interval)
                 } else {
-                    add_interval_in_zone(&zone, date, &interval, subtract)
+                    add_interval_in_zone_preferring(&zone, date, &interval, subtract, self.edge)
                 };
                 if moved.is_err()
                     && direction != 2
@@ -1010,6 +1016,7 @@ fn session(request: &Json) -> Outcome {
         slots: HashMap::new(),
         context: business_context(request.get("config")),
         holidays: pairs(request.get("holidays")),
+        edge: false,
     };
     for (date, label) in &session.holidays {
         session.context.add_holiday(date, label);
