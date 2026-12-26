@@ -528,6 +528,9 @@ impl State<'_> {
             .words_to_english(&chunks, crate::language::Phrase::Date);
         let mut chunks = chunks;
         let zone = self.extract_zone(&mut chunks)?;
+        if let Some(Zone::Offset(o)) = &zone {
+            self.drop_offset_abbreviation(&mut chunks, *o)?;
+        }
         let before_time = chunks.join(" ");
         let (rest, time) = self.extract_time(chunks)?;
         let part = self.date_part(&rest)?;
@@ -542,6 +545,38 @@ impl State<'_> {
             (None, iso) => [!iso; 3],
         };
         self.compose(part, time, &zone, [month, day, hour, minute, second])
+    }
+
+    /// An abbreviation next to an offset (`-0400 EST`) must be one that some zone shows with that
+    /// offset; the offset alone decides the instant. Another pair is `parse/invalid-in-zone`.
+    fn drop_offset_abbreviation(&self, chunks: &mut Vec<String>, offset: i64) -> Result<()> {
+        let names = ZoneNames::new();
+        for i in 1..chunks.len() {
+            let chunk = chunks[i].clone();
+            let upper = chunk.len() >= 2 && chunk.bytes().all(|b| b.is_ascii_uppercase());
+            if !upper || self.is_word(&chunk) || names.lookup_name(&chunk).is_some() {
+                continue;
+            }
+            let known = matches!(
+                names.resolve_all(&[Arg::Text(chunk.clone())]),
+                crate::zone::names::Resolution::Zones(z) if !z.is_empty()
+            );
+            if !known {
+                continue;
+            }
+            let (sign, abs) = if offset < 0 { ('-', -offset) } else { ('+', offset) };
+            let text = format!("{sign}{:02}:{:02}:{:02}", abs / 3600, abs / 60 % 60, abs % 60);
+            let fits = matches!(
+                names.resolve_all(&[Arg::Text(chunk), Arg::Text(text)]),
+                crate::zone::names::Resolution::Zones(z) if !z.is_empty()
+            );
+            if !fits {
+                return Err(Error::ParseInvalidInZone);
+            }
+            chunks.remove(i);
+            return Ok(());
+        }
+        Ok(())
     }
 
     fn extract_zone(&self, chunks: &mut Vec<String>) -> Result<Option<Zone>> {
@@ -1331,22 +1366,41 @@ impl State<'_> {
             }
             Ok(wall)
         };
+        let mut resolved: Option<Zone> = None;
         let utc = match part {
             Part::Abs(utc) => {
                 if time.is_some() {
                     return Err(Error::ParseUnrecognized);
                 }
-                // An abbreviation that the zone does not use at that instant is refused.
+                // An abbreviation reads as the first zone that shows it at that instant; when no
+                // zone does, as the first zone that uses it, and the instant is then refused.
                 if let Some(Zone::Named {
                     name,
                     abbr: Some(abbr),
                 }) = source
                 {
-                    let period = period_at_utc(name, utc)
-                        .map_err(|_| Error::ParseUnknownZone)?
-                        .ok_or(Error::ParseUnknownZone)?;
-                    if !period.abbreviation.eq_ignore_ascii_case(abbr) {
-                        return Err(Error::ParseUnrecognized);
+                    let zones = match ZoneNames::new().resolve_all(&[Arg::Text(abbr.clone())]) {
+                        crate::zone::names::Resolution::Zones(z) => z,
+                        crate::zone::names::Resolution::Unrecognized => Vec::new(),
+                    };
+                    let shows = |zone: &str| {
+                        period_at_utc(zone, utc)
+                            .ok()
+                            .flatten()
+                            .is_some_and(|p| p.abbreviation.eq_ignore_ascii_case(abbr))
+                    };
+                    let chosen = zones.iter().find(|z| shows(z)).cloned();
+                    match chosen {
+                        Some(zone) => {
+                            resolved = Some(Zone::Named {
+                                name: zone,
+                                abbr: Some(abbr.clone()),
+                            });
+                        }
+                        None if zones.is_empty() && !shows(name) => {
+                            return Err(Error::ParseUnknownZone)
+                        }
+                        None => return Err(Error::ParseInvalidInZone),
                     }
                 }
                 utc
@@ -1370,6 +1424,7 @@ impl State<'_> {
             }
             Part::Keep(date) => self.wall_to_utc(at(date, time.unwrap_or(now_time))?, source)?,
         };
+        let source = if resolved.is_some() { &resolved } else { source };
         let source_zone = match source {
             Some(Zone::Named { name, .. }) => Some(name.clone()),
             _ => None,
