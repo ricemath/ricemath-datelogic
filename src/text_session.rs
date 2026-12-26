@@ -212,13 +212,6 @@ impl TextSession {
             }
         }
         let ctx = self.config.context();
-<<<<<<< HEAD
-        match parse_instant(text, ctx, &words_of(&self.config), &chosen) {
-            Ok(parsed) => match moment_in_text_zone(&parsed) {
-                Some(m) => accepted(&m),
-                None => Self::from_parsed(&parsed),
-            },
-=======
         let Some((text, words)) = phrase_of(
             &self.config,
             &words_of(&self.config),
@@ -228,8 +221,10 @@ impl TextSession {
             return Read::Refused("unrecognized");
         };
         match parse_instant(&text, ctx, &words, &chosen) {
-            Ok(parsed) => Self::from_parsed(&parsed),
->>>>>>> origin/dev-001
+            Ok(parsed) => match moment_in_text_zone(&parsed) {
+                Some(m) => accepted(&m),
+                None => Self::from_parsed(&parsed),
+            },
             Err(error) => Read::Refused(reason(&error)),
         }
     }
@@ -398,29 +393,83 @@ impl TextSession {
         Schedule::new(seconds, days).unwrap_or_else(|_| Schedule::standard_week())
     }
 
-<<<<<<< HEAD
-    /// List the dates of a repeating phrase from the day `first` to the day `end`, written as
-    /// date text. The anchor is `first`. A refusal gives its reason; nothing panics.
-    pub fn repeat(&self, text: &str, first: &str, end: &str) -> Result<Vec<String>, &'static str> {
-        use crate::recurrence::{Env, Recurrence, shown};
-        use crate::settings::RepeatRange;
-        use crate::week::WeekRules;
+    /// Read a duration: its field text and kind name.
+    pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
+        let mut parse = ParseOptions::default();
+        for name in options {
+            if *name == "nonormalize" {
+                parse.no_normalize = true;
+            } else {
+                parse.mode_word = Some((*name).to_owned());
+            }
+        }
+        // The word `and` only joins the parts of a duration (`2 days and 3 hours`).
+        let joined: Vec<&str> = text
+            .split_whitespace()
+            .filter(|w| !w.eq_ignore_ascii_case("and"))
+            .collect();
+        let joined = joined.join(" ");
+        let text = joined.as_str();
+        let words = words_of(&self.config);
+        let (english, table) = if words.extra.vocab.is_some() {
+            phrase_of(&self.config, &words, text, PhraseKind::Duration)?
+        } else if words == WordTable::english()
+            || !words.extra.words.is_empty()
+            || !words.extra.date_words.is_empty()
+        {
+            (text.to_owned(), words)
+        } else {
+            (words.to_english(text, false).ok()?, words)
+        };
+        let value = Interval::parse_words(&english, &parse, &self.schedule(), &table).ok()?;
+        Some((value.field_text(), value.mode().name()))
+    }
+
+    /// Write a duration with each pattern; empty texts when the duration is not valid.
+    pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
+        let schedule = self.schedule();
+        let value = phrase_of(
+            &self.config,
+            &words_of(&self.config),
+            text,
+            PhraseKind::Duration,
+        )
+        .and_then(|(text, words)| {
+            Interval::parse_words(&text, &ParseOptions::default(), &schedule, &words).ok()
+        });
+        patterns
+            .iter()
+            .map(|p| {
+                value
+                    .as_ref()
+                    .map_or(String::new(), |v| v.render(p, &schedule))
+            })
+            .collect()
+    }
+
+    /// The dates of a repetition text from `start` to `end` (both days included), written as
+    /// date text. A refusal gives its reason; nothing panics.
+    ///
+    /// Decision: the base of the repetition is the first limit.
+    pub fn repeat(
+        &self,
+        text: &str,
+        base: &str,
+        start: &str,
+        end: &str,
+    ) -> Result<Vec<String>, &'static str> {
         let ctx = self.config.context();
+        let own = words_of(&self.config);
         let day = |t: &str| {
-            parse_instant(t, ctx, &WordTable::english(), &Options::default())
+            parse_instant(t, ctx, &own, &Options::default())
+                .or_else(|_| parse_instant(t, ctx, &WordTable::english(), &Options::default()))
                 .map(|p| p.fields)
                 .map_err(|e| reason(&e))
         };
-        let (low, high) = (day(first)?, day(end)?);
-        let words = words_of(&self.config);
-        let (phrase, table) = if words.extra.vocab.is_some() {
-            let english = words
-                .translate(text, PhraseKind::Date)
-                .ok_or("unrecognized")?;
-            (english, WordTable::english())
-        } else {
-            (text.to_owned(), words)
-        };
+        let _ = base;
+        let (low, high) = (day(start)?, day(end)?);
+        let (phrase, table) =
+            phrase_of(&self.config, &own, text, PhraseKind::Date).ok_or("unrecognized")?;
         let env = Env {
             rules: WeekRules::default(),
             now: low,
@@ -448,122 +497,13 @@ impl TextSession {
             }
         }
         let dates = recurrence
-            .dates(Some(low), Some(high), false, &env)
-            .map_err(|_| "unrecognized")?;
-        Ok(dates.iter().map(shown).collect())
-    }
-
-=======
->>>>>>> origin/dev-001
-    /// Read a duration: its field text and kind name.
-    pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
-        let mut parse = ParseOptions::default();
-        for name in options {
-            if *name == "nonormalize" {
-                parse.no_normalize = true;
-            } else {
-                parse.mode_word = Some((*name).to_owned());
-            }
-        }
-        // The word `and` only joins the parts of a duration (`2 days and 3 hours`).
-        let joined: Vec<&str> = text
-            .split_whitespace()
-            .filter(|w| !w.eq_ignore_ascii_case("and"))
-            .collect();
-<<<<<<< HEAD
-        let joined = joined.join(" ");
-        let text = joined.as_str();
-        let words = words_of(&self.config);
-        let (english, table) = if words.extra.vocab.is_some() {
-            (
-                words.translate(text, PhraseKind::Duration)?,
-                WordTable::english(),
-            )
-        } else if words == WordTable::english()
-            || !words.extra.words.is_empty()
-            || !words.extra.date_words.is_empty()
-        {
-            (text.to_owned(), words)
-        } else {
-            (words.to_english(text, false).ok()?, words)
-        };
-        let value = Interval::parse_words(&english, &parse, &self.schedule(), &table).ok()?;
-=======
-        let own = words_of(&self.config);
-        let (text, words) = if own.extra.vocab.is_none() {
-            (
-                own.to_english_phrase(&joined.join(" ")),
-                WordTable::english(),
-            )
-        } else {
-            phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?
-        };
-        let value = Interval::parse_words(&text, &parse, &self.schedule(), &words).ok()?;
->>>>>>> origin/dev-001
-        Some((value.field_text(), value.mode().name()))
-    }
-
-    /// Write a duration with each pattern; empty texts when the duration is not valid.
-    pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
-        let schedule = self.schedule();
-        let value = phrase_of(
-            &self.config,
-            &words_of(&self.config),
-            text,
-            PhraseKind::Duration,
-        )
-        .and_then(|(text, words)| {
-            Interval::parse_words(&text, &ParseOptions::default(), &schedule, &words).ok()
-        });
-        patterns
-            .iter()
-            .map(|p| {
-                value
-                    .as_ref()
-                    .map_or(String::new(), |v| v.render(p, &schedule))
-            })
-            .collect()
-    }
-
-    /// The dates of a repetition text from `start` to `end` (both days included). `None` when
-    /// the text, a limit or the search is refused.
-    ///
-    /// Decision: the base of the repetition is the first limit.
-    pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
-        let ctx = self.config.context();
-        let own = words_of(&self.config);
-        let (english, words) = if own.extra.vocab.is_none() {
-            (own.to_english_phrase(text), WordTable::english())
-        } else {
-            phrase_of(&self.config, &own, text, PhraseKind::Date)?
-        };
-        let day = |t: &str| parse_instant(t, ctx, &own, &Options::default()).ok();
-        let now = day("now")?.fields;
-        let low = day(start)?.fields;
-        let high = day(end)?.fields;
-        let _ = base;
-        let env = Env {
-            rules: WeekRules::default(),
-            now,
-            range: RepeatRange::None,
-            zone: None,
-            work_week: Env::MONDAY_TO_FRIDAY,
-            tomorrow_first: true,
-            holidays: None,
-            search_limit: 100,
-        };
-        let mut recurrence = Recurrence::new();
-        recurrence
-            .set_frequency_words(&english, &env, &words)
-            .ok()?;
-        let dates = recurrence
             .dates(
                 Some(low),
                 Some([high[0], high[1], high[2], 23, 59, 59]),
                 false,
                 &env,
             )
-            .ok()?;
-        Some(dates.iter().map(crate::recurrence::shown).collect())
+            .map_err(|_| "unrecognized")?;
+        Ok(dates.iter().map(crate::recurrence::shown).collect())
     }
 }
