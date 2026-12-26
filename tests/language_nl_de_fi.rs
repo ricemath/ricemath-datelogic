@@ -50,7 +50,11 @@ fn phrases_become_english_and_unknown_words_stay() {
         finnish.to_english_phrase("viimeinen perjantai joka kuukausi"),
         "last friday of every month"
     );
-    assert_eq!(finnish.to_english_phrase("eilen"), "eilen");
+    assert_eq!(finnish.to_english_phrase("eilen"), "yesterday");
+    assert_eq!(
+        finnish.to_english_phrase("yesterdayeilen"),
+        "yesterdayeilen"
+    );
 }
 
 #[test]
