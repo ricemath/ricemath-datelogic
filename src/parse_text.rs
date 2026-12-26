@@ -1532,6 +1532,23 @@ impl State<'_> {
             }
         }
         let joined = original.join(" ");
+        // A signed count of seconds is a distance from the clock, forward or back.
+        if original.len() == 1 {
+            let body = original[0].trim_start_matches(['+', '-']);
+            if original[0].len() == body.len() + 1
+                && digits(body)
+                && body.len() <= 10
+                && !original[0].starts_with(|c: char| c.is_ascii_digit())
+            {
+                let count = if original[0].starts_with('-') {
+                    -number(body)
+                } else {
+                    number(body)
+                };
+                let wall = epoch_from_fields(&self.now_local).map_err(invalid)? + count;
+                return Ok(Part::Full(fields_of(wall)));
+            }
+        }
         let single_digits = original.len() == 1 && digits(&original[0]);
         let mut first_error: Option<Error> = None;
         // A week above 53 and the day 000 of a year are no dates of any form: not recognized.
