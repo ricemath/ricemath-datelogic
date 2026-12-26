@@ -365,11 +365,7 @@ impl WordTable {
     pub fn for_language(name: &str) -> Option<Self> {
         let key = name.to_lowercase().replace('-', "_");
         match key.as_str() {
-            "english" | "en" | "en_us" | "en_gb" => {
-                let mut table = Self::english();
-                table.extra.day_phrases = true;
-                Some(table)
-            }
+            "english" | "en" | "en_us" | "en_gb" => Some(Self::english()),
             "danish" | "dansk" | "da" | "da_dk" => danish::table(),
             "norwegian" | "norsk" | "no" | "nb" | "nb_no" | "no_no" => norwegian::table(),
             "swedish" | "svenska" | "sv" | "sv_se" => swedish::table(),

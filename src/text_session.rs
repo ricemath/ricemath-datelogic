@@ -67,6 +67,11 @@ fn words_of(config: &Config) -> WordTable {
         "es" => "spanish",
         "nl" => "dutch",
         "sv" => "swedish",
+        "english" | "en" | "en_us" | "en_gb" | "en-us" | "en-gb" => {
+            let mut table = WordTable::english();
+            table.extra.day_phrases = true;
+            return table;
+        }
         other => return WordTable::for_language(other).unwrap_or_else(WordTable::english),
     };
     WordTable::for_language(full).unwrap_or_else(WordTable::english)
