@@ -102,12 +102,7 @@ fn act(state: &mut TextSession, items: &[Json]) -> Json {
             ]),
             None => object(vec![("accepted", Json::Bool(false))]),
         },
-        "duration-write" => texts(state.duration_write(arg(1), &rest(2))),
-        "set" => object(vec![(
-            "accepted",
-            Json::Bool(state.set(arg(1), arg(2), &nofiles)),
-        )]),
-        "repeat" => match state.repeat(arg(1), arg(3), arg(4)) {
+        "repeat" => match state.repeat(arg(1), arg(2), arg(3), arg(4)) {
             Some(values) => object(vec![
                 ("accepted", Json::Bool(true)),
                 (
@@ -117,6 +112,11 @@ fn act(state: &mut TextSession, items: &[Json]) -> Json {
             ]),
             None => object(vec![("accepted", Json::Bool(false))]),
         },
+        "duration-write" => texts(state.duration_write(arg(1), &rest(2))),
+        "set" => object(vec![(
+            "accepted",
+            Json::Bool(state.set(arg(1), arg(2), &nofiles)),
+        )]),
         "load" => object(vec![("accepted", Json::Bool(state.load(arg(1), &nofiles)))]),
         "get" => object(vec![(
             "value",

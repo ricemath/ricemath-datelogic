@@ -20,6 +20,9 @@ python3 tools/check_language_surface.py
 python3 tools/gen_capi.py --check
 python3 tools/check_workflow_lines.py
 
+step "sources and methods register"
+python3 -I tools/bibliography.py --check
+
 step "cargo clippy -D warnings"
 cargo clippy --offline $J --workspace --all-targets -- -D warnings
 

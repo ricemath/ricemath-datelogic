@@ -139,6 +139,11 @@ impl DateValue {
     ///
     /// # Errors
     /// [`Error::SetInvalidDate`] for an unknown zone or an instant outside the supported range.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#from_utc` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_utc(zone: &str, utc: i64) -> Result<Self> {
         let zone = find_zone(zone).ok_or(Error::SetInvalidDate)?;
         let fields = fields_in(&zone, utc)?;
@@ -169,6 +174,11 @@ impl DateValue {
     ///
     /// # Errors
     /// [`Error::SetInvalidDate`] for an unknown zone or an instant outside the zone data.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#in_zone` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn in_zone(&self, zone: &str) -> Result<Self> {
         Self::from_utc(zone, self.utc)
     }

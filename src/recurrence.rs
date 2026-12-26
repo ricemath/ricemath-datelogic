@@ -15,6 +15,7 @@ use crate::error::{Error, Result};
 use crate::language::WordTable;
 use crate::settings::RepeatRange;
 use crate::week::WeekRules;
+use crate::zone::period::{period_at_utc, period_at_wall};
 
 /// A date and time: year, month, day, hour, minute, second.
 pub type Civil = [i64; 6];
@@ -49,6 +50,33 @@ impl Env {
 
     /// For a local time that the zone skips: the seconds to add to reach the first valid
     /// time. `None` when there is no zone or the time exists.
+    /// The seconds of a local time on the clock of the zone, counted as elapsed time. Without
+    /// a zone, or for a time that the zone skips, the local reading serves.
+    fn elapsed_of(&self, c: &Civil) -> Option<i64> {
+        use crate::zone::period::period_at_wall;
+        let wall = seconds_of(c)?;
+        let Some(zone) = self.zone.as_deref() else {
+            return Some(wall);
+        };
+        let wall = wall + self.gap_shift(c).unwrap_or(0);
+        Some(match period_at_wall(zone, wall, true) {
+            Ok(Some(period)) => wall - i64::from(period.utoff),
+            _ => wall,
+        })
+    }
+
+    /// The local reading of elapsed seconds: the inverse of [`Env::elapsed_of`].
+    fn wall_of_elapsed(&self, elapsed: i64) -> Option<i64> {
+        use crate::zone::period::period_at_utc;
+        let Some(zone) = self.zone.as_deref() else {
+            return Some(elapsed);
+        };
+        Some(match period_at_utc(zone, elapsed) {
+            Ok(Some(period)) => elapsed + i64::from(period.utoff),
+            _ => elapsed,
+        })
+    }
+
     fn gap_shift(&self, c: &Civil) -> Option<i64> {
         use crate::zone::period::period_at_wall;
         let zone = self.zone.as_deref()?;
@@ -60,6 +88,17 @@ impl Env {
         let after = period_at_wall(zone, wall + 86_400, false).ok()??;
         Some(i64::from(after.utoff) - i64::from(before.utoff))
     }
+}
+
+/// What the limits of a listing bound.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Limits {
+    /// The events after the modifiers moved them.
+    Moved,
+    /// Whole periods, before the modifiers; no modifier is set.
+    Periods,
+    /// The events before the modifiers move them.
+    Events,
 }
 
 /// Which day wins when two working days are equally near.
@@ -178,6 +217,37 @@ impl Modifier {
             Self::PreviousWork => "pwd".to_owned(),
             Self::Easter => "easter".to_owned(),
         }
+    }
+
+    /// Whether a list of modifiers can never give an event: a move that always ends on one
+    /// weekday, followed by a filter that refuses that weekday.
+    fn contradict(list: &[Modifier]) -> bool {
+        let mut known: Option<i64> = None;
+        for m in list {
+            match *m {
+                Self::PreviousDay(d)
+                | Self::PreviousOrThis(d)
+                | Self::NextDay(d)
+                | Self::NextOrThis(d)
+                | Self::WeekDay(d) => known = Some(d),
+                Self::Easter => known = Some(7),
+                Self::Weekday(d) if known.is_some_and(|k| k != d) => return true,
+                Self::NotWeekday(d) if known == Some(d) => return true,
+                Self::Forward(n)
+                | Self::Backward(n)
+                | Self::ForwardWork(n)
+                | Self::BackwardWork(n)
+                    if n != 0 =>
+                {
+                    known = None
+                }
+                Self::Closest(_) | Self::NearestWork | Self::NextWork | Self::PreviousWork => {
+                    known = None;
+                }
+                _ => {}
+            }
+        }
+        false
     }
 
     /// An upper bound, in days, of how far this modifier moves an event.
@@ -333,6 +403,8 @@ fn modified(modifiers: &[Modifier], c: &Civil, env: &Env) -> Option<Civil> {
     modifiers
         .iter()
         .try_fold(*c, |event, m| m.apply(&event, env))
+        // A moved event on a time that the zone skips is no event.
+        .filter(|moved| moved == c || env.gap_shift(moved).is_none())
 }
 
 fn shifted(c: Civil, seconds: i64) -> Option<Civil> {
@@ -711,8 +783,8 @@ impl Frequency {
             1 => c[0] * 12 + c[1] - 1,
             2 => week_start(day_of(c)?, env),
             3 => day_of(c)?,
-            4 => seconds_of(c)?.div_euclid(3600),
-            _ => seconds_of(c)?.div_euclid(60),
+            4 => env.elapsed_of(c)?.div_euclid(3600),
+            _ => env.elapsed_of(c)?.div_euclid(60),
         })
     }
 
@@ -765,6 +837,7 @@ impl Frequency {
         }
         let Some(start) = unit
             .checked_mul(if level == 4 { 3600 } else { 60 })
+            .and_then(|elapsed| env.wall_of_elapsed(elapsed))
             .and_then(civil_of_seconds)
         else {
             return out;
@@ -862,6 +935,34 @@ impl Frequency {
             calendar::epoch_seconds(y, m, d, anchor[3], anchor[4], anchor[5]).map_err(|_| out)?;
         let days = 7 * self.interval[2] + self.interval[3];
         let secs = self.interval[4] * 3600 + self.interval[5] * 60 + self.interval[6];
+        if let (true, Some(zone)) = (secs != 0, env.zone.as_deref()) {
+            // Hours, minutes and seconds count elapsed time: a skipped hour has no event and
+            // a repeated hour has its events twice. The days and months count on the wall.
+            let wall_day = base
+                .checked_add(
+                    n.checked_mul(days)
+                        .ok_or(out)?
+                        .checked_mul(86_400)
+                        .ok_or(out)?,
+                )
+                .ok_or(out)?;
+            let civil = civil_of_seconds(wall_day).ok_or(out)?;
+            let wall = wall_day + env.gap_shift(&civil).unwrap_or(0);
+            let Ok(Some(start)) = period_at_wall(zone, wall, true) else {
+                return Err(out);
+            };
+            let universal = (wall - i64::from(start.utoff))
+                .checked_add(n.checked_mul(secs).ok_or(out)?)
+                .ok_or(out)?;
+            let Ok(Some(end)) = period_at_utc(zone, universal) else {
+                return Err(out);
+            };
+            let civil = civil_of_seconds(universal + i64::from(end.utoff)).ok_or(out)?;
+            if !(1..=9999).contains(&civil[0]) {
+                return Err(out);
+            }
+            return Ok(Some(civil));
+        }
         let delta = n
             .checked_mul(
                 days.checked_mul(86_400)
@@ -874,7 +975,13 @@ impl Frequency {
         if !(1..=9999).contains(&civil[0]) {
             return Err(out);
         }
-        let shift = env.gap_shift(&civil).unwrap_or(0);
+        let Some(shift) = env.gap_shift(&civil) else {
+            return Ok(Some(civil));
+        };
+        if n < 0 {
+            // Before the anchor a time that the zone skips has no event.
+            return Ok(None);
+        }
         Ok(Some(
             civil_of_seconds(seconds_of(&civil).ok_or(out)? + shift).ok_or(out)?,
         ))
@@ -1081,9 +1188,10 @@ impl Frequency {
         high: &Civil,
         anchor: &Civil,
         env: &Env,
-        before_modifiers: bool,
+        limits: Limits,
         pass: &dyn Fn(&Civil) -> Option<Civil>,
     ) -> Result<Vec<Civil>> {
+        let before_modifiers = limits != Limits::Moved;
         if self.impossible() {
             // A listing of whole unmodified periods has nothing to list; it is no failure.
             if before_modifiers && env.search_limit > 0 {
@@ -1091,6 +1199,7 @@ impl Frequency {
             }
             return Err(Error::DatesSearchLimit);
         }
+        let event_bounds = limits == Limits::Events;
         let inside = |e: &Civil| e >= low && e <= high;
         let Some(level) = self.level() else {
             if self.is_fixed_date() {
@@ -1132,12 +1241,19 @@ impl Frequency {
                 }
             }
             if before_modifiers {
-                // The limits select whole periods: a period counts when it starts no later
-                // than the upper limit and its first event is not before the lower limit.
                 let mut events: Vec<Civil> = events.into_iter().flatten().collect();
                 events.sort_unstable();
-                if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
-                    out.extend(events.iter().filter_map(pass));
+                if !event_bounds || self.sel.iter().any(Sel::has_span) {
+                    // A range of positions, or no modifier: the limits select whole periods. A period counts
+                    // when it starts no later than the upper limit and its first event is not
+                    // before the lower limit.
+                    if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
+                        out.extend(events.iter().filter_map(pass));
+                    }
+                } else {
+                    // Single positions: the limits bound the events before the modifiers
+                    // move them.
+                    out.extend(events.iter().filter(|e| inside(e)).filter_map(pass));
                 }
             } else {
                 out.extend(
@@ -2026,6 +2142,11 @@ impl Recurrence {
         }
         let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
         let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
+        if Modifier::contradict(&self.modifiers) {
+            // No event can pass: the rule is refused at once, not searched.
+            self.error = Some(Error::DatesSearchLimit);
+            return Err(Error::DatesSearchLimit);
+        }
         if low > high {
             return Ok(Vec::new());
         }
@@ -2058,7 +2179,11 @@ impl Recurrence {
                 &search_high,
                 &anchor,
                 env,
-                before_modifiers,
+                match (before_modifiers, modifiers.is_empty()) {
+                    (false, _) => Limits::Moved,
+                    (true, true) => Limits::Periods,
+                    (true, false) => Limits::Events,
+                },
                 &pass,
             )
             .map(|mut events| {

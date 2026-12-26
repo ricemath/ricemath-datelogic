@@ -656,6 +656,11 @@ impl ValueItem {
     /// # Errors
     /// The `date-only/...` errors of the partial reader, and [`Error::SetInvalidArguments`] for a
     /// value that is not a date.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#parse_date_only` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn parse_date_only(&mut self, text: &str) -> Result<()> {
         use crate::zone::period::{fields_of, period_at_utc};
         let Body::Date(d) = &self.body else {
@@ -799,6 +804,11 @@ impl ValueItem {
     /// # Errors
     /// [`Error::ValueNoValue`] without a value, [`Error::ConvertUnknownZone`] for an unknown
     /// zone, [`Error::ConvertInvalidInZone`] when the instant has no period in the zone.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#change_zone` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn change_zone(&mut self, zone: &str) -> Result<()> {
         use crate::zone::period::{epoch_from_fields, fields_of, period_at_utc};
         let Body::Date(d) = &mut self.body else {
