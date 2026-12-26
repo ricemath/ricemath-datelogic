@@ -357,7 +357,14 @@ impl TextSession {
         };
         if time {
             let now = parse_instant("now", ctx, &words, &options).map(|n| n.fields);
-            if let Some(found) = now.ok().and_then(|n| read_clock_only(&text, n)) {
+            // A language with a lexicon reads the clock words as English words.
+            let clock_text = if own.extra.lexicon.is_empty() {
+                Some(text.clone())
+            } else {
+                own.to_english(&text, false).ok()
+            };
+            let clock_only = clock_text.and_then(|t| now.ok().and_then(|n| read_clock_only(&t, n)));
+            if let Some(found) = clock_only {
                 return match found {
                     Ok((h, m, s)) => {
                         let combined = Parsed {
@@ -498,12 +505,24 @@ impl TextSession {
                 parse.mode_word = Some((*name).to_owned());
             }
         }
+        let own = words_of(&self.config);
+        if !own.extra.lexicon.is_empty() {
+            // A language with a lexicon: its words become English words; the word that joins
+            // the parts of a duration (`og`, `och`) is dropped after the translation.
+            let english = own.to_english(text, true).ok()?;
+            let kept: Vec<&str> = english
+                .split_whitespace()
+                .filter(|w| *w != "and")
+                .collect();
+            let value =
+                Interval::parse_words(&kept.join(" "), &parse, &self.schedule(), &own).ok()?;
+            return Some((value.field_text(), value.mode().name()));
+        }
         // The word `and` only joins the parts of a duration (`2 days and 3 hours`).
         let joined: Vec<&str> = text
             .split_whitespace()
             .filter(|w| !w.eq_ignore_ascii_case("and"))
             .collect();
-        let own = words_of(&self.config);
         let (text, words) = if own.extra.vocab.is_none() {
             (
                 own.to_english_phrase(&joined.join(" ")),
@@ -555,7 +574,9 @@ impl TextSession {
     pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
         let ctx = self.config.context();
         let own = words_of(&self.config);
-        let (english, words) = if own.extra.vocab.is_none() {
+        let (english, words) = if !own.extra.lexicon.is_empty() {
+            (own.to_english(text, true).ok()?, own.clone())
+        } else if own.extra.vocab.is_none() {
             (own.to_english_phrase(text), WordTable::english())
         } else {
             phrase_of(&self.config, &own, text, PhraseKind::Date)?
