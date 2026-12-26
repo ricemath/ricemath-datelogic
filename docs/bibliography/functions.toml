@@ -1782,16 +1782,16 @@ method = "docs/methods/zone_period.md#periods_at_wall_in"
 refs = []
 
 ["zone::names::ZoneNames::uses_abbreviation"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/zone_names.md#zonenames-uses_abbreviation"
 refs = []
 
 ["zone::names::ZoneNames::abbreviation_fits_offset"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/zone_names.md#zonenames-abbreviation_fits_offset"
 refs = []
 
 ["zone::names::ZoneNames::zones_showing"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/zone_names.md#zonenames-zones_showing"
 refs = []

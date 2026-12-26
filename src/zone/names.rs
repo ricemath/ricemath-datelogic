@@ -591,7 +591,7 @@ impl ZoneNames {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/zone_names.md#zonenames-uses_abbreviation` (algorithm).
+    /// - Method: `docs/methods/zone_names.md#zonenames-uses_abbreviation` (definition).
     /// - Sources: none needed; see the method section.
     pub fn uses_abbreviation(&self, abbr: &str) -> bool {
         self.zones
@@ -604,7 +604,7 @@ impl ZoneNames {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/zone_names.md#zonenames-abbreviation_fits_offset` (algorithm).
+    /// - Method: `docs/methods/zone_names.md#zonenames-abbreviation_fits_offset` (definition).
     /// - Sources: none needed; see the method section.
     pub fn abbreviation_fits_offset(&self, abbr: &str, offset: i64) -> bool {
         self.zones.iter().any(|z| {
@@ -619,7 +619,7 @@ impl ZoneNames {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/zone_names.md#zonenames-zones_showing` (algorithm).
+    /// - Method: `docs/methods/zone_names.md#zonenames-zones_showing` (definition).
     /// - Sources: none needed; see the method section.
     pub fn zones_showing(&self, abbr: &str, utc: i64) -> Vec<String> {
         let order = self.ranked(&|_, _, _| true);
