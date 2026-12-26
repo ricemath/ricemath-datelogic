@@ -405,12 +405,15 @@ impl TextSession {
             .split_whitespace()
             .filter(|w| !w.eq_ignore_ascii_case("and"))
             .collect();
-        let (text, words) = phrase_of(
-            &self.config,
-            &words_of(&self.config),
-            &joined.join(" "),
-            PhraseKind::Duration,
-        )?;
+        let own = words_of(&self.config);
+        let (text, words) = if own.extra.vocab.is_none() {
+            (
+                own.to_english_phrase(&joined.join(" ")),
+                WordTable::english(),
+            )
+        } else {
+            phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?
+        };
         let value = Interval::parse_words(&text, &parse, &self.schedule(), &words).ok()?;
         Some((value.field_text(), value.mode().name()))
     }
@@ -444,7 +447,11 @@ impl TextSession {
     pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
         let ctx = self.config.context();
         let own = words_of(&self.config);
-        let (english, words) = phrase_of(&self.config, &own, text, PhraseKind::Date)?;
+        let (english, words) = if own.extra.vocab.is_none() {
+            (own.to_english_phrase(text), WordTable::english())
+        } else {
+            phrase_of(&self.config, &own, text, PhraseKind::Date)?
+        };
         let day = |t: &str| parse_instant(t, ctx, &own, &Options::default()).ok();
         let now = day("now")?.fields;
         let low = day(start)?.fields;
