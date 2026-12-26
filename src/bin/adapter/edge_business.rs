@@ -5,10 +5,11 @@ use super::{State, code, rejected, shown_value, str_of, text, value};
 use crate::json::Json;
 use ricemath_datelogic::Error;
 use ricemath_datelogic::arithmetic::{
-    CalcMode, add_interval_in_zone, difference, instant_of_wall, invert_interval_in_zone, wall_of,
+    CalcMode, WorkCounter, add_interval_in_zone, difference_with, instant_of_wall,
+    invert_interval_in_zone, wall_of,
 };
 use ricemath_datelogic::business::Calendar;
-use ricemath_datelogic::business_arith::{add_business_in, invert_business_in};
+use ricemath_datelogic::business_arith::{add_business_in, invert_business_in, working_seconds};
 use ricemath_datelogic::calendar::{civil_from_epoch, epoch_seconds};
 use ricemath_datelogic::date_set::DateValue;
 use ricemath_datelogic::edge_calendar as edge;
@@ -29,7 +30,9 @@ fn names_text(names: &[String]) -> String {
 }
 
 fn shown_seconds(seconds: i64) -> String {
-    civil_from_epoch(seconds).map(|c| edge::shown(c.into(), true)).unwrap_or_default()
+    civil_from_epoch(seconds)
+        .map(|c| edge::shown(c.into(), true))
+        .unwrap_or_default()
 }
 
 fn list(items: Vec<String>) -> Json {
@@ -215,7 +218,11 @@ impl State {
             let mode = CalcMode::from_name(str_of(action, "mode")?)
                 .ok_or(Error::CalculateUnusableOperand)?;
             let how = action.get("how").and_then(Json::as_text).unwrap_or("add");
-            let (a, b) = if how == "inverse" { (to, from) } else { (from, to) };
+            let (a, b) = if how == "inverse" {
+                (to, from)
+            } else {
+                (from, to)
+            };
             let (a, b) = if zone == zone2 && mode != CalcMode::Exact {
                 (wall_instant(a)?, wall_instant(b)?)
             } else if mode == CalcMode::Exact {
@@ -225,7 +232,14 @@ impl State {
             } else {
                 return Err(Error::CalculateUnusableOperand);
             };
-            let value = difference(a, b, mode, &self.schedule()?, self.day_start())?;
+            let calendar = self.calendar();
+            let count = |x: Instant, y: Instant| working_seconds(&calendar, x, y);
+            let counter: Option<WorkCounter<'_>> = if calendar.is_empty() {
+                None
+            } else {
+                Some(&count)
+            };
+            let value = difference_with(a, b, mode, &self.schedule()?, self.day_start(), counter)?;
             if how == "subtract" {
                 let mut f = value.fields();
                 for x in &mut f {
@@ -247,8 +261,8 @@ impl State {
     fn step(&mut self, action: &Json) -> Json {
         let made = (|| {
             let (zone, fields) = self.wall_fields("name", action)?;
-            let count = u32::try_from(int_of(action, "count")?)
-                .map_err(|_| Error::SetInvalidArguments)?;
+            let count =
+                u32::try_from(int_of(action, "count")?).map_err(|_| Error::SetInvalidArguments)?;
             let check = matches!(action.get("clock"), Some(Json::Int(1)));
             let calendar = self.calendar();
             let moved = match str_of(action, "direction")? {
@@ -296,8 +310,9 @@ impl State {
             }
             "span" => {
                 let (_, other) = self.wall_fields("other", action).map_err(code)?;
-                let other = epoch_seconds(other[0], other[1], other[2], other[3], other[4], other[5])
-                    .map_err(code)?;
+                let other =
+                    epoch_seconds(other[0], other[1], other[2], other[3], other[4], other[5])
+                        .map_err(code)?;
                 (at.min(other), at.max(other), false)
             }
             _ => return Err(rejected("scope")),

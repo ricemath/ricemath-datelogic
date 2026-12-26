@@ -236,3 +236,38 @@ pub fn invert_business_in(
     }
     Err(Error::CalculateUnusableOperand)
 }
+
+/// The working seconds from `from` to `to` in a calendar with holidays; negative when `to` is
+/// before `from`.
+///
+/// # Errors
+/// [`Error::SetInvalidArguments`] when the two instants are too far apart.
+pub fn working_seconds(cal: &Calendar, from: Instant, to: Instant) -> Result<i128> {
+    if from.epoch_seconds() > to.epoch_seconds() {
+        return Ok(-working_seconds(cal, to, from)?);
+    }
+    let (hs, he) = cal.hours();
+    let (a, b) = (from.epoch_seconds(), to.epoch_seconds());
+    let (first, last) = (a.div_euclid(86_400), b.div_euclid(86_400));
+    if last - first > LIMIT_DAYS {
+        return Err(Error::SetInvalidArguments);
+    }
+    let mut total: i128 = 0;
+    for day in first..=last {
+        if !working(cal, day)? {
+            continue;
+        }
+        let low = if day == first {
+            a.rem_euclid(86_400)
+        } else {
+            0
+        };
+        let high = if day == last {
+            b.rem_euclid(86_400)
+        } else {
+            86_400
+        };
+        total += i128::from((high.min(he) - low.max(hs)).max(0));
+    }
+    Ok(total)
+}
