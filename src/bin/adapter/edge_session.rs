@@ -68,8 +68,10 @@ fn apply_setting(config: &mut Config, name: &str, v: &str) -> bool {
         let Some((a, b)) = v.split_once('-') else {
             return false;
         };
-        config.set("businessweekstart", a, &no_files, &mut report);
-        config.set("businessweekend", b, &no_files, &mut report);
+        let number =
+            |w: &str| edge::weekday_number(w).map_or_else(|_| w.to_owned(), |n| n.to_string());
+        config.set("businessweekstart", &number(a), &no_files, &mut report);
+        config.set("businessweekend", &number(b), &no_files, &mut report);
     } else if name == "work hours" {
         let Some((a, b)) = v.split_once('-') else {
             return false;

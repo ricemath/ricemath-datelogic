@@ -134,7 +134,11 @@ impl State {
                 Err(e) => code(e),
             },
             "configure" => {
-                for pair in action.get("settings").and_then(Json::as_list).unwrap_or(&[]) {
+                for pair in action
+                    .get("settings")
+                    .and_then(Json::as_list)
+                    .unwrap_or(&[])
+                {
                     if let Some([Json::Text(n), Json::Text(v)]) = pair.as_list() {
                         if !super::apply_setting(&mut self.config, n, v) {
                             return Some(rejected("setting"));
@@ -147,7 +151,11 @@ impl State {
                 // Holidays that are already defined are kept: a new list is only read once the
                 // list is empty.
                 if self.config.context().holidays().is_empty() {
-                    for pair in action.get("holidays").and_then(Json::as_list).unwrap_or(&[]) {
+                    for pair in action
+                        .get("holidays")
+                        .and_then(Json::as_list)
+                        .unwrap_or(&[])
+                    {
                         if let Some([Json::Text(d), Json::Text(n)]) = pair.as_list() {
                             self.config.context_mut().add_holiday(d, n);
                         }
