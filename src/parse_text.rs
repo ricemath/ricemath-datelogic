@@ -1212,6 +1212,10 @@ impl State<'_> {
                     return Err(e);
                 }
             }
+            // Decision: a count of zero seconds, or six digits that are no date, are refused.
+            if number(&original[0]) == 0 || original[0].len() == 6 {
+                return Err(first_error.unwrap_or(Error::ParseUnrecognized));
+            }
             if original[0].len() <= 10 {
                 limit(self.opts.special && false)?;
                 let wall =
@@ -1226,7 +1230,11 @@ impl State<'_> {
                 .chars()
                 .map(|c| if matches!(c, '.' | '-') { '/' } else { c })
                 .collect();
-            candidates.push(swapped);
+            // Decision: two kinds of separator in one date are refused.
+            let mixed = joined.contains('/') && joined.contains(['-', '.']);
+            if !mixed {
+                candidates.push(swapped);
+            }
             if original.iter().all(|w| digits(w)) {
                 candidates.push(original.join("/"));
             }
