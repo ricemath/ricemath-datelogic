@@ -93,6 +93,7 @@ func TestLanguageSurfaceCoverage(t *testing.T) {
 		switch {
 		case !ok:
 			missing++
+			t.Logf("missing: %s", m[1])
 		case strings.Contains(strings.ToLower(reason), "not written yet") || strings.TrimSpace(reason) == "":
 			t.Errorf("%s: reason %q is not accepted", m[1], reason)
 		}

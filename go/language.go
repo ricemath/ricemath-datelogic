@@ -20,6 +20,14 @@ var englishNames = [][]string{
 	{"Friday", "Fri"}, {"Saturday", "Sat"}, {"Sunday", "Sun"},
 }
 
+// extraAliases are the names that the generated alias table does not hold.
+var extraAliases = map[string]string{
+	"danish": "danish", "dansk": "danish", "da": "danish", "da_dk": "danish",
+	"norwegian": "norwegian", "norsk": "norwegian", "no": "norwegian", "nb": "norwegian",
+	"nb_no": "norwegian", "no_no": "norwegian",
+	"swedish": "swedish", "svenska": "swedish", "sv": "swedish", "sv_se": "swedish",
+}
+
 // NewWordTable gives the table of a language by name or code. English is the default table. It
 // fails with KindSetUnknownOption (argument "language") for an unknown language.
 func NewWordTable(language string) (WordTable, error) {
@@ -29,6 +37,9 @@ func NewWordTable(language string) (WordTable, error) {
 		return WordTable{"english", englishNames}, nil
 	}
 	canon, ok := languageAliases[key]
+	if !ok {
+		canon, ok = extraAliases[key]
+	}
 	if !ok {
 		return WordTable{}, fail(KindSetUnknownOption, "language")
 	}
