@@ -386,9 +386,19 @@ impl TextSession {
         };
         let mut recurrence = Recurrence::new();
         if !recurrence.set_frequency_lexicon(&phrase, &env, &table) {
-            recurrence
+            let ok = recurrence
                 .set_frequency_words(&phrase, &env, &table)
-                .map_err(|_| "unrecognized")?;
+                .is_ok();
+            if !ok {
+                recurrence = Recurrence::new();
+                recurrence
+                    .set_frequency_words(
+                        &table.to_english_phrase(&phrase),
+                        &env,
+                        &WordTable::english(),
+                    )
+                    .map_err(|_| "unrecognized")?;
+            }
         }
         let dates = recurrence
             .dates(Some(low), Some(high), false, &env)
