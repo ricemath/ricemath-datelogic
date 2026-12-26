@@ -280,7 +280,7 @@ impl State {
         self.store(action, made)
     }
 
-    fn from_epoch(&mut self, action: &Json) -> Json {
+    fn read_epoch(&mut self, action: &Json) -> Json {
         let made = (|| {
             let seconds = int(action.get("seconds"))?;
             DateValue::from_utc(&self.zone(), seconds).map(Some)
@@ -360,7 +360,7 @@ impl State {
             "update" => return self.update(action),
             "seek" => return self.seek(action),
             "change zone" => return self.change_zone(action),
-            "from epoch" => return self.from_epoch(action),
+            "from epoch" => return self.read_epoch(action),
             _ => {}
         }
         match self.question(what, action) {
