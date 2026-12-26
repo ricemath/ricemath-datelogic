@@ -359,6 +359,8 @@ fn modified(modifiers: &[Modifier], c: &Civil, env: &Env) -> Option<Civil> {
     modifiers
         .iter()
         .try_fold(*c, |event, m| m.apply(&event, env))
+        // A moved event on a time that the zone skips is no event.
+        .filter(|moved| moved == c || env.gap_shift(moved).is_none())
 }
 
 fn shifted(c: Civil, seconds: i64) -> Option<Civil> {
