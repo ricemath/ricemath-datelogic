@@ -185,8 +185,7 @@ impl TextSession {
     }
 
     fn from_parsed(parsed: &Parsed) -> Read {
-        let moment = moment_in_text_zone(parsed)
-            .map_or_else(|| Moment::from_parsed(parsed), Ok);
+        let moment = moment_in_text_zone(parsed).map_or_else(|| Moment::from_parsed(parsed), Ok);
         match moment {
             Ok(m) => accepted(&m),
             Err(error) => Read::Refused(reason(&error)),
@@ -387,7 +386,9 @@ impl TextSession {
             search_limit: 100,
         };
         let mut recurrence = Recurrence::new();
-        recurrence.set_frequency_words(&english, &env, &table).ok()?;
+        recurrence
+            .set_frequency_words(&english, &env, &table)
+            .ok()?;
         let dates = recurrence.dates(Some(low), Some(high), false, &env).ok()?;
         Some(dates.iter().map(shown_civil).collect())
     }

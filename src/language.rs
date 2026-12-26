@@ -582,8 +582,12 @@ impl WordTable {
             let mut at = 0;
             while at + 1 < tokens.len() {
                 if is_digits(&tokens[at]) && tokens[at + 1].to_lowercase() == mark {
-                    let minutes = tokens.get(at + 2).filter(|t| t.len() == 2 && is_digits(t)).cloned();
-                    let joined = format!("{}{}{}", tokens[at], mark, minutes.as_deref().unwrap_or(""));
+                    let minutes = tokens
+                        .get(at + 2)
+                        .filter(|t| t.len() == 2 && is_digits(t))
+                        .cloned();
+                    let joined =
+                        format!("{}{}{}", tokens[at], mark, minutes.as_deref().unwrap_or(""));
                     tokens.drain(at..at + 2 + usize::from(minutes.is_some()));
                     tokens.insert(at, joined);
                 }
@@ -601,7 +605,9 @@ impl WordTable {
             .flat_map(|token| {
                 let mut chars = token.chars();
                 match (chars.next(), chars.next()) {
-                    (Some('d' | 'l' | 'D' | 'L'), Some('\'' | '’')) if token.chars().count() > 2 => {
+                    (Some('d' | 'l' | 'D' | 'L'), Some('\'' | '’'))
+                        if token.chars().count() > 2 =>
+                    {
                         let rest: String = token.chars().skip(2).collect();
                         vec![format!("{}'", &token[..1]), rest]
                     }
@@ -666,7 +672,8 @@ impl WordTable {
             }
         }
         // The linking word of a written date (`31 de gener de 2041`) has no meaning.
-        let is_day = |t: &str| !t.is_empty() && t.len() <= 2 && t.bytes().all(|b| b.is_ascii_digit());
+        let is_day =
+            |t: &str| !t.is_empty() && t.len() <= 2 && t.bytes().all(|b| b.is_ascii_digit());
         let is_year = |t: &str| t.len() == 4 && t.bytes().all(|b| b.is_ascii_digit());
         let mut at = 1;
         while at + 1 < second.len() {
