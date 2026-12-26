@@ -5,8 +5,10 @@
 # Offline on purpose: nothing here may reach the network. One exception: the first specification run
 # on a computer installs pytest (spec/run.sh).
 set -euo pipefail
-export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-cd "$(dirname "$0")/.."
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$PATH"
+cd"$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j ${GATE_JOBS:-2}"
 
@@ -34,6 +36,9 @@ bash tools/check_c_api.sh
 
 step "JavaScript and TypeScript package: module, declarations, scenario replay, user page example"
 bash tools/check_wasm.sh
+
+step "Excel (Office.js) package: generated files, strict TypeScript, eslint, scenario replay, user page example"
+bash tools/check_excel.sh
 
 step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
