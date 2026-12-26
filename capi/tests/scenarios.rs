@@ -151,7 +151,9 @@ fn compare(f: [i64; 6]) -> Result<(), String> {
             back.second.into(),
         ];
         if st != 0 || c != rust {
-            return Err(format!("civil_from_epoch {secs}: C {st} {c:?}, Rust {rust:?}"));
+            return Err(format!(
+                "civil_from_epoch {secs}: C {st} {c:?}, Rust {rust:?}"
+            ));
         }
     }
     Ok(())
@@ -190,8 +192,14 @@ fn scenarios_through_c_equal_rust() {
             }
         }
     }
-    println!("scenarios compared: {compared}; skipped: {skipped} (reason: no date YYYY-MM-DD in the scenario)");
-    assert!(failures.is_empty(), "C differs from Rust:\n{}", failures.join("\n"));
+    println!(
+        "scenarios compared: {compared}; skipped: {skipped} (reason: no date YYYY-MM-DD in the scenario)"
+    );
+    assert!(
+        failures.is_empty(),
+        "C differs from Rust:\n{}",
+        failures.join("\n")
+    );
     if let Err(e) = check_count(compared, skipped) {
         panic!("{e}");
     }

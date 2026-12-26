@@ -15,6 +15,8 @@ API.
 
 ### Added
 
+- C library `ricemath-datelogic-capi` (`capi/`): header `capi/include/ricemath_datelogic.h`, user page `docs/c-api.md`, a C example program that the gate compiles with `-Wall -Wextra -Werror` and runs, and a test that compares at least 300 scenarios of `spec/features/` through C and through Rust.
+
 - Text sessions (`text_session`): read, write, duration and setting verbs over one configuration, and the format edge cases of zones, selectors and a lone `Z` zone.
 
 - The executable specification (`spec/`): 5496 scenarios and the adapter protocol.
