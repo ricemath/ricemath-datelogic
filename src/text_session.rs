@@ -181,6 +181,43 @@ impl TextSession {
         }
     }
 
+    /// Read date text given as raw bytes. The input encoding is the first part of the setting
+    /// `Encoding`. When it is empty, UTF-8 is tried and then the encodings of the language
+    /// (see `encoding::auto_candidates`); the first reading that gives a date wins. An unknown
+    /// encoding or bytes that are not valid in it are refused as `unrecognized`.
+    pub fn read_bytes(&self, bytes: &[u8]) -> Read {
+        let setting = match self.get("encoding") {
+            Value::Text(t) => t,
+            _ => String::new(),
+        };
+        let named = setting.split(',').next().unwrap_or("").trim().to_string();
+        if !named.is_empty() {
+            return match crate::encoding::decode(&named, bytes) {
+                Some(text) => self.read(&text, &[]),
+                None => Read::Refused("unrecognized"),
+            };
+        }
+        let language = match self.get("language") {
+            Value::Text(t) => t,
+            _ => String::new(),
+        };
+        let mut first = Read::Refused("unrecognized");
+        let tries = std::iter::once("utf-8")
+            .chain(crate::encoding::auto_candidates(&language).iter().copied());
+        for (i, name) in tries.enumerate() {
+            if let Some(text) = crate::encoding::decode(name, bytes) {
+                let r = self.read(&text, &[]);
+                if matches!(r, Read::Accepted { .. }) {
+                    return r;
+                }
+                if i == 0 {
+                    first = r;
+                }
+            }
+        }
+        first
+    }
+
     fn from_parsed(parsed: &Parsed) -> Read {
         match Moment::from_parsed(parsed) {
             Ok(m) => accepted(&m),
