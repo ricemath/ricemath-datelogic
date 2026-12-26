@@ -168,14 +168,41 @@ fn normalize(text: &str) -> String {
     out
 }
 
-/// Reads `H`, `HH`, `HH:MM`, `HH:MM:SS` (a fraction of the last field is dropped), and the
-/// compact `HHMM` and `HHMMSS`. With `period` a period can separate the fields.
+/// Applies the fraction of the last clock field. The fraction is cut, not rounded, and a
+/// fraction of the seconds is dropped. `unit` is the length of the last field in seconds.
+/// A clock of hour 24 with a fraction is refused.
+fn with_fraction(t: (i64, i64, i64), frac: &str, unit: i64) -> Option<(i64, i64, i64)> {
+    if frac.is_empty() {
+        return Some(t);
+    }
+    if !digits(frac) || t.0 >= 24 {
+        return None;
+    }
+    if unit == 1 {
+        return Some(t);
+    }
+    let cut = frac.get(..frac.len().min(9)).unwrap_or("");
+    let scale = 10_i64.pow(u32::try_from(cut.len()).ok()?);
+    let extra = number(cut) * unit / scale;
+    Some(if unit == 3600 {
+        (t.0, extra / 60, extra % 60)
+    } else {
+        (t.0, t.1, extra)
+    })
+}
+
+/// Reads `H`, `HH`, `HH:MM`, `HH:MM:SS`, and the compact `HHMM` and `HHMMSS`. A fraction
+/// (a period or a comma, already a period here) belongs to the last field; it is cut, not
+/// rounded. With `period` a period can separate the fields.
 fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
     let main = s.split('.').next().unwrap_or("");
     let has_fraction = s.contains('.');
+    if s.matches('.').count() > 1 && (s.contains(':') || !period) {
+        return None;
+    }
+    let frac = s.split_once('.').map_or("", |(_, f)| f);
     if s.contains(':') {
-        let body = if has_fraction { main } else { s };
-        let parts: Vec<&str> = body.split(':').collect();
+        let parts: Vec<&str> = main.split(':').collect();
         if !(2..=3).contains(&parts.len()) {
             return None;
         }
@@ -185,12 +212,10 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
         {
             return None;
         }
-        let frac_ok = !has_fraction || s.split('.').nth(1).is_some_and(digits);
-        if !frac_ok || s.matches('.').count() > 1 {
-            return None;
-        }
         let p: Vec<i64> = parts.iter().map(|p| number(p)).collect();
-        return Some((p[0], p[1], p.get(2).copied().unwrap_or(0)));
+        let t = (p[0], p[1], p.get(2).copied().unwrap_or(0));
+        let unit = if parts.len() == 2 { 60 } else { 1 };
+        return with_fraction(t, frac, unit);
     }
     if period && s.contains('.') {
         let parts: Vec<&str> = s.split('.').collect();
@@ -205,13 +230,16 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
         return None;
     }
     if digits(main) && matches!(main.len(), 2 | 4 | 6) {
-        let fraction_ok =
-            !has_fraction || (main.len() == 6 && s.split('.').nth(1).is_some_and(digits));
-        if !fraction_ok || s.matches('.').count() > 1 {
+        if has_fraction && main.len() == 2 && !digits(frac) {
             return None;
         }
         let p = |a: usize, b: usize| main.get(a..b).map_or(0, number);
-        return Some((p(0, 2), p(2, 4), p(4, 6)));
+        let unit = match main.len() {
+            2 => 3600,
+            4 => 60,
+            _ => 1,
+        };
+        return with_fraction((p(0, 2), p(2, 4), p(4, 6)), frac, unit);
     }
     None
 }
