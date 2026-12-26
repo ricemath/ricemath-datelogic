@@ -1472,10 +1472,8 @@ impl Recurrence {
         if words.extra.words.is_empty()
             && words.extra.date_words.is_empty()
             && !words.extra.lexicon.is_empty()
+            && let Ok(english) = words.to_english(text, true)
         {
-            let english = words
-                .to_english(text, true)
-                .map_err(|_| Error::ParseInvalidFrequency)?;
             let mut parts: Vec<String> = english.split_whitespace().map(str::to_owned).collect();
             for i in 1..parts.len() {
                 if parts[i - 1] == "every"
@@ -1484,7 +1482,11 @@ impl Recurrence {
                     parts[i] = n.to_string();
                 }
             }
-            return self.set_frequency(&parts.join(" "), env);
+            let mut trial = self.clone();
+            if trial.set_frequency(&parts.join(" "), env).is_ok() {
+                *self = trial;
+                return Ok(());
+            }
         }
         let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
         let english = words.words_to_english(&tokens, crate::language::Phrase::Frequency);
