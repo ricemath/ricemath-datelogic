@@ -297,6 +297,7 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_arithmetic_add_business`
 - `rm_datelogic_arithmetic_calcmode_from_name`
 - `rm_datelogic_arithmetic_difference`
+- `rm_datelogic_arithmetic_difference_with`
 - `rm_datelogic_arithmetic_check_size`
 - `rm_datelogic_arithmetic_range_interrupts`
 - `rm_datelogic_arithmetic_invert_interval`
@@ -315,6 +316,7 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_business_calendar_nearest`
 - `rm_datelogic_business_arith_add_business_in`
 - `rm_datelogic_business_arith_invert_business_in`
+- `rm_datelogic_business_arith_working_seconds`
 - `rm_datelogic_calendar_days_in_all_months`
 - `rm_datelogic_calendar_expand_short_year`
 - `rm_datelogic_calendar_date_of_ordinal`
