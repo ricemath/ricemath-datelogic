@@ -47,8 +47,25 @@ fn digits(s: &str) -> bool {
 /// A number word up to ninety-nine (`ten`, `twenty`, `thirty-one`).
 pub(crate) fn number_word(w: &str) -> Option<i64> {
     const ONES: [&str; 20] = [
-        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-        "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+        "zero",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven",
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
         "nineteen",
     ];
     const TENS: [&str; 8] = [
@@ -66,7 +83,9 @@ pub(crate) fn number_word(w: &str) -> Option<i64> {
         None => Some(tens),
         Some(t) => {
             let one = ONES.iter().position(|n| *n == t)?;
-            (1..=9).contains(&one).then(|| tens + i64::try_from(one).unwrap_or(0))
+            (1..=9)
+                .contains(&one)
+                .then(|| tens + i64::try_from(one).unwrap_or(0))
         }
     }
 }
@@ -162,7 +181,11 @@ pub(crate) fn read_span(words: &[&str]) -> Option<Span> {
     }
     let n = items.len();
     let tail = |k: usize, a: &str, b: &str| {
-        n >= k && items[n - k..].iter().map(String::as_str).eq([a, b][2 - k..].iter().copied())
+        n >= k
+            && items[n - k..]
+                .iter()
+                .map(String::as_str)
+                .eq([a, b][2 - k..].iter().copied())
     };
     let trailing: Option<(usize, i64)> = if tail(2, "from", "now") {
         Some((2, 1))
@@ -206,7 +229,10 @@ mod tests {
         let s = read_span(&["3", "weeks", "2", "days", "ago"]).unwrap();
         assert_eq!(s.direction, -1);
         assert_eq!(s.terms, vec![(3, Kind::Week), (2, Kind::Day)]);
-        assert_eq!(read_span(&["in", "1.5", "hours"]).unwrap().terms, vec![(5400, Kind::Second)]);
+        assert_eq!(
+            read_span(&["in", "1.5", "hours"]).unwrap().terms,
+            vec![(5400, Kind::Second)]
+        );
         assert!(read_span(&["in", "3", "d"]).is_none());
         assert!(read_span(&["in", "3d"]).is_some());
         assert!(read_span(&["in", "3", "days", "ago"]).is_none());
@@ -214,7 +240,14 @@ mod tests {
 
     #[test]
     fn bad_spans_give_none_and_never_panic() {
-        for text in [vec![], vec!["in"], vec!["ago"], vec!["+"], vec!["in", "1.", "day"], vec!["-"]] {
+        for text in [
+            vec![],
+            vec!["in"],
+            vec!["ago"],
+            vec!["+"],
+            vec!["in", "1.", "day"],
+            vec!["-"],
+        ] {
             assert!(read_span(&text).is_none());
         }
         assert_eq!(number_word("thirty-one"), Some(31));

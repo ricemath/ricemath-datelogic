@@ -13,13 +13,14 @@
 use crate::calendar;
 use crate::error::{Error, Result};
 use crate::language::WordTable;
-use crate::relative_span::{Kind, Span};
 use crate::parse::{parse_date_text_with, parse_iso_date, parse_iso_date_with};
+use crate::relative_span::{Kind, Span};
 use crate::settings::{Clock, Context};
 use crate::zone::data::load_zone;
 use crate::zone::names::{Arg, ZoneNames, parse_offset_text};
 use crate::zone::period::{
-    offset_text as offset_text_of, epoch_from_fields, fields_of, period_at_utc, period_at_wall, periods_at_wall_in,
+    epoch_from_fields, fields_of, offset_text as offset_text_of, period_at_utc, period_at_wall,
+    periods_at_wall_in,
 };
 
 /// The groups of input forms that a request turns off. `true` turns the group off.
@@ -529,9 +530,10 @@ pub fn parse_instant(
         return Err(Error::ParseUnrecognized);
     }
     let mut state = state_for(ctx, words, opts)?;
-    state.decimal_comma = text.as_bytes().windows(3).any(|w| {
-        w[0].is_ascii_digit() && w[1] == b',' && w[2].is_ascii_digit()
-    });
+    state.decimal_comma = text
+        .as_bytes()
+        .windows(3)
+        .any(|w| w[0].is_ascii_digit() && w[1] == b',' && w[2].is_ascii_digit());
     // A language with a lexicon is read as English words after the translation.
     // A table without a lexicon (Dutch, German, Finnish) is read natively by the parser.
     let english = if words.extra.lexicon.is_empty() {
@@ -780,7 +782,9 @@ impl State<'_> {
             // `GMT+5`: an offset written after the name GMT.
             if i > 0
                 && chunk.len() > 4
-                && chunk.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("gmt"))
+                && chunk
+                    .get(..3)
+                    .is_some_and(|p| p.eq_ignore_ascii_case("gmt"))
                 && signed(&chunk[3..])
             {
                 let tail = &chunk[3..];
@@ -1700,7 +1704,6 @@ impl State<'_> {
         }
     }
 
-
     /// The instant of a span from the clock. Months, years, weeks and days keep the wall time of
     /// the clock; hours, minutes and seconds count elapsed time. A wall time that the zone skips
     /// moves on in the direction of the span. Working units count Monday to Friday, 08:00 to
@@ -1741,8 +1744,8 @@ impl State<'_> {
         if months != 0 || days != 0 {
             let date = self.shift_days(add_months(self.today(), months)?, days)?;
             let time = self.now_local[3] * 3600 + self.now_local[4] * 60 + self.now_local[5];
-            let wall = epoch_from_fields(&[date[0], date[1], date[2], 0, 0, 0]).map_err(invalid)?
-                + time;
+            let wall =
+                epoch_from_fields(&[date[0], date[1], date[2], 0, 0, 0]).map_err(invalid)? + time;
             let forward = span.direction > 0;
             utc = self.wall_near(wall, forward)?;
         }
@@ -1764,9 +1767,15 @@ impl State<'_> {
                 .iter()
                 .find(|p| Some(p.utoff) == current)
                 .or(found.first());
-            return chosen.map(|p| wall - i64::from(p.utoff)).ok_or(Error::ParseInvalidInZone);
+            return chosen
+                .map(|p| wall - i64::from(p.utoff))
+                .ok_or(Error::ParseInvalidInZone);
         }
-        let probe = if forward { wall - 86_400 } else { wall + 86_400 };
+        let probe = if forward {
+            wall - 86_400
+        } else {
+            wall + 86_400
+        };
         let period = period_at_utc(&self.zone, probe)
             .map_err(|_| Error::ParseInvalidInZone)?
             .ok_or(Error::ParseInvalidInZone)?;
@@ -1837,14 +1846,17 @@ impl State<'_> {
                 }
             }
         }
-        let wall = epoch_from_fields(&[date[0], date[1], date[2], 0, 0, 0]).map_err(invalid)?
-            + time;
+        let wall =
+            epoch_from_fields(&[date[0], date[1], date[2], 0, 0, 0]).map_err(invalid)? + time;
         self.wall_near(wall, forward)
     }
 
     /// The zones that show the abbreviation near the instant (or wall time) `at`.
     fn zones_with(&self, abbr: &str, at: i64) -> Vec<String> {
-        let args = [Arg::Text(abbr.to_owned()), Arg::Numbers(fields_of(at).to_vec())];
+        let args = [
+            Arg::Text(abbr.to_owned()),
+            Arg::Numbers(fields_of(at).to_vec()),
+        ];
         match ZoneNames::new().resolve_all(&args) {
             crate::zone::names::Resolution::Zones(z) => z,
             crate::zone::names::Resolution::Unrecognized => Vec::new(),
@@ -2053,7 +2065,8 @@ pub fn read_clock_only(text: &str, now: [i64; 6]) -> Option<Result<(i64, i64, i6
     if let Some(i) = split_at.filter(|i| *i > 0) {
         let clock = compact[..i].trim();
         let mark = &compact[i..];
-        let clock_like = !clock.is_empty() && clock.bytes().all(|b| b.is_ascii_digit() || b == b':');
+        let clock_like =
+            !clock.is_empty() && clock.bytes().all(|b| b.is_ascii_digit() || b == b':');
         if !clock_like || !matches!(mark, "am" | "pm" | "a.m." | "p.m." | "a" | "p") {
             return None;
         }
@@ -2072,7 +2085,10 @@ pub fn read_clock_only(text: &str, now: [i64; 6]) -> Option<Result<(i64, i64, i6
             return bad();
         }
         let n: Vec<i64> = parts.iter().map(|p| number(p)).collect();
-        let (m, sec) = (n.get(1).copied().unwrap_or(0), n.get(2).copied().unwrap_or(0));
+        let (m, sec) = (
+            n.get(1).copied().unwrap_or(0),
+            n.get(2).copied().unwrap_or(0),
+        );
         if m > 59 || sec > 59 {
             return bad();
         }
@@ -2113,7 +2129,11 @@ pub fn read_clock_only(text: &str, now: [i64; 6]) -> Option<Result<(i64, i64, i6
         if !(colon_ok && digits(&packed) && matches!(packed.len(), 2 | 4)) {
             return bad();
         }
-        fields = [Some(now[3]), Some(number(&packed[..2])), packed.get(2..4).map(number)];
+        fields = [
+            Some(now[3]),
+            Some(number(&packed[..2])),
+            packed.get(2..4).map(number),
+        ];
         unit = if packed.len() == 2 { 60 } else { 1 };
     } else if body.contains(['+', '-']) {
         return bad();
