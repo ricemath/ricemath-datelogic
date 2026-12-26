@@ -105,6 +105,8 @@ pub(super) fn table() -> WordTable {
             yesterday: "gestern",
             today: "heute",
             tomorrow: "morgen",
+            day_after_tomorrow: "übermorgen",
+            day_before_yesterday: "vorgestern",
             noon: "mittag",
             am: "FM",
             pm: "EM",
