@@ -124,6 +124,8 @@ pub struct Extra {
     /// Words that mean `now` only when they are the whole text (Italian `ora`, which is also
     /// the word for `hour`).
     pub alone: &'static [(&'static str, &'static str)],
+    /// The English day period words `am` and `pm` are not words of this language.
+    pub refuse_ampm: bool,
     /// Marks that can follow a day number (`1°`, `1er`); the phrase reads the number alone.
     pub ordinal_marks: &'static [&'static str],
 }
@@ -637,7 +639,8 @@ impl WordTable {
                 && !tokens[at - 1].is_empty()
                 && tokens[at - 1].bytes().all(|b| b.is_ascii_digit())
                 && self.month_of(word).is_some();
-            if FOREIGN.contains(&folded.as_str())
+            let english_ampm = e.refuse_ampm && matches!(folded.as_str(), "am" | "pm");
+            if (FOREIGN.contains(&folded.as_str()) || english_ampm)
                 && !month_after_number
                 && !e.phrases.iter().any(|(own, _)| fold(own) == folded)
             {
@@ -1054,8 +1057,6 @@ const FOREIGN: &[&str] = &[
     "in",
     "at",
     "from",
-    "am",
-    "pm",
 ];
 
 /// The text with a letter and a following combining mark joined to the composed letter
