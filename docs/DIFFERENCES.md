@@ -1105,6 +1105,23 @@ Words come from the scenarios and from `data/cldr-49.1.0/`. Decisions:
   `yesterdayeilen` form is rejected now.
 - Finnish `kesa` and `heina` (without dots) are the short month names written by `%b`.
 
+### DL-53: native wording of Danish, Norwegian and Swedish
+
+The word lists of the three tables grow with words of `data/cldr-49.1.0/` and of the scenarios.
+Decisions:
+
+- `i dag`, `i morgen`, `i går`, `overmorgen`, `forgårs` (and the Swedish `övermorgon`, `förrgår`)
+  are read with and without the preposition; `nu` and `nå` mean now.
+- The article `den` and the word `for` or `för` before a length of time, and `og` or `och`
+  between lengths, are dropped.
+- `kl.` (with the period) is the clock word. A bare hour after a clock word is the full hour
+  (`klokken 12` is 12:00).
+- Norwegian `kl. 17.06` keeps the decimal reading (17:03:36, EL-NO-TIME-013); Danish and Swedish
+  `kl. 17.06` read the period as the time separator.
+- The letters `å` and `ø` read like `a` and `o` when the accent is left out (`lordag`, `mandag`).
+- Swedish `1:a`, `2:a`, `3:e` before a month are the day number; the definite forms `måndagen`,
+  `dagen`, `månaden` read like the indefinite ones.
+
 ### DL-55 change of two Catalan rows
 
 `tools/spec-changes/DL-55.patch` changes two rows of `spec/features/languages/phrases.feature`.
