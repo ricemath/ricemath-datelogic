@@ -1961,7 +1961,7 @@ impl State<'_> {
         let mut source = source.clone();
         // An offset must be one that some zone has at that instant, with the abbreviation that
         // the text gave after it.
-        if let (Some(Zone::Offset(o)), false) = (&source, matches!(part_is_abs, true)) {
+        if let (Some(Zone::Offset(o)), false) = (&source, part_is_abs) {
             let abbr = self.offset_abbr.borrow().clone();
             if *o != 0 || abbr.is_some() {
                 let offset = i32::try_from(*o).map_err(|_| Error::ParseUnknownZone)?;
