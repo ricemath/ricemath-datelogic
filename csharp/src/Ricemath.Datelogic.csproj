@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Ricemath.Datelogic</AssemblyName>
+    <RootNamespace>Ricemath.Datelogic</RootNamespace>
+    <Version>0.1.0</Version>
+    <!-- Folder of the C library. Build it first with cargo, release profile, package ricemath-datelogic-capi. -->
+    <DatelogicNativeDir Condition="'$(DatelogicNativeDir)' == ''">$(MSBuildThisFileDirectory)../../target/release</DatelogicNativeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(DatelogicNativeDir)/libricemath_datelogic_capi.so" Condition="Exists('$(DatelogicNativeDir)/libricemath_datelogic_capi.so')" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(DatelogicNativeDir)/libricemath_datelogic_capi.dylib" Condition="Exists('$(DatelogicNativeDir)/libricemath_datelogic_capi.dylib')" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(DatelogicNativeDir)/ricemath_datelogic_capi.dll" Condition="Exists('$(DatelogicNativeDir)/ricemath_datelogic_capi.dll')" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>
