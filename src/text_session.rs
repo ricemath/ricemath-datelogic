@@ -424,6 +424,6 @@ impl TextSession {
                 &env,
             )
             .ok()?;
-        Some(dates.iter().map(|d| crate::recurrence::shown(d)).collect())
+        Some(dates.iter().map(crate::recurrence::shown).collect())
     }
 }
