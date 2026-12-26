@@ -8,7 +8,7 @@ set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$PATH"
 export PATH="$HOME/.cargo/bin:$PATH"
-cd"$(dirname "$0")/.."
+cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j ${GATE_JOBS:-2}"
 
