@@ -38,7 +38,7 @@ fn fractional_colon_field_spreads_to_months() {
 fn bad_colon_text_is_a_typed_error() {
     let p = ParseOptions::default();
     let s = Schedule::standard_week();
-    assert!(Interval::parse("1.:2", &p, &s).is_err());
+    assert!(Interval::parse("1..:2", &p, &s).is_err());
     assert!(Interval::parse("a:b", &p, &s).is_err());
     assert!(Interval::parse("1:2:3:4:5:6:7:8", &p, &s).is_err());
 }
