@@ -26,6 +26,7 @@ pub mod pattern;
 pub mod recurrence;
 pub mod serialized;
 pub mod settings;
+pub mod text_session;
 pub mod value;
 pub mod week;
 pub mod working;
