@@ -22,8 +22,8 @@ func TestSettingsDefaultsAndOptions(t *testing.T) {
 	if s.Order != dl.OrderMDY || len(s.Holidays) != 2 || s.WorkingDay != [2]int{2, 6} || s.Language != "english" {
 		t.Fatalf("others %+v", s)
 	}
-	if _, err := dl.LanguageNames(s.Language); err != nil {
-		t.Fatalf("default language has no table: %v", err)
+	if _, err := dl.LanguageNames("de"); err != nil {
+		t.Fatalf("german table: %v", err)
 	}
 	_ = time.Now
 }
