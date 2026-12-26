@@ -95,15 +95,6 @@ pub(super) fn table() -> Option<WordTable> {
             am: "FM",
             pm: "EM",
             prefix_letters: true,
-            words: &[
-                ("varje", "every"),
-                ("dag", "day"),
-                ("dagen", "day"),
-                ("dagar", "days"),
-                ("sista", "last"),
-                ("i", "of"),
-                ("månad", "month"),
-            ],
             ..Extra::default()
         },
     }
