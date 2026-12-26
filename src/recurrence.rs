@@ -15,6 +15,7 @@ use crate::error::{Error, Result};
 use crate::language::WordTable;
 use crate::settings::RepeatRange;
 use crate::week::WeekRules;
+use crate::zone::period::{period_at_utc, period_at_wall};
 
 /// A date and time: year, month, day, hour, minute, second.
 pub type Civil = [i64; 6];
@@ -887,6 +888,29 @@ impl Frequency {
             calendar::epoch_seconds(y, m, d, anchor[3], anchor[4], anchor[5]).map_err(|_| out)?;
         let days = 7 * self.interval[2] + self.interval[3];
         let secs = self.interval[4] * 3600 + self.interval[5] * 60 + self.interval[6];
+        if let (true, Some(zone)) = (secs != 0, env.zone.as_deref()) {
+            // Hours, minutes and seconds count elapsed time: a skipped hour has no event and
+            // a repeated hour has its events twice. The days and months count on the wall.
+            let wall_day = base
+                .checked_add(n.checked_mul(days).ok_or(out)?.checked_mul(86_400).ok_or(out)?)
+                .ok_or(out)?;
+            let civil = civil_of_seconds(wall_day).ok_or(out)?;
+            let wall = wall_day + env.gap_shift(&civil).unwrap_or(0);
+            let Ok(Some(start)) = period_at_wall(zone, wall, true) else {
+                return Err(out);
+            };
+            let universal = (wall - i64::from(start.utoff))
+                .checked_add(n.checked_mul(secs).ok_or(out)?)
+                .ok_or(out)?;
+            let Ok(Some(end)) = period_at_utc(zone, universal) else {
+                return Err(out);
+            };
+            let civil = civil_of_seconds(universal + i64::from(end.utoff)).ok_or(out)?;
+            if !(1..=9999).contains(&civil[0]) {
+                return Err(out);
+            }
+            return Ok(Some(civil));
+        }
         let delta = n
             .checked_mul(
                 days.checked_mul(86_400)
@@ -899,7 +923,13 @@ impl Frequency {
         if !(1..=9999).contains(&civil[0]) {
             return Err(out);
         }
-        let shift = env.gap_shift(&civil).unwrap_or(0);
+        let Some(shift) = env.gap_shift(&civil) else {
+            return Ok(Some(civil));
+        };
+        if n < 0 {
+            // Before the anchor a time that the zone skips has no event.
+            return Ok(None);
+        }
         Ok(Some(
             civil_of_seconds(seconds_of(&civil).ok_or(out)? + shift).ok_or(out)?,
         ))
