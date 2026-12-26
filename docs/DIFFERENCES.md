@@ -788,8 +788,8 @@ zone name or a bare abbreviation takes the standard reading.
   shown ones: Portuguese `T`, `Sx`, `Sa` (Tuesday, Friday, Saturday); Romanian `Ma`, `J`, `V`, `S`;
   Spanish `Ma`, `V`, `S`.
 - A phrase is translated word by word into English words; a word that is not in the table of the
-  language rejects the phrase (so `cada día` in Spanish and `último domingo de março` in
-  Portuguese are rejected, as the scenarios say). Numbers up to ten are known as words.
+  language rejects the phrase. Numbers up to ten are known as words. Spanish `cada día` and
+  Portuguese `último domingo de março` are accepted (decision of 2026-12-26, as in DL-54).
 - Portuguese `a` means `in` in a date phrase (`a 3 dias`) and `ago` before a number in a duration
   (`a 5 dias`); `à` means `ago` in both.
 - Romanian `luni` is the unit months after a number and Monday elsewhere.
