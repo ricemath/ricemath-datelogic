@@ -564,6 +564,7 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_text_session_textsession_kept_read`
 - `rm_datelogic_text_session_textsession_kept_read_pattern`
 - `rm_datelogic_text_session_textsession_kept_read_onto`
+- `rm_datelogic_text_session_textsession_repeat`
 - `rm_datelogic_text_session_textsession_kept_value`
 - `rm_datelogic_text_session_textsession_write`
 - `rm_datelogic_text_session_textsession_duration`
