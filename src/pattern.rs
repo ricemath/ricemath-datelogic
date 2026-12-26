@@ -994,6 +994,11 @@ fn week_date(rules: &WeekRules, year: i64, week: i64) -> Result<(i64, i64, i64),
 /// [`Failure::Error`] with a `pattern-error/...` error when the pattern is not correct and with
 /// a `pattern/...` error when the text has an impossible value; [`Failure::NoMatch`] when the
 /// text does not match. No input makes the function panic.
+///
+/// # References
+///
+/// - Method: `docs/methods/pattern.md#parse_with_pattern` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_with_pattern(
     pattern: &str,
     text: &str,

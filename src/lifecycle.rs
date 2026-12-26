@@ -36,6 +36,11 @@ pub enum Kind {
 
 impl Kind {
     /// The name of the kind.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#kind-name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn name(self) -> &'static str {
         match self {
             Kind::Date => "date",
@@ -45,6 +50,11 @@ impl Kind {
     }
 
     /// The kind of a name.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#kind-from_name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_name(name: &str) -> Option<Kind> {
         match name {
             "date" => Some(Kind::Date),
@@ -68,6 +78,11 @@ pub enum ItemKind {
 
 impl ItemKind {
     /// The kind of a name such as `date` or `zone-service`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#itemkind-from_name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_name(name: &str) -> Option<ItemKind> {
         match name {
             "calendar-service" => Some(ItemKind::CalendarService),
@@ -96,6 +111,11 @@ pub enum Via {
 
 impl Via {
     /// The way of a name.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#via-from_name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_name(name: &str) -> Option<Via> {
         Some(match name {
             "constructor" => Via::Constructor,
@@ -221,6 +241,11 @@ impl Item {
     /// # Errors
     /// [`Error::SetInvalidArguments`] when a needed source or kind is missing, when the kind does
     /// not fit the way, or when a setting is refused.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#item-create` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn create(
         via: Via,
         kind: Option<ItemKind>,
@@ -300,6 +325,11 @@ impl Item {
     }
 
     /// The kind of the item.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#item-item_kind` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn item_kind(&self) -> ItemKind {
         match self {
             Item::Value(v) => ItemKind::Value(v.kind()),
@@ -309,6 +339,11 @@ impl Item {
     }
 
     /// The value, if the item is a value.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#item-as_value` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn as_value(&self) -> Option<&ValueItem> {
         match self {
             Item::Value(v) => Some(v),
@@ -317,6 +352,11 @@ impl Item {
     }
 
     /// The value, if the item is a value, to change it.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#item-as_value_mut` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn as_value_mut(&mut self) -> Option<&mut ValueItem> {
         match self {
             Item::Value(v) => Some(v),
@@ -326,6 +366,11 @@ impl Item {
 
     /// Whether the item offers a calendar service and a zone service. A calendar service offers
     /// neither, a zone service offers the calendar service, a value offers both.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#item-services` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn services(&self) -> [bool; 2] {
         match self {
             Item::Value(_) => [true, true],
@@ -334,6 +379,11 @@ impl Item {
     }
 
     /// Adds a holiday (date text and name) to the configuration of the item.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#item-add_holiday` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn add_holiday(&self, date: &str, name: &str) {
         if let Ok(mut config) = config_of(self).try_borrow_mut() {
             config.context_mut().add_holiday(date, name);
@@ -344,6 +394,11 @@ impl Item {
     ///
     /// # Errors
     /// [`Error::SetInvalidArguments`] for a name or value that the configuration refuses.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#item-configure` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn configure(&self, name: &str, value: &str) -> Result<()> {
         configure(config_of(self), name, value)
     }
@@ -352,6 +407,11 @@ impl Item {
     ///
     /// # Errors
     /// The error of the configuration for an unknown name.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#item-setting` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn setting(&self, name: &str) -> Result<Setting> {
         const NUMBERS: &[&str] = &[
             "serializedform",
@@ -375,6 +435,11 @@ impl Item {
     }
 
     /// The names of all settings.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#item-setting_names` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn setting_names(&self) -> Vec<&'static str> {
         Config::names()
     }
@@ -454,6 +519,11 @@ impl ValueItem {
     }
 
     /// The kind of the value.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-kind` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn kind(&self) -> Kind {
         match self.body {
             Body::Date(_) => Kind::Date,
@@ -463,17 +533,32 @@ impl ValueItem {
     }
 
     /// Three flags: is a date, is a duration, is a recurrence.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-predicates` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn predicates(&self) -> [bool; 3] {
         let k = self.kind();
         [k == Kind::Date, k == Kind::Duration, k == Kind::Recurrence]
     }
 
     /// The text that the value was last given to parse.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-input` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn input(&self) -> &str {
         &self.input
     }
 
     /// The stored error, `None` when there is none.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-error` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn error(&self) -> Option<Error> {
         match &self.body {
             Body::Recurrence(r) => r.error().or(self.error),
@@ -482,6 +567,11 @@ impl ValueItem {
     }
 
     /// The error; with `clear` it is also cleared and `None` is given.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-take_error` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn take_error(&mut self, clear: bool) -> Option<Error> {
         let error = self.error();
         if clear {
@@ -498,6 +588,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// The parse error of the kind.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-parse` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn parse(&mut self, text: &str) -> Result<()> {
         self.input = text.to_owned();
         let result = match self.body {
@@ -584,6 +679,11 @@ impl ValueItem {
     /// [`Error::SetUnknownField`] (date) or [`Error::SetUnknownOption`] (duration) for an unknown
     /// name, [`Error::SetInvalidDate`] for a day that does not exist,
     /// [`Error::SetInvalidArguments`] for a value that is not a number or a recurrence.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-set_field` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_field(&mut self, name: &str, value: i64) -> Result<()> {
         let result = match &mut self.body {
             Body::Date(d) => set_date_field(d, name, value),
@@ -598,6 +698,11 @@ impl ValueItem {
     /// # Errors
     /// [`Error::SetInvalidArguments`] for a wrong count or a value on another kind, and
     /// [`Error::SetInvalidDateArgument`] for fields that are no date.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-set_date` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_date(&mut self, fields: &[i64]) -> Result<()> {
         let result = match &mut self.body {
             Body::Date(d) => match <[i64; 6]>::try_from(fields) {
@@ -618,6 +723,11 @@ impl ValueItem {
     /// # Errors
     /// [`Error::ParseUnrecognized`] for other text or a value without a date, and
     /// [`Error::SetInvalidArguments`] for a value that is not a date.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-parse_time` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn parse_time(&mut self, text: &str, keep_end_of_day: bool) -> Result<()> {
         // A date with no value takes the day of the fixed clock.
         if matches!(&self.body, Body::Date(d) if d.readings.is_none()) {
@@ -719,6 +829,11 @@ impl ValueItem {
 
     /// The stored text of a date or a duration, or a frequency: `""` without a value. A date
     /// without a value stores the error `value/no-value`. `selector` is `local` or `gmt`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-serialized` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn serialized(&mut self, selector: Option<&str>) -> String {
         match &self.body {
             Body::Date(d) => match d.readings {
@@ -735,6 +850,11 @@ impl ValueItem {
 
     /// The ordered fields, or an empty list without a value (and then the date error is
     /// `value/no-value`).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-fields` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn fields(&mut self, selector: Option<&str>) -> Vec<i64> {
         match &self.body {
             Body::Date(d) => match d.readings {
@@ -753,6 +873,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// [`Error::SetInvalidArguments`] for a refused setting.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-configure` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn configure(&self, name: &str, value: &str) -> Result<()> {
         configure(&self.config, name, value)
     }
@@ -776,6 +901,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// [`Error::ParseInvalidFrequency`] and [`Error::SetInvalidArguments`] (not a recurrence).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-set_frequency` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_frequency(&mut self, text: &str) -> Result<()> {
         let env = env_of(&self.config);
         self.input = text.to_owned();
@@ -786,6 +916,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// The parse error of the date text, and [`Error::SetInvalidArguments`] (not a recurrence).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-set_date_field` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_date_field(&mut self, field: Field, text: &str) -> Result<()> {
         let date = civil_of(&self.config, text);
         self.recurrence_mut()?.set_field(field, date)
@@ -793,6 +928,11 @@ impl ValueItem {
 
     /// Stores an error that a calculation of another module found, by its code. An unknown code
     /// is not stored.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-store_error_code` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn store_error_code(&mut self, code: &str) {
         if let Some(e) = Error::ALL.iter().find(|e| e.code() == code) {
             self.error = Some(*e);
@@ -828,6 +968,11 @@ impl ValueItem {
     }
 
     /// Reads a date with a pattern (see [`crate::pattern::parse_with_pattern`]).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-parse_pattern` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn parse_pattern(&mut self, pattern: &str, text: &str) -> PatternReply {
         use crate::pattern::{Failure, parse_with_pattern};
         use crate::zone::period::{fields_of, period_at_utc};
@@ -879,6 +1024,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// The error of the date, and [`Error::SetInvalidArguments`] (not a recurrence).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-set_date_value` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_date_value(&mut self, field: Field, date: Result<Civil>) -> Result<()> {
         self.recurrence_mut()?.set_field(field, date)
     }
@@ -887,6 +1037,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// [`Error::ValueNoValue`] when the date has no value.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-civil` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn civil(&self) -> Result<Civil> {
         match &self.body {
             Body::Date(d) => d.readings.map(|r| r[0]).ok_or(Error::ValueNoValue),
@@ -898,6 +1053,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// The parse error of the text.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-read_civil` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn read_civil(&self, text: &str) -> Result<Civil> {
         civil_of(&self.config, text)
     }
@@ -907,6 +1067,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// The error of the search.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-occurrences` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn occurrences(
         &mut self,
         low: Option<Civil>,
@@ -922,6 +1087,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// The error of the search.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-occurrence` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn occurrence(&self, n: i64) -> Result<Option<Civil>> {
         let env = env_of(&self.config);
         self.recurrence()?.nth(n, &env)
@@ -931,6 +1101,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// The error of the search.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-occurrence_step` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn occurrence_step(&mut self, forward: bool) -> Result<Option<Civil>> {
         let env = env_of(&self.config);
         self.recurrence_mut()?.step(forward, &env)
@@ -940,6 +1115,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// [`Error::ModifiersUnknownModifier`] and [`Error::SetInvalidArguments`] (not a recurrence).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-set_modifiers` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_modifiers(&mut self, values: &[String]) -> Result<()> {
         let joined = [values.join(",")];
         self.recurrence_mut()?.set_modifiers(&joined)
@@ -949,6 +1129,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// [`Error::SetInvalidArguments`] when the value is no recurrence.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-recurrence_date` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn recurrence_date(&self, field: Field) -> Result<Option<String>> {
         Ok(self.recurrence()?.field(field).map(|c| shown(&c)))
     }
@@ -957,6 +1142,11 @@ impl ValueItem {
     ///
     /// # Errors
     /// [`Error::SetInvalidArguments`] when the value is no recurrence.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#valueitem-modifier_list` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn modifier_list(&self) -> Result<Vec<String>> {
         let text = self.recurrence()?.modifier_text();
         Ok(text
