@@ -260,9 +260,8 @@ pub unsafe extern "C" fn rm_datelogic_calendar_days_in_all_months(
             return Err(Fail(RM_DATELOGIC_NULL_POINTER, 1, 0));
         }
         let lengths = calendar::days_in_all_months(year);
-        for (i, v) in lengths.iter().enumerate() {
-            *out.add(i) = *v;
-        }
+        // SAFETY: the caller gives an array of 12 `uint32_t` (see the header).
+        unsafe { std::ptr::copy_nonoverlapping(lengths.as_ptr(), out, 12) };
         Ok(())
     })
 }

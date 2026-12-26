@@ -423,3 +423,59 @@ fn a_relative_date_with_the_present_time_as_argument_is_stable() {
     assert_eq!(key(&c)[..3], [2041, 3, 15]);
     unsafe { rm_datelogic_settings_context_free(h, &mut d) };
 }
+
+#[test]
+fn calendar_functions_without_a_handle_equal_the_rust_result() {
+    use ricemath_datelogic::calendar;
+    let mut d = rm_datelogic_detail::default();
+    for year in [1900, 2000, 2040] {
+        let mut lengths = [0u32; 12];
+        assert_eq!(
+            unsafe { rm_datelogic_calendar_days_in_all_months(year, lengths.as_mut_ptr(), &mut d) },
+            0
+        );
+        assert_eq!(lengths, calendar::days_in_all_months(year));
+    }
+    let mut y = 0i64;
+    assert_eq!(
+        unsafe { rm_datelogic_calendar_expand_short_year(5, 2040, &mut y, &mut d) },
+        0
+    );
+    assert_eq!(Ok(y), calendar::expand_short_year(5, 2040));
+    assert_eq!(
+        unsafe { rm_datelogic_calendar_expand_short_year(100, 2040, &mut y, &mut d) },
+        4
+    );
+    let (mut m, mut day) = (0i64, 0i64);
+    assert_eq!(
+        unsafe { rm_datelogic_calendar_date_of_ordinal(2040, 60, &mut m, &mut day, &mut d) },
+        0
+    );
+    assert_eq!(Ok((m, day)), calendar::date_of_ordinal(2040, 60));
+    assert_eq!(
+        unsafe { rm_datelogic_calendar_date_of_ordinal(2041, 366, &mut m, &mut day, &mut d) },
+        4
+    );
+    for (n, wd, mo) in [(1, 3, 2), (-1, 4, 2), (5, 4, 2), (2, 1, 0)] {
+        let (mut found, mut out) = (9i32, rm_datelogic_datetime::default());
+        let month = if mo == 0 { None } else { Some(mo) };
+        assert_eq!(
+            unsafe {
+                rm_datelogic_calendar_nth_weekday(2040, n, wd, mo, &mut found, &mut out, &mut d)
+            },
+            0
+        );
+        match calendar::nth_weekday(2040, n, wd, month).unwrap() {
+            Some((a, b, c)) => assert_eq!((found, key(&out)), (1, [a, b, c, 0, 0, 0])),
+            None => assert_eq!(found, 0),
+        }
+    }
+    assert_eq!(
+        unsafe { rm_datelogic_calendar_days_in_all_months(2040, null_mut(), &mut d) },
+        1
+    );
+    assert_eq!(
+        unsafe { rm_datelogic_calendar_expand_short_year(1, 2, null_mut(), &mut d) },
+        1
+    );
+}
