@@ -12,7 +12,12 @@ function varargout = call(name, kinds, clockpos, varargin)
     for j = 1:min(numel(args), numel(kinds))
       args{j} = ricemath.datelogic.internal.convert(kinds(j), args{j});
     end
-    [varargout{1:n}] = ricemath_datelogic_mex(name, args{:});
+    try
+      [varargout{1:n}] = ricemath_datelogic_mex(name, args{:});
+    catch err
+      % Octave puts the name of the gateway before the message; MATLAB does not.
+      error(err.identifier, '%s', regexprep(err.message, '^ricemath_datelogic_mex: ', ''));
+    end
     return
   end
   shape = size(varargin{cells(1)});

@@ -36,7 +36,7 @@ function test_values()
   check(ricemath.datelogic.calendar_epoch_seconds('1970-01-02 00:00:00') == 86400, 'epoch_seconds ISO text');
   check(ricemath.datelogic.calendar_epoch_seconds('1970-01-02') == 86400, 'epoch_seconds ISO date');
   check(ricemath.datelogic.calendar_epoch_seconds(int32([1970 1 2 0 0 0])) == 86400, 'integer class input');
-  check(isequal(ricemath.datelogic.compare_compare_fields([1 2 3], [1 2 4]), -1), 'compare_fields');
+  check(isequal(ricemath.datelogic.compare_compare_fields([2040 1 1 0 0 0], [2040 1 1 0 0 1]), -1), 'compare_fields');
   [found, d] = ricemath.datelogic.calendar_nth_weekday(2040, 1, 1, 3);
   check(found == 1 && isequal(d(1:3), [2040 3 5]), 'two outputs');
   clock = ricemath.datelogic.internal.clock();
@@ -81,7 +81,7 @@ function test_errors(pkg)
   for k = 1:numel(files)
     name = files(k).name(1:end-2);
     text = fileread(fullfile(files(k).folder, files(k).name));
-    sig = regexp(text, [name '\(([^)]*)\)'], 'tokens', 'once');
+    sig = regexp(text, ['\n%[^\n]*= ' name '\(([^)]*)\)'], 'tokens', 'once');
     names = strtrim(strsplit(sig{1}, ','));
     names = names(~cellfun(@isempty, names));
     if isempty(names)
