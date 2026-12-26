@@ -867,6 +867,12 @@ pub fn invert_interval_in_zone(zone: &str, date: Instant, interval: &Interval) -
         return Err(Error::CalculateUnusableOperand);
     }
     let f = interval.fields();
+    if f[..2].iter().any(|v| *v != 0) {
+        // A calendar step of the operand that leaves the range makes the operand unusable,
+        // even when the elapsed part would bring the result back.
+        add_fields(wall_of(zone, date)?, [f[0], f[1], 0, 0, 0, 0, 0], true)
+            .map_err(|_| Error::CalculateUnusableOperand)?;
+    }
     let early = shift_utc(date, elapsed_seconds(f)?, true)?;
     let found = if f[..4].iter().all(|v| *v == 0) {
         early
