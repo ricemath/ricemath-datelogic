@@ -2163,15 +2163,14 @@ impl Recurrence {
         }
         // A fixed date names its own years, so a missing limit does not bound it.
         let open = frequency.is_fixed_date();
-        // A missing limit leaves no period to search: the list is empty.
-        let (Some(low), Some(high)) = (
-            low.or(self.lower)
-                .or_else(|| open.then_some([1, 1, 1, 0, 0, 0])),
-            high.or(self.upper)
-                .or_else(|| open.then_some([9999, 12, 31, 23, 59, 59])),
-        ) else {
-            return Ok(Vec::new());
-        };
+        let low = low
+            .or(self.lower)
+            .or_else(|| open.then_some([1, 1, 1, 0, 0, 0]))
+            .ok_or(Error::DatesOutOfRange)?;
+        let high = high
+            .or(self.upper)
+            .or_else(|| open.then_some([9999, 12, 31, 23, 59, 59]))
+            .ok_or(Error::DatesOutOfRange)?;
         if Modifier::contradict(&self.modifiers) {
             // No event can pass: the rule is refused at once, not searched.
             self.error = Some(Error::DatesSearchLimit);

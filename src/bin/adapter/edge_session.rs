@@ -470,7 +470,17 @@ impl State {
                 "occurrences" => {
                     let limit = |key: &str| optional(key).map(reader).transpose();
                     let early = early || matches!(action.get("early"), Some(Json::Int(1)));
-                    let events = recurrence.dates(limit("from")?, limit("to")?, early, &env)?;
+                    let (from, to) = (limit("from")?, limit("to")?);
+                    // With the range setting "none" a recurrence without limits has no period
+                    // to list: the list is empty.
+                    let unbounded = from.is_none()
+                        && to.is_none()
+                        && recurrence.field(Field::Lower).is_none()
+                        && recurrence.field(Field::Upper).is_none();
+                    if unbounded && env.range == RepeatRange::None {
+                        return Ok(value(Json::List(Vec::new())));
+                    }
+                    let events = recurrence.dates(from, to, early, &env)?;
                     Ok(value(Json::List(
                         events.iter().map(|e| text(&civil_shown(e))).collect(),
                     )))
