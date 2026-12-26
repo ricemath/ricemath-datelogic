@@ -581,6 +581,14 @@ impl State<'_> {
         [self.now_local[0], self.now_local[1], self.now_local[2]]
     }
 
+    /// The table is the English one; the `native` flag (wording of text sessions) is not a
+    /// difference of language.
+    fn is_english(&self) -> bool {
+        let mut table = self.words.clone();
+        table.extra.native = false;
+        table == WordTable::english()
+    }
+
     fn is_word(&self, w: &str) -> bool {
         self.words.month_of(w).is_some()
             || self.weekday_word(w).is_some()
@@ -602,7 +610,7 @@ impl State<'_> {
             return Err(Error::ParseUnrecognized);
         }
         // A weekday word in parentheses, as in `(среда)`, is the weekday word.
-        let english_table = self.words == &WordTable::english();
+        let english_table = self.is_english();
         for chunk in chunks.iter_mut().filter(|_| !english_table) {
             let inner = chunk.strip_prefix('(').and_then(|c| c.strip_suffix(')'));
             if let Some(word) = inner {
@@ -696,7 +704,7 @@ impl State<'_> {
     /// the letters `M` and `W` (the letters of the CLDR narrow names that no other day has).
     fn weekday_word(&self, w: &str) -> Option<i64> {
         self.words.weekday_of(w).or_else(|| {
-            if self.words != &WordTable::english() {
+            if !self.is_english() {
                 return None;
             }
             match w.to_lowercase().as_str() {
