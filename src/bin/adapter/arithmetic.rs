@@ -255,7 +255,12 @@ impl Session {
             let zone = parsed.source_zone.clone().unwrap_or(parsed.zone.clone());
             // A wall-clock time that the zone shows twice is the later one.
             let value = Instant::from_epoch_seconds(parsed.utc).ok().and_then(|v| {
-                if self.edge {
+                // In edge mode a written abbreviation chooses the reading of a repeated hour.
+                let abbreviated = input
+                    .split_whitespace()
+                    .last()
+                    .is_some_and(|w| w.len() <= 5 && w.chars().all(|c| c.is_ascii_alphabetic()));
+                if self.edge && abbreviated {
                     return Some(v);
                 }
                 let w = wall_of(&zone, v).ok()?;
