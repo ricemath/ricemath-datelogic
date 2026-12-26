@@ -224,16 +224,9 @@ impl TextSession {
     }
 
     fn from_parsed(parsed: &Parsed) -> Read {
-<<<<<<< HEAD
-        // A text that names a zone is shown in that zone; else in the zone of the clock.
-        let moment = moment_in_text_zone(parsed).map_or_else(|| Moment::from_parsed(parsed), Ok);
-        match moment {
-            Ok(m) => accepted(&m),
-=======
         match Moment::from_parsed(parsed) {
             // A text that names a zone is shown in the wall time of that zone.
             Ok(m) => accepted(&moment_in_text_zone(parsed).unwrap_or(m)),
->>>>>>> 1350e37060fe51efc415affee18776327cd23585
             Err(error) => Read::Refused(reason(&error)),
         }
     }

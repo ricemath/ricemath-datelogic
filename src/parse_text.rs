@@ -5,12 +5,7 @@
 //! an abbreviation) and a clock chunk are taken out, then the rest is read as one date
 //! expression. The civil calendar functions are the known proleptic Gregorian algorithms.
 //!
-<<<<<<< HEAD
-//! Decisions where the scenarios are silent: a weekday name alone is the first such day after
-//! today, and `on` before it gives the day of the current week; a number alone that is no ISO date is a count of seconds after the clock; `now` and
-=======
 //! Decisions where the scenarios are silent: a weekday name alone is that day in the current week; a number alone that is no ISO date is a count of seconds after the clock; `now` and
->>>>>>> 1350e37060fe51efc415affee18776327cd23585
 //! `epoch N` are instants that ignore a zone suffix; every other form reads its wall time in the
 //! zone of the suffix, or in the local zone; a repeated local time is read as daylight time first;
 //! a text that no form reads is [`Error::ParseUnrecognized`].
@@ -1086,14 +1081,9 @@ impl State<'_> {
             return (chunk[..8].to_owned(), clock_of(&chunk[8..], false));
         }
         if chunk.len() == 16
-<<<<<<< HEAD
             && chunk.is_ascii()
-            && digits(&chunk[..10])
-            && chunk[10..].starts_with(':')
-=======
             && chunk.get(..10).is_some_and(digits)
             && chunk.get(10..).is_some_and(|r| r.starts_with(':'))
->>>>>>> 1350e37060fe51efc415affee18776327cd23585
         {
             if let Some(t) = clock_of(&chunk[8..], false) {
                 return (chunk[..8].to_owned(), Some(t));
@@ -1245,17 +1235,6 @@ impl State<'_> {
             .is_some_and(|(at, _)| *at > 0 && lower[*at - 1] == "on");
         if let Some(wd) = wd {
             match low_ref.as_slice() {
-<<<<<<< HEAD
-=======
-                [] => {
-                    // A weekday name alone is that day in the current week (the week starts
-                    // on the setting `firstweekday`); today stays today.
-                    let first = i64::from(self.week_rules().first_weekday());
-                    let back = (weekday_of(today)? - first).rem_euclid(7);
-                    let forward = (wd - first).rem_euclid(7);
-                    return Ok(Part::Date(self.shift_days(today, forward - back)?, false));
-                }
->>>>>>> 1350e37060fe51efc415affee18776327cd23585
                 ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
