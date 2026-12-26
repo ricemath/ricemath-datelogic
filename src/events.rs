@@ -15,7 +15,7 @@
 //! Decisions where the scenarios are silent: a definition that no form reads is skipped; the
 //! modifiers of a recurrence are not read; times are civil seconds without a zone; a list
 //! of changes with an event that has no start holds only its first state; a state change at the
-//! end of a span is not listed; a span of more than 200 years is an error.
+//! end of a span is listed (the range includes both ends); a span of more than 200 years is an error.
 
 use crate::calendar;
 use crate::error::{Error, Result};
@@ -424,7 +424,7 @@ impl EventSet {
         let mut points: Vec<i64> = Vec::new();
         for e in &events {
             for t in [e.start, e.end.checked_add(1)].into_iter().flatten() {
-                if t > from && t < to {
+                if t > from && t <= to {
                     points.push(t);
                 }
             }
