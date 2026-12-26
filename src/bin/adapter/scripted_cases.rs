@@ -879,9 +879,20 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
                         _ => rejected(),
                     }
                 }
-                ("error", _) => reply(Json::Text(
-                    value.take_error(false).map_or("", |e| e.code()).to_owned(),
-                )),
+                ("error", _) => {
+                    let code = value.take_error(false).map_or("", |e| e.code());
+                    let limit = match value.setting("repeatsearchlimit") {
+                        Ok(ricemath_datelogic::config::Value::Number(n)) => n,
+                        _ => 0,
+                    };
+                    // With a positive attempt limit the failed search names its attempts.
+                    if code == "dates/search-limit" && limit > 0 {
+                        return reply(Json::Text(format!(
+                            "[_locate_n] Unable to find an interval in {limit} attempts"
+                        )));
+                    }
+                    reply(Json::Text(code.to_owned()))
+                }
                 ("value", _) => {
                     let f = value.fields(None);
                     match f.as_slice() {
