@@ -612,6 +612,14 @@ impl ValueItem {
         result
     }
 
+    /// A read of a date without a value stores `value/no-value`, but keeps the earlier refusal
+    /// `parse/invalid-in-zone` of the text that left the date without a value.
+    fn note_no_value(&mut self) {
+        if self.error != Some(Error::ParseInvalidInZone) {
+            self.error = Some(Error::ValueNoValue);
+        }
+    }
+
     fn clear_value(&mut self) {
         match &mut self.body {
             Body::Date(d) => d.readings = None,
@@ -721,6 +729,10 @@ impl ValueItem {
     /// - Method: `docs/methods/lifecycle.md#valueitem-parse_time` (definition).
     /// - Sources: none needed; see the method section.
     pub fn parse_time(&mut self, text: &str, keep_end_of_day: bool) -> Result<()> {
+        // A date with no value takes the day of the fixed clock.
+        if matches!(&self.body, Body::Date(d) if d.readings.is_none()) {
+            let _ = self.parse_date("today");
+        }
         let result = match &self.body {
             Body::Date(d) => match (d.readings, crate::parse_text::read_time_text(text)) {
                 (Some(r), Ok(t)) => {
@@ -749,6 +761,61 @@ impl ValueItem {
         self.after_set(result)
     }
 
+    /// Reads a date from `text` and keeps the clock of the value (midnight without a value).
+    ///
+    /// # Errors
+    /// The `date-only/...` errors of the partial reader, and [`Error::SetInvalidArguments`] for a
+    /// value that is not a date.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#parse_date_only` (definition).
+    /// - Sources: none needed; see the method section.
+    pub fn parse_date_only(&mut self, text: &str) -> Result<()> {
+        use crate::zone::period::{fields_of, period_at_utc};
+        let Body::Date(d) = &self.body else {
+            return self.after_set(Err(Error::SetInvalidArguments));
+        };
+        let clock = d.readings.map(|r| [r[0][3], r[0][4], r[0][5]]);
+        let read = match self.config.try_borrow() {
+            Ok(config) => {
+                let ctx = config.context();
+                crate::parse_text::partial::parse_date_only(
+                    Some(text),
+                    None,
+                    ctx,
+                    &WordTable::english(),
+                    &Options::default(),
+                )
+                .map(|v| {
+                    let local = ctx
+                        .zone()
+                        .or(Some("Etc/UTC"))
+                        .and_then(|z| period_at_utc(z, v.utc).ok().flatten())
+                        .map_or_else(
+                            || fields_of(v.utc),
+                            |p| fields_of(v.utc + i64::from(p.utoff)),
+                        );
+                    [local, local, fields_of(v.utc)]
+                })
+            }
+            Err(_) => Err(Error::SetInvalidArguments),
+        };
+        let result = read.and_then(|mut r| {
+            if let Some([h, mi, s]) = clock {
+                for slot in &mut r[..2] {
+                    *slot = [slot[0], slot[1], slot[2], h, mi, s];
+                }
+            }
+            check_date(r[0], Error::ParseUnrecognized)?;
+            if let Body::Date(d) = &mut self.body {
+                d.readings = Some(r);
+            }
+            Ok(())
+        });
+        self.after_set(result)
+    }
+
     fn after_set(&mut self, result: Result<()>) -> Result<()> {
         match result {
             Ok(()) => self.error = None,
@@ -772,7 +839,7 @@ impl ValueItem {
             Body::Date(d) => match d.readings {
                 Some(r) => date_text(r[slot(selector)], read_form(&self.config)),
                 None => {
-                    self.error = Some(Error::ValueNoValue);
+                    self.note_no_value();
                     String::new()
                 }
             },
@@ -793,7 +860,7 @@ impl ValueItem {
             Body::Date(d) => match d.readings {
                 Some(r) => r[slot(selector)].to_vec(),
                 None => {
-                    self.error = Some(Error::ValueNoValue);
+                    self.note_no_value();
                     Vec::new()
                 }
             },
@@ -870,6 +937,34 @@ impl ValueItem {
         if let Some(e) = Error::ALL.iter().find(|e| e.code() == code) {
             self.error = Some(*e);
         }
+    }
+
+    /// Shows the value in another zone: the first reading becomes the wall time there.
+    ///
+    /// # Errors
+    /// [`Error::ValueNoValue`] without a value, [`Error::ConvertUnknownZone`] for an unknown
+    /// zone, [`Error::ConvertInvalidInZone`] when the instant has no period in the zone.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/lifecycle.md#change_zone` (definition).
+    /// - Sources: none needed; see the method section.
+    pub fn change_zone(&mut self, zone: &str) -> Result<()> {
+        use crate::zone::period::{epoch_from_fields, fields_of, period_at_utc};
+        let Body::Date(d) = &mut self.body else {
+            return Err(Error::ValueNoValue);
+        };
+        let readings = d.readings.ok_or(Error::ValueNoValue)?;
+        let name = crate::zone::names::ZoneNames::new()
+            .lookup_name(zone)
+            .ok_or(Error::ConvertUnknownZone)?;
+        let utc = epoch_from_fields(&readings[2]).map_err(|_| Error::ValueNoValue)?;
+        let period = period_at_utc(&name, utc)
+            .map_err(|_| Error::ConvertUnknownZone)?
+            .ok_or(Error::ConvertInvalidInZone)?;
+        let wall = fields_of(utc + i64::from(period.utoff));
+        d.readings = Some([wall, readings[1], readings[2]]);
+        Ok(())
     }
 
     /// Reads a date with a pattern (see [`crate::pattern::parse_with_pattern`]).

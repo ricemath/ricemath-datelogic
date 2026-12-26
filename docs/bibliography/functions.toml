@@ -25,6 +25,11 @@ kind = "algorithm"
 method = "docs/methods/arithmetic.md#add_interval_in_zone"
 refs = []
 
+["arithmetic::add_interval_in_zone_preferring"]
+kind = "definition"
+method = "docs/methods/arithmetic.md#add_interval_in_zone_preferring"
+refs = []
+
 ["arithmetic::check_size"]
 kind = "definition"
 method = "docs/methods/arithmetic.md#check_size"
@@ -43,6 +48,11 @@ refs = []
 ["arithmetic::instant_of_wall"]
 kind = "algorithm"
 method = "docs/methods/arithmetic.md#instant_of_wall"
+refs = []
+
+["arithmetic::instant_of_wall_preferring"]
+kind = "definition"
+method = "docs/methods/arithmetic.md#instant_of_wall_preferring"
 refs = []
 
 ["arithmetic::invert_business"]
@@ -619,6 +629,125 @@ refs = []
 ["language::vocab::WordTable::translate"]
 kind = "algorithm"
 method = "docs/methods/language.md#wordtable-translate"
+
+["text_session::shown"]
+kind = "definition"
+method = "docs/methods/text_session.md#shown"
+refs = []
+
+["text_session::TextSession::new"]
+kind = "definition"
+method = "docs/methods/text_session.md#new"
+refs = []
+
+["text_session::TextSession::set"]
+kind = "definition"
+method = "docs/methods/text_session.md#set"
+refs = []
+
+["text_session::TextSession::load"]
+kind = "definition"
+method = "docs/methods/text_session.md#load"
+refs = []
+
+["text_session::TextSession::get"]
+kind = "definition"
+method = "docs/methods/text_session.md#get"
+refs = []
+
+["text_session::TextSession::read"]
+kind = "definition"
+method = "docs/methods/text_session.md#read"
+refs = []
+
+["text_session::TextSession::read_pattern"]
+kind = "definition"
+method = "docs/methods/text_session.md#read_pattern"
+refs = []
+
+["text_session::TextSession::read_onto"]
+kind = "definition"
+method = "docs/methods/text_session.md#read_onto"
+refs = []
+
+["text_session::TextSession::kept_read"]
+kind = "definition"
+method = "docs/methods/text_session.md#kept_read"
+refs = []
+
+["text_session::TextSession::kept_read_pattern"]
+kind = "definition"
+method = "docs/methods/text_session.md#kept_read_pattern"
+refs = []
+
+["text_session::TextSession::kept_read_onto"]
+kind = "definition"
+method = "docs/methods/text_session.md#kept_read_onto"
+refs = []
+
+["text_session::TextSession::kept_value"]
+kind = "definition"
+method = "docs/methods/text_session.md#kept_value"
+refs = []
+
+["text_session::TextSession::write"]
+kind = "definition"
+method = "docs/methods/text_session.md#write"
+refs = []
+
+["text_session::TextSession::duration"]
+kind = "definition"
+method = "docs/methods/text_session.md#duration"
+refs = []
+
+["text_session::TextSession::duration_write"]
+kind = "definition"
+method = "docs/methods/text_session.md#duration_write"
+refs = []
+
+["date_set::DateValue::from_utc"]
+kind = "definition"
+method = "docs/methods/date_set.md#from_utc"
+refs = []
+
+["date_set::DateValue::in_zone"]
+kind = "definition"
+method = "docs/methods/date_set.md#in_zone"
+refs = []
+
+["encoding::is_known"]
+kind = "definition"
+method = "docs/methods/encoding.md#is_known"
+refs = []
+
+["encoding::decode"]
+kind = "definition"
+method = "docs/methods/encoding.md#decode"
+refs = []
+
+["encoding::auto_candidates"]
+kind = "definition"
+method = "docs/methods/encoding.md#auto_candidates"
+refs = []
+
+["text_session::TextSession::read_bytes"]
+kind = "definition"
+method = "docs/methods/text_session.md#read_bytes"
+refs = []
+
+["text_session::TextSession::repeat"]
+kind = "definition"
+method = "docs/methods/text_session.md#repeat"
+refs = []
+
+["lifecycle::ValueItem::change_zone"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#change_zone"
+refs = []
+
+["lifecycle::ValueItem::parse_date_only"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#parse_date_only"
 refs = []
 
 ["one_call::read_interval"]
