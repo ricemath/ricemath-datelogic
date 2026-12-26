@@ -114,7 +114,17 @@ class Parts:
         self.n += 1
         pid = ident(name)
         base = kind.split(":")[0]
-        handler = getattr(self, "add_" + base, None)
+        handlers = {
+            "text_in": self.add_text_in,
+            "ints_in": self.add_ints_in,
+            "dt_in": self.add_dt_in,
+            "diff_in": self.add_diff_in,
+            "handle_in": self.add_handle_in,
+            "num_in": self.add_num_in,
+            "text_out": self.add_list_out,
+            "dt_list_out": self.add_list_out,
+        }
+        handler = handlers.get(base)
         if handler is None:
             self.add_out(kind, name)
         else:
@@ -162,17 +172,16 @@ class Parts:
         self.required.append(f"{PUBLIC[ct]} {pid}")
         self.call.append(f"(nuint){pid}" if ct == "size_t" else pid)
 
-    def add_text_out(self, kind, name, pid):
-        self.retry = "text"
-        self.locals_.append("byte[] buf = new byte[256];")
+    def add_list_out(self, kind, name, pid):
+        if kind.split(":")[0] == "text_out":
+            self.retry = "text"
+            self.locals_.append("byte[] buf = new byte[256];")
+            self.outs.append(("string", "Text", "Core.Text(buf, need)"))
+        else:
+            self.retry = "dates"
+            self.locals_.append("DateTimeNative[] buf = new DateTimeNative[16];")
+            self.outs.append(("DateTimeValue[]", "Dates", "Core.Dates(buf, need)"))
         self.call += ["pb", "(nuint)buf.Length", "&need"]
-        self.outs.append(("string", "Text", "Core.Text(buf, need)"))
-
-    def add_dt_list_out(self, kind, name, pid):
-        self.retry = "dates"
-        self.locals_.append("DateTimeNative[] buf = new DateTimeNative[16];")
-        self.call += ["pb", "(nuint)buf.Length", "&need"]
-        self.outs.append(("DateTimeValue[]", "Dates", "Core.Dates(buf, need)"))
 
     def add_out(self, kind, name):
         n = self.n
