@@ -55,7 +55,7 @@ func TestZonesMatchRustTable(t *testing.T) {
 		f := strings.Split(line, "\t")
 		if len(f) >= 3 && f[0] == "L" {
 			got, err := dl.CanonicalZone(f[1])
-			if err != nil || got != f[2] && !strings.HasPrefix(f[2], "") {
+			if err != nil || got != f[2] {
 				t.Fatalf("link %s: %q %v", f[1], got, err)
 			}
 			n++
