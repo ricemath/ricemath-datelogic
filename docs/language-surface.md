@@ -136,6 +136,8 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `lifecycle::ValueItem::set_field` | `rm_datelogic_lifecycle_valueitem_set_field` | `&mut self, name: &str, value: i64` | `Result<()>` | yes |
 | `lifecycle::ValueItem::set_date` | `rm_datelogic_lifecycle_valueitem_set_date` | `&mut self, fields: &[i64]` | `Result<()>` | yes |
 | `lifecycle::ValueItem::parse_time` | `rm_datelogic_lifecycle_valueitem_parse_time` | `&mut self, text: &str, keep_end_of_day: bool` | `Result<()>` | yes |
+| `lifecycle::ValueItem::parse_date_only` | `rm_datelogic_lifecycle_valueitem_parse_date_only` | `&mut self, text: &str` | `Result<()>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `lifecycle::ValueItem::change_zone` | `rm_datelogic_lifecycle_valueitem_change_zone` | `&mut self, zone: &str` | `Result<()>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `lifecycle::ValueItem::serialized` | `rm_datelogic_lifecycle_valueitem_serialized` | `&mut self, selector: Option<&str>` | `String` | yes |
 | `lifecycle::ValueItem::fields` | `rm_datelogic_lifecycle_valueitem_fields` | `&mut self, selector: Option<&str>` | `Vec<i64>` | yes |
 | `lifecycle::ValueItem::configure` | `rm_datelogic_lifecycle_valueitem_configure` | `&self, name: &str, value: &str` | `Result<()>` | yes |
@@ -275,11 +277,11 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `text_session::TextSession::write` | `rm_datelogic_text_session_textsession_write` | `&self, date: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::duration` | `rm_datelogic_text_session_textsession_duration` | `&self, text: &str, options: &[&str]` | `Option<(String, &'static str)>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::duration_write` | `rm_datelogic_text_session_textsession_duration_write` | `&self, text: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::repeat` | `rm_datelogic_text_session_textsession_repeat` | `&self, text: &str, base: &str, start: &str, end: &str` | `Option<Vec<String>>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `encoding::is_known` | `rm_datelogic_encoding_is_known` | `name: &str` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
 | `encoding::decode` | `rm_datelogic_encoding_decode` | `name: &str, bytes: &[u8]` | `Option<String>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `encoding::auto_candidates` | `rm_datelogic_encoding_auto_candidates` | `language: &str` | `&'static [&'static str]` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::read_bytes` | `rm_datelogic_text_session_textsession_read_bytes` | `&self, bytes: &[u8]` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::repeat` | `rm_datelogic_text_session_textsession_repeat` | `&self, text: &str, start: &str, end: &str` | `Option<Vec<String>>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `edge_calendar::civil_fields` | `rm_datelogic_edge_calendar_civil_fields` | `text: &str` | `Result<[i64; 6]>` | yes |
 | `edge_calendar::weekday_name` | `rm_datelogic_edge_calendar_weekday_name` | `number: i64` | `Result<&'static str>` | yes |
 | `edge_calendar::weekday_number` | `rm_datelogic_edge_calendar_weekday_number` | `name: &str` | `Result<i64>` | yes |
@@ -350,6 +352,8 @@ Parts 3 and 3b built the C functions of the modules interval, arithmetic, busine
 - `rm_datelogic_lifecycle_valueitem_set_field`
 - `rm_datelogic_lifecycle_valueitem_set_date`
 - `rm_datelogic_lifecycle_valueitem_parse_time`
+- `rm_datelogic_lifecycle_valueitem_parse_date_only`
+- `rm_datelogic_lifecycle_valueitem_change_zone`
 - `rm_datelogic_lifecycle_valueitem_serialized`
 - `rm_datelogic_lifecycle_valueitem_fields`
 - `rm_datelogic_lifecycle_valueitem_configure`
@@ -474,6 +478,16 @@ Parts 3 and 3b built the C functions of the modules interval, arithmetic, busine
 - `rm_datelogic_text_session_textsession_write`
 - `rm_datelogic_text_session_textsession_duration`
 - `rm_datelogic_text_session_textsession_duration_write`
+- `rm_datelogic_text_session_textsession_repeat`
+- `rm_datelogic_edge_calendar_civil_fields`
+- `rm_datelogic_edge_calendar_weekday_name`
+- `rm_datelogic_edge_calendar_weekday_number`
+- `rm_datelogic_edge_calendar_shown`
+- `rm_datelogic_edge_calendar_ordinal_date`
+- `rm_datelogic_edge_calendar_numbered_day`
+- `rm_datelogic_edge_calendar_numbered_weekday`
+- `rm_datelogic_edge_calendar_week_text`
+- `rm_datelogic_edge_calendar_week_start_fields`
 
 ## Rust only
 
