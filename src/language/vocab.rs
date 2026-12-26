@@ -60,6 +60,7 @@ impl WordTable {
         let originals: Vec<&str> = phrase.split_whitespace().collect();
         let mut out: Vec<String> = Vec::with_capacity(tokens.len() + 1);
         let mut ago = false;
+        let mut hour_mark = false;
         let mut i = 0;
         while i < tokens.len() {
             if let Some((len, text)) = longest_phrase(vocab, &tokens[i..]) {
@@ -70,12 +71,17 @@ impl WordTable {
             let token = tokens[i].as_str();
             let bare = token.trim_end_matches(['.', ',']);
             let after_number = out.last().is_some_and(|last| is_number(last));
-            if vocab.ago_prefix.contains(&token)
+            if (tokens.len() > 1 && vocab.ago_prefix.contains(&token))
                 || (kind == PhraseKind::Duration && vocab.duration_ago_prefix.contains(&token))
             {
                 ago = true;
             } else if token.chars().any(|c| c.is_ascii_digit()) || token == "am" || token == "pm" {
-                out.push(digits_of(originals[i]));
+                let mut text = digits_of(originals[i]);
+                // After an hour word a period separates hours and minutes (`ora 17.06`).
+                if hour_mark && text.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
+                    text = text.replace('.', ":");
+                }
+                out.push(text);
             } else if let Some(word) = lookup(vocab.after, bare).filter(|_| !out.is_empty()) {
                 let at = out.len() - 1;
                 out.insert(at, word.to_owned());
@@ -95,6 +101,11 @@ impl WordTable {
                         continue;
                     }
                 }
+                if word == "hour-mark" {
+                    hour_mark = true;
+                    i += 1;
+                    continue;
+                }
                 if !word.is_empty() {
                     out.push(word.to_owned());
                 }
@@ -107,6 +118,12 @@ impl WordTable {
                 out.push(name_of(&english, month, true)?);
             }
             i += 1;
+        }
+        // `in every day`, `at every 3 days`: the linking word before `every` is not English.
+        if let Some(at) = out.iter().position(|w| w == "every") {
+            if at == 1 && (out[0] == "in" || out[0] == "at") {
+                out.remove(0);
+            }
         }
         if ago {
             out.push("ago".to_owned());
