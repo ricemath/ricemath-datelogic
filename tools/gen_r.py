@@ -235,7 +235,7 @@ def generate():
     for fname, params in funcs:
         text, n, _, _ = emit_c(fname, params)
         c.append(text)
-        reg.append(f'    {{"C_{fname}", (DL_FUNC)&w_{fname}, {n}}},')
+        reg.append(f'    {{"{fname}", (DL_FUNC)&w_{fname}, {n}}},')
         rtext, sig = emit_r(fname, params)
         rs.append(rtext)
         sigs.append((fname, sig))

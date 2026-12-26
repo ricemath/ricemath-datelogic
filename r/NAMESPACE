@@ -141,5 +141,5 @@ export(zone_events_seconds_of)
 export(settings)
 export(datetime)
 export(difference)
-
-
+S3method(print, ricemath_datetime)
+S3method(print, ricemath_difference)
