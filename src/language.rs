@@ -544,7 +544,11 @@ impl WordTable {
             let mut matched = None;
             for len in (1..=3.min(tokens.len() - i)).rev() {
                 let key = tokens[i..i + len].join(" ");
-                if let Some((_, english)) = lexicon.iter().find(|(word, _)| *word == key) {
+                let folded_key = fold(&key);
+                if let Some((_, english)) = lexicon
+                    .iter()
+                    .find(|(word, _)| *word == key || fold(word) == folded_key)
+                {
                     matched = Some((len, *english));
                     break;
                 }
@@ -569,7 +573,9 @@ impl WordTable {
                 {
                     out.push("of".to_owned());
                 }
-                out.push(english.to_owned());
+                if !english.is_empty() {
+                    out.push(english.to_owned());
+                }
                 continue;
             }
             let word = &tokens[i];
@@ -1208,7 +1214,8 @@ pub(crate) fn fold(word: &str) -> String {
             'à' | 'á' | 'â' | 'ä' | 'ą' => 'a',
             'è' | 'é' | 'ê' | 'ë' | 'ę' => 'e',
             'ì' | 'í' | 'î' | 'ï' | 'ı' => 'i',
-            'ò' | 'ó' | 'ô' | 'ö' => 'o',
+            'ò' | 'ó' | 'ô' | 'ö' | 'ø' => 'o',
+            'å' => 'a',
             'ù' | 'ú' | 'û' | 'ü' => 'u',
             'ç' | 'ć' | 'č' => 'c',
             'ś' | 'ş' => 's',
