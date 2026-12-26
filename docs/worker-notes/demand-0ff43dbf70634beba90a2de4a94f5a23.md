@@ -3,3 +3,4 @@ Resolved conflict (kept decimal hiding + schedule + field_text). 16 of 538 fail;
 text() fixes durations; 7 pattern failures (am/pm, %E) left
 all 538 pass; now spec change + DL-50.txt
 spec change done; running gate
+- 2026-12-26T07:39:10Z launcher: no commit for 60 s; 243 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.md, README.md, capi/include/ricemath_datelogic.h, capi/src/events.rs, capi/src/handles.rs, capi/src/lib.rs, capi/tests/events.rs, capi/tests/example.c, capi/tests/scenarios.rs, capi/tests/surface.rs, docs/DIFFERENCES.md.
