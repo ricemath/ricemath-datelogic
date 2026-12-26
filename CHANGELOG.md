@@ -5,6 +5,11 @@ All notable changes to `ricemath-datelogic` are written here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0, a change of the minor number may change the
 API.
 
+## DL-54
+
+- Dutch and Finnish: native phrase wording of relative days, times of day, lengths of time and
+  repetitions.
+
 ## [0.1.0] - unreleased
 
 ### Changed

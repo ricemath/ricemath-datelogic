@@ -1090,3 +1090,17 @@ Scenarios that read `Then the request is "refused"` (for example `CAL-SET-001` t
 `edge-calendar/field-updates.feature` and `CAL-END-146` in `edge-calendar/month-ends.feature`) need the
 reply `{"value": "refused"}`, but `Then the request is refused` in other scenarios needs
 `{"rejected": ...}` for the same kind of action. One reply cannot do both. The 17 scenarios are open.
+
+### DL-54: native wording of Dutch and Finnish
+
+Dutch and Finnish read their own phrase words through the word lists of the table (as German does).
+Words come from the scenarios and from `data/cldr-49.1.0/`. Decisions:
+
+- Dutch `uur` after a clock time is dropped (`om 5:06 uur`, `17.06 uur`). Next to `geleden` or `over`
+  it stays the unit hours (`5 uur geleden`).
+- A Dutch day number can end in `e`, `de` or `ste` (`1e oktober`).
+- Finnish `klo` before `17.06` reads a period as the time separator. `ap` and `ip` are before and
+  after noon.
+- Finnish `eilen` is yesterday in dates, as the scenarios of DL-54 show. The older
+  `yesterdayeilen` form of `phrases.feature` stays accepted.
+- Finnish `kesa` and `heina` (without dots) are the short month names written by `%b`.
