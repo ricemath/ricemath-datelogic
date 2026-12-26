@@ -400,3 +400,13 @@ refs = []
 kind = "definition"
 method = "docs/methods/text_session.md#repeat"
 refs = []
+
+["lifecycle::ValueItem::change_zone"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#change_zone"
+refs = []
+
+["lifecycle::ValueItem::parse_date_only"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#parse_date_only"
+refs = []

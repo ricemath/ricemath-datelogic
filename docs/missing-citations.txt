@@ -106,7 +106,6 @@ lifecycle::Item::setting_names	next part
 lifecycle::ItemKind::from_name	next part
 lifecycle::Kind::from_name	next part
 lifecycle::Kind::name	next part
-lifecycle::ValueItem::change_zone	next part
 lifecycle::ValueItem::civil	next part
 lifecycle::ValueItem::configure	next part
 lifecycle::ValueItem::error	next part
@@ -118,7 +117,6 @@ lifecycle::ValueItem::occurrence	next part
 lifecycle::ValueItem::occurrence_step	next part
 lifecycle::ValueItem::occurrences	next part
 lifecycle::ValueItem::parse	next part
-lifecycle::ValueItem::parse_date_only	next part
 lifecycle::ValueItem::parse_pattern	next part
 lifecycle::ValueItem::parse_time	next part
 lifecycle::ValueItem::predicates	next part
