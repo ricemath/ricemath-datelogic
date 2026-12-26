@@ -36,3 +36,7 @@ and add up the parts. Errors: `SetInvalidArguments` when the two instants are mo
 apart. The function is a definition: a sum of overlaps of two intervals.
 
 The search for ONE working day (`next_working`, and the search for an earlier working day in `invert_business_in`) stops with `SetInvalidArguments` when it finds no working day in `NO_WORKING_YEARS` (30) years in sequence (30 times 366 days). A long walk over many working days keeps the limit of 400000 steps.
+
+## search_working
+
+Calculates: the search for one working day from a start day, and the number of days that the search asked. Steps: ask each day in the given direction; stop at the first working day; stop with `SetInvalidArguments` after `NO_WORKING_YEARS` (30) years in sequence with no working day. The function is an algorithm set by the scenarios.

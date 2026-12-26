@@ -22,6 +22,10 @@ Calculates: all zone and link names. Steps: every line that starts with `Z<TAB>`
 
 Calculates: a zone by name. Steps: the name must be a plain name (see `link_target`); the record `Z<TAB>name` is decoded (name, footer or `-`, types `utoff,dst,abbr` joined by `;`, changes `utc,index` joined by `;`); a link is followed up to `MAX_LINK_DEPTH` times. The name is case sensitive. Error: `ParseUnknownZone` for an unknown or damaged record.
 
+## load_zone_shared
+
+Calculates: the same result as `load_zone`, read one time and kept for the next call with the same name. Steps: look the name up in a table of loaded zones; when it is not there, call `load_zone` and store the result. Errors: the same as `load_zone`; an error is not stored.
+
 ## ZoneData type_at
 
 Calculates: the local time type at a UTC second. Steps: a binary search (`partition_point`) for the last change at or before the second; before the first change the first type; the footer rule is not used here. No error.
