@@ -54,10 +54,15 @@ test('dates: plain objects, ISO text and Date', () => {
   assert.throws(() => dl.fromDate(new Date(NaN)), (e) => e.argument === 'date');
 });
 
-test('the clock of the system is the default present time', () => {
+test('a present time that is left out is the clock of the system', () => {
   const settings = dl.createSettings();
-  const today = dl.parseParseDateText(settings, 'today');
-  const now = new Date();
-  assert.ok(Math.abs(dl.toDate(today).getTime() - now.getTime()) < 2 * 86400 * 1000);
+  const r = dl.recurrenceRecurrenceNew();
+  dl.recurrenceRecurrenceSetFrequency(r, settings, undefined, 'every day');
+  dl.recurrenceSetAnchor(r, '2040-01-01');
+  const left = dl.recurrenceRecurrenceDates(r, settings, undefined, '2040-01-01', '2040-01-05');
+  const given = dl.recurrenceRecurrenceDates(r, settings, new Date(), '2040-01-01', '2040-01-05');
+  assert.deepEqual(left, given);
+  assert.equal(left.length, 5);
+  r.free();
   settings.free();
 });
