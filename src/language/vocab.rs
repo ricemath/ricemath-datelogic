@@ -75,7 +75,7 @@ impl WordTable {
             {
                 ago = true;
             } else if token.chars().any(|c| c.is_ascii_digit()) || token == "am" || token == "pm" {
-                out.push(originals[i].to_owned());
+                out.push(digits_of(originals[i]));
             } else if let Some(word) = lookup(vocab.after, bare).filter(|_| !out.is_empty()) {
                 let at = out.len() - 1;
                 out.insert(at, word.to_owned());
@@ -100,6 +100,8 @@ impl WordTable {
                 }
             } else if let Some(day) = self.weekday_of(bare) {
                 out.push(name_of(&english, day, false)?);
+            } else if is_zone_abbreviation(originals[i]) {
+                out.push(originals[i].to_owned());
             } else {
                 let month = self.month_of(bare)?;
                 out.push(name_of(&english, month, true)?);
@@ -111,6 +113,25 @@ impl WordTable {
         }
         Some(out.join(" "))
     }
+}
+
+/// A token with digits as the English parsers read it: an ordinal mark after the digits is
+/// dropped (`1º`) and a letter `h` between two digit groups is a colon (`17h06`).
+fn digits_of(token: &str) -> String {
+    let bare = token.trim_end_matches(['º', 'ª', '°']);
+    let mut parts = bare.splitn(2, 'h');
+    if let (Some(hours), Some(minutes)) = (parts.next(), parts.next()) {
+        let digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
+        if digits(hours) && digits(minutes) {
+            return format!("{hours}:{minutes}");
+        }
+    }
+    bare.to_owned()
+}
+
+/// A zone abbreviation as written (`EST`, `UTC`): two to five capital ASCII letters.
+fn is_zone_abbreviation(token: &str) -> bool {
+    (2..=5).contains(&token.len()) && token.bytes().all(|b| b.is_ascii_uppercase())
 }
 
 fn longest_phrase(vocab: &Vocab, tokens: &[String]) -> Option<(usize, &'static str)> {
