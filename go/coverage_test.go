@@ -29,7 +29,7 @@ var openModules = map[string]bool{
 	"config": true, "date_set": true, "events": true, "format": true, "interval": true,
 	"lifecycle": true, "navigation": true,
 	"one_call": true, "parse": true, "parse_text": true, "partial": true, "pattern": true,
-	"recurrence": true, "serialized": true, "settings": true,
+	"recurrence": true, "serialized": true,
 	"text_session": true, "value": true, "working": true, "zone_events": true,
 }
 

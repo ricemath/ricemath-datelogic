@@ -10,18 +10,20 @@ is an argument; without `WithNow` the system clock is used.
 - `encoding`, `calendar`, `week`, `edge_calendar` and `error` (all functions).
 - `language`, `offset_text`, `relative_span` and `supplied`: `WordTable` (`NewWordTable`, `MonthOf`, `WeekdayOf`, `Ordinal`), `DateTextFlags`, `TimeTextFlags`; the rest has a reason below.
 - Finished functions of `compare` (`compare_fields`), `arithmetic` (`CalcMode::from_name`) and
-  `settings` (the instant type, settings options, zone names and language tables).
+  `settings` (all functions: the instant type, settings options, zone names, language tables and `Context`).
 
 ## Modules that are open
 
 `arithmetic` (rest), `business`, `business_arith`, `compare` (rest), `config`, `date_set`, `events`,
 `format`, `interval`, `lifecycle`, `navigation`, `one_call`, `parse`,
-`parse_text`, `partial`, `pattern`, `recurrence`, `serialized`, `settings` (rest),
+`parse_text`, `partial`, `pattern`, `recurrence`, `serialized`,
 `text_session`, `value`, `working` and `zone_events`. The rows DATELOGIC-GO-PORT-R01 to R10 port them.
 `openModules` in `coverage_test.go` has the same list.
 
 ## Reasons
 
+- `settings::Context::new` — the Go constructor is `NewContext`; Go names a constructor with the prefix New
+- `settings::Context::fixed` — the Go constructor is `NewFixedContext`; Go names a constructor with the prefix New
 - `week::WeekRules::new` — the Go constructor is `NewWeekRules`; Go names a constructor with the prefix New
 - `language::WordTable::to_english` — needs the phrase lexicons of the 16 languages (about 1900 lines of Rust data and rules); the Go tables hold only names, so the lexicons are a separate row
 - `language::WordTable::english` — Go gives it as `NewWordTable("english")`
