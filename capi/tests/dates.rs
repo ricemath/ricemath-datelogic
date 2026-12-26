@@ -1,10 +1,7 @@
 //! Part 3b: the date value handle and the business calendar handle give the result of the Rust
 //! call, and a bad input gives a status.
 use ricemath_datelogic::{
-    business::Calendar,
-    date_set::DateValue,
-    language::WordTable,
-    recurrence::Env,
+    business::Calendar, date_set::DateValue, language::WordTable, recurrence::Env,
     settings::Context,
 };
 use ricemath_datelogic_capi::*;
@@ -275,10 +272,7 @@ fn business_calendar_equals_rust() {
             0
         );
         assert_eq!((a, b), rust.hours());
-        assert_eq!(
-            rm_datelogic_business_calendar_len(h, &mut a, &mut d),
-            0
-        );
+        assert_eq!(rm_datelogic_business_calendar_len(h, &mut a, &mut d), 0);
         assert_eq!(a, rust.len() as i64);
         let mut flag = 7i32;
         assert_eq!(
@@ -286,8 +280,7 @@ fn business_calendar_equals_rust() {
             0
         );
         assert_eq!(flag, i32::from(rust.is_empty()));
-        let listed =
-            text(|b, c, n, d| rm_datelogic_business_calendar_list(h, 2040, b, c, n, d));
+        let listed = text(|b, c, n, d| rm_datelogic_business_calendar_list(h, 2040, b, c, n, d));
         let mut expect = String::new();
         for day in rust.list(2040).unwrap() {
             expect += &format!("{:04}-{:02}-{:02}", day.date[0], day.date[1], day.date[2]);
@@ -356,20 +349,35 @@ fn business_calendar_bad_input() {
             rm_datelogic_business_calendar_new(null(), &now, &mut h, &mut d),
             1
         );
-        assert_eq!(rm_datelogic_business_calendar_new(s, null(), &mut h, &mut d), 1);
+        assert_eq!(
+            rm_datelogic_business_calendar_new(s, null(), &mut h, &mut d),
+            1
+        );
         assert_eq!(
             rm_datelogic_business_calendar_new(s, &now, null_mut(), &mut d),
             1
         );
-        assert_eq!(rm_datelogic_business_calendar_new(s, &bad, &mut h, &mut d), 4);
+        assert_eq!(
+            rm_datelogic_business_calendar_new(s, &bad, &mut h, &mut d),
+            4
+        );
         assert!(h.is_null());
-        assert_eq!(rm_datelogic_business_calendar_new(s, &now, &mut h, &mut d), 0);
+        assert_eq!(
+            rm_datelogic_business_calendar_new(s, &now, &mut h, &mut d),
+            0
+        );
         assert_eq!(
             rm_datelogic_business_calendar_hours(null(), &mut a, &mut b, &mut d),
             1
         );
-        assert_eq!(rm_datelogic_business_calendar_hours(h, null_mut(), &mut b, &mut d), 1);
-        assert_eq!(rm_datelogic_business_calendar_len(null(), &mut a, &mut d), 1);
+        assert_eq!(
+            rm_datelogic_business_calendar_hours(h, null_mut(), &mut b, &mut d),
+            1
+        );
+        assert_eq!(
+            rm_datelogic_business_calendar_len(null(), &mut a, &mut d),
+            1
+        );
         assert_eq!(
             rm_datelogic_business_calendar_is_empty(h, null_mut(), &mut d),
             1
@@ -385,7 +393,14 @@ fn business_calendar_bad_input() {
         );
         assert!(n > 2);
         assert_eq!(
-            rm_datelogic_business_calendar_labels_on(h, null(), tiny.as_mut_ptr(), 2, &mut n, &mut d),
+            rm_datelogic_business_calendar_labels_on(
+                h,
+                null(),
+                tiny.as_mut_ptr(),
+                2,
+                &mut n,
+                &mut d
+            ),
             1
         );
         assert_eq!(

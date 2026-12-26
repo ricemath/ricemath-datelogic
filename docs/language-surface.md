@@ -66,7 +66,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `date_set::DateValue::from_civil` | `rm_datelogic_date_set_datevalue_from_civil` | `zone: &str, fields: [i64; 6], prefer_dst: bool` | `Result<Self>` | yes |
 | `date_set::DateValue::from_utc` | `rm_datelogic_date_set_datevalue_from_utc` | `zone: &str, utc: i64` | `Result<Self>` | yes |
 | `date_set::DateValue::in_zone` | `rm_datelogic_date_set_datevalue_in_zone` | `&self, zone: &str` | `Result<Self>` | yes |
-| `date_set::DateValue::from_parsed` | `rm_datelogic_date_set_datevalue_from_parsed` | `parsed: &Parsed` | `Result<Self>` | yes |
 | `date_set::DateValue::zone` | `rm_datelogic_date_set_datevalue_zone` | `&self` | `&str` | yes |
 | `date_set::DateValue::fields` | `rm_datelogic_date_set_datevalue_fields` | `&self` | `[i64; 6]` | yes |
 | `date_set::DateValue::epoch_seconds` | `rm_datelogic_date_set_datevalue_epoch_seconds` | `&self` | `i64` | yes |
@@ -75,7 +74,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `date_set::DateValue::compact` | `rm_datelogic_date_set_datevalue_compact` | `&self` | `String` | yes |
 | `date_set::DateValue::with_field` | `rm_datelogic_date_set_datevalue_with_field` | `&self, field: &str, value: i64, flag: Option<i64>` | `Result<Self>` | yes |
 | `date_set::DateValue::with_field_text` | `rm_datelogic_date_set_datevalue_with_field_text` | `&self, field: &str, value: i64, flag: Option<i64>` | `Result<Self>` | yes |
-| `date_set::replace` | `rm_datelogic_date_set_replace` | `current: Current<'_>, selector: Option<&str>, args: &[SetArg], local_zone: &str` | `Result<Option<DateValue>>` | yes |
 | `error::Error::from_code` | `rm_datelogic_error_error_from_code` | `code: &str` | `Option<Error>` | yes |
 | `events::EventSet::new` | `rm_datelogic_events_eventset_new` | `events: &[(String, String)], ctx: &Context, words: &WordTable, env: Env` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
 | `events::EventSet::len` | `rm_datelogic_events_eventset_len` | `&self` | `usize` | yes |
@@ -294,21 +292,8 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 
 ## C names that are not built yet
 
-Part 3 built the C functions of the modules interval, arithmetic, business_arith, compare, week, working and edge_calendar; the names of these modules left the list or moved to the table Rust only. PARTIAL: the names below are still open: the modules business_calendar and date_set (they need a calendar handle and a date-value handle, and more than 50 functions do not fit one task), and the names of the other modules (word tables, event sets, items, configuration).
+Parts 3 and 3b built the C functions of the modules interval, arithmetic, business_arith, business_calendar, date_set, compare, week, working and edge_calendar; the names of these modules left the list or moved to the table Rust only. No name of the modules interval, arithmetic, business_arith, business_calendar, date_set, compare, edge_calendar, week, working and working_hours is on this list. The names below belong to other modules (word tables, event sets, items, configuration) and stay open.
 
-- `rm_datelogic_date_set_datevalue_from_utc`
-- `rm_datelogic_date_set_datevalue_in_zone`
-- `rm_datelogic_business_calendar_new`
-- `rm_datelogic_business_calendar_hours`
-- `rm_datelogic_business_calendar_len`
-- `rm_datelogic_business_calendar_is_empty`
-- `rm_datelogic_business_calendar_list`
-- `rm_datelogic_business_calendar_labels_on`
-- `rm_datelogic_business_calendar_is_working_day`
-- `rm_datelogic_business_calendar_is_working_moment`
-- `rm_datelogic_business_calendar_next`
-- `rm_datelogic_business_calendar_previous`
-- `rm_datelogic_business_calendar_nearest`
 - `rm_datelogic_config_read_from_disk`
 - `rm_datelogic_config_config_new`
 - `rm_datelogic_config_config_set_zone_service`
@@ -320,17 +305,6 @@ Part 3 built the C functions of the modules interval, arithmetic, business_arith
 - `rm_datelogic_config_config_search_limit`
 - `rm_datelogic_config_config_get_text`
 - `rm_datelogic_config_config_get_typed`
-- `rm_datelogic_date_set_datevalue_from_civil`
-- `rm_datelogic_date_set_datevalue_from_parsed`
-- `rm_datelogic_date_set_datevalue_zone`
-- `rm_datelogic_date_set_datevalue_fields`
-- `rm_datelogic_date_set_datevalue_epoch_seconds`
-- `rm_datelogic_date_set_datevalue_fields_in`
-- `rm_datelogic_date_set_datevalue_utc_fields`
-- `rm_datelogic_date_set_datevalue_compact`
-- `rm_datelogic_date_set_datevalue_with_field`
-- `rm_datelogic_date_set_datevalue_with_field_text`
-- `rm_datelogic_date_set_replace`
 - `rm_datelogic_error_error_from_code`
 - `rm_datelogic_events_eventset_new`
 - `rm_datelogic_events_eventset_len`
@@ -519,6 +493,8 @@ Names with no C function. Each has the reason in one line.
 | `interval::Interval::with_default_kind` | the C caller gives the type; `rm_datelogic_interval_interval_parse` gives the default type |
 | `interval::Interval::with_fields` | the caller writes the members of the struct |
 | `interval::Interval::change` | takes a list of Rust enum entries; the C caller sets the struct members and calls `rm_datelogic_interval_interval_normalized` |
+| `date_set::DateValue::from_parsed` | `Parsed` has no C form; a C program calls `rm_datelogic_parse_parse_date_text`, then `rm_datelogic_date_set_datevalue_from_civil` with the fields and the zone |
+| `date_set::replace` | takes a borrowed `Current` and a tree of `SetArg` enums, which have no C form; `rm_datelogic_date_set_datevalue_with_field` and `_with_field_text` cover the change of one field |
 | `week::WeekRules::new` | a week configuration is the three numbers `first_weekday`, `rule_kind`, `rule_n` in each C function, which checks them |
 | `week::WeekRules::first_weekday` | the number is an argument of each C function |
 | `week::WeekRules::rule` | the rule is an argument of each C function |
@@ -528,6 +504,6 @@ Names with no C function. Each has the reason in one line.
 ## Helper of the C library without a Rust public function
 
 - `rm_datelogic_instant_format_shown_utc`: writes `YYYY-MM-DD HH:MM:SS Etc/UTC`. It is the proof of the shared text-out base.
-- `rm_datelogic_settings_context_free`, `rm_datelogic_recurrence_recurrence_free`: free the two opaque handles.
+- `rm_datelogic_settings_context_free`, `rm_datelogic_recurrence_recurrence_free`, `rm_datelogic_date_set_datevalue_free`, `rm_datelogic_business_calendar_free`: free the opaque handles. The calendar handle is made by `rm_datelogic_business_calendar_new` from a copy of the settings and the present time. `Calendar::list` and `Calendar::labels_on` write text: `list` has one line per day (`YYYY-MM-DD`, then each name after a tab); `labels_on` has each name followed by a line feed.
 - `rm_datelogic_settings_set_language`, `rm_datelogic_settings_set_date_order`, `rm_datelogic_settings_set_working_day`: setters of the settings handle (`Context::set` with the setting names `language`, `numericdateorder`, `businessdaystart`, `businessdayend`).
 - `rm_datelogic_recurrence_set_anchor`, `rm_datelogic_recurrence_set_lower`, `rm_datelogic_recurrence_set_upper`: `Recurrence::set_field` for each date field.
