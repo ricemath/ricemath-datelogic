@@ -1100,3 +1100,11 @@ reply `{"value": "refused"}`, but `Then the request is refused` in other scenari
 - A label after an offset (`-0600 EST`) that no zone uses with that offset is rejected.
 - In a session, `compare` and the non-exact differences read both dates on the clock of the first
   zone, so the two readings of a repeated hour are equal and have a semi difference of zero.
+
+### DL-50: edge cases of durations, patterns, repetitions and bad input
+
+- A pattern read shows the wall time of the zone that the text names (`+05:30`, `Europe/Paris`, `EDT`, `Z`). The instant is the same as before.
+- `%w` accepts 1 to 7 only; `%G`/`%L` weeks outside the weeks of the year are refused in pattern text.
+- With `%H` and `%p`, an hour above 12 with PM is refused; an AM mark with such an hour is accepted and ignored.
+- Text of more than 1000 words, or with a run of more than 1000 blanks inside it, is refused. Pattern text may have 100000 characters.
+- `-0`, `+0` and `-1` (one digit with a sign) are seconds from the clock. Longer signed numbers keep their date meaning.
