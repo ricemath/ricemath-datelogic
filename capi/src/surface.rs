@@ -75,7 +75,7 @@ fn mode_number(mode: Mode) -> i32 {
     i32::from(mode == Mode::Business)
 }
 
-fn interval_of(
+pub(crate) fn interval_of(
     d: *const rm_datelogic_difference,
     mode: i32,
     kind: i32,
@@ -85,7 +85,7 @@ fn interval_of(
     Interval::new(seven(d), mode_of(mode)?, kind_of(kind)?).map_err(typed)
 }
 
-fn schedule_of(day_seconds: i64, week_days: i64) -> Result<Schedule, Fail> {
+pub(crate) fn schedule_of(day_seconds: i64, week_days: i64) -> Result<Schedule, Fail> {
     Schedule::new(day_seconds, week_days).map_err(typed)
 }
 
