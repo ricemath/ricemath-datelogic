@@ -70,6 +70,16 @@ impl WordTable {
                 continue;
             }
             let token = tokens[i].as_str();
+            // `epoch 1` is the same in every language: the word is not a word of the language.
+            if token == "epoch"
+                && i == 0
+                && tokens.len() == 2
+                && tokens[1].bytes().all(|b| b.is_ascii_digit())
+            {
+                out.push(token.to_owned());
+                i += 1;
+                continue;
+            }
             let bare = token.trim_end_matches(['.', ',']);
             let after_number = out.last().is_some_and(|last| is_number(last));
             if (tokens.len() > 1 && vocab.ago_prefix.contains(&token))
