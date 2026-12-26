@@ -21,10 +21,10 @@ pub struct rm_datelogic_settings {
 
 /// Opaque recurrence: a frequency, an anchor and bounds.
 pub struct rm_datelogic_recurrence {
-    rec: Recurrence,
+    pub(crate) rec: Recurrence,
 }
 
-fn civil_of(v: &rm_datelogic_datetime) -> Result<Civil, Fail> {
+pub(crate) fn civil_of(v: &rm_datelogic_datetime) -> Result<Civil, Fail> {
     to_instant(v)?;
     Ok([
         v.year,
@@ -40,7 +40,7 @@ fn words_of(ctx: &Context) -> WordTable {
     WordTable::selected(&ctx.get("language").unwrap_or_default())
 }
 
-fn env_of(ctx: &Context, now: Civil) -> Env {
+pub(crate) fn env_of(ctx: &Context, now: Civil) -> Env {
     let rule =
         ricemath_datelogic::week::WeekOneRule::parse(&ctx.get("weekonerule").unwrap_or_default())
             .unwrap_or(ricemath_datelogic::week::WeekOneRule::January(4));
@@ -80,7 +80,7 @@ pub(crate) fn calendar_for(ctx: &Context, now: Civil) -> Calendar {
     Calendar::new(ctx.holidays(), ctx, &words_of(ctx), env_of(ctx, now))
 }
 
-fn settings_in<'a>(h: *const rm_datelogic_settings) -> Result<&'a Context, Fail> {
+pub(crate) fn settings_in<'a>(h: *const rm_datelogic_settings) -> Result<&'a Context, Fail> {
     Ok(&input(h, 0)?.ctx)
 }
 
