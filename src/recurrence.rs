@@ -664,7 +664,8 @@ impl Frequency {
             // An interval of zeros means one step of the unit before the star.
             match interval.iter().rposition(|v| *v != 0) {
                 Some(last) => first_fixed = last + 1,
-                None => interval[first_fixed - 1] = 1,
+                None if first_fixed > 1 => interval[first_fixed - 1] = 1,
+                None => return Err(bad),
             }
         }
         let mut sel: [Sel; 7] = std::array::from_fn(|_| Sel::zero());
