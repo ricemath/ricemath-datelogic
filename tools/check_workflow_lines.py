@@ -1,11 +1,35 @@
 #!/usr/bin/env python3
 """Check GitHub Actions workflow files under .github/workflows/*.yml."""
 
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 KEY_VALUE_RE = re.compile(r"^(\s*)(?:-\s+)?(run|name|uses|shell):\s*(.*)$")
+
+
+def _flush_step(path: Path, step_keys: dict[str, int], errors: list[str]) -> None:
+    if "uses" in step_keys:
+        for bad in ("shell", "run"):
+            if bad in step_keys:
+                errors.append(
+                    f"{path}:{step_keys[bad]}: step with uses: also has {bad}:"
+                )
+    step_keys.clear()
+
+
+def _check_unquoted_value(
+    path: Path, idx: int, key: str, val: str, errors: list[str]
+) -> None:
+    if (
+        key in ("run", "name")
+        and val
+        and not val.startswith(('"', "'", "|", ">"))
+        and (": " in val or val.endswith(":"))
+    ):
+        errors.append(
+            f"{path}:{idx}: unquoted {key}: value contains ': ' or ends with ':'"
+        )
 
 
 def check_file(path: Path) -> list[str]:
@@ -17,15 +41,6 @@ def check_file(path: Path) -> list[str]:
     step_indent = -1
     step_keys: dict[str, int] = {}
 
-    def flush_step() -> None:
-        if "uses" in step_keys:
-            for bad in ("shell", "run"):
-                if bad in step_keys:
-                    errors.append(
-                        f"{path}:{step_keys[bad]}: step with uses: also has {bad}:"
-                    )
-        step_keys.clear()
-
     for idx, raw in enumerate(lines, start=1):
         stripped = raw.strip()
         if not stripped or stripped.startswith("#"):
@@ -33,21 +48,19 @@ def check_file(path: Path) -> list[str]:
         indent = len(raw) - len(raw.lstrip(" "))
 
         if in_steps and indent <= steps_indent and not stripped.startswith("-"):
-            flush_step()
+            _flush_step(path, step_keys, errors)
             in_steps = False
             step_indent = -1
 
         if stripped == "steps:":
-            flush_step()
+            _flush_step(path, step_keys, errors)
             in_steps = True
             steps_indent = indent
             step_indent = -1
             continue
 
-        if in_steps and stripped.startswith("- ") and (
-            step_indent == -1 or indent == step_indent
-        ):
-            flush_step()
+        if in_steps and stripped.startswith("- ") and step_indent in (-1, indent):
+            _flush_step(path, step_keys, errors)
             step_indent = indent
 
         m = KEY_VALUE_RE.match(raw)
@@ -56,18 +69,17 @@ def check_file(path: Path) -> list[str]:
         key = m.group(2)
         val = m.group(3).strip()
 
-        if key in ("run", "name") and val:
-            if not val.startswith(('"', "'", "|", ">")):
-                if ": " in val or val.endswith(":"):
-                    errors.append(
-                        f"{path}:{idx}: unquoted {key}: value contains ': ' or ends with ':'"
-                    )
+        _check_unquoted_value(path, idx, key, val, errors)
 
-        if in_steps and step_indent != -1 and indent >= step_indent:
-            if key in ("uses", "shell", "run"):
-                step_keys.setdefault(key, idx)
+        if (
+            in_steps
+            and step_indent != -1
+            and indent >= step_indent
+            and key in ("uses", "shell", "run")
+        ):
+            step_keys.setdefault(key, idx)
 
-    flush_step()
+    _flush_step(path, step_keys, errors)
     return errors
 
 
