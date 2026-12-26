@@ -83,7 +83,7 @@ def in_c(kind, k, idx, params):
         t, f = ("datetime", "rm_dt") if kind == "dt_in" else ("difference", "rm_diff")
         return ([f"    rm_datelogic_{t} {v};", f"    if ({f}(&cx, a{k}, {idx}, &{v})) return cx.err;"], [f"&{v}"])
     if kind == "handle_in":
-        ptype = re.match(r"(?:const )?rm_datelogic_(\w+) \*", params[idx]).group(1)
+        ptype = re.findall(r"^(?:const )?rm_datelogic_(\w+) \*", params[idx])[0]
         return ([f"    void *{v};", f'    if (rm_handle(&cx, a{k}, {idx}, "{ptype}", &{v})) return cx.err;'], [v])
     ct = kind.split(":")[1]
     if ct == "double":
@@ -110,7 +110,7 @@ def plain_out(fname, kind, idx, param):
         t = "datetime" if kind == "dt_out" else "difference"
         return ([f"    rm_datelogic_{t} {o};"], [f"&{o}"], f"rm_out_{'dt' if kind == 'dt_out' else 'diff'}(&{o})")
     if kind == "handle_out":
-        ptype = re.match(r"rm_datelogic_(\w+) \* \*", param).group(1)
+        ptype = re.findall(r"^rm_datelogic_(\w+) \* \*", param)[0]
         return ([f"    void *{o};"], [f"(rm_datelogic_{ptype} **)&{o}"], f'rm_out_handle({o}, "{ptype}", fin_{ptype})')
     if fname == "calendar_days_in_all_months":
         return ([f"    uint32_t {o}[12];"], [o], f"rm_out_uints({o}, 12)")
@@ -184,11 +184,8 @@ def emit_c(fname, params):
 def r_signature(fname, params):
     """[(r_name, kind, default)] for the R arguments of a C function."""
     _, spec = gp.classify(fname, params)
-    out = []
-    for kind, name, _ in spec:
-        if kind.endswith("_in") or kind.startswith("num_in"):
-            out.append((RESERVED.get(name, name), kind, "NULL" if kind == "dt_in" and name in ("now", "today") else None))
-    return out
+    return [(RESERVED.get(name, name), kind, "NULL" if kind == "dt_in" and name in ("now", "today") else None)
+            for kind, name, _ in spec if kind.endswith("_in") or kind.startswith("num_in")]
 
 
 def emit_r(fname, params):
