@@ -93,7 +93,7 @@ fn a_path_in_two_tables_fails_the_tool() {
         "\n## Rust only\n",
         "\n## Rust only\n\n| `calendar::is_leap_year` | a second row |\n",
     );
-    let copy = temp_copy("language-surface.md", &text);
+    let copy = temp_copy("two-tables.md", &text);
     let out = python(&[
         "tools/check_language_surface.py",
         "--doc",
