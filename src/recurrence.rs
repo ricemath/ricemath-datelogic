@@ -2116,6 +2116,24 @@ fn default_range(env: &Env) -> Option<(Civil, Civil)> {
     }
 }
 
+/// A Norwegian count with a dot after `hver` (`hver 3. dag`) is the count without the dot.
+fn dotted_counts_plain(text: &str, words: &crate::language::WordTable) -> String {
+    if words.extra.ordinal != crate::language::OrdinalStyle::NorwegianWords {
+        return text.to_owned();
+    }
+    let mut out: Vec<&str> = Vec::new();
+    for token in text.split_whitespace() {
+        let plain = token
+            .strip_suffix('.')
+            .filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        match plain {
+            Some(n) if out.last().is_some_and(|w| w.eq_ignore_ascii_case("hver")) => out.push(n),
+            _ => out.push(token),
+        }
+    }
+    out.join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2411,22 +2429,4 @@ mod tests {
         );
         assert_eq!(r.nth(0, &with), Ok(Some([2040, 4, 17, 0, 0, 0])));
     }
-}
-
-/// A Norwegian count with a dot after `hver` (`hver 3. dag`) is the count without the dot.
-fn dotted_counts_plain(text: &str, words: &crate::language::WordTable) -> String {
-    if words.extra.ordinal != crate::language::OrdinalStyle::NorwegianWords {
-        return text.to_owned();
-    }
-    let mut out: Vec<&str> = Vec::new();
-    for token in text.split_whitespace() {
-        let plain = token
-            .strip_suffix('.')
-            .filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
-        match plain {
-            Some(n) if out.last().is_some_and(|w| w.eq_ignore_ascii_case("hver")) => out.push(n),
-            _ => out.push(token),
-        }
-    }
-    out.join(" ")
 }
