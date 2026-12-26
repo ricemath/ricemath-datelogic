@@ -531,6 +531,16 @@ impl WordTable {
             if english_keyword && !known {
                 return Err(crate::Error::ParseUnrecognized);
             }
+            if self.extra.ordinal == OrdinalStyle::SwedishColon
+                && let Some(n) = word
+                    .strip_suffix(":a")
+                    .or_else(|| word.strip_suffix(":e"))
+                    .filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+                && !out.last().is_some_and(|w| w == "every")
+            {
+                out.push(n.to_owned());
+                continue;
+            }
             let after_every = out.last().is_some_and(|w| w == "every");
             let after_clock = out.last().is_some_and(|w| w == "at");
             let number_part = |suffix: &str| {
@@ -957,6 +967,8 @@ pub(crate) fn fold(word: &str) -> String {
             'ì' | 'í' | 'î' | 'ï' | 'ı' => 'i',
             'ò' | 'ó' | 'ô' | 'ö' => 'o',
             'ù' | 'ú' | 'û' | 'ü' => 'u',
+            'å' => 'a',
+            'ø' => 'o',
             'ç' | 'ć' | 'č' => 'c',
             'ś' | 'ş' => 's',
             'ğ' => 'g',
