@@ -17,7 +17,7 @@ The present time is an argument; when it is left out the system clock is used.
 
 Each module below is not ported in this task part. The reason is the dependency: it needs the Ada types for Context, WordTable, Schedule, Interval, Env, zone data or a parsed value, and these types do not exist in the crate yet. The next task builds them, then ports the modules in the order of the list.
 
-- module `arithmetic`: open, needs the shared Ada types of the list above
+- module `arithmetic`: `from_name`, `check_size`, `range_interrupts` and `add_fields` are in `src/ricemath_datelogic-arithmetic.ads`. The other functions (`add_interval`, `add_business`, `difference`, `invert_interval`, `invert_business`, `civil`) are open: they need Interval, Schedule and text parsing types that do not exist in the crate yet
 - module `business`: open, needs the shared Ada types of the list above
 - module `business_arith`: open, needs the shared Ada types of the list above
 - module `compare`: open, needs the shared Ada types of the list above
