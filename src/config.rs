@@ -343,7 +343,17 @@ impl Config {
                     return;
                 }
                 let mut next = self.ctx.clone();
-                if next.set(&key, value).is_err() {
+                // `now,zone` and `zone,zone` read the system clock: they act as a running clock.
+                let first = value.split(',').next().unwrap_or("").trim().to_ascii_lowercase();
+                let kind = if key == "fixedclock"
+                    && value.contains(',')
+                    && (first == "now" || first == "zone")
+                {
+                    "runningclock"
+                } else {
+                    key.as_str()
+                };
+                if next.set(kind, value).is_err() {
                     invalid(report);
                     return;
                 }

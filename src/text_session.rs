@@ -20,6 +20,66 @@ use crate::value::Instant;
 use crate::week::WeekRules;
 use crate::zone::period::{fields_of, period_at_utc};
 
+/// The forms that a text session requires of a setting value, before the configuration reads
+/// it. Decision: a session is strict where a looser form could hide a typing error: the search
+/// limit is a whole number of 1 or more; a minute of the working hours has two digits; a week
+/// rule and a language name have no blank around them; a language name has no hyphen and is not
+/// the ambiguous code `no`; a fixed clock is `now`, `zone` or a stored date form with seconds
+/// (`YYYY-MM-DD-hh:mm:ss`, `YYYYMMDDhh:mm:ss`), then the optional parts.
+fn strict_value_ok(name: &str, value: &str) -> bool {
+    let digits = |t: &str, n: usize| t.len() == n && t.bytes().all(|b| b.is_ascii_digit());
+    match name.trim().to_ascii_lowercase().as_str() {
+        "repeatsearchlimit" => {
+            !value.is_empty()
+                && value.len() <= 9
+                && value.bytes().all(|b| b.is_ascii_digit())
+                && value.bytes().any(|b| b != b'0')
+        }
+        "businessdaystart" | "businessdayend" => {
+            let parts: Vec<&str> = value.trim().split(':').collect();
+            parts.len() < 2
+                || (parts.len() <= 3
+                    && (1..=2).contains(&parts[0].len())
+                    && parts[1..].iter().all(|p| digits(p, 2)))
+        }
+        "weekonerule" => value == value.trim(),
+        "language" => {
+            value == value.trim()
+                && !value.contains('-')
+                && !value.eq_ignore_ascii_case("no")
+        }
+        "fixedclock" => {
+            let first = value.split(',').next().unwrap_or("");
+            let lower = first.trim().to_ascii_lowercase();
+            if lower == "now" || lower == "zone" || first.is_empty() {
+                return true;
+            }
+            let dashed = first.len() == 19
+                && digits(&first[0..4], 4)
+                && first.as_bytes()[4] == b'-'
+                && digits(&first[5..7], 2)
+                && first.as_bytes()[7] == b'-'
+                && digits(&first[8..10], 2)
+                && first.as_bytes()[10] == b'-'
+                && first.is_char_boundary(19)
+                && digits(&first[11..13], 2)
+                && first.as_bytes()[13] == b':'
+                && digits(&first[14..16], 2)
+                && first.as_bytes()[16] == b':'
+                && digits(&first[17..19], 2);
+            let packed = first.len() == 16
+                && first.is_ascii()
+                && digits(&first[0..10], 10)
+                && first.as_bytes()[10] == b':'
+                && digits(&first[11..13], 2)
+                && first.as_bytes()[13] == b':'
+                && digits(&first[14..16], 2);
+            first.is_ascii() && (dashed || packed)
+        }
+        _ => true,
+    }
+}
+
 /// The result of one read verb.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Read {
@@ -202,6 +262,9 @@ impl TextSession {
         value: &str,
         files: &dyn Fn(&str) -> Result<String, FileError>,
     ) -> bool {
+        if !strict_value_ok(name, value) {
+            return false;
+        }
         let mut report = Report::default();
         self.config.set(name, value, files, &mut report);
         let ok = report.invalid_line.is_none() && report.diagnostics.is_empty();

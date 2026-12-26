@@ -259,6 +259,7 @@ fn short_year(v: &str) -> Result<ShortYearRule> {
     }
     match digits(v) {
         Some(n @ 0..=99) if v.len() <= 2 => Ok(ShortYearRule::Window(n as u8)),
+        Some(100) if v == "100" => Ok(ShortYearRule::Window(100)),
         _ => Err(bad()),
     }
 }
@@ -342,7 +343,21 @@ fn clock_date(v: &str) -> Result<[i32; 6]> {
         },
     };
     if t.hour == 24 {
-        return Err(bad());
+        // 24:00:00 is the end of the day: the clock shows midnight of the next day.
+        if t.minute != 0 || t.second != 0 {
+            return Err(bad());
+        }
+        let (ny, nm, nd) = if day < days_in_month(y, m) {
+            (y, m, day + 1)
+        } else if m < 12 {
+            (y, m + 1, 1)
+        } else {
+            (y + 1, 1, 1)
+        };
+        if ny > 9999 {
+            return Err(bad());
+        }
+        return Ok([ny, nm, nd, 0, 0, 0]);
     }
     Ok([y, m, day, t.hour as i32, t.minute as i32, t.second as i32])
 }
