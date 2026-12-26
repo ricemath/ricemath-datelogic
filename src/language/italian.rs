@@ -50,6 +50,7 @@ pub fn table() -> WordTable {
 
 const PHRASES: &[(&str, &str)] = &[
     ("l' altro ieri", "ereyesterday"),
+    ("l' altroieri", "ereyesterday"),
     ("alle ore", "at"),
     ("ore $c", "at $1"),
     ("di mattina", "am"),
@@ -75,7 +76,6 @@ const PHRASES: &[(&str, &str)] = &[
     ("un", "1"),
     ("una", "1"),
     ("dopodomani", "overmorrow"),
-    ("l' altroieri", "ereyesterday"),
     ("ieri", "yesterday"),
     ("domani", "tomorrow"),
     ("oggi", "today"),
