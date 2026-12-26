@@ -400,10 +400,15 @@ impl TextSession {
                 parse.mode_word = Some((*name).to_owned());
             }
         }
+        // The word `and` only joins the parts of a duration (`2 days and 3 hours`).
+        let joined: Vec<&str> = text
+            .split_whitespace()
+            .filter(|w| !w.eq_ignore_ascii_case("and"))
+            .collect();
         let (text, words) = phrase_of(
             &self.config,
             &words_of(&self.config),
-            text,
+            &joined.join(" "),
             PhraseKind::Duration,
         )?;
         let value = Interval::parse_words(&text, &parse, &self.schedule(), &words).ok()?;
