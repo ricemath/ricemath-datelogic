@@ -1,0 +1,65 @@
+bringing up nodes...
+bringing up nodes...
+
+...................F.................................................... [ 14%]
+................................F....F......F...F..F.................... [ 29%]
+.................F........F...FF.F...F..F...F........................... [ 44%]
+.......................F....................................F.......F... [ 58%]
+F..F..FFFF.............F................................................ [ 73%]
+........................................................................ [ 88%]
+...................................................FF....                [100%]
+=================================== FAILURES ===================================
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:44: AssertionError
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:51: AssertionError: {'value': '0:0:0:32*0:0:0'}
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:43: AssertionError: {'rejected': 'dates/out-of-range'}
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:51: AssertionError: {'value': '2044-02-29 00:00:00'}
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:51: AssertionError: {'value': '2104-02-29 00:00:00'}
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:51: AssertionError: {'value': '2044-02-29 00:00:00'}
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:51: AssertionError: {'value': ['2041-01-10 02:30:00']}
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:51: AssertionError: {'value': '2104-02-29 00:00:00'}
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:51: AssertionError: {'value': '2104-02-29 00:00:00'}
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:51: AssertionError: {'value': ['2041-01-10 02:30:00']}
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/steps/edge_cz_common.py:43: AssertionError: {'rejected': 'dates/out-of-range'}
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/support/adapter.py:39: AssertionError: adapter exit 124:
+/data2/skybuild-keeper-runs/run-174616-96f904ff60724bdf8d9cfedfd556cab6/demand-ce3ad20dd17d461c80eb7e3f957b63d7-20261225-191024/work/spec/support/adapter.py:39: AssertionError: adapter exit 124:
+=========================== short test summary info ============================
+FAILED test_edge_recurrence.py::test_closures_between_the_event_and_its_workday_case[REC-ADJ-033-0:1*0:1:0:0:0-DWD-2040-01-01-2039-12-01-2040-06-30-2039-12-01 00:00:00; 2040-01-03 00:00:00; 2040-02-01 00:00:00; 2040-03-01 00:00:00; 2040-03-30 00:00:00; 2040-04-30 00:00:00; 2040-06-01 00:00:00]
+FAILED test_edge_recurrence.py::test_selected_minutes_of_stepped_hours_through_a_clock_change_case[REC-DST-033-America/New_York-0:0:0:0:1*0,45:0-2040-11-04 00:00:00-2040-11-04 00:00:00-2040-11-04 03:00:00-2040-11-04 00:00:00; 2040-11-04 00:45:00; 2040-11-04 01:00:00; 2040-11-04 01:45:00; 2040-11-04 01:00:00; 2040-11-04 01:45:00; 2040-11-04 02:00:00; 2040-11-04 02:45:00; 2040-11-04 03:00:00]
+FAILED test_edge_recurrence.py::test_selected_minutes_of_stepped_hours_through_a_clock_change_case[REC-DST-034-America/New_York-0:0:0:0:2*0:0-2040-03-11 00:00:00-2040-03-11 00:00:00-2040-03-11 08:00:00-2040-03-11 00:00:00; 2040-03-11 03:00:00; 2040-03-11 05:00:00; 2040-03-11 07:00:00]
+FAILED test_edge_recurrence.py::test_adjusted_events_that_land_on_a_missing_or_repeated_time_case[REC-DST-035-*2040:3:0:10:2:30:0-FD1-2040-01-01-2040-01-01-2040-12-31-none]
+FAILED test_edge_recurrence.py::test_adjusted_events_that_land_on_a_missing_or_repeated_time_case[REC-DST-036-*2040:3:0:12:2:30:0-BD1-2040-01-01-2040-01-01-2040-12-31-none]
+FAILED test_edge_recurrence.py::test_adjusted_events_that_land_on_a_missing_or_repeated_time_case[REC-DST-037-*2040:3:0:9:2:30:0-ND7-2040-01-01-2040-01-01-2040-12-31-none]
+FAILED test_edge_recurrence.py::test_plain_day_steps_through_a_clock_change_case[REC-DST-024-America/New_York-0:0:0:1:0:0:0-2040-03-20 02:30:00-2040-03-09-2040-03-13-2040-03-09 02:30:00; 2040-03-10 02:30:00; 2040-03-12 02:30:00]
+FAILED test_edge_recurrence.py::test_plain_hour_steps_through_a_clock_change_case[REC-DST-025-America/New_York-0:0:0:0:1:0:0-2040-03-11 00:00:00-2040-03-11 00:00:00-2040-03-11 05:00:00-2040-03-11 00:00:00; 2040-03-11 01:00:00; 2040-03-11 03:00:00; 2040-03-11 04:00:00; 2040-03-11 05:00:00]
+FAILED test_edge_recurrence.py::test_plain_hour_steps_through_a_clock_change_case[REC-DST-026-America/New_York-0:0:0:0:1:0:0-2040-11-04 00:00:00-2040-11-04 00:00:00-2040-11-04 04:00:00-2040-11-04 00:00:00; 2040-11-04 01:00:00; 2040-11-04 01:00:00; 2040-11-04 02:00:00; 2040-11-04 03:00:00; 2040-11-04 04:00:00]
+FAILED test_edge_recurrence.py::test_plain_hour_steps_through_a_clock_change_case[REC-DST-027-America/New_York-0:0:0:0:0:30:0-2040-11-04 00:30:00-2040-11-04 00:30:00-2040-11-04 02:30:00-2040-11-04 00:30:00; 2040-11-04 01:00:00; 2040-11-04 01:30:00; 2040-11-04 01:00:00; 2040-11-04 01:30:00; 2040-11-04 02:00:00; 2040-11-04 02:30:00]
+FAILED test_edge_recurrence.py::test_plain_hour_steps_through_a_clock_change_case[REC-DST-028-America/New_York-0:0:0:0:12:0:0-2040-03-10 00:00:00-2040-03-10-2040-03-13-2040-03-10 00:00:00; 2040-03-10 12:00:00; 2040-03-11 00:00:00; 2040-03-11 13:00:00; 2040-03-12 01:00:00; 2040-03-12 13:00:00]
+FAILED test_edge_recurrence.py::test_plain_hour_steps_through_a_clock_change_case[REC-DST-029-America/New_York-0:0:0:0:24:0:0-2040-11-02 12:00:00-2040-11-02-2040-11-07-2040-11-02 12:00:00; 2040-11-03 12:00:00; 2040-11-04 11:00:00; 2040-11-05 11:00:00; 2040-11-06 11:00:00]
+FAILED test_edge_recurrence.py::test_plain_hour_steps_through_a_clock_change_case[REC-DST-030-America/New_York-0:0:0:0:24:0:0-2040-03-09 02:30:00-2040-03-09-2040-03-13-2040-03-09 02:30:00; 2040-03-10 02:30:00; 2040-03-11 03:30:00; 2040-03-12 03:30:00]
+FAILED test_edge_recurrence.py::test_plain_hour_steps_through_a_clock_change_case[REC-DST-031-Australia/Lord_Howe-0:0:0:0:1:0:0-2040-10-07 00:00:00-2040-10-07 00:00:00-2040-10-07 05:00:00-2040-10-07 00:00:00; 2040-10-07 01:00:00; 2040-10-07 02:30:00; 2040-10-07 03:30:00; 2040-10-07 04:30:00]
+FAILED test_edge_recurrence.py::test_rules_outside_the_grammar_case[REC-LIM-031-every 32nd day-refused]
+FAILED test_edge_recurrence.py::test_a_step_of_nothing_without_close_bounds_case[REC-LIM-065-none-none]
+FAILED test_edge_recurrence.py::test_rare_selections_and_the_number_of_attempts_case_refused[REC-LIM-049-1-2041-01-01-2041-01-01]
+FAILED test_edge_recurrence.py::test_rare_selections_and_the_number_of_attempts_case_refused[REC-LIM-050-1-2097-01-01-2097-01-01]
+FAILED test_edge_recurrence.py::test_rare_selections_and_the_number_of_attempts_case_refused[REC-LIM-051-2-2041-01-01-2041-01-01]
+FAILED test_edge_recurrence.py::test_mixed_day_ranges_across_a_clock_change_no_answer_in_the_time_limit_case_refused[REC-LIM-074-2041-02-20]
+FAILED test_edge_recurrence.py::test_rare_selections_and_the_number_of_attempts_case_refused[REC-LIM-052-2-2097-01-01-2097-01-01]
+FAILED test_edge_recurrence.py::test_rare_selections_and_the_number_of_attempts_case_refused[REC-LIM-053-5-2097-01-01-2097-01-01]
+FAILED test_edge_recurrence.py::test_mixed_day_ranges_across_a_clock_change_no_answer_in_the_time_limit_case_refused[REC-LIM-075-2041-03-20]
+FAILED test_edge_recurrence.py::test_replace_the_adjustment_the_bounds_and_then_the_rule
+FAILED test_edge_recurrence.py::test_a_step_of_nothing_without_close_bounds_no_answer_in_the_time_limit_case_refused[REC-LIM-066-year]
+FAILED test_edge_recurrence.py::test_a_step_of_nothing_without_close_bounds_no_answer_in_the_time_limit_case_refused[REC-LIM-067-all]
+26 failed, 463 passed, 40 warnings in 22.33s
