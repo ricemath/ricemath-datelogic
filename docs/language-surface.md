@@ -479,15 +479,6 @@ Parts 3 and 3b built the C functions of the modules interval, arithmetic, busine
 - `rm_datelogic_text_session_textsession_duration`
 - `rm_datelogic_text_session_textsession_duration_write`
 - `rm_datelogic_text_session_textsession_repeat`
-- `rm_datelogic_edge_calendar_civil_fields`
-- `rm_datelogic_edge_calendar_weekday_name`
-- `rm_datelogic_edge_calendar_weekday_number`
-- `rm_datelogic_edge_calendar_shown`
-- `rm_datelogic_edge_calendar_ordinal_date`
-- `rm_datelogic_edge_calendar_numbered_day`
-- `rm_datelogic_edge_calendar_numbered_weekday`
-- `rm_datelogic_edge_calendar_week_text`
-- `rm_datelogic_edge_calendar_week_start_fields`
 
 ## Rust only
 
