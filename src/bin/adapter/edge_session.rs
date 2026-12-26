@@ -488,6 +488,27 @@ impl State {
         answer.unwrap_or_else(code)
     }
 
+    /// A change of settings between two answers; the next answer reads the new values.
+    fn configure(&mut self, action: &Json) -> Json {
+        let Some(pairs) = action.get("settings").and_then(Json::as_list) else {
+            return rejected("value/invalid-request");
+        };
+        for pair in pairs {
+            let Some([Json::Text(name), Json::Text(v)]) = pair.as_list() else {
+                return rejected("value/invalid-request");
+            };
+            if !apply_setting(&mut self.config, name, v) {
+                return rejected("value/invalid-request");
+            }
+            match name.as_str() {
+                "prefer later day" => self.prefer_later = v == "yes",
+                "forget holidays" if v == "yes" => self.holidays.clear(),
+                _ => {}
+            }
+        }
+        value(text("yes"))
+    }
+
     fn act(&mut self, action: &Json) -> Json {
         let Ok(what) = str_of(action, "do") else {
             return rejected("do");
@@ -497,6 +518,7 @@ impl State {
             "update" => return self.update(action),
             "seek" => return self.seek(action),
             "change zone" => return self.change_zone(action),
+            "configure" => return self.configure(action),
             "from epoch" => return self.read_epoch(action),
             "recurrence" | "change recurrence" | "occurrences" | "occurrence" | "following"
             | "preceding" => return self.recurrence_action(what, action),
