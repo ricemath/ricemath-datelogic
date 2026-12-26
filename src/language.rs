@@ -733,6 +733,8 @@ impl WordTable {
             && out[out.len() - 1] == "hours"
         {
             out.pop();
+            let at = out.len() - 1;
+            out[at] = format!("{}:00", out[at]);
         }
         // A day period before the time (`sabah 5:06`) goes after it.
         if phrase == Phrase::Date {
