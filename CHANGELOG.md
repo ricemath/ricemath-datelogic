@@ -5,6 +5,11 @@ All notable changes to `ricemath-datelogic` are written here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0, a change of the minor number may change the
 API.
 
+## DL-53
+
+- Danish, Norwegian and Swedish: native phrase wording of relative days, times of day, lengths of
+  time and repetitions; the letters `å` and `ø` read like `a` and `o` when the accent is left out.
+
 ## DL-54
 
 - Dutch and Finnish: native phrase wording of relative days, times of day, lengths of time and
