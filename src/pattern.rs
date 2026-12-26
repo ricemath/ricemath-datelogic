@@ -389,7 +389,7 @@ fn compile(pattern: &str, us_order: bool) -> Result<Compiled, Failure> {
 }
 
 /// Checks the directives of a pattern: completeness first, then repeated fields.
-fn check(letters: &[char], has_percent: bool) -> Result<(), Error> {
+fn check(letters: &[char], has_option: bool) -> Result<(), Error> {
     let has = |set: &str| letters.iter().any(|c| set.contains(*c));
     let count = |set: &str| letters.iter().filter(|c| set.contains(**c)).count();
     if has("GW") && !(has("G") && has("W")) {
@@ -431,7 +431,7 @@ fn check(letters: &[char], has_percent: bool) -> Result<(), Error> {
             return Err(error);
         }
     }
-    if (letters.is_empty() && !has_percent)
+    if (letters.is_empty() && !has_option)
         || (!letters.is_empty() && !has("YymfbhBjdeEHkiIMSpsoGWLUaAvwZzN"))
     {
         return Err(Error::PatternErrorDateIncomplete);
@@ -1004,7 +1004,7 @@ pub fn parse_with_pattern(
         return Err(Failure::Error(Error::PatternUnrecognized));
     }
     let compiled = compile(pattern, ctx.us_order())?;
-    check(&compiled.letters, pattern.contains('%')).map_err(Failure::Error)?;
+    check(&compiled.letters, pattern.contains("%<")).map_err(Failure::Error)?;
     if text.is_empty() || text == "0" {
         return Err(Failure::Error(Error::PatternEmpty));
     }
