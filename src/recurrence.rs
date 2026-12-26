@@ -1458,17 +1458,14 @@ impl Recurrence {
         self.anchor.or(self.lower)
     }
 
-    /// Sets the frequency from a phrase in the language of the word table; see
-    /// [`Recurrence::set_frequency`].
-    ///
-    /// # Errors
-    /// [`Error::ParseInvalidFrequency`] for a text that is no frequency.
-    pub fn set_frequency_words(
+    /// Sets the frequency from a phrase in a language that has only a lexicon: the phrase goes
+    /// to English first. Gives `false`, and leaves `self` as it was, when that does not work.
+    pub(crate) fn set_frequency_lexicon(
         &mut self,
         text: &str,
         env: &Env,
         words: &crate::language::WordTable,
-    ) -> Result<()> {
+    ) -> bool {
         if words.extra.words.is_empty()
             && words.extra.date_words.is_empty()
             && !words.extra.lexicon.is_empty()
@@ -1485,9 +1482,23 @@ impl Recurrence {
             let mut trial = self.clone();
             if trial.set_frequency(&parts.join(" "), env).is_ok() {
                 *self = trial;
-                return Ok(());
+                return true;
             }
         }
+        false
+    }
+
+    /// Sets the frequency from a phrase in the language of the word table; see
+    /// [`Recurrence::set_frequency`].
+    ///
+    /// # Errors
+    /// [`Error::ParseInvalidFrequency`] for a text that is no frequency.
+    pub fn set_frequency_words(
+        &mut self,
+        text: &str,
+        env: &Env,
+        words: &crate::language::WordTable,
+    ) -> Result<()> {
         let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
         let english = words.words_to_english(&tokens, crate::language::Phrase::Frequency);
         if english == tokens {

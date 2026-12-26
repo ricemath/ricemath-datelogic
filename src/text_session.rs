@@ -342,9 +342,11 @@ impl TextSession {
             search_limit: 100,
         };
         let mut recurrence = Recurrence::new();
-        recurrence
-            .set_frequency_words(&phrase, &env, &table)
-            .map_err(|_| "unrecognized")?;
+        if !recurrence.set_frequency_lexicon(&phrase, &env, &table) {
+            recurrence
+                .set_frequency_words(&phrase, &env, &table)
+                .map_err(|_| "unrecognized")?;
+        }
         let dates = recurrence
             .dates(Some(low), Some(high), false, &env)
             .map_err(|_| "unrecognized")?;
