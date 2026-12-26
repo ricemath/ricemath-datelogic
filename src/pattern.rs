@@ -981,7 +981,11 @@ pub fn parse_with_pattern(
             // name, or an offset that a real zone can have (a multiple of 15 minutes), is known.
             if caps[EPOCH].set && !caps[EPOCH].flag && caps[ZONE].set {
                 let z = &caps[ZONE];
-                let known = if z.flag { z.n % 900 == 0 && !z.letter } else { z.link };
+                let known = if z.flag {
+                    z.n % 900 == 0 && !z.letter
+                } else {
+                    z.link
+                };
                 if !known && (compiled.letters.contains(&'Z') || z.flag) {
                     return Err(Failure::Error(Error::PatternErrorUnknownZone));
                 }
