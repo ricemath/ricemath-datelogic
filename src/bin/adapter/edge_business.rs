@@ -31,7 +31,7 @@ fn names_text(names: &[String]) -> String {
 
 fn shown_seconds(seconds: i64) -> String {
     civil_from_epoch(seconds)
-        .map(|c| edge::shown(c.into(), true))
+        .map(|c| edge::shown(c, true))
         .unwrap_or_default()
 }
 
