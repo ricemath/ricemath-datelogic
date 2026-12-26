@@ -123,6 +123,9 @@ impl WordTable {
                 }
             } else if let Some(day) = self.weekday_of(bare) {
                 out.push(name_of(&english, day, false)?);
+            } else if token == "epoch" && i == 0 && tokens.len() == 2 {
+                // `epoch 1` is a count of seconds, not a word of the language.
+                out.push(token.to_owned());
             } else if is_zone_abbreviation(originals[i]) {
                 out.push(originals[i].to_owned());
             } else {

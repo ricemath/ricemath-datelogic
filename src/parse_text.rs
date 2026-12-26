@@ -667,6 +667,18 @@ impl State<'_> {
         }
         // A weekday word in parentheses, as in `(среда)`, is the weekday word.
         let english_table = self.words == &WordTable::english();
+        // A language that the parser reads natively has no English `now` and no `1st`.
+        let native = !english_table
+            && !self.words.extra.rewrite
+            && self.words.extra.lexicon.is_empty()
+            && self.words.extra.vocab.is_none();
+        if native
+            && chunks
+                .iter()
+                .any(|c| c.eq_ignore_ascii_case("now") || ordinal_suffix(c).is_some())
+        {
+            return Err(Error::ParseUnrecognized);
+        }
         for chunk in chunks.iter_mut().filter(|_| !english_table) {
             let inner = chunk.strip_prefix('(').and_then(|c| c.strip_suffix(')'));
             if let Some(word) = inner {
