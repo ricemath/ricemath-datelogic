@@ -40,7 +40,7 @@ fn read(config: &Config, value: &str) -> Option<[i64; 6]> {
     Some(DateValue::from_parsed(&parsed).ok()?.fields())
 }
 
-pub fn env_of(config: &Config) -> Env {
+fn env_of(config: &Config) -> Env {
     let ctx = config.context();
     let rule = WeekOneRule::parse(&config.get_text("weekonerule").unwrap_or_default())
         .unwrap_or(WeekOneRule::January(4));

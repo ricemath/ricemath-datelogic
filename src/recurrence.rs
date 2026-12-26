@@ -47,37 +47,6 @@ impl Env {
     /// The work week Monday to Friday.
     pub const MONDAY_TO_FRIDAY: [bool; 7] = [true, true, true, true, true, false, false];
 
-    /// A step of whole elapsed seconds from a local time: the local time after `elapsed`
-    /// seconds of real time. `None` when there is no zone or the zone has no data there.
-    fn elapsed_step(&self, base_wall: i64, elapsed: i64) -> Option<Civil> {
-        use crate::zone::period::{period_at_utc, period_at_wall};
-        let zone = self.zone.as_deref()?;
-        let from = match period_at_wall(zone, base_wall, true).ok()? {
-            Some(p) => p,
-            None => {
-                let shift = self.gap_shift(&civil_of_seconds(base_wall)?)?;
-                period_at_wall(zone, base_wall.checked_add(shift)?, true).ok()??
-            }
-        };
-        let utc = base_wall
-            .checked_sub(i64::from(from.utoff))?
-            .checked_add(elapsed)?;
-        let to = period_at_utc(zone, utc).ok()??;
-        civil_of_seconds(utc.checked_add(i64::from(to.utoff))?)
-    }
-
-    /// The elapsed hour (UTC hours since 1970) of a local time, for a zone. `None` without a zone.
-    fn zone_hour_unit(&self, c: &Civil) -> Option<i64> {
-        use crate::zone::period::{period_at_utc, period_at_wall};
-        let zone = self.zone.as_deref()?;
-        let mut wall = seconds_of(c)?;
-        wall += self.gap_shift(c).unwrap_or(0);
-        let p = period_at_wall(zone, wall, true).ok()??;
-        let utc = wall - i64::from(p.utoff);
-        period_at_utc(zone, utc).ok()??;
-        Some(utc.div_euclid(3600))
-    }
-
     /// For a local time that the zone skips: the seconds to add to reach the first valid
     /// time. `None` when there is no zone or the time exists.
     fn gap_shift(&self, c: &Civil) -> Option<i64> {
@@ -363,14 +332,7 @@ fn easter_month_day(year: i64) -> Option<(i64, i64)> {
 fn modified(modifiers: &[Modifier], c: &Civil, env: &Env) -> Option<Civil> {
     modifiers
         .iter()
-        .try_fold(*c, |event, m| {
-            let moved = m.apply(&event, env)?;
-            // A moved event that lands on a time the zone skips has no event.
-            if moved != event && env.gap_shift(&moved).is_some() {
-                return None;
-            }
-            Some(moved)
-        })
+        .try_fold(*c, |event, m| m.apply(&event, env))
 }
 
 fn shifted(c: Civil, seconds: i64) -> Option<Civil> {
@@ -540,6 +502,7 @@ impl Sel {
             }
         }
         items.sort_by_key(order_key);
+        items.dedup();
         Ok(Sel(items))
     }
 
@@ -626,14 +589,7 @@ impl Frequency {
                 interval[6] = 1;
             }
         } else if first_fixed > 0 {
-            // An interval of only zeros before the star steps by one of the last interval slot.
-            let last = match interval.iter().rposition(|v| *v != 0) {
-                Some(last) => last,
-                None => {
-                    interval[first_fixed - 1] = 1;
-                    first_fixed - 1
-                }
-            };
+            let last = interval.iter().rposition(|v| *v != 0).ok_or(bad)?;
             first_fixed = last + 1;
         }
         let mut sel: [Sel; 7] = std::array::from_fn(|_| Sel::zero());
@@ -670,7 +626,7 @@ impl Frequency {
         let in_month = f == 2 || (f <= 1 && !sel[1].is_zero());
         if f <= 2 {
             let max_week = if in_month { 5 } else { 53 };
-            if (sel[2].has_span() && !in_month) || !sel[2].within(-max_week, max_week) {
+            if sel[2].has_span() || !sel[2].within(-max_week, max_week) {
                 return Err(bad);
             }
             if sel[2].is_zero() {
@@ -717,21 +673,6 @@ impl Frequency {
         }
     }
 
-    /// For a fixed date that names its years, the first and the last named year. A rule that
-    /// names years has bounds of its own when the recurrence has none.
-    fn named_years(&self) -> Option<(i64, i64)> {
-        if self.first_fixed != 0 {
-            return None;
-        }
-        let mut years = self.sel[0].0.iter().map(|item| match *item {
-            Item::Value(v) => (v, v),
-            Item::Span(a, b) => (a.min(b), a.max(b)),
-        });
-        let first = years.next()?;
-        let (low, high) = years.fold(first, |(l, h), (a, b)| (l.min(a), h.max(b)));
-        (low >= 1 && high <= 9999).then_some((low, high))
-    }
-
     /// Whether the frequency is a fixed date (no interval).
     pub fn is_fixed_date(&self) -> bool {
         self.first_fixed == 0
@@ -770,10 +711,7 @@ impl Frequency {
             1 => c[0] * 12 + c[1] - 1,
             2 => week_start(day_of(c)?, env),
             3 => day_of(c)?,
-            4 => match env.zone_hour_unit(c) {
-                Some(unit) => unit,
-                None => seconds_of(c)?.div_euclid(3600),
-            },
+            4 => seconds_of(c)?.div_euclid(3600),
             _ => seconds_of(c)?.div_euclid(60),
         })
     }
@@ -825,11 +763,6 @@ impl Frequency {
             }
             return out;
         }
-        if level == 4 && env.zone.is_some() {
-            if let Some(events) = self.zone_hour_events(unit, env) {
-                return events;
-            }
-        }
         let Some(start) = unit
             .checked_mul(if level == 4 { 3600 } else { 60 })
             .and_then(civil_of_seconds)
@@ -848,26 +781,6 @@ impl Frequency {
             out.push(civil_of_day(day, h, m, s));
         }
         out
-    }
-
-    /// The events of one elapsed hour of a zone: the unit counts real hours, so an hour that a
-    /// clock change repeats has its events twice and an hour that it skips has none.
-    fn zone_hour_events(&self, unit: i64, env: &Env) -> Option<Vec<Option<Civil>>> {
-        use crate::zone::period::period_at_utc;
-        let zone = env.zone.as_deref()?;
-        let t = unit.checked_mul(3600)?;
-        let offset = i64::from(period_at_utc(zone, t).ok()??.utoff);
-        let start = (t + offset).div_euclid(3600) * 3600 - offset;
-        let mut out = Vec::new();
-        for (_, m, s) in self.times(Some(0), None) {
-            let utc = start + m * 60 + s;
-            let wall = match period_at_utc(zone, utc).ok()? {
-                Some(p) => utc + i64::from(p.utoff),
-                None => return None,
-            };
-            out.push(civil_of_seconds(wall));
-        }
-        Some(out)
     }
 
     fn year_days(&self, year: i64, env: &Env) -> Vec<Option<i64>> {
@@ -923,25 +836,10 @@ impl Frequency {
                 .collect();
         }
         let first_weekday = i64::from(env.rules.first_weekday());
-        for d in day.values() {
-            let wd = if d == 0 { first_weekday } else { d };
-            let start = first + (wd - weekday_of_day(first)).rem_euclid(7);
-            let count = if start > first + length - 1 {
-                0
-            } else {
-                (first + length - 1 - start) / 7 + 1
-            };
-            for item in &week.0 {
-                match *item {
-                    Item::Value(w) => out.push(nth_in_range(first, first + length - 1, wd, w)),
-                    Item::Span(a, b) => {
-                        // A range may mix a count from the start and one from the end.
-                        let resolve = |v: i64| if v > 0 { v } else { count + v + 1 };
-                        for n in resolve(a).max(1)..=resolve(b).min(count) {
-                            out.push(nth_in_range(first, first + length - 1, wd, n));
-                        }
-                    }
-                }
+        for w in week.values() {
+            for d in day.values() {
+                let wd = if d == 0 { first_weekday } else { d };
+                out.push(nth_in_range(first, first + length - 1, wd, w));
             }
         }
         out
@@ -972,24 +870,11 @@ impl Frequency {
                     .ok_or(out)?,
             )
             .ok_or(out)?;
-        if months == 0 && days == 0 && secs > 0 {
-            if let Some(civil) = env.elapsed_step(base, n.checked_mul(secs).ok_or(out)?) {
-                if !(1..=9999).contains(&civil[0]) {
-                    return Err(out);
-                }
-                return Ok(Some(civil));
-            }
-        }
         let civil = civil_of_seconds(base.checked_add(delta).ok_or(out)?).ok_or(out)?;
         if !(1..=9999).contains(&civil[0]) {
             return Err(out);
         }
         let shift = env.gap_shift(&civil).unwrap_or(0);
-        // Before the anchor, a time that the zone skips has no event; after it, the event moves
-        // to the first valid time.
-        if n < 0 && shift != 0 {
-            return Ok(None);
-        }
         Ok(Some(
             civil_of_seconds(seconds_of(&civil).ok_or(out)? + shift).ok_or(out)?,
         ))
@@ -1243,10 +1128,13 @@ impl Frequency {
                 }
             }
             if before_modifiers {
-                // The limits count for the event before the modifiers move it.
+                // The limits select whole periods: a period counts when it starts no later
+                // than the upper limit and its first event is not before the lower limit.
                 let mut events: Vec<Civil> = events.into_iter().flatten().collect();
                 events.sort_unstable();
-                out.extend(events.iter().filter(|e| inside(e)).filter_map(pass));
+                if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
+                    out.extend(events.iter().filter_map(pass));
+                }
             } else {
                 out.extend(
                     events
@@ -1958,42 +1846,10 @@ impl Recurrence {
             .fold(0_i64, |sum, m| sum.saturating_add(m.reach()))
     }
 
-    /// Whether the modifiers refuse every event: a move to a weekday, and then a test that
-    /// needs another weekday, or that excludes this one.
-    fn modifiers_impossible(&self) -> bool {
-        let mut known: Option<i64> = None;
-        for m in &self.modifiers {
-            match *m {
-                Modifier::Weekday(d) => {
-                    if known.is_some_and(|k| k != d) {
-                        return true;
-                    }
-                    known = Some(d);
-                }
-                Modifier::NotWeekday(d) => {
-                    if known == Some(d) {
-                        return true;
-                    }
-                }
-                Modifier::PreviousDay(d)
-                | Modifier::PreviousOrThis(d)
-                | Modifier::NextDay(d)
-                | Modifier::NextOrThis(d)
-                | Modifier::WeekDay(d) => known = Some(d),
-                Modifier::Business | Modifier::NonBusiness => {}
-                _ => known = None,
-            }
-        }
-        false
-    }
-
     /// The state when a lookup can answer: `Ok(None)` for a recurrence without a frequency.
     fn ready(&self) -> Result<Option<(Frequency, Civil)>> {
         if let Some(error) = self.error {
             return Err(error);
-        }
-        if self.modifiers_impossible() {
-            return Err(Error::DatesSearchLimit);
         }
         if let (Some(low), Some(high)) = (self.lower, self.upper) {
             if low > high {
@@ -2147,9 +2003,6 @@ impl Recurrence {
         let Some(frequency) = self.frequency.clone() else {
             return Ok(Vec::new());
         };
-        if self.modifiers_impossible() {
-            return Err(Error::DatesSearchLimit);
-        }
         if frequency.sel[0]
             .0
             .iter()
@@ -2162,15 +2015,8 @@ impl Recurrence {
             self.error = Some(Error::DatesReversedRange);
             return Err(Error::DatesReversedRange);
         }
-        let years = frequency.named_years();
-        let low = low
-            .or(self.lower)
-            .or_else(|| years.map(|(first, _)| [first, 1, 1, 0, 0, 0]))
-            .ok_or(Error::DatesOutOfRange)?;
-        let high = high
-            .or(self.upper)
-            .or_else(|| years.map(|(_, last)| [last, 12, 31, 23, 59, 59]))
-            .ok_or(Error::DatesOutOfRange)?;
+        let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
+        let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
         if low > high {
             return Ok(Vec::new());
         }
@@ -2210,10 +2056,7 @@ impl Recurrence {
                 if !before_modifiers {
                     events.retain(|e| *e >= low && *e <= high);
                 }
-                if !(matches!(frequency.level(), Some(4) | None)
-                    && env.zone.is_some()
-                    && modifiers.is_empty())
-                {
+                if !modifiers.is_empty() {
                     events.sort();
                 }
                 events

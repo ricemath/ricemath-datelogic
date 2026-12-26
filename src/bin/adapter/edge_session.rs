@@ -11,9 +11,7 @@ use ricemath_datelogic::date_set::{Current, DateValue, SetArg, replace};
 use ricemath_datelogic::edge_calendar as edge;
 use ricemath_datelogic::interval::{Interval, Schedule};
 use ricemath_datelogic::navigation::{ClockTarget, Direction, navigate};
-use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::parse_text::{Options, parse_instant};
-use ricemath_datelogic::recurrence::{Civil, Env, Field, Recurrence, shown as civil_shown};
 use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
@@ -154,7 +152,6 @@ fn clock_target(list: &[Json]) -> Result<ClockTarget, Error> {
 struct State {
     config: Config,
     values: HashMap<String, Option<DateValue>>,
-    recurrences: HashMap<String, Recurrence>,
 }
 
 impl State {
@@ -275,124 +272,6 @@ impl State {
         self.store(action, made)
     }
 
-    /// The environment of the recurrences, with the holidays of the session.
-    fn env(&self) -> Env {
-        let mut env = super::config_session::env_of(&self.config);
-        env.search_limit = self.config.search_limit();
-        let holidays = self.config.context().holidays();
-        if !holidays.is_empty() {
-            let calendar = Calendar::new(
-                holidays,
-                self.config.context(),
-                &words_of(&self.config),
-                env.clone(),
-            );
-            env.holidays = Some(std::rc::Rc::new(calendar));
-        }
-        env
-    }
-
-    fn read_civil(&self, text: &str) -> Result<Civil, Error> {
-        let words = words_of(&self.config);
-        let parsed = parse_instant(text, self.config.context(), &words, &Options::default())?;
-        Ok(DateValue::from_parsed(&parsed)?.fields())
-    }
-
-    fn configure(&mut self, action: &Json) -> Json {
-        let pairs = action.get("settings").and_then(Json::as_list).unwrap_or(&[]);
-        for pair in pairs {
-            if let Some([Json::Text(name), Json::Text(v)]) = pair.as_list() {
-                if !apply_setting(&mut self.config, name, v) {
-                    return rejected("setting");
-                }
-            }
-        }
-        value(text("accepted"))
-    }
-
-    fn set_rule_part(&mut self, r: &mut Recurrence, part: &str, v: &str, early: bool) -> Result<(), Error> {
-        let env = self.env();
-        let field = |this: &Self, r: &mut Recurrence, f: Field| {
-            let date = this.read_civil(v);
-            if early {
-                r.set_limit_before_modifiers(f, date)
-            } else {
-                r.set_field(f, date)
-            }
-        };
-        match part {
-            "rule" => r.set_frequency(v, &env),
-            "adjust" => r.set_modifiers(&[v.to_owned()]),
-            "from" => field(self, r, Field::Lower),
-            "to" => field(self, r, Field::Upper),
-            "anchor" => field(self, r, Field::Anchor),
-            _ => Err(Error::SetInvalidArguments),
-        }
-    }
-
-    fn recurrence_action(&mut self, what: &str, action: &Json) -> Json {
-        let name = match str_of(action, "name") {
-            Ok(n) => n.to_owned(),
-            Err(e) => return code(e),
-        };
-        let env = self.env();
-        let early = matches!(action.get("early"), Some(Json::Int(1)));
-        let opt = |key: &str| action.get(key).and_then(Json::as_text);
-        if what == "recurrence" {
-            let mut r = Recurrence::new();
-            let result = (|| {
-                let rule = str_of(action, "rule")?;
-                if opt("from").is_none() && opt("to").is_none() {
-                    r.parse(rule, &env)?;
-                } else {
-                    r.set_frequency(rule, &env)?;
-                }
-                if let Some(adjust) = opt("adjust") {
-                    r.set_modifiers(&[adjust.to_owned()])?;
-                }
-                for (key, part) in [("anchor", "anchor"), ("from", "from"), ("to", "to")] {
-                    if let Some(v) = opt(key) {
-                        self.set_rule_part(&mut r, part, v, early)?;
-                    }
-                }
-                Ok(())
-            })();
-            let reply = match result {
-                Ok(()) => value(text(&r.frequency_text())),
-                Err(e) => code(e),
-            };
-            self.recurrences.insert(name, r);
-            return reply;
-        }
-        let Some(mut r) = self.recurrences.remove(&name) else {
-            return code(Error::ValueNoValue);
-        };
-        let reply = (|| -> Result<Json, Error> {
-            Ok(match what {
-                "change recurrence" => {
-                    self.set_rule_part(&mut r, str_of(action, "part")?, str_of(action, "value")?, false)?;
-                    value(text("accepted"))
-                }
-                "occurrences" => {
-                    let limit = |key: &str| opt(key).map(|t| self.read_civil(t)).transpose();
-                    let (low, high) = (limit("from")?, limit("to")?);
-                    let events = r.dates(low, high, early, &env)?;
-                    value(Json::List(events.iter().map(|e| text(&civil_shown(e))).collect()))
-                }
-                "occurrence" => {
-                    let found = r.nth(int(action.get("number"))?, &env)?;
-                    value(found.map_or(Json::Null, |d| text(&civil_shown(&d))))
-                }
-                _ => {
-                    let found = r.step(what == "following", &env)?;
-                    value(found.map_or(Json::Null, |d| text(&civil_shown(&d))))
-                }
-            })
-        })();
-        self.recurrences.insert(name, r);
-        reply.unwrap_or_else(code)
-    }
-
     fn change_zone(&mut self, action: &Json) -> Json {
         let made = (|| {
             let zone = str_of(action, "zone")?;
@@ -477,9 +356,6 @@ impl State {
             return rejected("do");
         };
         match what {
-            "recurrence" | "change recurrence" | "occurrences" | "occurrence" | "following"
-            | "preceding" => return self.recurrence_action(what, action),
-            "configure" => return self.configure(action),
             "read" => return self.read(action),
             "update" => return self.update(action),
             "seek" => return self.seek(action),
@@ -737,19 +613,7 @@ fn session(request: &Json) -> Outcome {
     let mut state = State {
         config: Config::new(Context::fixed()),
         values: HashMap::new(),
-        recurrences: HashMap::new(),
     };
-    for key in ["holidays", "events"] {
-        for pair in request.get(key).and_then(Json::as_list).unwrap_or(&[]) {
-            if let Some([Json::Text(date), Json::Text(label)]) = pair.as_list() {
-                if key == "holidays" {
-                    state.config.context_mut().add_holiday(date, label);
-                } else {
-                    state.config.context_mut().add_event(date, label);
-                }
-            }
-        }
-    }
     for pair in request
         .get("settings")
         .and_then(Json::as_list)
