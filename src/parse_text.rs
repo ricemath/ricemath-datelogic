@@ -898,6 +898,14 @@ impl State<'_> {
                         .filter(|n| digits(n) && n.len() <= 2)
                     {
                         time = Some(apm((number(n), 0, 0), lower.ends_with("pm"))?);
+                    } else if let Some(t) = lower
+                        .strip_suffix("am")
+                        .or_else(|| lower.strip_suffix("pm"))
+                        .filter(|n| n.contains(':'))
+                        .and_then(|n| clock_of(n, false))
+                    {
+                        // `9:15am`: the mark is glued to the clock.
+                        time = Some(apm(t, lower.ends_with("pm"))?);
                     } else if digits(w)
                         && w.len() <= 2
                         && next.is_empty()
