@@ -24,7 +24,7 @@ use ricemath_datelogic::recurrence::Env;
 use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::settings::RepeatRange;
 use ricemath_datelogic::value::Instant;
-use ricemath_datelogic::zone::names::{Arg, ZoneNames};
+use ricemath_datelogic::zone::names::{Arg, Resolution, ZoneNames};
 use ricemath_datelogic::zone::period::period_at_utc;
 use ricemath_datelogic::week::WeekRules;
 use std::collections::HashMap;
@@ -251,9 +251,21 @@ impl Session {
         if abbr.len() < 2 || !abbr.bytes().all(|b| b.is_ascii_uppercase()) {
             return None;
         }
-        let zone = ZoneNames::new()
-            .resolve_first(&[Arg::Text(abbr.to_owned())])
-            .ok()??;
+        // The first zone of the abbreviation that has summer time, else the first zone.
+        let Resolution::Zones(candidates) =
+            ZoneNames::new().resolve_all(&[Arg::Text(abbr.to_owned())])
+        else {
+            return None;
+        };
+        let at = |zone: &str, month: i64| {
+            let seconds = ricemath_datelogic::calendar::epoch_seconds(2040, month, 1, 12, 0, 0).ok()?;
+            period_at_utc(zone, seconds).ok()?.map(|p| p.utoff)
+        };
+        let zone = candidates
+            .iter()
+            .find(|z| at(z, 1) != at(z, 7))
+            .or(candidates.first())?
+            .clone();
         let words = WordTable::english();
         let parsed = parse_instant(
             &format!("{rest} {zone}"),
