@@ -7,7 +7,7 @@ use Math::RiceMath::Datelogic::Error;
 
 our $VERSION = '0.1.0';
 my @FIELD = qw(year month day hour minute second offset_seconds zone_index);
-my $ISO   = qr/\A(-?\d+)-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d):(\d\d))?(Z|[+-]\d\d:\d\d)?\z/;
+my $ISO   = qr/\A(-?\d+)-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d):(\d\d))?(Z|[+-]\d\d:\d\d)?\z/a;
 
 sub new {
     my ( $class, %field ) = @_;

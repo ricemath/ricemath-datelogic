@@ -6,6 +6,9 @@
 # on a computer installs pytest (spec/run.sh).
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+# Perl modules and tools (FFI::Platypus, Perl::Critic, perltidy, Test2::V0) are in the home folder.
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+export PATH="$HOME/perl5/bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j ${GATE_JOBS:-2}"
@@ -32,13 +35,14 @@ cargo test --offline $J --workspace
 step "C library: example program and page docs/c-api.md"
 bash tools/check_c_api.sh
 
-<<<<<<< HEAD
 step "Python package: wheel, ruff, mypy --strict, scenarios, page example"
 bash tools/check_python.sh
-=======
+
 step "JavaScript and TypeScript package: module, declarations, scenario replay, user page example"
 bash tools/check_wasm.sh
->>>>>>> bb8a498cd2a2d616ba6ac6007d5e759c1f812e5e
+
+step "Perl package: perlcritic, perltidy, prove, scenarios, page example"
+bash tools/check_perl.sh
 
 step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps

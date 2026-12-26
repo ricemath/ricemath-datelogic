@@ -47,7 +47,7 @@ sub scenario_texts {
 # The first YYYY-MM-DD of the text with the clock HH:MM:SS after it, as six numbers.
 sub first_date {
     my ($text) = @_;
-    my @part = $text =~ /(?<!\d)(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d):(\d\d))?/ or return;
+    my @part = $text =~ /(?<!\d)(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d):(\d\d))?/a or return;
     return [ map { $_ // 0 } @part ];
 }
 
