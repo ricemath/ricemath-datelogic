@@ -1662,7 +1662,7 @@ method = "docs/methods/zone_data.md#load_zone"
 refs = []
 
 ["zone::data::load_zone_shared"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/zone_data.md#load_zone_shared"
 refs = []
 
@@ -1817,6 +1817,6 @@ method = "docs/methods/zone_names.md#zonenames-zones_showing"
 refs = []
 
 ["business_arith::search_working"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/business_arith.md#search_working"
 refs = []

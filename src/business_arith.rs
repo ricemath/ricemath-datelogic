@@ -40,6 +40,11 @@ fn next_working(cal: &Calendar, number: i64, step: i64) -> Result<i64> {
 /// The search of [`next_working`], with the number of days that it asked about.
 ///
 /// A search that finds no working day in [`NO_WORKING_YEARS`] years ends with the error.
+///
+/// # References
+///
+/// - Method: `docs/methods/business_arith.md#search_working` (definition).
+/// - Sources: none needed; see the method section.
 #[doc(hidden)]
 pub fn search_working(cal: &Calendar, mut number: i64, step: i64) -> (Result<i64>, i64) {
     let mut asked = 0;

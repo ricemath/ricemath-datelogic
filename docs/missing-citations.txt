@@ -13,7 +13,6 @@ business::Calendar::next	algorithm set by the scenarios; no published source; me
 business::Calendar::previous	algorithm set by the scenarios; no published source; method section describes the code only
 business_arith::add_business_in	algorithm set by the scenarios; no published source; method section describes the code only
 business_arith::invert_business_in	algorithm set by the scenarios; no published source; method section describes the code only
-business_arith::search_working	algorithm set by the scenarios; the 30-year limit is set by the task; no published source
 calendar::date_of_day_number	inverse of day_number; the derivation of the leap-day inversion is not written yet
 calendar::weekday	the shift for years before 1 is set by the scenarios and is not derived
 compare::compare_durations	algorithm set by the scenarios; the length comparison is in interval.rs; no published source
@@ -67,7 +66,6 @@ zone::convert::convert_places	conversion rule for repeated and skipped times set
 zone::convert::convert_zones	conversion rule for repeated and skipped times set by the scenarios; no published source
 zone::convert::place_of	name and abbreviation choice set by the scenarios; no published source
 zone::data::load_zone	data comes from the IANA tz database through the generator; the database documentation was not read for this entry
-zone::data::load_zone_shared	cache of load_zone; data comes from the IANA tz database through the generator
 zone::names::ZoneNames::define_alias	alias rules set by the scenarios; no published source; method section describes the code only
 zone::names::ZoneNames::resolve_all	resolution rules set by the scenarios; no published source; method section describes the code only
 zone::names::ZoneNames::set_abbreviation_preference	preference rules set by the scenarios; no published source; method section describes the code only

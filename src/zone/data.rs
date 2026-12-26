@@ -119,6 +119,11 @@ thread_local! {
 ///
 /// # Errors
 /// The errors of [`load_zone`].
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_data.md#load_zone_shared` (definition).
+/// - Sources: none needed; see the method section.
 pub fn load_zone_shared(name: &str) -> Result<std::rc::Rc<ZoneData>> {
     if let Some(found) = ZONE_CACHE.with(|c| c.borrow().get(name).cloned()) {
         return Ok(found);
