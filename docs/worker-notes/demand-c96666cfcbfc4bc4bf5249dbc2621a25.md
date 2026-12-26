@@ -1,1 +1,2 @@
 start: capi work exists; checking not-built list and gate
+- 2026-12-26T00:01:57Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: CHANGELOG.md, docs/DIFFERENCES.md, docs/worker-notes/demand-c96666cfcbfc4bc4bf5249dbc2621a25.md, spec/features/scripted-cases/parsing-texts.feature, spec/features/scripted-cases/recurrence-ranges.feature, src/parse.rs, src/parse_text.rs, src/recurrence.rs.
