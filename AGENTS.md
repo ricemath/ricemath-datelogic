@@ -58,6 +58,7 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
 | `tools/gate.sh` | Format, lints, tests, documentation and the scenarios of all finished tasks. It must be green before you finish. |
 | `tools/check_c_api.sh` | Gate step of the C library: it compiles `capi/tests/example.c` with `-Wall -Wextra -Werror`, runs it, and compares the code, the output and the function names with `docs/c-api.md`. |
 | `tools/check_wasm.sh` | Gate step of the JavaScript and TypeScript package in `wasm/`: it builds the module, checks the declarations with `tsc` (strict) and runs the Node tests. After a change of the C header, run `python3 tools/gen_wasm.py`. |
+| `tools/check_excel.sh` | Gate step of the Excel (Office.js) package in `excel/`: generated files (`node tools/gen_excel.mjs`), strict `tsc`, `eslint`, `prettier` and the Node tests. The tools are in `$RICEMATH_JS_TOOLS` (default `~/.local/share/ricemath-js-tools`). |
 | `tools/spec_enabled.sh DL-24` | The scenarios of one task, finished or not |
 | `ada/gate.sh` | Ada crate: tables current, build with all warnings as errors, AUnit tests. Missing alr, gnat, gprbuild or AUnit is an error. |
 | `cargo build && spec/run.sh` | All scenarios with the adapter of this repository |

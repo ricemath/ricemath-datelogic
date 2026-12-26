@@ -14,6 +14,7 @@ API.
 
 ### Added
 
+- Excel (Office.js) package `excel/` with custom functions in the namespace `RICEMATH.DATELOGIC` over the JavaScript package, generated `functions.json` and manifest, scenario replay, a coverage test, and user page `excel/README.md`.
 - JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 
 ### Changed
