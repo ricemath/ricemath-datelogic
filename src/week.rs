@@ -28,6 +28,11 @@ impl WeekOneRule {
     ///
     /// # Errors
     /// [`Error::SetUnknownOption`] for any other text.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekonerule-parse` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn parse(text: &str) -> Result<Self> {
         let lower = text.to_ascii_lowercase();
         if lower == "firstweekday" {
@@ -68,6 +73,11 @@ impl WeekRules {
     ///
     /// # Errors
     /// [`Error::SetUnknownOption`] when the weekday is not 1 to 7.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekrules-new` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn new(first_weekday: i64, rule: WeekOneRule) -> Result<Self> {
         match u8::try_from(first_weekday) {
             Ok(first_weekday @ 1..=7) => Ok(Self {
@@ -79,11 +89,21 @@ impl WeekRules {
     }
 
     /// The first weekday of a week, 1 to 7.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekrules-first_weekday` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn first_weekday(&self) -> u8 {
         self.first_weekday
     }
 
     /// The week-one rule.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekrules-rule` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn rule(&self) -> WeekOneRule {
         self.rule
     }
@@ -92,6 +112,11 @@ impl WeekRules {
     ///
     /// # Errors
     /// [`Error::SetUnknownOption`] when the weekday is not 1 to 7.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekrules-with_first_weekday` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn with_first_weekday(&self, first_weekday: i64) -> Result<Self> {
         Self::new(first_weekday, self.rule)
     }
@@ -100,6 +125,12 @@ impl WeekRules {
     ///
     /// # Errors
     /// [`Error::SetInvalidDate`] when the year is outside the range of the calendar.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekrules-week_year_start_number` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: week rules are set by the scenarios; the standard that they follow (ISO 8601) is paid and was not read; no derivation written
     pub fn week_year_start_number(&self, year: i64) -> Result<i64> {
         let jan1 = i64::from(weekday(year, 1, 1)?);
         let first = i64::from(self.first_weekday);
@@ -117,6 +148,11 @@ impl WeekRules {
     ///
     /// # Errors
     /// [`Error::SetInvalidDate`] when the year is outside the range of the calendar.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekrules-week_year_start` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn week_year_start(&self, year: i64) -> Result<(i64, i64, i64)> {
         date_of_day_number(self.week_year_start_number(year)?)
     }
@@ -125,6 +161,11 @@ impl WeekRules {
     ///
     /// # Errors
     /// [`Error::SetInvalidDate`] when the year is outside the range of the calendar.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekrules-weeks_in_year` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn weeks_in_year(&self, year: i64) -> Result<i64> {
         let next = year.checked_add(1).ok_or(Error::SetInvalidDate)?;
         let days = self.week_year_start_number(next)? - self.week_year_start_number(year)?;
@@ -135,6 +176,12 @@ impl WeekRules {
     ///
     /// # Errors
     /// [`Error::SetInvalidDate`] for a date that does not exist.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekrules-week_pair` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: week rules are set by the scenarios; the standard that they follow (ISO 8601) is paid and was not read; no derivation written
     pub fn week_pair(&self, year: i64, month: i64, day: i64) -> Result<(i64, i64)> {
         let number = day_number(year, month, day)?;
         let mut week_year = year;
@@ -152,6 +199,12 @@ impl WeekRules {
     ///
     /// # Errors
     /// [`Error::SetInvalidDate`] for a date that does not exist.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekrules-week_in_calendar_year` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: week rules are set by the scenarios; no published source; method section describes the code only
     pub fn week_in_calendar_year(&self, year: i64, month: i64, day: i64) -> Result<i64> {
         let number = day_number(year, month, day)?;
         if number >= self.week_year_start_number(year + 1)? {
@@ -169,6 +222,11 @@ impl WeekRules {
     /// # Errors
     /// [`Error::SetInvalidArguments`] when the week is not 1 to 53 (week 53 can fall in the next year),
     /// and [`Error::SetInvalidDate`] when the year is outside the range of the calendar.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/week.md#weekrules-week_start` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn week_start(&self, week_year: i64, week: i64) -> Result<(i64, i64, i64)> {
         if !(1..=53).contains(&week) {
             return Err(Error::SetInvalidArguments);

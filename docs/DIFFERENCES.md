@@ -800,7 +800,7 @@ zone name or a bare abbreviation takes the standard reading.
 - Dutch, German and Finnish phrases (relative days, units, number words, connectors) are written as
   English words by `WordTable::to_english`, then the English parsers read them. A word that the table
   does not know stays as it is, so the phrase is rejected (`eilen` in Finnish, `om 17 uh 45` in Dutch).
-- The Finnish table accepts `yesterdayeilen` for yesterday and not `eilen`; the scenarios show this.
+- The Finnish table accepted `yesterdayeilen` and not `eilen`; DL-54 reverses this (see the DL-54 decisions).
 - A language with its own day words rejects the English day words (`tomorrow` in Dutch).
 - Day ordinals: German and Finnish `N.`; Dutch `Nste` for 1, 8 and 20 to 31, `Nde` for the others.
 - Dutch `%a` of Sunday is `zon`, `%b` of October is `oct`, `%b` of March is `maa`, and `%p` is `am`/`pm`;
@@ -1099,6 +1099,20 @@ hours. `zones-business/events.feature` skips `2040-03-14 at 14:00 ; 1:30:00` (`L
 The library has two constructors: `EventSet::new` skips a start with a length `H:M:S`, and
 `EventSet::with_clock_lengths` reads it. The adapter of `edge-business` uses the second one. The short
 length `+H:M:S` (`Noon`) is read by both. The owner may decide which behaviour the library keeps.
+
+### DL-54: native wording of Dutch and Finnish
+
+Dutch and Finnish read their own phrase words through the word lists of the table (as German does).
+Words come from the scenarios and from `data/cldr-49.1.0/`. Decisions:
+
+- Dutch `uur` after a clock time is dropped (`om 5:06 uur`, `17.06 uur`). Next to `geleden` or `over`
+  it stays the unit hours (`5 uur geleden`).
+- A Dutch day number can end in `e`, `de` or `ste` (`1e oktober`).
+- Finnish `klo` before `17.06` reads a period as the time separator. `ap` and `ip` are before and
+  after noon.
+- Finnish `eilen` is yesterday (CLDR `fi` word; DL-54 patches `phrases.feature`). The older
+  `yesterdayeilen` form is rejected now.
+- Finnish `kesa` and `heina` (without dots) are the short month names written by `%b`.
 
 ### DL-55 change of two Catalan rows
 

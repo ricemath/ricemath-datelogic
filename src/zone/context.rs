@@ -277,12 +277,22 @@ fn posix_offset(text: &str) -> Option<i64> {
 
 impl ZoneContext {
     /// A service whose base instant is `2040-02-28 10:20:30` UTC, in zone `Etc/UTC`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_context.md#zonecontext-new` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn new() -> Self {
         let now = period::epoch_from_fields(&[2040, 2, 28, 10, 20, 30]).unwrap_or(0);
         Self::with_now(now)
     }
 
     /// A service with this base instant (seconds from 1970-01-01 00:00:00 UTC).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_context.md#zonecontext-with_now` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn with_now(now: i64) -> Self {
         let names = ZoneNames::new();
         let zone = names.configured_zone().to_owned();
@@ -298,16 +308,31 @@ impl ZoneContext {
     }
 
     /// The zone-name service (aliases, preferences, resolution).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_context.md#zonecontext-names` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn names(&self) -> &ZoneNames {
         &self.names
     }
 
     /// The zone-name service, to change.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_context.md#zonecontext-names_mut` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn names_mut(&mut self) -> &mut ZoneNames {
         &mut self.names
     }
 
     /// Set a variable of the environment that discovery reads.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_context.md#zonecontext-set_environment` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_environment(&mut self, name: &str, value: &str) {
         self.env.insert(name.to_owned(), value.to_owned());
     }
@@ -317,6 +342,12 @@ impl ZoneContext {
     /// A setting that cannot be used changes nothing: an unknown name or zone gives
     /// `Error::ParseUnknownZone`, a date that is not valid or a time that the zone skips gives
     /// `Error::ParseInvalidDate`, and another form gives `Error::ParseUnrecognized`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_context.md#zonecontext-set_date_setting` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: settings of the zone service set by the scenarios; no published source; method section describes the code only
     pub fn set_date_setting(&mut self, name: &str, value: &str) -> Result<()> {
         if name.eq_ignore_ascii_case("TZ") {
             let zone = self.known_zone(value.trim())?;
@@ -386,6 +417,12 @@ impl ZoneContext {
 
     /// The current instant rendered with a pattern: `%Y %m %d %H %M %S %Z %z %%`; another
     /// directive stays as it is. The local time is in the zone of the clock.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_context.md#zonecontext-read_current_instant` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: directive set by the scenarios; no published source; method section describes the code only
     pub fn read_current_instant(&self, pattern: &str) -> String {
         let Ok(Some(p)) = period::period_at_utc(&self.clock_zone, self.instant) else {
             return String::new();
@@ -422,6 +459,12 @@ impl ZoneContext {
     /// `command LINE`, `cmdfield LINE N`, `gmtoff`, `tzdata PATH FOLDER`. An incomplete list or
     /// an unknown word gives `Error::ParseUnrecognized`; the list is then refused and a later
     /// discovery has no result.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_context.md#zonecontext-set_discovery_methods` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: method words set by the scenarios; no published source; method section describes the code only
     pub fn set_discovery_methods(&mut self, words: &[String]) -> Result<()> {
         let mut methods = Vec::new();
         let mut i = 0;
@@ -467,6 +510,12 @@ impl ZoneContext {
 
     /// The current zone. Without `rediscover` it is the configured zone. With it, the discovery
     /// methods run again; `None` when the method list was refused.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_context.md#zonecontext-current_zone` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: discovery order set by the scenarios; no published source; method section describes the code only
     pub fn current_zone(&mut self, rediscover: bool) -> Option<String> {
         if !rediscover {
             return Some(self.names.configured_zone().to_owned());

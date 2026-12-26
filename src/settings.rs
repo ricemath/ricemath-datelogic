@@ -405,6 +405,11 @@ impl Default for Context {
 
 impl Context {
     /// A context with the defaults of section 1.5.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-new` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn new() -> Context {
         Context {
             language: "English".to_string(),
@@ -444,6 +449,11 @@ impl Context {
 
     /// The fixed context of section 1.4: English, `Etc/UTC`, fixed clock
     /// `2040-02-28 10:20:30`, working day from 09:00 to 17:00.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-fixed` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn fixed() -> Context {
         let mut c = Context::new();
         c.zone = Some("Etc/UTC".to_string());
@@ -464,6 +474,12 @@ impl Context {
     ///
     /// Errors: [`Error::SetUnknownOption`] for an unknown name, [`Error::SetInvalidArguments`]
     /// for a value that the setting does not permit.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-set` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: settings table set by the scenarios; no published source; method section describes the code only
     pub fn set(&mut self, name: &str, value: &str) -> Result<Outcome> {
         let key = name.trim().to_ascii_lowercase();
         let mut next = self.clone();
@@ -567,31 +583,61 @@ impl Context {
     }
 
     /// Set the clock as it was (used when the settings go back to their defaults).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-keep_clock` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn keep_clock(&mut self, clock: Clock) {
         self.clock = clock;
     }
 
     /// Go back to the system clock (no fixed or running clock).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-use_system_clock` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn use_system_clock(&mut self) {
         self.clock = Clock::System;
     }
 
     /// Add a holiday (date text and name). Dates are checked by a later task.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-add_holiday` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn add_holiday(&mut self, date: &str, name: &str) {
         self.holidays.push((date.to_string(), name.to_string()));
     }
 
     /// Add an event (date text and name).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-add_event` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn add_event(&mut self, date: &str, name: &str) {
         self.events.push((date.to_string(), name.to_string()));
     }
 
     /// The holidays, in the order added.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-holidays` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn holidays(&self) -> &[(String, String)] {
         &self.holidays
     }
 
     /// The events, in the order added.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-events` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn events(&self) -> &[(String, String)] {
         &self.events
     }
@@ -599,6 +645,12 @@ impl Context {
     /// Read a setting as text, by name (letter case ignored). The name of a setting that
     /// only acts (`RestoreDefaults`, `SettingsFile`, `Clear*`, `JanuaryFirstRule`) answers
     /// [`Error::SetUnknownOption`]. An unset value answers an empty text.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-get` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: settings table set by the scenarios; no published source; method section describes the code only
     pub fn get(&self, name: &str) -> Result<String> {
         let key = name.trim().to_ascii_lowercase();
         let t = |t: TimeOfDay| format!("{:02}:{:02}:{:02}", t.hour, t.minute, t.second);
@@ -660,57 +712,112 @@ impl Context {
     }
 
     /// The clock of the context.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-clock` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn clock(&self) -> &Clock {
         &self.clock
     }
 
     /// The zone of the context, if one is set.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-zone` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn zone(&self) -> Option<&str> {
         self.zone.as_deref()
     }
 
     /// The first and the last day of the work week, 1 (Monday) to 7 (Sunday).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-business_week` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn business_week(&self) -> (u8, u8) {
         self.business_week
     }
 
     /// The start and the end of the working day.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-business_day` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn business_day(&self) -> (TimeOfDay, TimeOfDay) {
         self.business_day
     }
 
     /// Whether every hour of a working day is a working hour.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-all_hours` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn all_hours(&self) -> bool {
         self.all_hours
     }
 
     /// Whether the nearest working day looks at the later day first in a tie.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-nearest_prefers_later` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn nearest_prefers_later(&self) -> bool {
         self.nearest_later
     }
 
     /// The first weekday, 1 (Monday) to 7 (Sunday).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-first_weekday` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn first_weekday(&self) -> u8 {
         self.first_weekday
     }
 
     /// The rule for week one.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-week_one_rule` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn week_one_rule(&self) -> WeekOneRule {
         self.week_one
     }
 
     /// `true` when `1/2/2040` reads month first (the setting `NumericDateOrder` is `US`).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-us_order` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn us_order(&self) -> bool {
         self.us_order
     }
 
     /// How to read a month with a four-digit number: `None` (not allowed), `Some(true)` first
     /// day of the month, `Some(false)` last moment of the month.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-month_year_order` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn month_year_order(&self) -> Option<bool> {
         self.month_year_order
     }
 
     /// The rule for a two-digit year.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/settings.md#context-short_year_rule` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn short_year_rule(&self) -> ShortYearRule {
         self.short_year
     }

@@ -1,0 +1,12 @@
+name = "ricemath_datelogic"
+description = "Date logic in Ada, written from the Rust functions of ricemath-datelogic"
+version = "0.1.0-dev"
+licenses = "MIT OR Apache-2.0"
+maintainers = ["ricemath"]
+maintainers-logins = ["ricemath"]
+executables = []
+
+[build-switches]
+"*".ada_version = "Ada2022"
+"*".compile_checks = "Errors"
+"*".style_checks = "No"

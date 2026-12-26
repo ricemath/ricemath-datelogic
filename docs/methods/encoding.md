@@ -1,15 +1,15 @@
-# Encoding
+# Methods: encoding
 
-Methods of `src/encoding.rs`. Gap: no published source for the choice of the encodings; the character tables come from public mapping files and the order of the candidates is from the scenarios.
+Source: `src/encoding.rs`. Each section tells what the function calculates and the real steps of the code. A section of a function in `../missing-citations.txt` is not complete: no published source is recorded.
 
 ## is_known
 
-Calculates: Tells whether an encoding name is supported. The name is made lower case, trimmed and mapped to its canonical form (for example `utf8` to `utf-8`); it is known when it is one of the built-in encodings or has a table.
+Calculates: whether the encoding name can be decoded. Steps: `canonical(name)` trims the name, lower-cases it and maps the alternative names (`utf8`, `us-ascii`, `latin1`, `windows-125x`, `shift_jis`, `shift-jis`, `sjis`) to one name; the answer is true for `utf-8`, `ascii`, `utf-16`, `utf-16le`, `utf-16be`, `utf-32`, `shiftjis`, or a name in the single-byte tables `TABLES`. No error.
 
 ## decode
 
-Calculates: Decodes bytes under a named encoding. UTF-8 and ASCII are checked as they are (UTF-8 with a byte order mark is refused); UTF-16 and UTF-32 use the byte order mark or the named byte order; other encodings map each byte of 0x80 and above through a table, and an unassigned entry refuses the whole input. An unknown name or invalid bytes give none.
+Calculates: the text of bytes under a named encoding. Steps: canonical name; `utf-8`: the bytes must be valid UTF-8 and must not start with U+FEFF; `ascii` and `shiftjis`: only bytes below 128 are accepted, each is one character; `utf-16`: needs a byte order mark FF FE (little endian) or FE FF (big endian) and decodes the rest; the other names decode through their tables. Result `None` for an unknown name or bytes that are not valid.
 
 ## auto_candidates
 
-Calculates: Gives the encodings that are tried after UTF-8, in order, for a language name or code. Western European languages try ISO-8859-1, ISO-8859-15 and CP1252; other languages have their own list; an unknown language gives none.
+Calculates: the list of encodings that a language tries after UTF-8. Steps: trim and lower-case the language name or code; Catalan, Danish, Dutch, Finnish, French, German, Italian, Norwegian, Portuguese, Spanish and Swedish (name or code) give `iso-8859-1`, `iso-8859-15`, `cp1252`; Polish and Romanian give `iso-8859-2`; Russian gives `koi8-r`, `cp1251`, `iso-8859-5`; Turkish gives `iso-8859-9`; any other language gives an empty list. The lists are a choice of this library; no source is claimed.

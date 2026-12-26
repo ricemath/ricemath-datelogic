@@ -34,14 +34,27 @@ fn tables_find_names_and_unknown_words_give_none() {
 #[test]
 fn phrases_become_english_and_unknown_words_stay() {
     let german = WordTable::for_language("German").expect("german");
-    assert_eq!(german.to_english_phrase("vor 3 Tagen"), "3 days ago");
-    assert_eq!(german.to_english_phrase("übermorgen"), "overmorrow");
+    let tokens: Vec<String> = "vor 3 Tagen"
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(
+        german
+            .words_to_english(&tokens, ricemath_datelogic::language::Phrase::Duration)
+            .join(" "),
+        "3 days ago"
+    );
+    assert_eq!(german.relative_day("übermorgen"), "overmorrow");
     let finnish = WordTable::for_language("Finnish").expect("finnish");
     assert_eq!(
         finnish.to_english_phrase("viimeinen perjantai joka kuukausi"),
         "last friday of every month"
     );
-    assert_eq!(finnish.to_english_phrase("eilen"), "eilen");
+    assert_eq!(finnish.to_english_phrase("eilen"), "yesterday");
+    assert_eq!(
+        finnish.to_english_phrase("yesterdayeilen"),
+        "yesterdayeilen"
+    );
 }
 
 #[test]
