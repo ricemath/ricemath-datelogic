@@ -109,7 +109,7 @@ impl State {
 
     fn store_interval(&mut self, name: &str, made: Result<Interval, Error>) -> Json {
         let json = match &made {
-            Ok(i) => value(text(&i.field_text())),
+            Ok(i) => value(text(&i.text_carry())),
             Err(e) => code(*e),
         };
         self.intervals.insert(name.to_owned(), made);
@@ -130,7 +130,7 @@ impl State {
                 self.store_interval(&name, made)
             }
             "show interval" => match self.interval_of(action, "name") {
-                Ok(i) => value(text(&i.field_text())),
+                Ok(i) => value(text(&i.text_carry())),
                 Err(e) => code(e),
             },
             "configure" => {
@@ -280,7 +280,7 @@ impl State {
         match action.get("into").and_then(Json::as_text) {
             Some(into) => self.store_interval(into, made),
             None => match made {
-                Ok(i) => value(text(&i.field_text())),
+                Ok(i) => value(text(&i.text_carry())),
                 Err(e) => code(e),
             },
         }
