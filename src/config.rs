@@ -374,6 +374,8 @@ impl Config {
                     return invalid(report);
                 }
                 self.ctx = next;
+                // Working hours replace the 24-hour working day.
+                let _ = self.ctx.set("businessdayallhours", "0");
                 self.all_hours_text = None;
             }
             "businessdayallhours" => {
