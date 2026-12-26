@@ -15,7 +15,7 @@
 //! Decisions where the scenarios are silent: a definition that no form reads is skipped; the
 //! modifiers of a recurrence are not read; times are civil seconds without a zone; a list
 //! of changes with an event that has no start holds only its first state; a state change at the
-//! end of a span is not listed; a span of more than 200 years is an error.
+//! end of a span is not listed, except in `with_clock_lengths` sets, where it is; a span of more than 200 years is an error.
 
 use crate::calendar;
 use crate::error::{Error, Result};
@@ -84,6 +84,8 @@ pub struct State {
 pub struct EventSet {
     items: Vec<(Shape, String)>,
     env: Env,
+    /// Whether a state change exactly at the end of a span is listed (the `edge-business` reading).
+    closed_span: bool,
 }
 
 fn point_of(text: &str, ctx: &Context, words: &WordTable) -> Option<Point> {
@@ -149,6 +151,14 @@ fn clock_length(text: &str) -> Option<i64> {
 /// A length as `+Y:M:W:D:H:M:S` (years and months must be zero).
 fn field_length(text: &str) -> Option<i64> {
     let fields: Vec<&str> = text.trim().strip_prefix('+')?.split(':').collect();
+    // The short form `+H:M:S` counts hours, minutes and seconds.
+    let fields = if fields.len() == 3 {
+        let mut long = vec!["0"; 4];
+        long.extend(fields);
+        long
+    } else {
+        fields
+    };
     if fields.len() != 7 || !fields.iter().all(|f| !f.is_empty() && f.len() < 10) {
         return None;
     }
@@ -186,7 +196,12 @@ fn civil_point(text: &str, ctx: &Context, words: &WordTable) -> Option<Civil> {
     Some([point.year?, point.month, point.day, h, m, s])
 }
 
-fn read_shape(definition: &str, ctx: &Context, words: &WordTable) -> Option<Shape> {
+fn read_shape(
+    definition: &str,
+    ctx: &Context,
+    words: &WordTable,
+    clock_lengths: bool,
+) -> Option<Shape> {
     let parts: Vec<&str> = definition.split(';').map(str::trim).collect();
     let first = *parts.first()?;
     if parts.len() > 2 {
@@ -226,7 +241,12 @@ fn read_shape(definition: &str, ctx: &Context, words: &WordTable) -> Option<Shap
         Some(text) => match point_of(text, ctx, words) {
             Some(end) if end.year.is_some() == start.year.is_some() => End::Point(end),
             Some(_) => return None,
-            None => End::Length(field_length(text).or_else(|| word_length(text))?),
+            None => End::Length(
+                clock_length(text)
+                    .filter(|_| clock_lengths)
+                    .or_else(|| field_length(text))
+                    .or_else(|| word_length(text))?,
+            ),
         },
     };
     Some(Shape::Dated(start, end))
@@ -271,13 +291,45 @@ impl EventSet {
     /// - Sources: none needed; see the method section.
     #[must_use]
     pub fn new(events: &[(String, String)], ctx: &Context, words: &WordTable, env: Env) -> Self {
+        Self::build(events, ctx, words, env, false)
+    }
+
+    /// Like [`EventSet::new`]; a start with a length `H:M:S` (`2040-06-01 10:00:00 ; 2:00:00`)
+    /// is also read. The scenarios of `zones-business` skip such a definition, those of
+    /// `edge-business` read it (see `docs/DIFFERENCES.md`, DL-61).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/events.md#eventset-with_clock_lengths` (definition).
+    /// - Sources: none needed; see the method section.
+    #[must_use]
+    pub fn with_clock_lengths(
+        events: &[(String, String)],
+        ctx: &Context,
+        words: &WordTable,
+        env: Env,
+    ) -> Self {
+        Self::build(events, ctx, words, env, true)
+    }
+
+    fn build(
+        events: &[(String, String)],
+        ctx: &Context,
+        words: &WordTable,
+        env: Env,
+        clock_lengths: bool,
+    ) -> Self {
         let items = events
             .iter()
             .filter_map(|(definition, name)| {
-                read_shape(definition, ctx, words).map(|shape| (shape, name.clone()))
+                read_shape(definition, ctx, words, clock_lengths).map(|shape| (shape, name.clone()))
             })
             .collect();
-        Self { items, env }
+        Self {
+            items,
+            env,
+            closed_span: clock_lengths,
+        }
     }
 
     /// The number of usable definitions.
@@ -443,7 +495,7 @@ impl EventSet {
         let mut points: Vec<i64> = Vec::new();
         for e in &events {
             for t in [e.start, e.end.checked_add(1)].into_iter().flatten() {
-                if t > from && t < to {
+                if t > from && (t < to || (self.closed_span && t == to)) {
                     points.push(t);
                 }
             }
@@ -605,5 +657,51 @@ mod dashed_tests {
         assert_eq!(p.time, Some([10, 0, 0]));
         assert!(point_of("2040-06-01-zz:00", &ctx, &words).is_none());
         assert!(point_of("-", &ctx, &words).is_none());
+    }
+}
+
+#[cfg(test)]
+mod length_tests {
+    use super::*;
+
+    #[test]
+    fn short_and_clock_lengths_are_read_and_junk_is_not() {
+        assert_eq!(field_length("+1:00:00"), Some(HOUR));
+        assert_eq!(field_length("+1:00"), None);
+        assert_eq!(field_length("+x:00:00"), None);
+        assert_eq!(clock_length("2:00:00"), Some(2 * HOUR));
+        assert_eq!(clock_length("0:00:00"), None);
+    }
+
+    #[test]
+    fn states_list_sorted_names_and_the_change_at_the_end_of_the_span() {
+        let ctx = Context::fixed();
+        let defs = vec![
+            ("2040-06-01 10:00:00 ; 2:00:00".to_owned(), "Zed".to_owned()),
+            ("2040-06-01 10:00:00 ; 2 hours".to_owned(), "Abe".to_owned()),
+            (
+                "2040-06-01 12:00:00 ; +1:00:00".to_owned(),
+                "Noon".to_owned(),
+            ),
+        ];
+        let words = WordTable::english();
+        let env = crate::recurrence::Env {
+            rules: Default::default(),
+            now: [2040, 1, 1, 0, 0, 0],
+            range: crate::settings::RepeatRange::None,
+            zone: None,
+            work_week: crate::recurrence::Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let set = EventSet::with_clock_lengths(&defs, &ctx, &words, env);
+        assert_eq!(set.len(), 3);
+        let from = calendar::epoch_seconds(2040, 6, 1, 11, 30, 0).unwrap();
+        let to = calendar::epoch_seconds(2040, 6, 1, 12, 0, 0).unwrap();
+        let states = set.states(from, to).unwrap();
+        assert_eq!(states.len(), 2);
+        assert_eq!(states[0].names, vec!["Abe".to_owned(), "Zed".to_owned()]);
+        assert_eq!(states[1].names, vec!["Noon".to_owned()]);
     }
 }
