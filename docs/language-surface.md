@@ -568,6 +568,7 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_text_session_textsession_write`
 - `rm_datelogic_text_session_textsession_duration`
 - `rm_datelogic_text_session_textsession_duration_write`
+- `rm_datelogic_text_session_textsession_repeat`
 - `rm_datelogic_edge_calendar_civil_fields`
 - `rm_datelogic_edge_calendar_weekday_name`
 - `rm_datelogic_edge_calendar_weekday_number`
