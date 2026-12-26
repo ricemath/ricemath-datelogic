@@ -9,7 +9,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCES = [ROOT / "capi" / "src" / "lib.rs", ROOT / "capi" / "src" / "handles.rs"]
+SOURCES = [ROOT / "capi" / "src" / "lib.rs", ROOT / "capi" / "src" / "handles.rs", ROOT / "capi" / "src" / "surface.rs", ROOT / "capi" / "src" / "dates.rs", ROOT / "capi" / "src" / "parsing.rs", ROOT / "capi" / "src" / "events.rs"]
 HEADER = ROOT / "capi" / "include" / "ricemath_datelogic.h"
 SCALARS = {"i32": "int32_t", "i64": "int64_t", "u8": "uint8_t", "usize": "size_t", "u32": "uint32_t"}
 

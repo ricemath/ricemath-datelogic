@@ -396,13 +396,14 @@ impl Interval {
     /// The fields as text, as `set` and the readers show them: the sign of the first field that
     /// is not zero stands on that field only, and a later field with the same sign has no sign.
     pub fn text(&self) -> String {
-        let first = self.fields.iter().find(|f| **f != 0).copied().unwrap_or(0);
         let mut shown = Vec::with_capacity(7);
-        let mut seen = false;
+        let mut previous: Option<bool> = None;
         for f in self.fields {
-            let same = f != 0 && (f < 0) == (first < 0);
-            shown.push(if seen && same { f.abs() } else { f }.to_string());
-            seen |= f != 0;
+            let same = f != 0 && previous == Some(f < 0);
+            shown.push(if same { f.abs() } else { f }.to_string());
+            if f != 0 {
+                previous = Some(f < 0);
+            }
         }
         shown.join(":")
     }
@@ -512,8 +513,22 @@ impl Interval {
                 return Err(bad);
             }
             Self::read_colons(tokens[0], &mut whole, &mut frac)?;
-        } else if tokens.len() == 1 && read_number(tokens[0]).is_some_and(|n| n.frac == 0.0) {
-            Self::read_colons(tokens[0], &mut whole, &mut frac)?;
+        } else if tokens.len() == 1
+            && read_number(tokens[0]).is_some_and(|n| n.frac == 0.0)
+            && !(ORDINAL_WORDS.contains(&tokens[0]))
+        {
+            if tokens[0].chars().any(|c| c.is_ascii_digit()) {
+                Self::read_colons(tokens[0], &mut whole, &mut frac)?;
+            } else if let Some(n) =
+                read_number(tokens[0]).filter(|_| !ORDINAL_WORDS.contains(&tokens[0]))
+            {
+                // A lone number word counts seconds.
+                whole[6] = if n.sign == Some(true) {
+                    -n.whole
+                } else {
+                    n.whole
+                };
+            }
         } else {
             Self::read_words(&tokens, &mut whole, &mut frac)?;
         }
@@ -553,7 +568,8 @@ impl Interval {
 
     fn read_colons(token: &str, whole: &mut [i64; 7], frac: &mut [f64; 7]) -> Result<()> {
         let parts: Vec<&str> = token.split(':').collect();
-        if parts.len() > 7 {
+        // Decision: seven fields must all be written; an empty field needs a shorter form.
+        if parts.len() > 7 || (parts.len() == 7 && parts.iter().any(|p| p.is_empty())) {
             return Err(Error::ParseInvalidDuration);
         }
         let mut negative = false;
@@ -609,7 +625,7 @@ impl Interval {
             }
             let negative = match number.sign {
                 Some(sign) => sign,
-                None => previous_negative && seen.is_some_and(|s| s + 1 == index),
+                None => previous_negative && seen.is_some(),
             };
             let (w, f) = if negative {
                 (-number.whole, -number.frac)
@@ -642,6 +658,7 @@ impl Interval {
         };
         let ratio = [12.0, month_days, week_days, day_hours, 60.0, 60.0, 1.0];
         let target = [1, 3, 3, 4, 5, 6, 6];
+        let written_seconds = frac[6];
         for i in 0..7 {
             let f = frac[i];
             if f == 0.0 {
@@ -649,7 +666,13 @@ impl Interval {
             }
             let moved = f * ratio[i];
             if i == 6 {
-                whole[6] += moved.round() as i64;
+                // A fraction written on the seconds is cut; a fraction that spilled over from a
+                // larger unit is rounded.
+                whole[6] += if (f - written_seconds).abs() < 1e-12 {
+                    moved.trunc()
+                } else {
+                    moved.round()
+                } as i64;
                 continue;
             }
             let t = target[i];
@@ -1382,7 +1405,7 @@ mod tests {
         assert_eq!(parse("2 days ago").unwrap().field_text(), "0:0:0:-2:0:0:0");
         assert_eq!(
             parse("-1 year 2 days").unwrap().field_text(),
-            "-1:0:0:2:0:0:0"
+            "-1:0:0:-2:0:0:0"
         );
         assert_eq!(parse("1.5 days").unwrap().field_text(), "0:0:0:1:12:0:0");
     }
