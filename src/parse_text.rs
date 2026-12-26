@@ -1181,7 +1181,10 @@ impl State<'_> {
         // Decision: a holiday name is read as written, with the case of its definition.
         for (date, name) in self.ctx.holidays() {
             let name = name.trim();
-            if name.is_empty() {
+            if name.is_empty()
+                || ["first", "second", "third", "fourth", "fifth", "last"]
+                    .contains(&name.to_lowercase().as_str())
+            {
                 continue;
             }
             let year = if text == name {
@@ -1245,13 +1248,21 @@ impl State<'_> {
     fn rule_day(&self, definition: &str, year: Option<i64>) -> Option<[i64; 3]> {
         let y = year?;
         if definition.contains('*') {
-            let calendar = crate::business::Calendar::new(
-                &[(definition.to_owned(), "x".to_owned())],
-                self.ctx,
-                self.words,
-                crate::business::probe_env(),
-            );
-            return calendar.list(y).ok()?.first().map(|d| d.date);
+            let env = crate::business::probe_env();
+            let reader = |text: &str| {
+                parse_date_text_with(text, [y, 1, 1], self.ctx, self.words, true)
+                    .map(|d| [d.date[0], d.date[1], d.date[2], 0, 0, 0])
+            };
+            let mut recurrence = crate::recurrence::Recurrence::from_function_arguments(
+                &[definition],
+                &env,
+                &reader,
+            )
+            .ok()?;
+            let found = recurrence
+                .dates(Some([y, 1, 1, 0, 0, 0]), Some([y, 12, 31, 23, 59, 59]), false, &env)
+                .ok()?;
+            return found.first().map(|c| [c[0], c[1], c[2]]);
         }
         let mut skip = Options::default();
         skip.skip("skip-holidays");
