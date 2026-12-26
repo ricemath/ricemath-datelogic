@@ -29,8 +29,15 @@ sub parse {
     if (defined $zone && $zone ne 'Z') {
         $offset = (substr($zone, 1, 2) * 3600 + substr($zone, 4, 2) * 60) * (substr($zone, 0, 1) eq '-' ? -1 : 1);
     }
-    return $class->new(year => $y, month => $mo, day => $d, hour => $h // 0, minute => $mi // 0, second => $s // 0,
-        offset_seconds => $offset);
+    return $class->new(
+        year           => $y,
+        month          => $mo,
+        day            => $d,
+        hour           => $h  // 0,
+        minute         => $mi // 0,
+        second         => $s  // 0,
+        offset_seconds => $offset
+    );
 }
 
 sub now {
