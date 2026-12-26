@@ -377,9 +377,24 @@ impl TextSession {
             search_limit: 100,
         };
         let mut recurrence = Recurrence::new();
-        let english = words_of(&self.config).to_english_phrase(text);
+        let words = words_of(&self.config);
+        let english = if words.extra.vocab.is_some() {
+            words.translate(text, PhraseKind::Date)?
+        } else if words == WordTable::english()
+            || !words.extra.words.is_empty()
+            || !words.extra.date_words.is_empty()
+        {
+            text.to_owned()
+        } else {
+            words.to_english(text, true).ok()?
+        };
+        let table = if words.extra.vocab.is_some() {
+            WordTable::english()
+        } else {
+            words
+        };
         recurrence
-            .set_frequency_words(&english, &env, &WordTable::english())
+            .set_frequency_words(&english, &env, &table)
             .ok()?;
         let dates = recurrence.dates(Some(low), Some(high), false, &env).ok()?;
         Some(dates.iter().map(civil_shown).collect())
