@@ -270,6 +270,17 @@ fn lookup_pair(result: Result<Option<Civil>, Error>) -> Json {
     }
 }
 
+/// A step past the last supported year answers "Not found" and keeps no error.
+fn step_pair(result: Result<Option<Civil>, Error>) -> Json {
+    match result {
+        Err(e) if e.code() == "dates/out-of-range" => reply(Json::List(vec![
+            Json::Null,
+            Json::Text("Not found".to_owned()),
+        ])),
+        other => lookup_pair(other),
+    }
+}
+
 /// Actions on a recurrence that need other named values.
 fn recurrence_action(
     items: &mut HashMap<String, Item>,
@@ -336,8 +347,8 @@ fn recurrence_on(
             Some(Json::Int(n)) => Some(lookup_pair(value.occurrence(*n))),
             _ => None,
         },
-        "following" => Some(lookup_pair(value.occurrence_step(true))),
-        "preceding" => Some(lookup_pair(value.occurrence_step(false))),
+        "following" => Some(step_pair(value.occurrence_step(true))),
+        "preceding" => Some(step_pair(value.occurrence_step(false))),
         _ => None,
     }
 }
