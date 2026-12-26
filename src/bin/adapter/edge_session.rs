@@ -428,8 +428,7 @@ impl State {
                     // A refusal is kept in the recurrence and shows when it is used.
                     let _ = recurrence.set_frequency(rule, &env);
                     if let Some(adjust) = optional("adjust") {
-                        let list: Vec<String> = adjust.split(',').map(str::to_owned).collect();
-                        let _ = recurrence.set_modifiers(&list);
+                        let _ = recurrence.set_modifiers(&[adjust.to_owned()]);
                     }
                     let fields = [
                         ("anchor", Field::Anchor),
@@ -453,12 +452,7 @@ impl State {
                     let status = match str_of(action, "part")? {
                         "rule" => recurrence.set_frequency(new, &env),
                         "adjust" => {
-                            let list: Vec<String> = new
-                                .split(',')
-                                .filter(|t| !t.is_empty())
-                                .map(str::to_owned)
-                                .collect();
-                            recurrence.set_modifiers(&list)
+                            recurrence.set_modifiers(&[new.to_owned()])
                         }
                         "from" => recurrence.set_field(Field::Lower, reader(new)),
                         "to" => recurrence.set_field(Field::Upper, reader(new)),
