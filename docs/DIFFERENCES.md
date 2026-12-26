@@ -1105,6 +1105,15 @@ Words come from the scenarios and from `data/cldr-49.1.0/`. Decisions:
   `yesterdayeilen` form is rejected now.
 - Finnish `kesa` and `heina` (without dots) are the short month names written by `%b`.
 
+### DL-60 decisions
+
+- Interval text shows a sign on a field only when the field before (the last one not zero) has the other sign.
+- A colon text with seven fields needs all seven written; an empty field needs a shorter form (`::::::1` is refused).
+- A lone number word (`one`) counts seconds, like a lone digit text.
+- A repeated wall-clock reading reached by adding days is the earlier instant, also in a zone with a negative saving.
+- Finding the start for an interval takes back weeks, then years and months, then days that were added; days that were taken away go back before the months.
+- A semi or approx difference over a skipped reading is counted again without the clock change, so that adding it leads to the second date.
+
 ### DL-59: edge cases of zones
 
 - A rule change that falls on the first instant of a zone line is made. Its clock reading uses the
