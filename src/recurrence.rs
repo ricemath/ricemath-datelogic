@@ -1195,6 +1195,10 @@ impl Frequency {
             if hit.is_some() {
                 return Ok(hit);
             }
+            // Each unit without an answer is one failed attempt.
+            if k + 1 > env.search_limit {
+                return Err(Error::DatesSearchLimit);
+            }
         }
         Ok(None)
     }
