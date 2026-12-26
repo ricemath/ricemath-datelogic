@@ -70,36 +70,41 @@ fn the_header_is_the_output_of_the_generator() {
 #[test]
 fn each_built_c_name_is_in_the_header() {
     let text = doc();
-    let (table, rest) = text
-        .split_once("## C names that are not built yet")
-        .unwrap();
-    let not_built: Vec<&str> = rest
-        .lines()
-        .filter_map(|l| l.strip_prefix("- `")?.strip_suffix('`'))
-        .collect();
+    assert!(!text.contains("C names that are not built yet"));
+    let (table, rust_only) = text.split_once("## Rust only").unwrap();
     let header = std::fs::read_to_string(root().join("capi/include/ricemath_datelogic.h")).unwrap();
     let mut built = 0;
     for line in table.lines().filter(|l| l.starts_with("| `")) {
         let name = line.split('|').nth(2).unwrap().trim().trim_matches('`');
         assert!(name.starts_with("rm_datelogic_"), "{name}");
-        if not_built.contains(&name) {
-            assert!(
-                !header.contains(&format!("int32_t {name}(")),
-                "{name} is built"
-            );
-        } else {
-            built += 1;
-            assert!(
-                header.contains(&format!("int32_t {name}(")),
-                "{name} is not in the header"
-            );
-        }
+        built += 1;
+        assert!(
+            header.contains(&format!("int32_t {name}(")),
+            "{name} is not in the header"
+        );
     }
     assert!(built >= 15);
+    assert!(rust_only.contains("| `lifecycle::Kind::name` |"));
 }
 
 #[test]
-fn a_c_name_that_is_not_in_the_header_and_not_open_fails_the_tool() {
+fn a_path_in_two_tables_fails_the_tool() {
+    let text = doc().replace(
+        "\n## Rust only\n",
+        "\n## Rust only\n\n| `calendar::is_leap_year` | a second row |\n",
+    );
+    let copy = temp_copy("language-surface.md", &text);
+    let out = python(&[
+        "tools/check_language_surface.py",
+        "--doc",
+        copy.to_str().unwrap(),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("in two table rows"));
+}
+
+#[test]
+fn a_c_name_that_is_not_in_the_header_fails_the_tool() {
     let dir = std::env::temp_dir().join(format!("rm_surface_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let header = std::fs::read_to_string(root().join("capi/include/ricemath_datelogic.h")).unwrap();
