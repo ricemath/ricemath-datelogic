@@ -15,6 +15,11 @@ use crate::{Error, Result};
 /// # Errors
 /// A parse error when the text is no interval, and [`Error::SetInvalidArguments`] for an unknown
 /// type name.
+///
+/// # References
+///
+/// - Method: `docs/methods/one_call.md#read_interval` (definition).
+/// - Sources: none needed; see the method section.
 pub fn read_interval(text: &str, convert: Option<&str>, schedule: &Schedule) -> Result<Interval> {
     convert_named(
         Interval::parse(text, &ParseOptions::default(), schedule)?,
@@ -27,6 +32,11 @@ pub fn read_interval(text: &str, convert: Option<&str>, schedule: &Schedule) -> 
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] for an unknown type name.
+///
+/// # References
+///
+/// - Method: `docs/methods/one_call.md#convert_named` (definition).
+/// - Sources: none needed; see the method section.
 pub fn convert_named(
     value: Interval,
     convert: Option<&str>,
@@ -45,6 +55,11 @@ pub fn convert_named(
 ///
 /// # Errors
 /// The parse error of the whole list when no first part of it is an interval.
+///
+/// # References
+///
+/// - Method: `docs/methods/one_call.md#read_interval_words` (definition).
+/// - Sources: none needed; see the method section.
 pub fn read_interval_words(words: &[&str], schedule: &Schedule) -> Result<(Interval, String)> {
     let mut first_error = Error::ParseEmpty;
     for used in (1..=words.len()).rev() {
@@ -63,6 +78,11 @@ pub fn read_interval_words(words: &[&str], schedule: &Schedule) -> Result<(Inter
 ///
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for any other argument.
+///
+/// # References
+///
+/// - Method: `docs/methods/one_call.md#date_mode` (definition).
+/// - Sources: none needed; see the method section.
 pub fn date_mode(argument: Option<&str>) -> Result<CalcMode> {
     match argument {
         None | Some("0") => Ok(CalcMode::Exact),
@@ -80,6 +100,11 @@ pub fn date_mode(argument: Option<&str>) -> Result<CalcMode> {
 ///
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] when the argument does not agree with the intervals.
+///
+/// # References
+///
+/// - Method: `docs/methods/one_call.md#check_interval_mode` (definition).
+/// - Sources: none needed; see the method section.
 pub fn check_interval_mode(argument: Option<&str>, modes: &[Mode]) -> Result<()> {
     let wanted = match argument {
         None => return Ok(()),
@@ -98,6 +123,11 @@ pub fn check_interval_mode(argument: Option<&str>, modes: &[Mode]) -> Result<()>
 ///
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for an estimated interval.
+///
+/// # References
+///
+/// - Method: `docs/methods/one_call.md#check_operand` (definition).
+/// - Sources: none needed; see the method section.
 pub fn check_operand(interval: &Interval) -> Result<()> {
     if interval.kind() == Kind::Estimated {
         Err(Error::CalculateUnusableOperand)

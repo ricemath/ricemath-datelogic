@@ -33,6 +33,11 @@ pub enum FieldKind {
 
 impl FieldKind {
     /// The kind of a name, or `None` for an unknown name.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/serialized.md#fieldkind-from_name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_name(name: &str) -> Option<Self> {
         Some(match name {
             "date" => Self::Date,
@@ -70,6 +75,11 @@ pub struct BusinessDay {
 
 impl BusinessDay {
     /// The business day of the settings of a context. Unreadable settings give 8 hours and 5 days.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/serialized.md#businessday-from_context` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_context(ctx: &Context) -> Self {
         let clock = |name: &str| -> Option<i64> {
             let text = ctx.get(name).ok()?;
@@ -342,6 +352,11 @@ fn split_delta(
 
 /// Splits the text of a value into its ordered fields. `None` is an absent value: the text is
 /// not valid for the kind. `no_normalize` keeps the fields of a time or a duration as written.
+///
+/// # References
+///
+/// - Method: `docs/methods/serialized.md#split_fields` (definition).
+/// - Sources: none needed; see the method section.
 pub fn split_fields(
     kind: FieldKind,
     text: &str,
@@ -390,6 +405,11 @@ fn join_date(fields: &[Field], form: SerializedForm) -> Result<Option<String>> {
 }
 
 /// The text of date fields in the form of the setting `SerializedForm`.
+///
+/// # References
+///
+/// - Method: `docs/methods/serialized.md#date_text` (definition).
+/// - Sources: none needed; see the method section.
 pub fn date_text(v: [i64; 6], form: SerializedForm) -> String {
     let [y, mo, d, h, mi, s] = v;
     match form {
@@ -485,6 +505,11 @@ fn join_delta(
 ///
 /// # Errors
 /// [`Error::SetNonNumericField`] when a date has a field that is not a whole number.
+///
+/// # References
+///
+/// - Method: `docs/methods/serialized.md#join_fields` (definition).
+/// - Sources: none needed; see the method section.
 pub fn join_fields(
     kind: FieldKind,
     fields: &[Field],
@@ -517,6 +542,11 @@ pub struct DateReading {
 ///
 /// # Errors
 /// The `parse` error of the text. An unrecognised or empty text is [`Error::ValueNoValue`].
+///
+/// # References
+///
+/// - Method: `docs/methods/serialized.md#read_date` (definition).
+/// - Sources: none needed; see the method section.
 pub fn read_date(text: &str, ctx: &Context, selector: Option<&str>) -> Result<DateReading> {
     let parsed = parse_instant(text, ctx, &WordTable::english(), &Options::default()).map_err(
         |e| match e {
@@ -565,6 +595,11 @@ pub struct DurationReading {
 /// # Errors
 /// [`Error::ParseEmptyDuration`] for an empty text, [`Error::ParseNonNumericField`] for an empty
 /// field between colons, [`Error::ParseInvalidDuration`] for other text that is not a duration.
+///
+/// # References
+///
+/// - Method: `docs/methods/serialized.md#read_duration` (definition).
+/// - Sources: none needed; see the method section.
 pub fn read_duration(text: &str, day: BusinessDay) -> Result<DurationReading> {
     let lower = text.to_lowercase();
     let mut tokens: Vec<&str> = lower.split_whitespace().collect();

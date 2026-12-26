@@ -7,6 +7,10 @@ API.
 
 ## [0.1.0] - unreleased
 
+### Added
+
+- JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
+
 ### Changed
 
 - Native wording of Danish, Norwegian and Swedish (DL-53): durations, repetitions, clock words (`kl.`, `klokken`, `klockan`), relative days, day periods, Swedish definite weekdays and `1:a` ordinals are read in text sessions; letters without accents read like the word. `tools/spec-enabled/DL-53.txt` is added.

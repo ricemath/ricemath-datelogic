@@ -30,6 +30,11 @@ pub struct Stored {
 
 impl Stored {
     /// The value of a complete parse.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/partial.md#stored-from_parsed` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_parsed(parsed: &Parsed) -> Self {
         Self {
             utc: parsed.utc,
@@ -61,6 +66,11 @@ impl Stored {
     }
 
     /// The civil fields in the zone of the value, or `None` when the zone has no period.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/partial.md#stored-civil` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn civil(&self) -> Option<[i64; 6]> {
         let (offset, _) = self.period()?;
         Some(fields_of(self.utc + offset))
@@ -73,6 +83,11 @@ impl Stored {
     /// [`Error::SetUnknownField`] for another name, [`Error::ValueNoValue`] when the zone has no
     /// period, [`Error::SetInvalidDate`] for a date or time that does not exist or that the zone
     /// skips.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/partial.md#stored-with_field` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn with_field(&self, field: &str, value: i64) -> Result<Stored> {
         let index = match field {
             "y" => 0,
@@ -100,6 +115,11 @@ impl Stored {
     ///
     /// # Errors
     /// [`Error::ConvertUnknownZone`] for a zone without data.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/partial.md#stored-converted` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn converted(&self, zone: &str) -> Result<Stored> {
         load_zone(zone).map_err(|_| Error::ConvertUnknownZone)?;
         Ok(Stored {
@@ -109,6 +129,11 @@ impl Stored {
     }
 
     /// The civil fields in UTC.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/partial.md#stored-utc_fields` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn utc_fields(&self) -> [i64; 6] {
         fields_of(self.utc)
     }
@@ -117,11 +142,21 @@ impl Stored {
     ///
     /// # Errors
     /// [`Error::ParseInvalidInZone`] when the zone has no period at the instant.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/partial.md#stored-local_fields` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn local_fields(&self, zone: &str) -> Result<[i64; 6]> {
         local_of(zone, self.utc)
     }
 
     /// The abbreviation and the compact offset of the zone at the instant, as `ABBR|+HHMM`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/partial.md#stored-zone_label` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn zone_label(&self) -> Option<String> {
         let (offset, abbr) = self.period()?;
         let offset = i32::try_from(offset).ok()?;
@@ -176,6 +211,11 @@ fn wall_of(date: [i64; 3], time: (i64, i64, i64)) -> Option<i64> {
 /// # Errors
 /// The `date-only/...` errors of `spec/PROTOCOL.md`, section 1.6. A text of `None`, `""` or `0`
 /// is [`Error::DateOnlyEmpty`].
+///
+/// # References
+///
+/// - Method: `docs/methods/partial.md#parse_date_only` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_date_only(
     text: Option<&str>,
     current: Option<&Stored>,
@@ -239,6 +279,11 @@ pub fn parse_date_only(
 /// # Errors
 /// The `time-only/...` errors of `spec/PROTOCOL.md`, section 1.6. A text of `None`, `""` or `0`
 /// is [`Error::TimeOnlyEmpty`].
+///
+/// # References
+///
+/// - Method: `docs/methods/partial.md#parse_time_only` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_time_only(
     text: Option<&str>,
     current: Option<&Stored>,
@@ -404,6 +449,11 @@ fn iso_time(text: &str, now: (i64, i64)) -> Option<(i64, i64, i64)> {
 /// A date from the start of a list of words. Tries all tokens joined with blanks, then one token
 /// fewer, and so on. An absent token reads as empty text. Gives the parse and the number of
 /// tokens that it used, or `None` and 0.
+///
+/// # References
+///
+/// - Method: `docs/methods/partial.md#parse_prefix` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_prefix(
     tokens: &[Option<String>],
     ctx: &Context,
