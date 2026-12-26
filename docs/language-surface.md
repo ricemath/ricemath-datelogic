@@ -15,6 +15,7 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `arithmetic::add_business` | `rm_datelogic_arithmetic_add_business` | `instant: Instant, interval: &Interval, subtract: bool, day_start: i64, schedule: &Schedule` | `Result<Instant>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `arithmetic::CalcMode::from_name` | `rm_datelogic_arithmetic_calcmode_from_name` | `name: &str` | `Option<Self>` | yes |
 | `arithmetic::difference` | `rm_datelogic_arithmetic_difference` | `from: Instant, to: Instant, mode: CalcMode, schedule: &Schedule, day_start: i64` | `Result<Interval>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `arithmetic::difference_with` | `rm_datelogic_arithmetic_difference_with` | `from: Instant, to: Instant, mode: CalcMode, schedule: &Schedule, day_start: i64, counter: Option<WorkCounter<'_>>` | `Result<Interval>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `arithmetic::check_size` | `rm_datelogic_arithmetic_check_size` | `interval: &Interval` | `Result<()>` | yes |
 | `arithmetic::range_interrupts` | `rm_datelogic_arithmetic_range_interrupts` | `interval: &Interval, subtract: bool` | `bool` | yes |
 | `arithmetic::invert_interval` | `rm_datelogic_arithmetic_invert_interval` | `date: Instant, interval: &Interval` | `Result<Instant>` | yes |
@@ -34,6 +35,7 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `business::Calendar::nearest` | `rm_datelogic_business_calendar_nearest` | `&self, fields: [i64; 6], later: Option<bool>` | `Result<[i64; 6]>` | yes |
 | `business_arith::add_business_in` | `rm_datelogic_business_arith_add_business_in` | `cal: &Calendar, date: Instant, interval: &Interval, subtract: bool, day_start: i64, schedule: &Schedule` | `Result<Instant>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `business_arith::invert_business_in` | `rm_datelogic_business_arith_invert_business_in` | `cal: &Calendar, date: Instant, interval: &Interval, day_start: i64, schedule: &Schedule` | `Result<Instant>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `business_arith::working_seconds` | `rm_datelogic_business_arith_working_seconds` | `cal: &Calendar, from: Instant, to: Instant` | `Result<i128>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `calendar::is_leap_year` | `rm_datelogic_calendar_is_leap_year` | `year: i64` | `bool` | yes |
 | `calendar::days_in_year` | `rm_datelogic_calendar_days_in_year` | `year: i64` | `u32` | yes |
 | `calendar::days_in_month` | `rm_datelogic_calendar_days_in_month` | `year: i64, month: i64` | `Result<u32>` | yes |

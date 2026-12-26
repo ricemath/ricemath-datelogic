@@ -269,7 +269,7 @@ impl Modifier {
 /// recurrence notation) to an event. The outer `None` means that the name is no modifier; the
 /// inner `None` means that the modifier refuses the event.
 #[must_use]
-pub fn apply_modifier(name: &str, event: &Civil, env: &Env) -> Option<Option<Civil>> {
+pub(crate) fn apply_modifier(name: &str, event: &Civil, env: &Env) -> Option<Option<Civil>> {
     let modifier = Modifier::parse(name).ok()?;
     Some(modifier.apply(event, env))
 }
