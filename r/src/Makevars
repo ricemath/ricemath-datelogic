@@ -1,0 +1,3 @@
+# The C library (libricemath_datelogic_capi.a) and its header are copied to this folder before the install.
+PKG_CPPFLAGS = -I.
+PKG_LIBS = libricemath_datelogic_capi.a -lpthread -ldl -lm

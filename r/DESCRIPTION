@@ -1,0 +1,14 @@
+Package: ricemathdatelogic
+Type: Package
+Title: Date Logic: Reading, Arithmetic, Business Days and Recurrence
+Version: 0.1.0
+Authors@R: person("ricemath", role = c("aut", "cre"), email = "noreply@example.invalid")
+Description: Reads dates in many forms and languages, adds and subtracts intervals,
+    finds the weekday of a date, counts business days and lists dates that repeat.
+    The package calls the C library of ricemath-datelogic.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.0.0)
+Suggests: testthat (>= 3.0.0), jsonlite
+SystemRequirements: the C library of ricemath-datelogic (static library and header in src/)
+NeedsCompilation: yes

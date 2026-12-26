@@ -196,7 +196,14 @@ static void set_posixct(SEXP x) {
     UNPROTECT(1);
 }
 
-SEXP rm_out_dt(const rm_datelogic_datetime *v) { return rm_out_dts(v, 1); }
+SEXP rm_out_dt(const rm_datelogic_datetime *v) {
+    double s;
+    if (!posixct_seconds(v, &s)) return wide_dt(v);
+    SEXP out = PROTECT(ScalarReal(s));
+    set_posixct(out);
+    UNPROTECT(1);
+    return out;
+}
 
 /* One POSIXct vector when every value fits, else a list of values. */
 SEXP rm_out_dts(const rm_datelogic_datetime *v, size_t n) {
