@@ -200,6 +200,13 @@ fn compose(text: &str) -> String {
     out
 }
 
+/// The table is the English one; the `native` flag is not a difference of language.
+fn is_english(words: &WordTable) -> bool {
+    let mut table = words.clone();
+    table.extra.native = false;
+    table == WordTable::english()
+}
+
 /// True when the encoding is ASCII and the text has other letters.
 fn ascii_rejects(ctx: &Context, text: &str) -> bool {
     !text.is_ascii()
@@ -224,7 +231,7 @@ fn english_of(
             return None;
         }
         words.translate(text, kind)
-    } else if words == &WordTable::english()
+    } else if is_english(words)
         || !words.extra.words.is_empty()
         || !words.extra.date_words.is_empty()
     {
@@ -253,7 +260,7 @@ fn parse_in(
     }
     match parse_instant(text, ctx, words, options) {
         Err(first)
-            if words != &english
+            if !is_english(words)
                 && words.extra.words.is_empty()
                 && words.extra.date_words.is_empty()
                 && !ascii_rejects(ctx, text) =>
