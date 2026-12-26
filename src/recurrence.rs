@@ -1248,21 +1248,18 @@ impl Frequency {
             return Err(Error::DatesOutOfRange);
         }
         // A span of days that counts from both ends of the month has no answer when the
-        // period of the anchor has a day on a local time that the zone skips.
+        // period of the anchor has a day on a local time that the zone skips and the listing
+        // has an event.
         let mixed_span = level == 1
             && self.sel[3]
                 .0
                 .iter()
-                .any(|i| matches!(*i, Item::Span(a, b) if (a > 0) != (b > 0)));
-        if mixed_span
+                .any(|i| matches!(*i, Item::Span(a, b) if (a > 0) != (b > 0)))
             && self
                 .events_of_unit_raw(level, base, env)
                 .iter()
                 .flatten()
-                .any(|c| env.gap_shift(c).is_some())
-        {
-            return Err(Error::DatesSearchLimit);
-        }
+                .any(|c| env.gap_shift(c).is_some());
         let mut out = Vec::new();
         let mut empty_run = 0_i64;
         if env.search_limit < 0 {
@@ -1302,6 +1299,9 @@ impl Frequency {
                         .filter_map(|e| pass(&e)),
                 );
             }
+        }
+        if mixed_span && !out.is_empty() {
+            return Err(Error::DatesSearchLimit);
         }
         Ok(out)
     }
