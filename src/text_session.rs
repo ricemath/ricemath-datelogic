@@ -427,6 +427,13 @@ impl TextSession {
                 parse.mode_word = Some((*name).to_owned());
             }
         }
+        // The word `and` only joins the parts of a duration (`2 days and 3 hours`).
+        let joined: String = text
+            .split_whitespace()
+            .filter(|w| !w.eq_ignore_ascii_case("and"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let text = joined.as_str();
         let words = words_of(&self.config);
         let english = if words.extra.vocab.is_some() {
             words.translate(text, PhraseKind::Duration)?
