@@ -795,7 +795,7 @@ impl WordTable {
                 }
             } else if !e.clock_prefix.is_empty()
                 && i > 0
-                && tokens[i - 1].to_lowercase() == e.clock_prefix
+                && self.is_clock_prefix(&tokens[i - 1])
                 && token
                     .split_once('.')
                     .is_some_and(|(h, m)| digits(h) && digits(m) && m.len() == 2)
@@ -809,6 +809,17 @@ impl WordTable {
             i += 1;
         }
         out
+    }
+
+    /// The word is the own word for `at` before a clock time (Finnish `klo`, `kello`).
+    fn is_clock_prefix(&self, token: &str) -> bool {
+        let folded = fold(token);
+        folded == fold(self.extra.clock_prefix)
+            || self
+                .extra
+                .words
+                .iter()
+                .any(|(own, english)| *english == "at" && fold(own) == folded)
     }
 
     /// A day number with one of the day suffixes of the language (`1e`) as the bare number.

@@ -126,7 +126,7 @@ pub(super) fn table() -> WordTable {
             n("sunnuntai", &["su", "sunnuntaina"]),
         ],
         extra: Extra {
-            yesterday: "eilen",
+            yesterday: "yesterdayeilen",
             day_after_tomorrow: "ylihuomenna",
             day_before_yesterday: "toissapäivänä",
             today: "tänään",
