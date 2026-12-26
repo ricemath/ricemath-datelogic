@@ -645,9 +645,8 @@ impl State<'_> {
                     }
                     crate::zone::names::Resolution::Unrecognized => None,
                 };
-                eprintln!("DBG {chunk} {first:?}");
                 if let Some(name) = first {
-                    if names.lookup_name(&chunk).is_some() {
+                    if names.uses_abbreviation(&chunk) && names.lookup_name(&chunk).is_some() {
                         chunks.remove(i);
                         return Ok(Some(Zone::Named {
                             name,
