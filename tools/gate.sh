@@ -26,6 +26,9 @@ cargo clippy --offline $J --workspace --all-targets -- -D warnings
 step "cargo test"
 cargo test --offline $J --workspace
 
+step "C library: example program and page docs/c-api.md"
+bash tools/check_c_api.sh
+
 step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
 
