@@ -258,7 +258,7 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
 /// A decimal number of hours (`16.05`) as hours, minutes and seconds.
 fn decimal_hours(s: &str) -> Option<(i64, i64, i64)> {
     let (h, f) = s.split_once('.')?;
-    if !(digits(h) && h.len() <= 2 && digits(f) && f.len() <= 6) {
+    if !(digits(h) && h.len() <= 2 && digits(f) && f.len() <= 3) {
         return None;
     }
     let scale = 10_i64.pow(u32::try_from(f.len()).ok()?);
@@ -354,7 +354,7 @@ fn written_words(original: &[String]) -> Vec<String> {
     for (i, w) in original.iter().enumerate() {
         let lower = w.to_lowercase();
         let day_before = out.last().is_some_and(|p| digits(p));
-        if lower == "of" && day_before && i + 1 < original.len() {
+        if matches!(lower.as_str(), "of" | "in") && day_before && i + 1 < original.len() {
             continue;
         }
         if lower == "day"
