@@ -362,10 +362,122 @@ package body Test_Calendar is
       Assert (Days_In_Year (Int'Last) in 365 .. 366 and then not Is_Leap_Year (Int'First + 1), "year, extreme");
    end Invalid_Inputs;
 
+   --  Rows of the form "case | profile | function | arguments | value" (profile calendar or text with
+   --  numeric arguments) and the validation tables "case | fields | outcome".
+   procedure Function_Row (C : Cells.Vector) is
+      A : constant Cells.Vector := Args (C (4));
+      F : constant String := C (3);
+      Rejected : constant Boolean := C (5) = "rejected";
+      V : Cells.Vector;
+      Int_Out : Int := 0;
+      Got : Int_Result;
+      Done : Boolean := True;
+   begin
+      if C (2) /= "calendar" or else not All_Int (A) then
+         return;
+      end if;
+      if not Rejected then
+         V := Args (C (5));
+         if V.Is_Empty or else not All_Int (V) then
+            return;
+         end if;
+         Int_Out := To_Int (V (1));
+      end if;
+      if F = "date-of-ordinal" and then A.Length = 2 then
+         declare
+            R : constant Triple_Result := Date_Of_Ordinal (To_Int (A (1)), To_Int (A (2)));
+         begin
+            if Rejected then
+               Assert (R.Status.State = Failed, C (1));
+            else
+               Assert (R.Status.State = Ok and then V.Length = 3 and then R.A = To_Int (V (2))
+                       and then R.B = To_Int (V (3)), C (1));
+            end if;
+         end;
+      elsif F = "day-number" and then A.Length = 1 and then not Rejected then
+         declare
+            R : constant Triple_Result := Date_Of_Day_Number (To_Int (A (1)));
+         begin
+            Assert (V.Length = 3 and then R.A = To_Int (V (1)) and then R.B = To_Int (V (2))
+                    and then R.C = To_Int (V (3)), C (1));
+         end;
+      else
+         if F = "day-number" and then A.Length = 3 then
+            Got := Day_Number (To_Int (A (1)), To_Int (A (2)), To_Int (A (3)));
+         elsif F = "weekday" and then A.Length = 3 then
+            Got := Weekday (To_Int (A (1)), To_Int (A (2)), To_Int (A (3)));
+         elsif F = "day-of-year" and then A.Length = 3 then
+            Got := Day_Of_Year (To_Int (A (1)), To_Int (A (2)), To_Int (A (3)));
+         elsif F = "days-in-month" and then A.Length = 2 then
+            Got := Days_In_Month (To_Int (A (1)), To_Int (A (2)));
+         elsif F = "days-in-year" and then A.Length = 1 then
+            Got := (Status => Success, Value => Int (Days_In_Year (To_Int (A (1)))));
+         elsif F = "epoch-seconds" and then A.Length = 6 then
+            Got := Epoch_Seconds (To_Int (A (1)), To_Int (A (2)), To_Int (A (3)), To_Int (A (4)),
+                                  To_Int (A (5)), To_Int (A (6)));
+         else
+            Done := False;
+         end if;
+         if Done then
+            if Rejected then
+               Assert (Got.Status.State = Failed, C (1));
+            else
+               Assert (Got.Status.State = Ok and then Got.Value = Int_Out and then V.Length = 1, C (1));
+            end if;
+         end if;
+      end if;
+      if Done then
+         Replayed := Replayed + 1;
+      end if;
+   end Function_Row;
+
+   procedure Validation_Row (C : Cells.Vector) is
+      A : constant Cells.Vector := Args (C (2));
+   begin
+      if (C (3) /= "valid" and then C (3) /= "invalid") or else not All_Int (A) then
+         return;
+      end if;
+      if A.Length = 6 then
+         Assert (Is_Valid_Date_Time (To_Int (A (1)), To_Int (A (2)), To_Int (A (3)), To_Int (A (4)),
+                                     To_Int (A (5)), To_Int (A (6))) = (C (3) = "valid"), C (1));
+         Replayed := Replayed + 1;
+      elsif A.Length = 3 then
+         Assert (Is_Valid_Clock (To_Int (A (1)), To_Int (A (2)), To_Int (A (3))) = (C (3) = "valid"), C (1));
+         Replayed := Replayed + 1;
+      end if;
+   end Validation_Row;
+
+   procedure Function_Rows (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Files : constant Cells.Vector := Split
+        ("calendar/calendar.feature,calendar/calendar-edges.feature,calendar/calendar-positions.feature,"
+         & "calendar/calendar-settings.feature,calendar/calendar-validation.feature,"
+         & "calendar-checks/date-validation.feature,calendar-checks/edge-validation.feature,"
+         & "calendar-checks/input-shapes.feature,calendar-checks/time-validation.feature,"
+         & "nth-weekdays/month-occurrences.feature,nth-weekdays/year-occurrences.feature,"
+         & "calendar-lengths/edge-lengths.feature", ',');
+   begin
+      for Path of Files loop
+         for Line of Rows (Path) loop
+            declare
+               C : constant Cells.Vector := Row_Cells (Line);
+            begin
+               if not Is_Header (C) then
+                  if C.Last_Index = 5 then
+                     Function_Row (C);
+                  elsif C.Last_Index = 3 then
+                     Validation_Row (C);
+                  end if;
+               end if;
+            end;
+         end loop;
+      end loop;
+   end Function_Rows;
+
    procedure Replay_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Replayed >= 150, "replayed scenarios:" & Replayed'Image);
+      Assert (Replayed >= 300, "replayed scenarios:" & Replayed'Image);
    end Replay_Count;
 
    --  The coverage test: each function of docs/language-surface.md is in ada/src, or the page
@@ -442,6 +554,7 @@ package body Test_Calendar is
       Register_Routine (T, Month_Length_Rows'Access, "scenarios: month and year lengths");
       Register_Routine (T, Unusual_Rows'Access, "scenarios: unusual arguments");
       Register_Routine (T, Epoch_Rows'Access, "scenarios: epoch");
+      Register_Routine (T, Function_Rows'Access, "scenarios: function and validation tables");
       Register_Routine (T, Replay_Count'Access, "scenario count");
       Register_Routine (T, Edge_Cases'Access, "calendar edge cases");
       Register_Routine (T, Invalid_Inputs'Access, "calendar invalid inputs");
