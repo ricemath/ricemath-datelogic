@@ -14,7 +14,7 @@ is an argument; without `WithNow` the system clock is used.
 
 ## Modules that are open
 
-`arithmetic` (rest), `business`, `business_arith`, `compare` (rest), `config`, `date_set`, `events`,
+`arithmetic` (rest), `business`, `business_arith`, `compare` (rest), `date_set`, `events`,
 `format`, `interval`, `lifecycle`, `navigation`, `one_call`, `parse`,
 `parse_text`, `partial`, `pattern`, `recurrence`, `serialized`,
 `text_session`, `value`, `working` and `zone_events`. The rows DATELOGIC-GO-PORT-R01 to R10 port them.
@@ -24,6 +24,8 @@ is an argument; without `WithNow` the system clock is used.
 
 - `settings::Context::new` — the Go constructor is `NewContext`; Go names a constructor with the prefix New
 - `settings::Context::fixed` — the Go constructor is `NewFixedContext`; Go names a constructor with the prefix New
+- `config::Config::new` — the Go constructor is `NewConfig`; Go names a constructor with the prefix New
+- `config::Config::context_mut` — Go gives it as `Config.Context`, which returns the pointer that the configuration owns, so it can change the context
 - `week::WeekRules::new` — the Go constructor is `NewWeekRules`; Go names a constructor with the prefix New
 - `language::WordTable::to_english` — needs the phrase lexicons of the 16 languages (about 1900 lines of Rust data and rules); the Go tables hold only names, so the lexicons are a separate row
 - `language::WordTable::english` — Go gives it as `NewWordTable("english")`
