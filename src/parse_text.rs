@@ -458,9 +458,10 @@ impl State<'_> {
     }
 
     fn parse(&self, text: &str) -> Result<Parsed> {
+        let composed = crate::language::compose_marks(text);
         let english = self
             .words
-            .phrases_to_english(text)
+            .phrases_to_english(&composed)
             .ok_or(Error::ParseUnrecognized)?;
         let text = english.as_str();
         let mut chunks: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
