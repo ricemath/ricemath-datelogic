@@ -555,7 +555,10 @@ impl WordTable {
                     .all(|(k, c)| k == 2 || c.is_ascii_digit())
             {
                 out.push(word.replace('.', ":"));
-            } else if word.bytes().any(|b| b.is_ascii_digit()) || original.len() <= 4 {
+            } else if original.bytes().any(|b| b.is_ascii_uppercase())
+                && (original.bytes().any(|b| b.is_ascii_digit())
+                    || original.bytes().all(|b| b.is_ascii_uppercase()))
+            {
                 out.push(original.to_owned());
             } else {
                 out.push(word.clone());
