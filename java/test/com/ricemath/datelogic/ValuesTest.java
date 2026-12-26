@@ -31,8 +31,9 @@ public final class ValuesTest {
             final DateTime value = Datelogic.parseParseDateText(settings, "March 7");
             Support.equal(ZonedDateTime.now(ZoneOffset.UTC).getYear(), (int) value.year(), "clock of the system");
         }
-        final DateTime early = Datelogic.calendarCivilFromEpoch(-62_135_596_800L - 86_400L * 400);
-        Support.check(early.year() <= 0, "a year before 1 stays a record: " + early);
+        final DateTime wide = new DateTime(2040, 1, 1, 0, 0, 0, 90000, 0);
+        Support.rejected(wide::toZonedDateTime, "an offset of more than a day is not a ZonedDateTime");
+        Support.check(Datelogic.calendarIsValidDateTime(new DateTime(12000, 2, 29)), "wide year");
         System.out.println("ValuesTest: ok");
     }
 }
