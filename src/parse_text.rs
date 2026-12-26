@@ -133,7 +133,6 @@ struct State<'a> {
     now_local: [i64; 6],
     period_sep: bool,
     decimal_comma: bool,
-    offset_abbr: std::cell::RefCell<Option<String>>,
 }
 
 fn digits(s: &str) -> bool {
@@ -584,7 +583,6 @@ fn state_for<'a>(ctx: &'a Context, words: &'a WordTable, opts: &'a Options) -> R
         now_local,
         period_sep: ctx.get("periodtimeseparator").is_ok_and(|v| v == "1"),
         decimal_comma: false,
-        offset_abbr: std::cell::RefCell::new(None),
     })
 }
 
