@@ -9,3 +9,4 @@ made read_clock_only pub(crate); rerun gate
 - 2026-12-26T01:37:41Z launcher: no commit for 60 s; 460 s elapsed. Files changed so far: docs/worker-notes/demand-7dac38dc55864320b5eaba89e6aad650.md, src/parse_text.rs, src/relative_span.rs.
 removed EN day-after-tomorrow splice (spec refuses)
 - 2026-12-26T01:39:12Z launcher: no commit for 60 s; 550 s elapsed. Files changed so far: docs/DIFFERENCES.md, docs/worker-notes/demand-7dac38dc55864320b5eaba89e6aad650.md, src/parse_text.rs, src/relative_span.rs, tools/spec-enabled/DL-49.txt.
+- 2026-12-26T01:40:13Z launcher: no commit for 61 s; 612 s elapsed. Files changed so far: docs/DIFFERENCES.md, docs/worker-notes/demand-7dac38dc55864320b5eaba89e6aad650.md, src/parse_text.rs, src/relative_span.rs, tools/spec-enabled/DL-49.txt.
