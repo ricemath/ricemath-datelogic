@@ -649,7 +649,7 @@ impl Interval {
             }
             let moved = f * ratio[i];
             if i == 6 {
-                whole[6] += moved.round() as i64;
+                whole[6] += moved.trunc() as i64;
                 continue;
             }
             let t = target[i];
