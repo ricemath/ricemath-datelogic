@@ -23,7 +23,7 @@ Feature: Dates, times, durations and frequencies written in each supported langu
       | en 3 dies | rejected |
       | fa 3 dies | 2040-02-25 10:20:30 |
       | fa 2 setmanes | 2040-02-14 10:20:30 |
-      | d'aqui a 2 mesos | rejected |
+      | d'aqui a 2 mesos | 2040-04-28 10:20:30 |
 
   Scenario: Catalan times of day
     Given the selected language is "Catalan"
@@ -40,7 +40,7 @@ Feature: Dates, times, durations and frequencies written in each supported langu
       | phrase | value |
       | 3 dies 4 hores | 0:0:0:3:4:0:0 |
       | 2 setmanes | 0:0:2:0:0:0:0 |
-      | 1 any 6 mesos | rejected |
+      | 1 any 6 mesos | 1:6:0:0:0:0:0 |
       | quatre hores trenta minuts | 0:0:0:0:4:30:0 |
       | 45 segons | 0:0:0:0:0:0:45 |
       | fa 5 dies | 0:0:0:-5:0:0:0 |
