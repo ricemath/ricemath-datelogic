@@ -90,6 +90,17 @@ impl Env {
     }
 }
 
+/// What the limits of a listing bound.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Limits {
+    /// The events after the modifiers moved them.
+    Moved,
+    /// Whole periods, before the modifiers; no modifier is set.
+    Periods,
+    /// The events before the modifiers move them.
+    Events,
+}
+
 /// Which day wins when two working days are equally near.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Tie {
@@ -1177,12 +1188,14 @@ impl Frequency {
         high: &Civil,
         anchor: &Civil,
         env: &Env,
-        before_modifiers: bool,
+        limits: Limits,
         pass: &dyn Fn(&Civil) -> Option<Civil>,
     ) -> Result<Vec<Civil>> {
         if self.impossible() {
             return Err(Error::DatesSearchLimit);
         }
+        let before_modifiers = limits != Limits::Moved;
+        let event_bounds = limits == Limits::Events;
         let inside = |e: &Civil| e >= low && e <= high;
         let Some(level) = self.level() else {
             if self.is_fixed_date() {
@@ -1226,7 +1239,7 @@ impl Frequency {
             if before_modifiers {
                 let mut events: Vec<Civil> = events.into_iter().flatten().collect();
                 events.sort_unstable();
-                if self.modifiers.is_empty() || self.sel.iter().any(Sel::has_span) {
+                if !event_bounds || self.sel.iter().any(Sel::has_span) {
                     // A range of positions, or no modifier: the limits select whole periods. A period counts
                     // when it starts no later than the upper limit and its first event is not
                     // before the lower limit.
@@ -2157,7 +2170,11 @@ impl Recurrence {
                 &search_high,
                 &anchor,
                 env,
-                before_modifiers,
+                match (before_modifiers, modifiers.is_empty()) {
+                    (false, _) => Limits::Moved,
+                    (true, true) => Limits::Periods,
+                    (true, false) => Limits::Events,
+                },
                 &pass,
             )
             .map(|mut events| {
