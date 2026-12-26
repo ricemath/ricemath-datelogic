@@ -778,7 +778,11 @@ impl State<'_> {
                 continue;
             }
             // `GMT+5`: an offset written after the name GMT.
-            if i > 0 && chunk.len() > 4 && chunk[..3].eq_ignore_ascii_case("gmt") && signed(&chunk[3..]) {
+            if i > 0
+                && chunk.len() > 4
+                && chunk.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("gmt"))
+                && signed(&chunk[3..])
+            {
                 let tail = &chunk[3..];
                 // One hour digit is allowed here: `GMT+5` is `+05`.
                 let padded = if tail.len() == 2 {
