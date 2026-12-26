@@ -642,6 +642,7 @@ impl Interval {
         };
         let ratio = [12.0, month_days, week_days, day_hours, 60.0, 60.0, 1.0];
         let target = [1, 3, 3, 4, 5, 6, 6];
+        let written_seconds = frac[6];
         for i in 0..7 {
             let f = frac[i];
             if f == 0.0 {
@@ -649,7 +650,13 @@ impl Interval {
             }
             let moved = f * ratio[i];
             if i == 6 {
-                whole[6] += moved.trunc() as i64;
+                // A fraction written on the seconds is cut; a fraction that spilled over from a
+                // larger unit is rounded.
+                whole[6] += if (f - written_seconds).abs() < 1e-12 {
+                    moved.trunc()
+                } else {
+                    moved.round()
+                } as i64;
                 continue;
             }
             let t = target[i];
