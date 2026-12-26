@@ -448,7 +448,6 @@ impl TextSession {
                 parse.mode_word = Some((*name).to_owned());
             }
         }
-        let words = words_of(&self.config);
         // The word `and` only joins the parts of a duration (`2 days and 3 hours`).
         let joined: Vec<&str> = text
             .split_whitespace()
@@ -502,20 +501,10 @@ impl TextSession {
             phrase_of(&self.config, &own, text, PhraseKind::Date)?
         };
         let day = |t: &str| parse_instant(t, ctx, &own, &Options::default()).ok();
-        let now = day("now")?.fields;
         let low = day(start)?.fields;
         let high = day(end)?.fields;
         let _ = base;
-        let env = Env {
-            rules: WeekRules::default(),
-            now,
-            range: RepeatRange::None,
-            zone: None,
-            work_week: Env::MONDAY_TO_FRIDAY,
-            tomorrow_first: true,
-            holidays: None,
-            search_limit: 100,
-        };
+        let env = self.env();
         let mut recurrence = Recurrence::new();
         recurrence
             .set_frequency_words(&english, &env, &words)

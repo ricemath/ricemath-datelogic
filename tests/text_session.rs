@@ -53,7 +53,7 @@ fn repeat_with_a_bad_phrase_or_limit_gives_no_dates_and_no_panic() {
         ("every day", "", ""),
     ] {
         assert!(
-            session.repeat(text, low, high).is_none(),
+            session.repeat(text, low, low, high).is_none(),
             "{text:?} {low:?}"
         );
     }
@@ -62,7 +62,7 @@ fn repeat_with_a_bad_phrase_or_limit_gives_no_dates_and_no_panic() {
 #[test]
 fn repeat_lists_the_dates_of_an_english_phrase() {
     let session = TextSession::new();
-    let dates = session.repeat("every 3 days", "2041-10-28", "2041-11-05");
+    let dates = session.repeat("every 3 days", "2041-10-28", "2041-10-28", "2041-11-05");
     assert_eq!(
         dates,
         Some(vec![
