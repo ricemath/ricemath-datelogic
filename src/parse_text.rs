@@ -1705,22 +1705,36 @@ impl State<'_> {
         Err(first_error.unwrap_or(Error::ParseUnrecognized))
     }
 
+    /// A holiday name, alone or with a four-digit year before or after it. The name must match
+    /// letter for letter; the date is the day that the holiday has in that year (the year of
+    /// today without a year in the text), so a rule such as `last Monday in May` or a
+    /// recurrence of the holiday list gives the date of the named year.
     fn holiday(&self, text: &str) -> Result<Option<Part>> {
-        let lower = text.to_lowercase();
-        for (date, name) in self.ctx.holidays() {
-            let name = name.trim().to_lowercase();
+        let env = crate::recurrence::Env {
+            rules: crate::week::WeekRules::default(),
+            now: self.now_local,
+            range: crate::settings::RepeatRange::None,
+            zone: None,
+            work_week: crate::recurrence::Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let mut calendar: Option<crate::business::Calendar> = None;
+        for (_, name) in self.ctx.holidays() {
+            let name = name.trim();
             if name.is_empty() {
                 continue;
             }
-            let year = if lower == name {
+            let year = if text == name {
                 None
-            } else if let Some(y) = lower.strip_suffix(&format!(" {name}")) {
+            } else if let Some(y) = text.strip_suffix(&format!(" {name}")) {
                 if digits(y) && y.len() == 4 {
                     Some(number(y))
                 } else {
                     continue;
                 }
-            } else if let Some(y) = lower.strip_prefix(&format!("{name} ")) {
+            } else if let Some(y) = text.strip_prefix(&format!("{name} ")) {
                 if digits(y) && y.len() == 4 {
                     Some(number(y))
                 } else {
@@ -1729,23 +1743,28 @@ impl State<'_> {
             } else {
                 continue;
             };
-            let found = parse_date_text_with(date, self.today(), self.ctx, self.words, true)?;
-            let mut day = found.date;
-            // A holiday that is defined for one year is not found in another year.
-            let fixed_year = date
-                .split(|c: char| !c.is_ascii_digit())
-                .any(|p| p.len() == 4);
-            if fixed_year && year.is_some_and(|y| y != day[0]) {
+            if year.is_some_and(|y| !(1..=9999).contains(&y)) {
+                return Err(Error::ParseInvalidDate);
+            }
+            let calendar = calendar.get_or_insert_with(|| {
+                crate::business::Calendar::new(
+                    self.ctx.holidays(),
+                    self.ctx,
+                    self.words,
+                    env.clone(),
+                )
+            });
+            let list = calendar
+                .list(year.unwrap_or(self.now_local[0]))
+                .unwrap_or_default();
+            // A holiday that the year does not have, such as a day of another year, is not found.
+            let Some(day) = list
+                .iter()
+                .find(|d| d.labels.iter().any(|l| l.trim() == name))
+            else {
                 continue;
-            }
-            if let Some(y) = year {
-                day[0] = y;
-                let length = calendar::days_in_month(y, day[1]).map_err(invalid)?;
-                if day[2] > i64::from(length) || !(1..=9999).contains(&y) {
-                    return Err(Error::ParseInvalidDate);
-                }
-            }
-            return Ok(Some(Part::Date(day, false)));
+            };
+            return Ok(Some(Part::Date(day.date, false)));
         }
         Ok(None)
     }

@@ -201,8 +201,16 @@ impl Calendar {
                     .or_else(|| {
                         // A written date that the date-only reader does not know.
                         let found =
-                            parse_instant(text, ctx, words, &crate::parse_text::Options::default())
-                                .ok()?;
+                            parse_instant(
+                                text,
+                                ctx,
+                                words,
+                                &crate::parse_text::Options {
+                                    holidays: true,
+                                    ..Default::default()
+                                },
+                            )
+                            .ok()?;
                         let [y, m, d, ..] = found.fields;
                         Some(Kind::Dated([y, m, d]))
                     })
