@@ -34,6 +34,8 @@ pub enum Read {
 
 /// One text session.
 pub struct TextSession {
+    /// The encoding for bytes: set by `Encoding`, taken away by every setting of `Language`.
+    bytes_encoding: Option<String>,
     config: Config,
     kept: Option<String>,
 }
@@ -138,6 +140,7 @@ impl TextSession {
     /// A session over the default configuration with no kept value.
     pub fn new() -> Self {
         Self {
+            bytes_encoding: None,
             config: Config::default(),
             kept: None,
         }
@@ -152,7 +155,14 @@ impl TextSession {
     ) -> bool {
         let mut report = Report::default();
         self.config.set(name, value, files, &mut report);
-        report.invalid_line.is_none() && report.diagnostics.is_empty()
+        let ok = report.invalid_line.is_none() && report.diagnostics.is_empty();
+        if ok && name.eq_ignore_ascii_case("language") {
+            self.bytes_encoding = None;
+        } else if ok && name.eq_ignore_ascii_case("encoding") {
+            let first = value.split(',').next().unwrap_or("").trim();
+            self.bytes_encoding = (!first.is_empty()).then(|| first.to_string());
+        }
+        ok
     }
 
     /// Apply the lines of a configuration file. `false` when a line gives a diagnostic.
@@ -182,6 +192,38 @@ impl TextSession {
             Ok(parsed) => Self::from_parsed(&parsed),
             Err(error) => Read::Refused(reason(&error)),
         }
+    }
+
+    /// Read date text given as raw bytes. The input encoding is the first part of the setting
+    /// `Encoding`. When it is empty, UTF-8 is tried and then the encodings of the language
+    /// (see `encoding::auto_candidates`). A setting of `Language` takes the named encoding away for bytes, though the setting still shows its name; the first reading that gives a date wins. An unknown
+    /// encoding or bytes that are not valid in it are refused as `unrecognized`.
+    pub fn read_bytes(&self, bytes: &[u8]) -> Read {
+        if let Some(named) = self.bytes_encoding.as_deref() {
+            return match crate::encoding::decode(named, bytes) {
+                Some(text) => self.read(&text, &[]),
+                None => Read::Refused("unrecognized"),
+            };
+        }
+        let language = match self.get("language") {
+            Value::Text(t) => t,
+            _ => String::new(),
+        };
+        let mut first = Read::Refused("unrecognized");
+        let tries = std::iter::once("utf-8")
+            .chain(crate::encoding::auto_candidates(&language).iter().copied());
+        for (i, name) in tries.enumerate() {
+            if let Some(text) = crate::encoding::decode(name, bytes) {
+                let r = self.read(&text, &[]);
+                if matches!(r, Read::Accepted { .. }) {
+                    return r;
+                }
+                if i == 0 {
+                    first = r;
+                }
+            }
+        }
+        first
     }
 
     fn from_parsed(parsed: &Parsed) -> Read {
@@ -310,6 +352,42 @@ impl TextSession {
         Schedule::new(seconds, days).unwrap_or_else(|_| Schedule::standard_week())
     }
 
+    /// List the dates of a repetition text from `start` to `end` (date texts of this session).
+    /// `None` when a limit or the repetition is not read. The words follow the language.
+    pub fn repeat(&self, text: &str, start: &str, end: &str) -> Option<Vec<String>> {
+        use crate::recurrence::{Env, Recurrence, shown as civil_shown};
+        let civil = |t: &str| -> Option<[i64; 6]> {
+            match self.read(t, &[]) {
+                Read::Accepted { value, .. } => {
+                    let nums: Vec<i64> = value
+                        .split(['-', ' ', ':'])
+                        .filter_map(|p| p.parse().ok())
+                        .collect();
+                    <[i64; 6]>::try_from(nums).ok()
+                }
+                Read::Refused(_) => None,
+            }
+        };
+        let (low, high) = (civil(start)?, civil(end)?);
+        let env = Env {
+            rules: crate::week::WeekRules::default(),
+            now: civil("now")?,
+            range: crate::settings::RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let mut recurrence = Recurrence::new();
+        let english = words_of(&self.config).to_english_phrase(text);
+        recurrence
+            .set_frequency_words(&english, &env, &WordTable::english())
+            .ok()?;
+        let dates = recurrence.dates(Some(low), Some(high), false, &env).ok()?;
+        Some(dates.iter().map(civil_shown).collect())
+    }
+
     /// Read a duration: its field text and kind name.
     pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
         let mut parse = ParseOptions::default();
@@ -340,59 +418,6 @@ impl TextSession {
         Some((value.field_text(), value.mode().name()))
     }
 
-    /// The dates of a repeating event between two days, shown as `YYYY-MM-DD hh:mm:ss`. The
-    /// text is a frequency in the selected language. `None` for a text that is not a frequency
-    /// and for a bad day text.
-    pub fn repeat(&self, text: &str, start: &str, end: &str) -> Option<Vec<String>> {
-        let day = |t: &str, last: bool| -> Option<[i64; 6]> {
-            let mut parts = t.trim().split('-');
-            let year: i64 = parts.next()?.parse().ok()?;
-            let month: i64 = parts.next()?.parse().ok()?;
-            let day: i64 = parts.next()?.get(..2)?.parse().ok()?;
-            if parts.next().is_some() || !(1..=9999).contains(&year) {
-                return None;
-            }
-            Some(if last {
-                [year, month, day, 23, 59, 59]
-            } else {
-                [year, month, day, 0, 0, 0]
-            })
-        };
-        let (low, high) = (day(start, false)?, day(end, true)?);
-        let words = words_of(&self.config);
-        let english = if words.extra.vocab.is_some() {
-            words.translate(text, PhraseKind::Date)?
-        } else if words == WordTable::english()
-            || !words.extra.words.is_empty()
-            || !words.extra.date_words.is_empty()
-        {
-            text.to_owned()
-        } else {
-            words.to_english(text, true).ok()?
-        };
-        let table = if words.extra.vocab.is_some() {
-            WordTable::english()
-        } else {
-            words
-        };
-        let env = Env {
-            rules: WeekRules::default(),
-            now: low,
-            range: RepeatRange::None,
-            zone: None,
-            work_week: Env::MONDAY_TO_FRIDAY,
-            tomorrow_first: true,
-            holidays: None,
-            search_limit: 100,
-        };
-        let mut recurrence = Recurrence::new();
-        recurrence
-            .set_frequency_words(&english, &env, &table)
-            .ok()?;
-        let dates = recurrence.dates(Some(low), Some(high), false, &env).ok()?;
-        Some(dates.iter().map(shown_civil).collect())
-    }
-
     /// Write a duration with each pattern; empty texts when the duration is not valid.
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
         let schedule = self.schedule();
@@ -408,6 +433,3 @@ impl TextSession {
     }
 }
 
-fn shown_civil(c: &[i64; 6]) -> String {
-    shown(*c)
-}

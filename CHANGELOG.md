@@ -40,3 +40,5 @@ API.
   `docs/language-surface.md` and its check tool.
 - DL-58: `edge.session` adapter operation for the family `edge-calendar`; library module
   `edge_calendar`; a strict weekday seek never keeps the present day.
+
+- DL-52: bytes are read under named encodings and under the encodings a language tries by itself; a bare weekday is that day in the current week; text sessions list repetitions and give the duration mode; fixed a panic on a 16-byte chunk with multi-byte letters.

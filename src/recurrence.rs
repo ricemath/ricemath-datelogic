@@ -1315,6 +1315,10 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
             (daily(1), year_tail(rest, now_year)?)
         }
         ["every", "day", rest @ ..] => (daily(1), year_tail(rest, now_year)?),
+        ["every", ord, "day", rest @ ..] if ordinal_word(ord).is_some_and(|n| n > 1) => (
+            daily(ordinal_word(ord).ok_or(bad)?),
+            year_tail(rest, now_year)?,
+        ),
         ["every", n, "day" | "days", rest @ ..] => {
             (daily(count_word(n).ok_or(bad)?), year_tail(rest, now_year)?)
         }
