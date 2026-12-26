@@ -107,6 +107,28 @@ fn plain_name(name: &str) -> bool {
 /// - Sources: none needed; see the method section.
 /// - Gap: data comes from the IANA tz database through the generator; the database documentation was not read for this entry
 pub fn load_zone(name: &str) -> Result<ZoneData> {
+    load_zone_shared(name).map(|data| (*data).clone())
+}
+
+thread_local! {
+    static ZONE_CACHE: std::cell::RefCell<std::collections::HashMap<String, std::rc::Rc<ZoneData>>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// The data of a zone, read one time for each thread and shared after that.
+///
+/// # Errors
+/// The errors of [`load_zone`].
+pub fn load_zone_shared(name: &str) -> Result<std::rc::Rc<ZoneData>> {
+    if let Some(found) = ZONE_CACHE.with(|c| c.borrow().get(name).cloned()) {
+        return Ok(found);
+    }
+    let data = std::rc::Rc::new(load_zone_uncached(name)?);
+    ZONE_CACHE.with(|c| c.borrow_mut().insert(name.to_string(), data.clone()));
+    Ok(data)
+}
+
+fn load_zone_uncached(name: &str) -> Result<ZoneData> {
     if !plain_name(name) {
         return Err(Error::ParseUnknownZone);
     }

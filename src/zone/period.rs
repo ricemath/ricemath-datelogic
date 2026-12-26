@@ -554,7 +554,7 @@ pub fn period_at_utc(zone: &str, utc: i64) -> Result<Option<Period>> {
 /// - Sources: none needed; see the method section.
 /// - Gap: period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
 pub fn period_at_wall(zone: &str, wall: i64, prefer_dst: bool) -> Result<Option<Period>> {
-    let data = load_zone(zone)?;
+    let data = crate::zone::data::load_zone_shared(zone)?;
     let window = 2 * 86_400;
     let found: Vec<Period> = periods_overlapping(&data, wall - window, wall + window)
         .into_iter()

@@ -473,11 +473,21 @@ impl Calendar {
     /// - Method: `docs/methods/business.md#calendar-labels_on` (definition).
     /// - Sources: none needed; see the method section.
     pub fn labels_on(&self, date: [i64; 3]) -> Vec<String> {
-        self.list(date[0])
-            .ok()
-            .and_then(|days| days.into_iter().find(|d| d.date == date))
-            .map(|d| d.labels)
-            .unwrap_or_default()
+        self.with_labels(date, <[String]>::to_vec).unwrap_or_default()
+    }
+
+    /// Runs `f` on the labels of a day, read from the stored list of the year without a copy.
+    fn with_labels<T>(&self, date: [i64; 3], f: impl FnOnce(&[String]) -> T) -> Option<T> {
+        {
+            let cache = self.cache.borrow();
+            if let Some((_, days)) = cache.iter().find(|(y, _)| *y == date[0]) {
+                return days.iter().find(|d| d.date == date).map(|d| f(&d.labels));
+            }
+        }
+        self.list(date[0]).ok()?;
+        let cache = self.cache.borrow();
+        let (_, days) = cache.iter().find(|(y, _)| *y == date[0])?;
+        days.iter().find(|d| d.date == date).map(|d| f(&d.labels))
     }
 
     /// Whether a day is a working day: a day of the work week without a holiday.
@@ -487,7 +497,7 @@ impl Calendar {
     /// - Method: `docs/methods/business.md#calendar-is_working_day` (definition).
     /// - Sources: none needed; see the method section.
     pub fn is_working_day(&self, date: [i64; 3]) -> bool {
-        self.weekday_working(date) && self.labels_on(date).is_empty()
+        self.weekday_working(date) && self.with_labels(date, <[String]>::is_empty) != Some(false)
     }
 
     /// Whether a moment is a working moment: a working day and, with `check_time`, a time inside

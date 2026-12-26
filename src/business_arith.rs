@@ -16,6 +16,10 @@ use crate::value::Instant;
 /// The most days that a search for a working day or a walk in working time looks at.
 const LIMIT_DAYS: i64 = 400_000;
 
+/// The most years in a row without a working day that a search for ONE working day passes.
+pub const NO_WORKING_YEARS: i64 = 30;
+const NO_WORKING_DAYS: i64 = NO_WORKING_YEARS * 366;
+
 fn date_of(number: i64) -> Result<[i64; 3]> {
     let seconds = number
         .checked_mul(86_400)
@@ -29,14 +33,26 @@ fn working(cal: &Calendar, number: i64) -> Result<bool> {
 }
 
 /// The nearest working day after (`step` 1) or before (`step` -1) a day number.
-fn next_working(cal: &Calendar, mut number: i64, step: i64) -> Result<i64> {
-    for _ in 0..LIMIT_DAYS {
+fn next_working(cal: &Calendar, number: i64, step: i64) -> Result<i64> {
+    search_working(cal, number, step).0
+}
+
+/// The search of [`next_working`], with the number of days that it asked about.
+///
+/// A search that finds no working day in [`NO_WORKING_YEARS`] years ends with the error.
+#[doc(hidden)]
+pub fn search_working(cal: &Calendar, mut number: i64, step: i64) -> (Result<i64>, i64) {
+    let mut asked = 0;
+    while asked < NO_WORKING_DAYS {
         number += step;
-        if working(cal, number)? {
-            return Ok(number);
+        asked += 1;
+        match working(cal, number) {
+            Ok(true) => return (Ok(number), asked),
+            Ok(false) => {}
+            Err(e) => return (Err(e), asked),
         }
     }
-    Err(Error::SetInvalidArguments)
+    (Err(Error::SetInvalidArguments), asked)
 }
 
 fn instant_at(number: i64, second: i64) -> Result<Instant> {
@@ -224,7 +240,7 @@ pub fn invert_business_in(
             candidates = vec![moved];
             let mut day = calendar_date.epoch_seconds().div_euclid(86_400);
             let mut found = None;
-            for _ in 0..LIMIT_DAYS {
+            for _ in 0..NO_WORKING_DAYS {
                 if working(cal, day)? {
                     found = Some(day);
                     break;
