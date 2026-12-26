@@ -592,7 +592,7 @@ public final class Datelogic {
      */
     public static List<DateTime> recurrenceRecurrenceDates(Recurrence handle, Settings settings, DateTime now, DateTime low, DateTime high) {
         final Object[] r = Native.call("recurrence_recurrence_dates", handle, settings, now, low, high);
-        return (List<DateTime>) r[0];
+        return Native.dateTimes(r[0]);
     }
 
     /**

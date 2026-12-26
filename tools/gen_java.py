@@ -78,6 +78,8 @@ def method(fname, raw, spec, params):
         ret = out_type(*outs[0])[0]
         box = out_type(*outs[0])[1]
         cast, doc_ret = f"({box}) r[0]", f"the output {{@code {outs[0][1]}}}"
+        if box.startswith("List"):
+            cast = "Native.dateTimes(r[0])"
     else:
         ret = pascal(fname) + "Result"
         comps = [f"{out_type(k, n)[0]} {field(n)}" for k, n in outs]
