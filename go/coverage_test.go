@@ -58,6 +58,7 @@ func TestLanguageSurfaceCoverage(t *testing.T) {
 		path := strings.Split(m[1], "::")
 		name := pascal(path[len(path)-1])
 		pats := []string{"func " + name + "(", ") " + name + "("}
+		pats = append(pats, "func "+pascal(path[0])+name+"(")
 		if len(path) == 3 {
 			pats = append(pats, "func "+path[1]+name+"(")
 		}
