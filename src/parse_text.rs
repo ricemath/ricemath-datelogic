@@ -755,7 +755,7 @@ impl State<'_> {
         if digits(chunk) && chunk.len() == 14 {
             return (chunk[..8].to_owned(), clock_of(&chunk[8..], false));
         }
-        if chunk.len() == 16 && chunk.get(..10).is_some_and(digits) && chunk.get(10..).is_some_and(|r| r.starts_with(':') {
+        if chunk.len() == 16 && chunk.get(..10).is_some_and(digits) && chunk.get(10..).is_some_and(|r| r.starts_with(':')) {
             if let Some(t) = clock_of(&chunk[8..], false) {
                 return (chunk[..8].to_owned(), Some(t));
             }
