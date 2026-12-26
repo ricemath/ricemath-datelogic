@@ -4,15 +4,19 @@
 //! of the session protocol. No method panics: a bad input gives a refusal or an error value.
 //! Decision: a date text that cannot be read gives empty texts when it is written.
 
+use crate::arithmetic::{add_interval_in_zone, instant_of_wall, wall_of};
+use crate::business::Calendar;
+use crate::business_arith::add_business_in;
 use crate::config::{Config, FileError, Report, Value};
 use crate::error::Error;
 use crate::format::{Moment, render};
-use crate::interval::{Interval, ParseOptions, Schedule};
+use crate::interval::{Interval, Mode, ParseOptions, Schedule};
 use crate::language::{PhraseKind, WordTable};
 use crate::parse_text::{Options, Parsed, Zone, parse_instant, read_clock_only};
 use crate::pattern::{Failure, parse_with_pattern};
 use crate::recurrence::{Env, Recurrence};
 use crate::settings::RepeatRange;
+use crate::value::Instant;
 use crate::week::WeekRules;
 use crate::zone::period::{fields_of, period_at_utc};
 
@@ -593,5 +597,110 @@ impl TextSession {
             )
             .ok()?;
         Some(dates.iter().map(crate::recurrence::shown).collect())
+    }
+
+    /// The environment of recurrences and of the business calendar: the settings of the
+    /// configuration (work week, week rules, clock, zone).
+    fn env(&self) -> Env {
+        let ctx = self.config.context();
+        let rule = crate::week::WeekOneRule::parse(
+            &self.config.get_text("weekonerule").unwrap_or_default(),
+        )
+        .unwrap_or(crate::week::WeekOneRule::January(4));
+        let rules = WeekRules::new(i64::from(ctx.first_weekday()), rule).unwrap_or_default();
+        let now = match ctx.clock() {
+            crate::settings::Clock::Fixed(c) | crate::settings::Clock::Running(c) => {
+                c.fields.map(i64::from)
+            }
+            _ => [2040, 2, 28, 10, 20, 30],
+        };
+        Env {
+            rules,
+            now,
+            range: RepeatRange::None,
+            zone: ctx.zone().map(str::to_owned),
+            work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: ctx.nearest_prefers_later(),
+            holidays: None,
+            search_limit: 100,
+        }
+    }
+
+    /// The business calendar of the settings and the holidays now in force.
+    fn calendar(&self) -> Calendar {
+        let ctx = self.config.context();
+        Calendar::new(
+            ctx.holidays(),
+            ctx,
+            &words_of(&self.config),
+            self.env(),
+        )
+    }
+
+    /// Add a duration text to a date text; the sum is a read record. A business duration moves
+    /// in working time under the settings of the moment of the call.
+    ///
+    /// Decision: a date or duration that cannot be read, or a sum that no working time reaches,
+    /// is refused with the reason `failure`; a date that cannot be read gives its own reason.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#shift` (definition).
+    /// - Sources: none needed; see the method section.
+    pub fn shift(&self, date: &str, amount: &str) -> Read {
+        let ctx = self.config.context();
+        let own = words_of(&self.config);
+        let Some((text, words)) = phrase_of(&self.config, &own, date, PhraseKind::Date) else {
+            return Read::Refused("unrecognized");
+        };
+        let parsed = match parse_instant(&text, ctx, &words, &Options::default()) {
+            Ok(parsed) => parsed,
+            Err(error) => return Read::Refused(reason(&error)),
+        };
+        let schedule = self.schedule();
+        let Some(interval) = phrase_of(&self.config, &own, amount, PhraseKind::Duration)
+            .and_then(|(text, words)| {
+                Interval::parse_words(&text, &ParseOptions::default(), &schedule, &words).ok()
+            })
+        else {
+            return Read::Refused("failure");
+        };
+        let zone = ctx.zone().unwrap_or("Etc/UTC");
+        let calendar = self.calendar();
+        let moved = Instant::from_epoch_seconds(parsed.utc).and_then(|start| {
+            if interval.mode() == Mode::Business {
+                let wall = wall_of(zone, start)?;
+                let day_start = calendar.hours().0;
+                let moved = add_business_in(&calendar, wall, &interval, false, day_start, &schedule)?;
+                instant_of_wall(zone, moved, true, false)
+            } else {
+                add_interval_in_zone(zone, start, &interval, false)
+            }
+        });
+        let Ok(end) = moved else {
+            return Read::Refused("failure");
+        };
+        match wall_of(zone, end) {
+            Ok(wall) => self.read(&shown(fields_of(wall.epoch_seconds())), &[]),
+            Err(_) => Read::Refused("failure"),
+        }
+    }
+
+    /// Whether a date text is a working moment (`with_clock`) or a working day (otherwise)
+    /// under the working week, the working hours and the holidays now in force. `None` when
+    /// the date cannot be read or the calendar cannot answer.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#working` (definition).
+    /// - Sources: none needed; see the method section.
+    pub fn working(&self, date: &str, with_clock: bool) -> Option<bool> {
+        let ctx = self.config.context();
+        let own = words_of(&self.config);
+        let (text, words) = phrase_of(&self.config, &own, date, PhraseKind::Date)?;
+        let parsed = parse_instant(&text, ctx, &words, &Options::default()).ok()?;
+        self.calendar()
+            .is_working_moment(parsed.fields, with_clock)
+            .ok()
     }
 }
