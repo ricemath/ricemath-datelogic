@@ -3,3 +3,4 @@ Start: read AGENTS.md, run tools/spec_enabled.sh DL-49, fix failures in src/.
 - 2026-12-26T00:55:08Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-aac3a1065bf4487f91e6012dfbddeaeb.md.
 Found 59 failing: ABBR, EPOCH, OFFSET, RELBUS, RELDST. Fixing in src/.
 - 2026-12-26T00:56:39Z launcher: no commit for 60 s; 242 s elapsed. Files changed so far: docs/worker-notes/demand-aac3a1065bf4487f91e6012dfbddeaeb.md, tools/q.py.
+Real failures: 169 (tail -60 hid them). Main cause so far: value for explicit zone should be civil time of text, universal=UTC; investigating edge_session.rs shown_value
