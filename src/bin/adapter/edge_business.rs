@@ -16,9 +16,6 @@ use ricemath_datelogic::edge_calendar as edge;
 use ricemath_datelogic::events::EventSet;
 use ricemath_datelogic::interval::{Interval, Mode, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
-use ricemath_datelogic::parse_text::{Options, parse_instant};
-use ricemath_datelogic::recurrence::Env;
-use ricemath_datelogic::settings::RepeatRange;
 use ricemath_datelogic::value::Instant;
 
 fn names_text(names: &[String]) -> String {
@@ -73,23 +70,6 @@ impl State {
         }
         let t = ctx.business_day().0;
         i64::from(t.hour) * 3600 + i64::from(t.minute) * 60 + i64::from(t.second)
-    }
-
-    fn env(&self) -> Env {
-        let words = WordTable::english();
-        let now = parse_instant("now", self.config.context(), &words, &Options::default())
-            .ok()
-            .map_or([2040, 2, 28, 10, 20, 30], |p| p.fields);
-        Env {
-            rules: super::rules_of(&self.config),
-            now,
-            range: RepeatRange::None,
-            zone: None,
-            work_week: Env::MONDAY_TO_FRIDAY,
-            tomorrow_first: true,
-            holidays: None,
-            search_limit: 100,
-        }
     }
 
     fn calendar(&self) -> Calendar {
