@@ -7,7 +7,6 @@ converts its arguments, calls the C function of the same name and converts the r
 --check fails when a written file is not equal to the generated text.
 """
 
-import pathlib
 import re
 import sys
 
@@ -56,7 +55,7 @@ def out_type(kind, name):
 
 
 def field(name):
-    return "value" if name == "out" else camel(name[4:] if name.startswith("out_") else name)
+    return "value" if name == "out" else camel(name.removeprefix("out_"))
 
 
 def method(fname, raw, spec, params):
@@ -92,7 +91,7 @@ def method(fname, raw, spec, params):
         text = f'        final Object[] r = Native.call("{fname}"' + "".join(f", {a}" for a in args) + ");\n"
         return text + (f"        return {cast};\n" if cast else "")
     head = f"    /**\n     * Calls the C function {{@code rm_datelogic_{fname}}}.\n     *\n"
-    tail = ("     * @return " + doc_ret + "\n" if cast else "") + "     */\n"
+    tail = ("     * @return " + doc_ret + "\n" if doc_ret else "") + "     */\n"
     out = head + "\n".join(doc_args) + ("\n" if doc_args else "") + tail
     out += f"    public static {ret} {mname}({', '.join(sig_args)}) {{\n{body(call_args)}    }}\n"
     clocks = [n for k, n in ins if k == "dt_in" and n in ("now", "today")]
