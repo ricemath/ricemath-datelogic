@@ -425,7 +425,7 @@ impl State {
                     recurrence = Recurrence::new();
                     let rule = str_of(action, "rule")?;
                     // A refusal is kept in the recurrence and shows when it is used.
-                    let _ = recurrence.set_frequency(rule, &env);
+                    let refusal = recurrence.set_frequency(rule, &env).err();
                     if let Some(adjust) = optional("adjust") {
                         let _ = recurrence.set_modifiers(&[adjust.to_owned()]);
                     }
@@ -444,7 +444,10 @@ impl State {
                             };
                         }
                     }
-                    Ok(value(text(&recurrence.frequency_text())))
+                    match refusal {
+                        Some(e) => Err(e),
+                        None => Ok(value(text(&recurrence.frequency_text()))),
+                    }
                 }
                 "change recurrence" => {
                     let new = str_of(action, "value")?;
