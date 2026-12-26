@@ -748,9 +748,7 @@ impl TextSession {
         let _ = base;
         let env = self.env();
         let mut recurrence = Recurrence::new();
-        recurrence
-            .set_frequency_words(english, &env, words)
-            .ok()?;
+        recurrence.set_frequency_words(english, &env, words).ok()?;
         let dates = match recurrence.dates(
             low,
             high.map(|h| [h[0], h[1], h[2], 23, 59, 59]),
