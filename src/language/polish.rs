@@ -33,7 +33,7 @@ pub fn table() -> WordTable {
         ],
         extra: Extra {
             yesterday: "wczoraj",
-            today: "dzisiaj",
+            today: "dzisaj",
             tomorrow: "jutro",
             day_after_tomorrow: "pojutrze",
             day_before_yesterday: "przedwczoraj",
