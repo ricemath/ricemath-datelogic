@@ -579,10 +579,12 @@ impl ZoneNames {
                     .unwrap_or(WELL_KNOWN.len());
                 // A zone that still uses the type today comes before a zone that only did.
                 let seq: Vec<_> = type_sequence(z).collect();
+                // A footer with rules means the zone still changes between two types.
+                let live = z.footer.as_deref().is_some_and(|f| f.contains(','));
                 let today = seq
                     .iter()
                     .rev()
-                    .take(2)
+                    .take(if live { 2 } else { 1 })
                     .any(|t| select(t.utoff, t.is_dst, &t.abbr));
                 list.push((usize::from(!today), well_known, usize::MAX - count, &z.name));
             }
