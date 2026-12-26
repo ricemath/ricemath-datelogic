@@ -23,6 +23,7 @@ static VOCAB: Vocab = Vocab {
         ("alaltăieri", "ereyesterday"),
         ("alaltaieri", "ereyesterday"),
         ("ultima", "last"),
+        ("prima", "first"),
         ("următoarea", "next"),
         ("urmatoarea", "next"),
         ("astazi", "today"),

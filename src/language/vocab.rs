@@ -106,6 +106,11 @@ impl WordTable {
                     i += 1;
                     continue;
                 }
+                // `2 días y 3 horas` is `2 days 3 hours` in a duration.
+                if word == "and" && kind == PhraseKind::Duration {
+                    i += 1;
+                    continue;
+                }
                 if !word.is_empty() {
                     out.push(word.to_owned());
                 }
