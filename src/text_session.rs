@@ -353,7 +353,24 @@ impl TextSession {
     /// `None` when a limit or the repetition is not read. The words follow the language.
     pub fn repeat(&self, text: &str, start: &str, end: &str) -> Option<Vec<String>> {
         use crate::recurrence::{Env, Recurrence, shown as civil_shown};
-        let civil = |t: &str| -> Option<[i64; 6]> {
+        // A plain day (`YYYY-MM-DD`) is read first; other texts go through the session reader.
+        let civil = |t: &str, last: bool| -> Option<[i64; 6]> {
+            let mut parts = t.trim().split('-');
+            if let (Some(y), Some(m), Some(d), None) =
+                (parts.next(), parts.next(), parts.next(), parts.next())
+                && let (Ok(year), Ok(month), Some(Ok(day))) = (
+                    y.parse::<i64>(),
+                    m.parse::<i64>(),
+                    d.get(..2).map(str::parse::<i64>),
+                )
+                && (1..=9999).contains(&year)
+            {
+                return Some(if last {
+                    [year, month, day, 23, 59, 59]
+                } else {
+                    [year, month, day, 0, 0, 0]
+                });
+            }
             match self.read(t, &[]) {
                 Read::Accepted { value, .. } => {
                     let nums: Vec<i64> = value
@@ -365,10 +382,10 @@ impl TextSession {
                 Read::Refused(_) => None,
             }
         };
-        let (low, high) = (civil(start)?, civil(end)?);
+        let (low, high) = (civil(start, false)?, civil(end, true)?);
         let env = Env {
             rules: crate::week::WeekRules::default(),
-            now: civil("now")?,
+            now: low,
             range: crate::settings::RepeatRange::None,
             zone: None,
             work_week: Env::MONDAY_TO_FRIDAY,
