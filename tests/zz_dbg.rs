@@ -9,5 +9,5 @@ fn catalan_repetition_lists_its_dates() {
     assert!(s.set("FixedClock", "2041-10-17-09:00:00,Etc/UTC", &nf));
     assert!(s.set("Language", "Catalan", &nf));
     let got = s.repeat("cada dia", "2041-10-30", "2041-10-30", "2041-11-02");
-    assert_eq!(got.map(|v| v.len()), Some(4));
+    assert_eq!(got.map(|v| v.len()), Ok(4));
 }
