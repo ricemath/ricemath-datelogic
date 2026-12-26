@@ -44,8 +44,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: calendar_is_leap_year'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: calendar_is_leap_year'
     failed = failed + 1
   end if
   ok = .false.
@@ -67,8 +67,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: calendar_days_in_year'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: calendar_days_in_year'
     failed = failed + 1
   end if
   ok = .false.
@@ -90,7 +90,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: calendar_days_in_month'
     failed = failed + 1
   end if
@@ -113,7 +113,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: calendar_day_number'
     failed = failed + 1
   end if
@@ -136,8 +136,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: calendar_date_of_day_number'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: calendar_date_of_day_number'
     failed = failed + 1
   end if
   ok = .false.
@@ -159,8 +159,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: calendar_days_in_all_months'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: calendar_days_in_all_months'
     failed = failed + 1
   end if
   ok = .false.
@@ -182,7 +182,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: calendar_expand_short_year'
     failed = failed + 1
   end if
@@ -206,7 +206,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: calendar_date_of_ordinal'
     failed = failed + 1
   end if
@@ -230,7 +230,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: calendar_nth_weekday'
     failed = failed + 1
   end if
@@ -253,7 +253,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: calendar_weekday'
     failed = failed + 1
   end if
@@ -276,7 +276,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: calendar_epoch_seconds'
     failed = failed + 1
   end if
@@ -299,8 +299,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: calendar_civil_from_epoch'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: calendar_civil_from_epoch'
     failed = failed + 1
   end if
   ok = .false.
@@ -322,8 +322,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: calendar_is_valid_date_time'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: calendar_is_valid_date_time'
     failed = failed + 1
   end if
   ok = .false.
@@ -345,8 +345,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: calendar_is_valid_clock'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: calendar_is_valid_clock'
     failed = failed + 1
   end if
   ok = .false.
@@ -368,7 +368,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: calendar_day_of_year'
     failed = failed + 1
   end if
@@ -391,7 +391,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: compare_compare_fields'
     failed = failed + 1
   end if
@@ -415,7 +415,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: week_weeks_in_year'
     failed = failed + 1
   end if
@@ -440,7 +440,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: week_week_pair'
     failed = failed + 1
   end if
@@ -464,7 +464,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: week_week_start'
     failed = failed + 1
   end if
@@ -487,7 +487,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: arithmetic_add_fields'
     failed = failed + 1
   end if
@@ -510,7 +510,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: instant_parse_shown_utc'
     failed = failed + 1
   end if
@@ -533,7 +533,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: instant_format_shown_utc'
     failed = failed + 1
   end if
@@ -555,7 +555,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: settings_set_language'
     failed = failed + 1
   end if
@@ -577,7 +577,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: settings_set_date_order'
     failed = failed + 1
   end if
@@ -599,7 +599,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: settings_context_add_holiday'
     failed = failed + 1
   end if
@@ -621,7 +621,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: settings_set_working_day'
     failed = failed + 1
   end if
@@ -644,7 +644,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: parse_parse_date_text'
     failed = failed + 1
   end if
@@ -667,7 +667,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: format_render'
     failed = failed + 1
   end if
@@ -690,7 +690,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: working_step'
     failed = failed + 1
   end if
@@ -712,7 +712,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_recurrence_set_frequency'
     failed = failed + 1
   end if
@@ -734,7 +734,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_set_anchor'
     failed = failed + 1
   end if
@@ -756,7 +756,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_set_lower'
     failed = failed + 1
   end if
@@ -778,7 +778,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_set_upper'
     failed = failed + 1
   end if
@@ -801,7 +801,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_recurrence_dates'
     failed = failed + 1
   end if
@@ -824,7 +824,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: working_is_working_time'
     failed = failed + 1
   end if
@@ -847,7 +847,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: working_nearest'
     failed = failed + 1
   end if
@@ -871,7 +871,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_arith_add_business_in'
     failed = failed + 1
   end if
@@ -895,7 +895,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_arith_invert_business_in'
     failed = failed + 1
   end if
@@ -918,7 +918,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: edge_calendar_civil_fields'
     failed = failed + 1
   end if
@@ -941,7 +941,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: edge_calendar_weekday_name'
     failed = failed + 1
   end if
@@ -964,7 +964,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: edge_calendar_weekday_number'
     failed = failed + 1
   end if
@@ -987,8 +987,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: edge_calendar_shown'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: edge_calendar_shown'
     failed = failed + 1
   end if
   ok = .false.
@@ -1013,8 +1013,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: edge_calendar_ordinal_date'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: edge_calendar_ordinal_date'
     failed = failed + 1
   end if
   ok = .false.
@@ -1037,8 +1037,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: edge_calendar_numbered_day'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: edge_calendar_numbered_day'
     failed = failed + 1
   end if
   ok = .false.
@@ -1061,7 +1061,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: edge_calendar_numbered_weekday'
     failed = failed + 1
   end if
@@ -1085,7 +1085,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: edge_calendar_week_text'
     failed = failed + 1
   end if
@@ -1109,7 +1109,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: edge_calendar_week_start_fields'
     failed = failed + 1
   end if
@@ -1133,7 +1133,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: week_weekonerule_parse'
     failed = failed + 1
   end if
@@ -1157,7 +1157,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: week_weekrules_week_year_start_number'
     failed = failed + 1
   end if
@@ -1181,7 +1181,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: week_weekrules_week_year_start'
     failed = failed + 1
   end if
@@ -1205,7 +1205,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: week_weekrules_week_in_calendar_year'
     failed = failed + 1
   end if
@@ -1229,7 +1229,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: arithmetic_add_interval'
     failed = failed + 1
   end if
@@ -1253,7 +1253,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: arithmetic_invert_interval'
     failed = failed + 1
   end if
@@ -1277,7 +1277,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: arithmetic_add_business'
     failed = failed + 1
   end if
@@ -1301,7 +1301,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: arithmetic_invert_business'
     failed = failed + 1
   end if
@@ -1324,8 +1324,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: arithmetic_calcmode_from_name'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: arithmetic_calcmode_from_name'
     failed = failed + 1
   end if
   ok = .false.
@@ -1349,7 +1349,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: arithmetic_difference'
     failed = failed + 1
   end if
@@ -1371,7 +1371,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: arithmetic_check_size'
     failed = failed + 1
   end if
@@ -1395,7 +1395,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: arithmetic_range_interrupts'
     failed = failed + 1
   end if
@@ -1418,7 +1418,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: arithmetic_civil'
     failed = failed + 1
   end if
@@ -1442,7 +1442,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: compare_compare_durations'
     failed = failed + 1
   end if
@@ -1465,7 +1465,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: compare_compare_texts'
     failed = failed + 1
   end if
@@ -1488,8 +1488,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: interval_calc_from_name'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: interval_calc_from_name'
     failed = failed + 1
   end if
   ok = .false.
@@ -1511,7 +1511,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_mode_name'
     failed = failed + 1
   end if
@@ -1534,7 +1534,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_kind_name'
     failed = failed + 1
   end if
@@ -1557,8 +1557,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: interval_kind_from_name'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: interval_kind_from_name'
     failed = failed + 1
   end if
   ok = .false.
@@ -1581,7 +1581,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_field_text'
     failed = failed + 1
   end if
@@ -1605,7 +1605,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_text'
     failed = failed + 1
   end if
@@ -1629,7 +1629,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_text_carry'
     failed = failed + 1
   end if
@@ -1653,7 +1653,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_normalized'
     failed = failed + 1
   end if
@@ -1677,7 +1677,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_length_seconds'
     failed = failed + 1
   end if
@@ -1702,7 +1702,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_convert'
     failed = failed + 1
   end if
@@ -1726,7 +1726,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_combine'
     failed = failed + 1
   end if
@@ -1750,7 +1750,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_compare'
     failed = failed + 1
   end if
@@ -1774,7 +1774,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_render'
     failed = failed + 1
   end if
@@ -1798,7 +1798,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_render_with'
     failed = failed + 1
   end if
@@ -1824,7 +1824,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_parse'
     failed = failed + 1
   end if
@@ -1850,7 +1850,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: interval_interval_parse_words'
     failed = failed + 1
   end if
@@ -1873,7 +1873,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_from_civil'
     failed = failed + 1
   end if
@@ -1896,7 +1896,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_from_utc'
     failed = failed + 1
   end if
@@ -1919,7 +1919,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_in_zone'
     failed = failed + 1
   end if
@@ -1942,7 +1942,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_with_field'
     failed = failed + 1
   end if
@@ -1965,7 +1965,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_with_field_text'
     failed = failed + 1
   end if
@@ -1988,7 +1988,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_zone'
     failed = failed + 1
   end if
@@ -2011,7 +2011,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_compact'
     failed = failed + 1
   end if
@@ -2034,7 +2034,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_fields'
     failed = failed + 1
   end if
@@ -2057,7 +2057,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_utc_fields'
     failed = failed + 1
   end if
@@ -2080,7 +2080,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_epoch_seconds'
     failed = failed + 1
   end if
@@ -2103,7 +2103,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: date_set_datevalue_fields_in'
     failed = failed + 1
   end if
@@ -2126,7 +2126,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_new'
     failed = failed + 1
   end if
@@ -2150,7 +2150,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_hours'
     failed = failed + 1
   end if
@@ -2173,7 +2173,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_len'
     failed = failed + 1
   end if
@@ -2196,7 +2196,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_is_empty'
     failed = failed + 1
   end if
@@ -2219,7 +2219,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_list'
     failed = failed + 1
   end if
@@ -2242,7 +2242,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_labels_on'
     failed = failed + 1
   end if
@@ -2265,7 +2265,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_is_working_day'
     failed = failed + 1
   end if
@@ -2288,7 +2288,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_is_working_moment'
     failed = failed + 1
   end if
@@ -2311,7 +2311,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_next'
     failed = failed + 1
   end if
@@ -2334,7 +2334,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_previous'
     failed = failed + 1
   end if
@@ -2357,7 +2357,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: business_calendar_nearest'
     failed = failed + 1
   end if
@@ -2380,7 +2380,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: error_error_from_code'
     failed = failed + 1
   end if
@@ -2403,8 +2403,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: encoding_is_known'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: encoding_is_known'
     failed = failed + 1
   end if
   ok = .false.
@@ -2426,7 +2426,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: encoding_decode'
     failed = failed + 1
   end if
@@ -2449,8 +2449,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: encoding_auto_candidates'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: encoding_auto_candidates'
     failed = failed + 1
   end if
   ok = .false.
@@ -2472,8 +2472,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: language_wordtable_month_of'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: language_wordtable_month_of'
     failed = failed + 1
   end if
   ok = .false.
@@ -2495,8 +2495,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: language_wordtable_weekday_of'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: language_wordtable_weekday_of'
     failed = failed + 1
   end if
   ok = .false.
@@ -2518,8 +2518,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: language_wordtable_ordinal'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: language_wordtable_ordinal'
     failed = failed + 1
   end if
   ok = .false.
@@ -2541,8 +2541,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: language_wordtable_to_english'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: language_wordtable_to_english'
     failed = failed + 1
   end if
   ok = .false.
@@ -2564,8 +2564,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: navigation_weekday_from_text'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: navigation_weekday_from_text'
     failed = failed + 1
   end if
   ok = .false.
@@ -2587,7 +2587,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: navigation_utc_seconds'
     failed = failed + 1
   end if
@@ -2610,8 +2610,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: supplied_date_text_flags'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: supplied_date_text_flags'
     failed = failed + 1
   end if
   ok = .false.
@@ -2633,8 +2633,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: supplied_time_text_flags'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: supplied_time_text_flags'
     failed = failed + 1
   end if
   ok = .false.
@@ -2657,7 +2657,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: parse_short_year'
     failed = failed + 1
   end if
@@ -2681,7 +2681,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: parse_parse_iso_date'
     failed = failed + 1
   end if
@@ -2704,7 +2704,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: parse_text_read_time_text'
     failed = failed + 1
   end if
@@ -2728,7 +2728,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: pattern_parse_with_pattern'
     failed = failed + 1
   end if
@@ -2751,7 +2751,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_recurrence_frequency_text'
     failed = failed + 1
   end if
@@ -2774,7 +2774,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_recurrence_describe'
     failed = failed + 1
   end if
@@ -2797,7 +2797,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_recurrence_modifier_text'
     failed = failed + 1
   end if
@@ -2821,7 +2821,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_recurrence_nth'
     failed = failed + 1
   end if
@@ -2843,7 +2843,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_frequency_parse'
     failed = failed + 1
   end if
@@ -2866,7 +2866,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_frequency_text'
     failed = failed + 1
   end if
@@ -2889,7 +2889,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_frequency_is_fixed_date'
     failed = failed + 1
   end if
@@ -2912,7 +2912,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: recurrence_shown'
     failed = failed + 1
   end if
@@ -2935,7 +2935,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: settings_context_get'
     failed = failed + 1
   end if
@@ -2958,7 +2958,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: settings_context_first_weekday'
     failed = failed + 1
   end if
@@ -2981,7 +2981,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: settings_context_us_order'
     failed = failed + 1
   end if
@@ -3004,7 +3004,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: settings_context_all_hours'
     failed = failed + 1
   end if
@@ -3027,7 +3027,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: settings_context_nearest_prefers_later'
     failed = failed + 1
   end if
@@ -3050,7 +3050,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: zone_events_seconds_of'
     failed = failed + 1
   end if
@@ -3073,8 +3073,8 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
-    print '(a)', 'no error: zone_events_fields_from'
+  if (ok .eqv. .true.) then
+    print '(a)', 'error: zone_events_fields_from'
     failed = failed + 1
   end if
   ok = .false.
@@ -3096,7 +3096,7 @@ program test_errors
     if (ok) exit
   end do
   checked = checked + 1
-  if (.not. ok) then
+  if (ok .eqv. .false.) then
     print '(a)', 'no error: text_session_shown'
     failed = failed + 1
   end if

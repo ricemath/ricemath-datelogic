@@ -26,6 +26,17 @@ RENAME = {"function": "function_name", "kind": "kind_code", "from": "from_value"
 HANDLE_TYPE = {"settings": "rm_settings", "recurrence": "rm_recurrence", "datevalue": "rm_datevalue",
                "business_calendar": "rm_business_calendar"}  # fmt: skip
 CLOCK = ("now", "today")
+# Functions that give a value for each input (false, not found or a name) and never reject one. The
+# generated test checks that they do not reject a bad value and do not stop.
+TOTAL = {
+    "calendar_is_leap_year", "calendar_days_in_year", "calendar_date_of_day_number", "calendar_days_in_all_months",
+    "calendar_civil_from_epoch", "calendar_is_valid_date_time", "calendar_is_valid_clock", "edge_calendar_shown",
+    "edge_calendar_ordinal_date", "edge_calendar_numbered_day", "arithmetic_calcmode_from_name",
+    "interval_calc_from_name", "interval_kind_from_name", "encoding_is_known", "encoding_auto_candidates",
+    "language_wordtable_month_of", "language_wordtable_weekday_of", "language_wordtable_ordinal",
+    "language_wordtable_to_english", "navigation_weekday_from_text", "supplied_date_text_flags",
+    "supplied_time_text_flags", "zone_events_fields_from",
+}  # fmt: skip
 
 
 def wrap(head, items, tail="", indent="    "):
@@ -150,7 +161,8 @@ def c_interface(fn):
         elif re.match(r"(const )?rm_datelogic_(datetime|difference) \*", p):
             m = re.match(r"(const )?rm_datelogic_(\w+) \*", p)
             dim = "(*)" if n == "out" and nxt.startswith("size_t capacity") else ""
-            decls.append(f"type(rm_{m.group(2)}), intent({'in' if m.group(1) else 'out'}) :: {n}{dim}")
+            io = "in" if m.group(1) else ("inout" if dim else "out")
+            decls.append(f"type(rm_{m.group(2)}), intent({io}) :: {n}{dim}")
         elif p.startswith("uint32_t *"):
             decls.append(f"integer(c_int32_t), intent(out) :: {n}(*)")
         elif p.startswith("size_t *"):
@@ -165,10 +177,10 @@ def c_interface(fn):
             decls.append(f"integer(c_int32_t), value :: {n}")
         else:
             decls.append(f"integer(c_{p.split(' ')[0]}), value :: {n}")
-    lines = wrap(f"    function c_{fn.name}(", argnames, f") bind(C, name='rm_datelogic_{fn.name}') result(code)", "    ")
+    lines = wrap(f"    function c_{fn.name}(", argnames, f") bind(C, name='rm_datelogic_{fn.name}') result(w_rc)", "    ")
     lines.append("      import")
     lines += [f"      {d}" for d in decls]
-    lines += ["      integer(c_int32_t) :: code", f"    end function c_{fn.name}"]
+    lines += ["      integer(c_int32_t) :: w_rc", f"    end function c_{fn.name}"]
     return lines
 
 
@@ -534,7 +546,7 @@ def generate_test(fns):
             "    st = 0",
         ]
         L += bad_call(fn)
-        L += ["    if (ok) exit", "  end do", "  checked = checked + 1", f"  if (.not. ok) then", f"    print '(a)', 'no error: {fn.name}'", "    failed = failed + 1", "  end if"]
+        L += ["    if (ok) exit", "  end do", "  checked = checked + 1", f"  if (ok .eqv. {'.true.' if fn.name in TOTAL else '.false.'}) then", f"    print '(a)', '{'error' if fn.name in TOTAL else 'no error'}: {fn.name}'", "    failed = failed + 1", "  end if"]
     L += [
         "  ! The process goes on and a valid call still works.",
         "  call calendar_days_in_year(2040_c_int64_t, days)",

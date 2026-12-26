@@ -81,77 +81,77 @@ module ricemath_datelogic
 
   interface
     function c_calendar_is_leap_year(year, out, &
-      detail) bind(C, name='rm_datelogic_calendar_is_leap_year') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_is_leap_year') result(w_rc)
       import
       integer(c_int64_t), value :: year
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_is_leap_year
     function c_calendar_days_in_year(year, out, &
-      detail) bind(C, name='rm_datelogic_calendar_days_in_year') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_days_in_year') result(w_rc)
       import
       integer(c_int64_t), value :: year
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_days_in_year
     function c_calendar_days_in_month(year, month, out, &
-      detail) bind(C, name='rm_datelogic_calendar_days_in_month') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_days_in_month') result(w_rc)
       import
       integer(c_int64_t), value :: year
       integer(c_int64_t), value :: month
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_days_in_month
     function c_calendar_day_number(year, month, day, out, &
-      detail) bind(C, name='rm_datelogic_calendar_day_number') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_day_number') result(w_rc)
       import
       integer(c_int64_t), value :: year
       integer(c_int64_t), value :: month
       integer(c_int64_t), value :: day
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_day_number
     function c_calendar_date_of_day_number(number, out, &
-      detail) bind(C, name='rm_datelogic_calendar_date_of_day_number') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_date_of_day_number') result(w_rc)
       import
       integer(c_int64_t), value :: number
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_date_of_day_number
     function c_calendar_days_in_all_months(year, out, &
-      detail) bind(C, name='rm_datelogic_calendar_days_in_all_months') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_days_in_all_months') result(w_rc)
       import
       integer(c_int64_t), value :: year
       integer(c_int32_t), intent(out) :: out(*)
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_days_in_all_months
     function c_calendar_expand_short_year(two_digits, current_year, out, &
-      detail) bind(C, name='rm_datelogic_calendar_expand_short_year') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_expand_short_year') result(w_rc)
       import
       integer(c_int64_t), value :: two_digits
       integer(c_int64_t), value :: current_year
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_expand_short_year
     function c_calendar_date_of_ordinal(year, ordinal, out_month, out_day, &
-      detail) bind(C, name='rm_datelogic_calendar_date_of_ordinal') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_date_of_ordinal') result(w_rc)
       import
       integer(c_int64_t), value :: year
       integer(c_int64_t), value :: ordinal
       integer(c_int64_t), intent(out) :: out_month
       integer(c_int64_t), intent(out) :: out_day
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_date_of_ordinal
     function c_calendar_nth_weekday(year, n, weekday_number, month, out_found, out, &
-      detail) bind(C, name='rm_datelogic_calendar_nth_weekday') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_nth_weekday') result(w_rc)
       import
       integer(c_int64_t), value :: year
       integer(c_int64_t), value :: n
@@ -160,64 +160,64 @@ module ricemath_datelogic
       integer(c_int32_t), intent(out) :: out_found
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_nth_weekday
     function c_calendar_weekday(year, month, day, out, &
-      detail) bind(C, name='rm_datelogic_calendar_weekday') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_weekday') result(w_rc)
       import
       integer(c_int64_t), value :: year
       integer(c_int64_t), value :: month
       integer(c_int64_t), value :: day
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_weekday
     function c_calendar_epoch_seconds(value, out, &
-      detail) bind(C, name='rm_datelogic_calendar_epoch_seconds') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_epoch_seconds') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_epoch_seconds
     function c_calendar_civil_from_epoch(seconds, out, &
-      detail) bind(C, name='rm_datelogic_calendar_civil_from_epoch') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_civil_from_epoch') result(w_rc)
       import
       integer(c_int64_t), value :: seconds
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_civil_from_epoch
     function c_calendar_is_valid_date_time(value, out, &
-      detail) bind(C, name='rm_datelogic_calendar_is_valid_date_time') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_is_valid_date_time') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_is_valid_date_time
     function c_calendar_is_valid_clock(hour, minute, second, out, &
-      detail) bind(C, name='rm_datelogic_calendar_is_valid_clock') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_is_valid_clock') result(w_rc)
       import
       integer(c_int64_t), value :: hour
       integer(c_int64_t), value :: minute
       integer(c_int64_t), value :: second
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_is_valid_clock
     function c_calendar_day_of_year(year, month, day, out, &
-      detail) bind(C, name='rm_datelogic_calendar_day_of_year') result(code)
+      detail) bind(C, name='rm_datelogic_calendar_day_of_year') result(w_rc)
       import
       integer(c_int64_t), value :: year
       integer(c_int64_t), value :: month
       integer(c_int64_t), value :: day
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_calendar_day_of_year
     function c_compare_compare_fields(left, left_length, right, right_length, out, &
-      detail) bind(C, name='rm_datelogic_compare_compare_fields') result(code)
+      detail) bind(C, name='rm_datelogic_compare_compare_fields') result(w_rc)
       import
       integer(c_int64_t), intent(in) :: left(*)
       integer(c_size_t), value :: left_length
@@ -225,10 +225,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: right_length
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_compare_compare_fields
     function c_week_weeks_in_year(first_weekday, rule_kind, rule_n, year, out, &
-      detail) bind(C, name='rm_datelogic_week_weeks_in_year') result(code)
+      detail) bind(C, name='rm_datelogic_week_weeks_in_year') result(w_rc)
       import
       integer(c_int32_t), value :: first_weekday
       integer(c_int32_t), value :: rule_kind
@@ -236,10 +236,10 @@ module ricemath_datelogic
       integer(c_int64_t), value :: year
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_week_weeks_in_year
     function c_week_week_pair(first_weekday, rule_kind, rule_n, year, month, day, out_week_year, &
-      out_week, detail) bind(C, name='rm_datelogic_week_week_pair') result(code)
+      out_week, detail) bind(C, name='rm_datelogic_week_week_pair') result(w_rc)
       import
       integer(c_int32_t), value :: first_weekday
       integer(c_int32_t), value :: rule_kind
@@ -250,10 +250,10 @@ module ricemath_datelogic
       integer(c_int64_t), intent(out) :: out_week_year
       integer(c_int64_t), intent(out) :: out_week
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_week_week_pair
     function c_week_week_start(first_weekday, rule_kind, rule_n, week_year, week, out, &
-      detail) bind(C, name='rm_datelogic_week_week_start') result(code)
+      detail) bind(C, name='rm_datelogic_week_week_start') result(w_rc)
       import
       integer(c_int32_t), value :: first_weekday
       integer(c_int32_t), value :: rule_kind
@@ -262,70 +262,70 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_week_week_start
     function c_arithmetic_add_fields(value, difference, subtract, out, &
-      detail) bind(C, name='rm_datelogic_arithmetic_add_fields') result(code)
+      detail) bind(C, name='rm_datelogic_arithmetic_add_fields') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: subtract
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_arithmetic_add_fields
     function c_instant_parse_shown_utc(text, text_length, out, &
-      detail) bind(C, name='rm_datelogic_instant_parse_shown_utc') result(code)
+      detail) bind(C, name='rm_datelogic_instant_parse_shown_utc') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_instant_parse_shown_utc
     function c_instant_format_shown_utc(value, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_instant_format_shown_utc') result(code)
+      detail) bind(C, name='rm_datelogic_instant_format_shown_utc') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_instant_format_shown_utc
     function c_settings_context_new(out, &
-      detail) bind(C, name='rm_datelogic_settings_context_new') result(code)
+      detail) bind(C, name='rm_datelogic_settings_context_new') result(w_rc)
       import
       type(c_ptr), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_context_new
     function c_settings_context_free(handle, &
-      detail) bind(C, name='rm_datelogic_settings_context_free') result(code)
+      detail) bind(C, name='rm_datelogic_settings_context_free') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_context_free
     function c_settings_set_language(handle, text, text_length, &
-      detail) bind(C, name='rm_datelogic_settings_set_language') result(code)
+      detail) bind(C, name='rm_datelogic_settings_set_language') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_set_language
     function c_settings_set_date_order(handle, us_order, &
-      detail) bind(C, name='rm_datelogic_settings_set_date_order') result(code)
+      detail) bind(C, name='rm_datelogic_settings_set_date_order') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int32_t), value :: us_order
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_set_date_order
     function c_settings_context_add_holiday(handle, date, date_length, name, name_length, &
-      detail) bind(C, name='rm_datelogic_settings_context_add_holiday') result(code)
+      detail) bind(C, name='rm_datelogic_settings_context_add_holiday') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(in) :: date(*)
@@ -333,19 +333,19 @@ module ricemath_datelogic
       character(kind=c_char), intent(in) :: name(*)
       integer(c_size_t), value :: name_length
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_context_add_holiday
     function c_settings_set_working_day(handle, start_seconds, end_seconds, &
-      detail) bind(C, name='rm_datelogic_settings_set_working_day') result(code)
+      detail) bind(C, name='rm_datelogic_settings_set_working_day') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int32_t), value :: start_seconds
       integer(c_int32_t), value :: end_seconds
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_set_working_day
     function c_parse_parse_date_text(handle, text, text_length, today, out, &
-      detail) bind(C, name='rm_datelogic_parse_parse_date_text') result(code)
+      detail) bind(C, name='rm_datelogic_parse_parse_date_text') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(in) :: text(*)
@@ -353,10 +353,10 @@ module ricemath_datelogic
       type(rm_datetime), intent(in) :: today
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_parse_parse_date_text
     function c_format_render(handle, value, pattern, pattern_length, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_format_render') result(code)
+      detail) bind(C, name='rm_datelogic_format_render') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
@@ -366,10 +366,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_format_render
     function c_working_step(handle, value, days, backward, out, &
-      detail) bind(C, name='rm_datelogic_working_step') result(code)
+      detail) bind(C, name='rm_datelogic_working_step') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
@@ -377,24 +377,24 @@ module ricemath_datelogic
       integer(c_int32_t), value :: backward
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_working_step
     function c_recurrence_recurrence_new(out, &
-      detail) bind(C, name='rm_datelogic_recurrence_recurrence_new') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_recurrence_new') result(w_rc)
       import
       type(c_ptr), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_recurrence_new
     function c_recurrence_recurrence_free(handle, &
-      detail) bind(C, name='rm_datelogic_recurrence_recurrence_free') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_recurrence_free') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_recurrence_free
     function c_recurrence_recurrence_set_frequency(handle, settings, now, text, text_length, &
-      detail) bind(C, name='rm_datelogic_recurrence_recurrence_set_frequency') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_recurrence_set_frequency') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(c_ptr), value :: settings
@@ -402,68 +402,68 @@ module ricemath_datelogic
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_recurrence_set_frequency
     function c_recurrence_set_anchor(handle, value, &
-      detail) bind(C, name='rm_datelogic_recurrence_set_anchor') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_set_anchor') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_set_anchor
     function c_recurrence_set_lower(handle, value, &
-      detail) bind(C, name='rm_datelogic_recurrence_set_lower') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_set_lower') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_set_lower
     function c_recurrence_set_upper(handle, value, &
-      detail) bind(C, name='rm_datelogic_recurrence_set_upper') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_set_upper') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_set_upper
     function c_recurrence_recurrence_dates(handle, settings, now, low, high, out, capacity, &
-      needed, detail) bind(C, name='rm_datelogic_recurrence_recurrence_dates') result(code)
+      needed, detail) bind(C, name='rm_datelogic_recurrence_recurrence_dates') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(c_ptr), value :: settings
       type(rm_datetime), intent(in) :: now
       type(rm_datetime), intent(in) :: low
       type(rm_datetime), intent(in) :: high
-      type(rm_datetime), intent(out) :: out(*)
+      type(rm_datetime), intent(inout) :: out(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_recurrence_dates
     function c_working_is_working_time(handle, value, out, &
-      detail) bind(C, name='rm_datelogic_working_is_working_time') result(code)
+      detail) bind(C, name='rm_datelogic_working_is_working_time') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_working_is_working_time
     function c_working_nearest(handle, value, later, out, &
-      detail) bind(C, name='rm_datelogic_working_nearest') result(code)
+      detail) bind(C, name='rm_datelogic_working_nearest') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
       integer(c_int32_t), value :: later
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_working_nearest
     function c_business_arith_add_business_in(handle, value, difference, kind, subtract, &
       day_start, day_seconds, week_days, out, &
-      detail) bind(C, name='rm_datelogic_business_arith_add_business_in') result(code)
+      detail) bind(C, name='rm_datelogic_business_arith_add_business_in') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
@@ -475,11 +475,11 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week_days
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_arith_add_business_in
     function c_business_arith_invert_business_in(handle, value, difference, kind, day_start, &
       day_seconds, week_days, out, &
-      detail) bind(C, name='rm_datelogic_business_arith_invert_business_in') result(code)
+      detail) bind(C, name='rm_datelogic_business_arith_invert_business_in') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
@@ -490,38 +490,38 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week_days
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_arith_invert_business_in
     function c_edge_calendar_civil_fields(text, text_length, out, &
-      detail) bind(C, name='rm_datelogic_edge_calendar_civil_fields') result(code)
+      detail) bind(C, name='rm_datelogic_edge_calendar_civil_fields') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_edge_calendar_civil_fields
     function c_edge_calendar_weekday_name(number, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_edge_calendar_weekday_name') result(code)
+      detail) bind(C, name='rm_datelogic_edge_calendar_weekday_name') result(w_rc)
       import
       integer(c_int64_t), value :: number
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_edge_calendar_weekday_name
     function c_edge_calendar_weekday_number(name, name_length, out, &
-      detail) bind(C, name='rm_datelogic_edge_calendar_weekday_number') result(code)
+      detail) bind(C, name='rm_datelogic_edge_calendar_weekday_number') result(w_rc)
       import
       character(kind=c_char), intent(in) :: name(*)
       integer(c_size_t), value :: name_length
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_edge_calendar_weekday_number
     function c_edge_calendar_shown(value, with_clock, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_edge_calendar_shown') result(code)
+      detail) bind(C, name='rm_datelogic_edge_calendar_shown') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       integer(c_int32_t), value :: with_clock
@@ -529,10 +529,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_edge_calendar_shown
     function c_edge_calendar_ordinal_date(year, day, out, found, has_fraction, &
-      detail) bind(C, name='rm_datelogic_edge_calendar_ordinal_date') result(code)
+      detail) bind(C, name='rm_datelogic_edge_calendar_ordinal_date') result(w_rc)
       import
       integer(c_int64_t), value :: year
       real(c_double), value :: day
@@ -540,19 +540,19 @@ module ricemath_datelogic
       integer(c_int32_t), intent(out) :: found
       integer(c_int32_t), intent(out) :: has_fraction
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_edge_calendar_ordinal_date
     function c_edge_calendar_numbered_day(number, out, found, &
-      detail) bind(C, name='rm_datelogic_edge_calendar_numbered_day') result(code)
+      detail) bind(C, name='rm_datelogic_edge_calendar_numbered_day') result(w_rc)
       import
       integer(c_int64_t), value :: number
       type(rm_datetime), intent(out) :: out
       integer(c_int32_t), intent(out) :: found
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_edge_calendar_numbered_day
     function c_edge_calendar_numbered_weekday(year, month, weekday, occurrence, out, found, &
-      detail) bind(C, name='rm_datelogic_edge_calendar_numbered_weekday') result(code)
+      detail) bind(C, name='rm_datelogic_edge_calendar_numbered_weekday') result(w_rc)
       import
       integer(c_int64_t), value :: year
       integer(c_int64_t), value :: month
@@ -561,11 +561,11 @@ module ricemath_datelogic
       type(rm_datetime), intent(out) :: out
       integer(c_int32_t), intent(out) :: found
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_edge_calendar_numbered_weekday
     function c_edge_calendar_week_text(first_weekday, rule_kind, rule_n, value, buffer, &
       capacity, needed, &
-      detail) bind(C, name='rm_datelogic_edge_calendar_week_text') result(code)
+      detail) bind(C, name='rm_datelogic_edge_calendar_week_text') result(w_rc)
       import
       integer(c_int32_t), value :: first_weekday
       integer(c_int32_t), value :: rule_kind
@@ -575,10 +575,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_edge_calendar_week_text
     function c_edge_calendar_week_start_fields(first_weekday, rule_kind, rule_n, year, week, &
-      out, detail) bind(C, name='rm_datelogic_edge_calendar_week_start_fields') result(code)
+      out, detail) bind(C, name='rm_datelogic_edge_calendar_week_start_fields') result(w_rc)
       import
       integer(c_int32_t), value :: first_weekday
       integer(c_int32_t), value :: rule_kind
@@ -587,21 +587,21 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_edge_calendar_week_start_fields
     function c_week_weekonerule_parse(text, text_length, out_kind, out_n, &
-      detail) bind(C, name='rm_datelogic_week_weekonerule_parse') result(code)
+      detail) bind(C, name='rm_datelogic_week_weekonerule_parse') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
       integer(c_int32_t), intent(out) :: out_kind
       integer(c_int32_t), intent(out) :: out_n
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_week_weekonerule_parse
     function c_week_weekrules_week_year_start_number(first_weekday, rule_kind, rule_n, year, &
       out, &
-      detail) bind(C, name='rm_datelogic_week_weekrules_week_year_start_number') result(code)
+      detail) bind(C, name='rm_datelogic_week_weekrules_week_year_start_number') result(w_rc)
       import
       integer(c_int32_t), value :: first_weekday
       integer(c_int32_t), value :: rule_kind
@@ -609,10 +609,10 @@ module ricemath_datelogic
       integer(c_int64_t), value :: year
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_week_weekrules_week_year_start_number
     function c_week_weekrules_week_year_start(first_weekday, rule_kind, rule_n, year, out, &
-      detail) bind(C, name='rm_datelogic_week_weekrules_week_year_start') result(code)
+      detail) bind(C, name='rm_datelogic_week_weekrules_week_year_start') result(w_rc)
       import
       integer(c_int32_t), value :: first_weekday
       integer(c_int32_t), value :: rule_kind
@@ -620,11 +620,11 @@ module ricemath_datelogic
       integer(c_int64_t), value :: year
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_week_weekrules_week_year_start
     function c_week_weekrules_week_in_calendar_year(first_weekday, rule_kind, rule_n, year, &
       month, day, out, &
-      detail) bind(C, name='rm_datelogic_week_weekrules_week_in_calendar_year') result(code)
+      detail) bind(C, name='rm_datelogic_week_weekrules_week_in_calendar_year') result(w_rc)
       import
       integer(c_int32_t), value :: first_weekday
       integer(c_int32_t), value :: rule_kind
@@ -634,10 +634,10 @@ module ricemath_datelogic
       integer(c_int64_t), value :: day
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_week_weekrules_week_in_calendar_year
     function c_arithmetic_add_interval(value, difference, kind, subtract, out, &
-      detail) bind(C, name='rm_datelogic_arithmetic_add_interval') result(code)
+      detail) bind(C, name='rm_datelogic_arithmetic_add_interval') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       type(rm_difference), intent(in) :: difference
@@ -645,21 +645,21 @@ module ricemath_datelogic
       integer(c_int32_t), value :: subtract
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_arithmetic_add_interval
     function c_arithmetic_invert_interval(value, difference, kind, out, &
-      detail) bind(C, name='rm_datelogic_arithmetic_invert_interval') result(code)
+      detail) bind(C, name='rm_datelogic_arithmetic_invert_interval') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: kind
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_arithmetic_invert_interval
     function c_arithmetic_add_business(value, difference, kind, subtract, day_start, &
       day_seconds, week_days, out, &
-      detail) bind(C, name='rm_datelogic_arithmetic_add_business') result(code)
+      detail) bind(C, name='rm_datelogic_arithmetic_add_business') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       type(rm_difference), intent(in) :: difference
@@ -670,11 +670,11 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week_days
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_arithmetic_add_business
     function c_arithmetic_invert_business(value, difference, kind, day_start, day_seconds, &
       week_days, out, &
-      detail) bind(C, name='rm_datelogic_arithmetic_invert_business') result(code)
+      detail) bind(C, name='rm_datelogic_arithmetic_invert_business') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       type(rm_difference), intent(in) :: difference
@@ -684,19 +684,19 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week_days
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_arithmetic_invert_business
     function c_arithmetic_calcmode_from_name(name, name_length, out, &
-      detail) bind(C, name='rm_datelogic_arithmetic_calcmode_from_name') result(code)
+      detail) bind(C, name='rm_datelogic_arithmetic_calcmode_from_name') result(w_rc)
       import
       character(kind=c_char), intent(in) :: name(*)
       integer(c_size_t), value :: name_length
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_arithmetic_calcmode_from_name
     function c_arithmetic_difference(from, to, calc_mode, day_start, day_seconds, week_days, &
-      out, out_mode, detail) bind(C, name='rm_datelogic_arithmetic_difference') result(code)
+      out, out_mode, detail) bind(C, name='rm_datelogic_arithmetic_difference') result(w_rc)
       import
       type(rm_datetime), intent(in) :: from
       type(rm_datetime), intent(in) :: to
@@ -707,29 +707,29 @@ module ricemath_datelogic
       type(rm_difference), intent(out) :: out
       integer(c_int32_t), intent(out) :: out_mode
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_arithmetic_difference
     function c_arithmetic_check_size(difference, kind, &
-      detail) bind(C, name='rm_datelogic_arithmetic_check_size') result(code)
+      detail) bind(C, name='rm_datelogic_arithmetic_check_size') result(w_rc)
       import
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: kind
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_arithmetic_check_size
     function c_arithmetic_range_interrupts(difference, kind, subtract, out, &
-      detail) bind(C, name='rm_datelogic_arithmetic_range_interrupts') result(code)
+      detail) bind(C, name='rm_datelogic_arithmetic_range_interrupts') result(w_rc)
       import
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: kind
       integer(c_int32_t), value :: subtract
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_arithmetic_range_interrupts
     function c_arithmetic_civil(function, function_length, left, left_length, right, &
       right_length, subtract, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_arithmetic_civil') result(code)
+      detail) bind(C, name='rm_datelogic_arithmetic_civil') result(w_rc)
       import
       character(kind=c_char), intent(in) :: function(*)
       integer(c_size_t), value :: function_length
@@ -742,10 +742,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_arithmetic_civil
     function c_compare_compare_durations(left, right, mode, kind, day_seconds, week_days, out, &
-      detail) bind(C, name='rm_datelogic_compare_compare_durations') result(code)
+      detail) bind(C, name='rm_datelogic_compare_compare_durations') result(w_rc)
       import
       type(rm_difference), intent(in) :: left
       type(rm_difference), intent(in) :: right
@@ -755,10 +755,10 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week_days
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_compare_compare_durations
     function c_compare_compare_texts(left, left_length, right, right_length, settings, out, &
-      detail) bind(C, name='rm_datelogic_compare_compare_texts') result(code)
+      detail) bind(C, name='rm_datelogic_compare_compare_texts') result(w_rc)
       import
       character(kind=c_char), intent(in) :: left(*)
       integer(c_size_t), value :: left_length
@@ -767,48 +767,48 @@ module ricemath_datelogic
       type(c_ptr), value :: settings
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_compare_compare_texts
     function c_interval_calc_from_name(name, name_length, out, &
-      detail) bind(C, name='rm_datelogic_interval_calc_from_name') result(code)
+      detail) bind(C, name='rm_datelogic_interval_calc_from_name') result(w_rc)
       import
       character(kind=c_char), intent(in) :: name(*)
       integer(c_size_t), value :: name_length
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_calc_from_name
     function c_interval_mode_name(mode, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_interval_mode_name') result(code)
+      detail) bind(C, name='rm_datelogic_interval_mode_name') result(w_rc)
       import
       integer(c_int32_t), value :: mode
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_mode_name
     function c_interval_kind_name(kind, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_interval_kind_name') result(code)
+      detail) bind(C, name='rm_datelogic_interval_kind_name') result(w_rc)
       import
       integer(c_int32_t), value :: kind
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_kind_name
     function c_interval_kind_from_name(name, name_length, out, &
-      detail) bind(C, name='rm_datelogic_interval_kind_from_name') result(code)
+      detail) bind(C, name='rm_datelogic_interval_kind_from_name') result(w_rc)
       import
       character(kind=c_char), intent(in) :: name(*)
       integer(c_size_t), value :: name_length
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_kind_from_name
     function c_interval_interval_field_text(difference, mode, kind, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_interval_interval_field_text') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_field_text') result(w_rc)
       import
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: mode
@@ -817,10 +817,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_field_text
     function c_interval_interval_text(difference, mode, kind, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_interval_interval_text') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_text') result(w_rc)
       import
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: mode
@@ -829,10 +829,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_text
     function c_interval_interval_text_carry(difference, mode, kind, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_interval_interval_text_carry') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_text_carry') result(w_rc)
       import
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: mode
@@ -841,10 +841,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_text_carry
     function c_interval_interval_normalized(difference, mode, kind, day_seconds, week_days, out, &
-      detail) bind(C, name='rm_datelogic_interval_interval_normalized') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_normalized') result(w_rc)
       import
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: mode
@@ -853,10 +853,10 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week_days
       type(rm_difference), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_normalized
     function c_interval_interval_length_seconds(difference, mode, kind, day_seconds, week_days, &
-      out, detail) bind(C, name='rm_datelogic_interval_interval_length_seconds') result(code)
+      out, detail) bind(C, name='rm_datelogic_interval_interval_length_seconds') result(w_rc)
       import
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: mode
@@ -865,11 +865,11 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week_days
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_length_seconds
     function c_interval_interval_convert(difference, mode, kind, to_kind, day_seconds, &
       week_days, out, out_kind, &
-      detail) bind(C, name='rm_datelogic_interval_interval_convert') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_convert') result(w_rc)
       import
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: mode
@@ -880,11 +880,11 @@ module ricemath_datelogic
       type(rm_difference), intent(out) :: out
       integer(c_int32_t), intent(out) :: out_kind
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_convert
     function c_interval_interval_combine(left, right, mode, kind, subtract, normalize, &
       day_seconds, week_days, out, &
-      detail) bind(C, name='rm_datelogic_interval_interval_combine') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_combine') result(w_rc)
       import
       type(rm_difference), intent(in) :: left
       type(rm_difference), intent(in) :: right
@@ -896,10 +896,10 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week_days
       type(rm_difference), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_combine
     function c_interval_interval_compare(left, right, mode, kind, day_seconds, week_days, out, &
-      detail) bind(C, name='rm_datelogic_interval_interval_compare') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_compare') result(w_rc)
       import
       type(rm_difference), intent(in) :: left
       type(rm_difference), intent(in) :: right
@@ -909,11 +909,11 @@ module ricemath_datelogic
       integer(c_int64_t), value :: week_days
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_compare
     function c_interval_interval_render(difference, mode, kind, pattern, pattern_length, &
       day_seconds, week_days, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_interval_interval_render') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_render') result(w_rc)
       import
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: mode
@@ -926,11 +926,11 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_render
     function c_interval_interval_render_with(difference, mode, kind, pattern, pattern_length, &
       day_seconds, week_days, calc, decimals, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_interval_interval_render_with') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_render_with') result(w_rc)
       import
       type(rm_difference), intent(in) :: difference
       integer(c_int32_t), value :: mode
@@ -945,11 +945,11 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_render_with
     function c_interval_interval_parse(text, text_length, mode_word, mode_word_length, &
       no_normalize, kind, day_seconds, week_days, out, out_mode, out_kind, &
-      detail) bind(C, name='rm_datelogic_interval_interval_parse') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_parse') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
@@ -963,11 +963,11 @@ module ricemath_datelogic
       integer(c_int32_t), intent(out) :: out_mode
       integer(c_int32_t), intent(out) :: out_kind
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_parse
     function c_interval_interval_parse_words(text, text_length, mode_word, mode_word_length, &
       no_normalize, kind, day_seconds, week_days, settings, out, out_mode, out_kind, &
-      detail) bind(C, name='rm_datelogic_interval_interval_parse_words') result(code)
+      detail) bind(C, name='rm_datelogic_interval_interval_parse_words') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
@@ -982,10 +982,10 @@ module ricemath_datelogic
       integer(c_int32_t), intent(out) :: out_mode
       integer(c_int32_t), intent(out) :: out_kind
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_interval_interval_parse_words
     function c_date_set_datevalue_from_civil(zone, zone_length, fields, prefer_dst, out, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_from_civil') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_from_civil') result(w_rc)
       import
       character(kind=c_char), intent(in) :: zone(*)
       integer(c_size_t), value :: zone_length
@@ -993,30 +993,30 @@ module ricemath_datelogic
       integer(c_int32_t), value :: prefer_dst
       type(c_ptr), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_from_civil
     function c_date_set_datevalue_from_utc(zone, zone_length, utc, out, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_from_utc') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_from_utc') result(w_rc)
       import
       character(kind=c_char), intent(in) :: zone(*)
       integer(c_size_t), value :: zone_length
       integer(c_int64_t), value :: utc
       type(c_ptr), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_from_utc
     function c_date_set_datevalue_in_zone(handle, zone, zone_length, out, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_in_zone') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_in_zone') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(in) :: zone(*)
       integer(c_size_t), value :: zone_length
       type(c_ptr), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_in_zone
     function c_date_set_datevalue_with_field(handle, field, field_length, value, has_flag, flag, &
-      out, detail) bind(C, name='rm_datelogic_date_set_datevalue_with_field') result(code)
+      out, detail) bind(C, name='rm_datelogic_date_set_datevalue_with_field') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(in) :: field(*)
@@ -1026,11 +1026,11 @@ module ricemath_datelogic
       integer(c_int64_t), value :: flag
       type(c_ptr), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_with_field
     function c_date_set_datevalue_with_field_text(handle, field, field_length, value, has_flag, &
       flag, out, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_with_field_text') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_with_field_text') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(in) :: field(*)
@@ -1040,112 +1040,112 @@ module ricemath_datelogic
       integer(c_int64_t), value :: flag
       type(c_ptr), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_with_field_text
     function c_date_set_datevalue_free(handle, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_free') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_free') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_free
     function c_date_set_datevalue_zone(handle, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_zone') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_zone') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_zone
     function c_date_set_datevalue_compact(handle, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_compact') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_compact') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_compact
     function c_date_set_datevalue_fields(handle, out, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_fields') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_fields') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_fields
     function c_date_set_datevalue_utc_fields(handle, out, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_utc_fields') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_utc_fields') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_utc_fields
     function c_date_set_datevalue_epoch_seconds(handle, out, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_epoch_seconds') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_epoch_seconds') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_epoch_seconds
     function c_date_set_datevalue_fields_in(handle, zone, zone_length, out, &
-      detail) bind(C, name='rm_datelogic_date_set_datevalue_fields_in') result(code)
+      detail) bind(C, name='rm_datelogic_date_set_datevalue_fields_in') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(in) :: zone(*)
       integer(c_size_t), value :: zone_length
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_date_set_datevalue_fields_in
     function c_business_calendar_new(settings, now, out, &
-      detail) bind(C, name='rm_datelogic_business_calendar_new') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_new') result(w_rc)
       import
       type(c_ptr), value :: settings
       type(rm_datetime), intent(in) :: now
       type(c_ptr), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_new
     function c_business_calendar_free(handle, &
-      detail) bind(C, name='rm_datelogic_business_calendar_free') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_free') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_free
     function c_business_calendar_hours(handle, start, end, &
-      detail) bind(C, name='rm_datelogic_business_calendar_hours') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_hours') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int64_t), intent(out) :: start
       integer(c_int64_t), intent(out) :: end
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_hours
     function c_business_calendar_len(handle, out, &
-      detail) bind(C, name='rm_datelogic_business_calendar_len') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_len') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_len
     function c_business_calendar_is_empty(handle, out, &
-      detail) bind(C, name='rm_datelogic_business_calendar_is_empty') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_is_empty') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_is_empty
     function c_business_calendar_list(handle, year, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_business_calendar_list') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_list') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int64_t), value :: year
@@ -1153,10 +1153,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_list
     function c_business_calendar_labels_on(handle, value, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_business_calendar_labels_on') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_labels_on') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
@@ -1164,29 +1164,29 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_labels_on
     function c_business_calendar_is_working_day(handle, value, out, &
-      detail) bind(C, name='rm_datelogic_business_calendar_is_working_day') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_is_working_day') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_is_working_day
     function c_business_calendar_is_working_moment(handle, value, check_time, out, &
-      detail) bind(C, name='rm_datelogic_business_calendar_is_working_moment') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_is_working_moment') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
       integer(c_int32_t), value :: check_time
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_is_working_moment
     function c_business_calendar_next(handle, value, offset, check_time, out, &
-      detail) bind(C, name='rm_datelogic_business_calendar_next') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_next') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
@@ -1194,10 +1194,10 @@ module ricemath_datelogic
       integer(c_int32_t), value :: check_time
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_next
     function c_business_calendar_previous(handle, value, offset, check_time, out, &
-      detail) bind(C, name='rm_datelogic_business_calendar_previous') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_previous') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
@@ -1205,38 +1205,38 @@ module ricemath_datelogic
       integer(c_int32_t), value :: check_time
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_previous
     function c_business_calendar_nearest(handle, value, later, out, &
-      detail) bind(C, name='rm_datelogic_business_calendar_nearest') result(code)
+      detail) bind(C, name='rm_datelogic_business_calendar_nearest') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(rm_datetime), intent(in) :: value
       integer(c_int32_t), value :: later
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_business_calendar_nearest
     function c_error_error_from_code(code, code_length, out, &
-      detail) bind(C, name='rm_datelogic_error_error_from_code') result(code)
+      detail) bind(C, name='rm_datelogic_error_error_from_code') result(w_rc)
       import
       character(kind=c_char), intent(in) :: code(*)
       integer(c_size_t), value :: code_length
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_error_error_from_code
     function c_encoding_is_known(name, name_length, out, &
-      detail) bind(C, name='rm_datelogic_encoding_is_known') result(code)
+      detail) bind(C, name='rm_datelogic_encoding_is_known') result(w_rc)
       import
       character(kind=c_char), intent(in) :: name(*)
       integer(c_size_t), value :: name_length
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_encoding_is_known
     function c_encoding_decode(name, name_length, bytes, bytes_length, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_encoding_decode') result(code)
+      detail) bind(C, name='rm_datelogic_encoding_decode') result(w_rc)
       import
       character(kind=c_char), intent(in) :: name(*)
       integer(c_size_t), value :: name_length
@@ -1246,10 +1246,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_encoding_decode
     function c_encoding_auto_candidates(language, language_length, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_encoding_auto_candidates') result(code)
+      detail) bind(C, name='rm_datelogic_encoding_auto_candidates') result(w_rc)
       import
       character(kind=c_char), intent(in) :: language(*)
       integer(c_size_t), value :: language_length
@@ -1257,10 +1257,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_encoding_auto_candidates
     function c_language_wordtable_month_of(language, language_length, word, word_length, out, &
-      detail) bind(C, name='rm_datelogic_language_wordtable_month_of') result(code)
+      detail) bind(C, name='rm_datelogic_language_wordtable_month_of') result(w_rc)
       import
       character(kind=c_char), intent(in) :: language(*)
       integer(c_size_t), value :: language_length
@@ -1268,10 +1268,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: word_length
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_language_wordtable_month_of
     function c_language_wordtable_weekday_of(language, language_length, word, word_length, out, &
-      detail) bind(C, name='rm_datelogic_language_wordtable_weekday_of') result(code)
+      detail) bind(C, name='rm_datelogic_language_wordtable_weekday_of') result(w_rc)
       import
       character(kind=c_char), intent(in) :: language(*)
       integer(c_size_t), value :: language_length
@@ -1279,10 +1279,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: word_length
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_language_wordtable_weekday_of
     function c_language_wordtable_ordinal(language, language_length, number, buffer, capacity, &
-      needed, detail) bind(C, name='rm_datelogic_language_wordtable_ordinal') result(code)
+      needed, detail) bind(C, name='rm_datelogic_language_wordtable_ordinal') result(w_rc)
       import
       character(kind=c_char), intent(in) :: language(*)
       integer(c_size_t), value :: language_length
@@ -1291,11 +1291,11 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_language_wordtable_ordinal
     function c_language_wordtable_to_english(language, language_length, text, text_length, &
       names, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_language_wordtable_to_english') result(code)
+      detail) bind(C, name='rm_datelogic_language_wordtable_to_english') result(w_rc)
       import
       character(kind=c_char), intent(in) :: language(*)
       integer(c_size_t), value :: language_length
@@ -1306,10 +1306,10 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_language_wordtable_to_english
     function c_navigation_weekday_from_text(language, language_length, text, text_length, out, &
-      detail) bind(C, name='rm_datelogic_navigation_weekday_from_text') result(code)
+      detail) bind(C, name='rm_datelogic_navigation_weekday_from_text') result(w_rc)
       import
       character(kind=c_char), intent(in) :: language(*)
       integer(c_size_t), value :: language_length
@@ -1317,38 +1317,38 @@ module ricemath_datelogic
       integer(c_size_t), value :: text_length
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_navigation_weekday_from_text
     function c_navigation_utc_seconds(zone, zone_length, local, out, &
-      detail) bind(C, name='rm_datelogic_navigation_utc_seconds') result(code)
+      detail) bind(C, name='rm_datelogic_navigation_utc_seconds') result(w_rc)
       import
       character(kind=c_char), intent(in) :: zone(*)
       integer(c_size_t), value :: zone_length
       type(rm_datetime), intent(in) :: local
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_navigation_utc_seconds
     function c_supplied_date_text_flags(text, text_length, out, &
-      detail) bind(C, name='rm_datelogic_supplied_date_text_flags') result(code)
+      detail) bind(C, name='rm_datelogic_supplied_date_text_flags') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_supplied_date_text_flags
     function c_supplied_time_text_flags(text, text_length, out, &
-      detail) bind(C, name='rm_datelogic_supplied_time_text_flags') result(code)
+      detail) bind(C, name='rm_datelogic_supplied_time_text_flags') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_supplied_time_text_flags
     function c_parse_short_year(two_digits, rule_kind, rule_n, current_year, out, &
-      detail) bind(C, name='rm_datelogic_parse_short_year') result(code)
+      detail) bind(C, name='rm_datelogic_parse_short_year') result(w_rc)
       import
       integer(c_int64_t), value :: two_digits
       integer(c_int32_t), value :: rule_kind
@@ -1356,10 +1356,10 @@ module ricemath_datelogic
       integer(c_int64_t), value :: current_year
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_parse_short_year
     function c_parse_parse_iso_date(text, text_length, today, rule_kind, rule_n, out, &
-      detail) bind(C, name='rm_datelogic_parse_parse_iso_date') result(code)
+      detail) bind(C, name='rm_datelogic_parse_parse_iso_date') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
@@ -1368,20 +1368,20 @@ module ricemath_datelogic
       integer(c_int32_t), value :: rule_n
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_parse_parse_iso_date
     function c_parse_text_read_time_text(text, text_length, out, &
-      detail) bind(C, name='rm_datelogic_parse_text_read_time_text') result(code)
+      detail) bind(C, name='rm_datelogic_parse_text_read_time_text') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_parse_text_read_time_text
     function c_pattern_parse_with_pattern(handle, pattern, pattern_length, text, text_length, &
       out_utc, out_offset, &
-      detail) bind(C, name='rm_datelogic_pattern_parse_with_pattern') result(code)
+      detail) bind(C, name='rm_datelogic_pattern_parse_with_pattern') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(in) :: pattern(*)
@@ -1391,40 +1391,40 @@ module ricemath_datelogic
       integer(c_int64_t), intent(out) :: out_utc
       integer(c_int64_t), intent(out) :: out_offset
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_pattern_parse_with_pattern
     function c_recurrence_recurrence_frequency_text(handle, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_recurrence_recurrence_frequency_text') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_recurrence_frequency_text') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_recurrence_frequency_text
     function c_recurrence_recurrence_describe(handle, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_recurrence_recurrence_describe') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_recurrence_describe') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_recurrence_describe
     function c_recurrence_recurrence_modifier_text(handle, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_recurrence_recurrence_modifier_text') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_recurrence_modifier_text') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_recurrence_modifier_text
     function c_recurrence_recurrence_nth(handle, settings, now, n, out, found, &
-      detail) bind(C, name='rm_datelogic_recurrence_recurrence_nth') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_recurrence_nth') result(w_rc)
       import
       type(c_ptr), value :: handle
       type(c_ptr), value :: settings
@@ -1433,18 +1433,18 @@ module ricemath_datelogic
       type(rm_datetime), intent(out) :: out
       integer(c_int32_t), intent(out) :: found
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_recurrence_nth
     function c_recurrence_frequency_parse(text, text_length, &
-      detail) bind(C, name='rm_datelogic_recurrence_frequency_parse') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_frequency_parse') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_frequency_parse
     function c_recurrence_frequency_text(text, text_length, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_recurrence_frequency_text') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_frequency_text') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
@@ -1452,29 +1452,29 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_frequency_text
     function c_recurrence_frequency_is_fixed_date(text, text_length, out, &
-      detail) bind(C, name='rm_datelogic_recurrence_frequency_is_fixed_date') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_frequency_is_fixed_date') result(w_rc)
       import
       character(kind=c_char), intent(in) :: text(*)
       integer(c_size_t), value :: text_length
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_frequency_is_fixed_date
     function c_recurrence_shown(value, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_recurrence_shown') result(code)
+      detail) bind(C, name='rm_datelogic_recurrence_shown') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_recurrence_shown
     function c_settings_context_get(handle, name, name_length, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_settings_context_get') result(code)
+      detail) bind(C, name='rm_datelogic_settings_context_get') result(w_rc)
       import
       type(c_ptr), value :: handle
       character(kind=c_char), intent(in) :: name(*)
@@ -1483,65 +1483,65 @@ module ricemath_datelogic
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_context_get
     function c_settings_context_first_weekday(handle, out, &
-      detail) bind(C, name='rm_datelogic_settings_context_first_weekday') result(code)
+      detail) bind(C, name='rm_datelogic_settings_context_first_weekday') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_context_first_weekday
     function c_settings_context_us_order(handle, out, &
-      detail) bind(C, name='rm_datelogic_settings_context_us_order') result(code)
+      detail) bind(C, name='rm_datelogic_settings_context_us_order') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_context_us_order
     function c_settings_context_all_hours(handle, out, &
-      detail) bind(C, name='rm_datelogic_settings_context_all_hours') result(code)
+      detail) bind(C, name='rm_datelogic_settings_context_all_hours') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_context_all_hours
     function c_settings_context_nearest_prefers_later(handle, out, &
-      detail) bind(C, name='rm_datelogic_settings_context_nearest_prefers_later') result(code)
+      detail) bind(C, name='rm_datelogic_settings_context_nearest_prefers_later') result(w_rc)
       import
       type(c_ptr), value :: handle
       integer(c_int32_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_settings_context_nearest_prefers_later
     function c_zone_events_seconds_of(value, out, &
-      detail) bind(C, name='rm_datelogic_zone_events_seconds_of') result(code)
+      detail) bind(C, name='rm_datelogic_zone_events_seconds_of') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       integer(c_int64_t), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_zone_events_seconds_of
     function c_zone_events_fields_from(seconds, out, &
-      detail) bind(C, name='rm_datelogic_zone_events_fields_from') result(code)
+      detail) bind(C, name='rm_datelogic_zone_events_fields_from') result(w_rc)
       import
       integer(c_int64_t), value :: seconds
       type(rm_datetime), intent(out) :: out
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_zone_events_fields_from
     function c_text_session_shown(value, buffer, capacity, needed, &
-      detail) bind(C, name='rm_datelogic_text_session_shown') result(code)
+      detail) bind(C, name='rm_datelogic_text_session_shown') result(w_rc)
       import
       type(rm_datetime), intent(in) :: value
       character(kind=c_char), intent(out) :: buffer(*)
       integer(c_size_t), value :: capacity
       integer(c_size_t), intent(out) :: needed
       type(rm_detail), intent(out) :: detail
-      integer(c_int32_t) :: code
+      integer(c_int32_t) :: w_rc
     end function c_text_session_shown
   end interface
 

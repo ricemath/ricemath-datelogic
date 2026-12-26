@@ -5,6 +5,7 @@ description = "Fortran binding of ricemath-datelogic (date logic over its C libr
 
 [build]
 auto-executables = false
+link = ["ricemath_datelogic_capi"]
 auto-tests = true
 auto-examples = true
 
