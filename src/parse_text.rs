@@ -185,6 +185,14 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
         {
             return None;
         }
+        if period && has_fraction && parts.len() == 2 && s.matches('.').count() == 1 {
+            let tail = s.split('.').nth(1).unwrap_or("");
+            if !digits(tail) || tail.len() > 15 {
+                return None;
+            }
+            let scale = 10_i64.pow(u32::try_from(tail.len()).unwrap_or(0));
+            return Some((number(parts[0]), number(parts[1]), number(tail) * 60 / scale));
+        }
         let frac_ok = !has_fraction || s.split('.').nth(1).is_some_and(digits);
         if !frac_ok || s.matches('.').count() > 1 {
             return None;
@@ -193,14 +201,40 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
         return Some((p[0], p[1], p.get(2).copied().unwrap_or(0)));
     }
     if period && s.contains('.') {
+        // Decision: with a period between hours and minutes, `hh.mm`, `hh.mm.ss` and
+        // `hh.mm.ss.f` are clock times. A last part that is not two digits below 60 is a
+        // decimal fraction of the field before it (`05.5` is half past five, `23.59.60` is
+        // 23:59:36); the fraction after the seconds is dropped.
         let parts: Vec<&str> = s.split('.').collect();
-        if (2..=3).contains(&parts.len())
-            && digits(parts[0])
-            && parts[0].len() <= 2
-            && parts[1..].iter().all(|p| digits(p) && p.len() == 2)
+        if !(2..=4).contains(&parts.len())
+            || !digits(parts[0])
+            || parts[0].len() > 2
+            || !parts[1..].iter().all(|p| digits(p))
         {
-            let p: Vec<i64> = parts.iter().map(|p| number(p)).collect();
-            return Some((p[0], p[1], p.get(2).copied().unwrap_or(0)));
+            return None;
+        }
+        let hour = number(parts[0]);
+        let fraction = |text: &str, unit: i64| -> i64 {
+            let scale = 10_i64.checked_pow(u32::try_from(text.len().min(15)).unwrap_or(15));
+            scale.map_or(0, |scale| number(&text[..text.len().min(15)]) * unit / scale)
+        };
+        let two = |text: &str| text.len() == 2;
+        if parts.len() == 2 {
+            if two(parts[1]) {
+                return Some((hour, number(parts[1]), 0));
+            }
+            let seconds = fraction(parts[1], 3600);
+            return Some((hour, seconds / 60, seconds % 60));
+        }
+        if !two(parts[1]) {
+            return None;
+        }
+        let minute = number(parts[1]);
+        if two(parts[2]) && number(parts[2]) < 60 {
+            return Some((hour, minute, number(parts[2])));
+        }
+        if parts.len() == 3 {
+            return Some((hour, minute, fraction(parts[2], 60)));
         }
         return None;
     }
