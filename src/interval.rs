@@ -620,7 +620,7 @@ impl Interval {
             }
             let negative = match number.sign {
                 Some(sign) => sign,
-                None => previous_negative && seen.is_some_and(|s| s + 1 == index),
+                None => previous_negative && seen.is_some(),
             };
             let (w, f) = if negative {
                 (-number.whole, -number.frac)
@@ -1400,7 +1400,7 @@ mod tests {
         assert_eq!(parse("2 days ago").unwrap().field_text(), "0:0:0:-2:0:0:0");
         assert_eq!(
             parse("-1 year 2 days").unwrap().field_text(),
-            "-1:0:0:2:0:0:0"
+            "-1:0:0:-2:0:0:0"
         );
         assert_eq!(parse("1.5 days").unwrap().field_text(), "0:0:0:1:12:0:0");
     }
