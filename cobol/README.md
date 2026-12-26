@@ -1,4 +1,255 @@
-# cobol
+# COBOL package for date logic
+
+This package lets a COBOL program do date logic. It reads dates written in many forms and
+languages, adds and subtracts intervals, finds the weekday of a date, counts business days, and
+lists dates that repeat. A COBOL program calls the functions of the C library of ricemath-datelogic
+directly with `CALL "rm_datelogic_..."`. The package has the copybooks that give the C structs and
+the codes to COBOL. It has no date logic of its own and no wrapper function.
+
+## Install from the source folder
+
+You need GnuCOBOL 3.2 or newer (`cobc`), a Rust toolchain, and a C linker. Run these commands in the
+repository.
+
+```sh
+cargo build --release -p ricemath-datelogic-capi
+cobc -x -Wall -fstatic-call -I cobol/copy -o myprogram myprogram.cob \
+    target/release/libricemath_datelogic_capi.a -lpthread -ldl -lm
+```
+
+Put the folder `cobol/copy` in the copybook path (`-I`) and use `COPY name.` in the program.
+The option `-fstatic-call` links each `CALL "rm_datelogic_..."` to the library at link time.
+
+## Example
+
+The code of this block is `cobol/tests/example.cob`. The gate compiles and runs it, and compares the
+output with the block below.
+
+```cobol
+      * The complete example of cobol/README.md. The gate compiles, runs
+      * and compares it.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXAMPLE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY rmstatus.
+       COPY rmargs.
+       COPY rmdetail REPLACING ==:P:== BY ==DET==.
+       COPY rmdtime REPLACING ==:P:== BY ==TODAY==.
+       COPY rmdtime REPLACING ==:P:== BY ==DATE1==.
+       COPY rmdtime REPLACING ==:P:== BY ==DATE2==.
+       COPY rmdiff REPLACING ==:P:== BY ==STEP==.
+       COPY rmtext REPLACING ==:P:== BY ==SHOWN==.
+       01  SETTINGS-HANDLE   USAGE POINTER.
+       01  WS-WEEKDAY        BINARY-DOUBLE SIGNED.
+       01  WS-TEXT           PIC X(12) VALUE "March 7 2040".
+       01  WS-LANG           PIC X(2) VALUE "en".
+       01  WS-KIND           BINARY-LONG VALUE 2.
+       01  WS-SUBTRACT       BINARY-LONG VALUE 0.
+       01  WS-LEN            BINARY-C-LONG UNSIGNED.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+      * The present time is an argument: here 2040-02-29 12:00:00 UTC.
+           MOVE 2040 TO TODAY-YEAR
+           MOVE 2 TO TODAY-MONTH
+           MOVE 29 TO TODAY-DAY
+           MOVE 12 TO TODAY-HOUR
+           CALL "rm_datelogic_settings_context_new" USING
+               BY REFERENCE SETTINGS-HANDLE BY REFERENCE DET
+               RETURNING RM-STATUS
+           PERFORM CHECK
+           MOVE 2 TO WS-LEN
+           CALL "rm_datelogic_settings_set_language" USING
+               BY VALUE SETTINGS-HANDLE BY REFERENCE WS-LANG
+               BY VALUE WS-LEN BY REFERENCE DET RETURNING RM-STATUS
+           PERFORM CHECK
+           MOVE 12 TO WS-LEN
+           CALL "rm_datelogic_parse_parse_date_text" USING
+               BY VALUE SETTINGS-HANDLE BY REFERENCE WS-TEXT
+               BY VALUE WS-LEN BY REFERENCE TODAY
+               BY REFERENCE DATE1 BY REFERENCE DET RETURNING RM-STATUS
+           PERFORM CHECK
+           PERFORM SHOW-DATE1
+           MOVE 1 TO STEP-MONTHS
+           CALL "rm_datelogic_arithmetic_add_interval" USING
+               BY REFERENCE DATE1 BY REFERENCE STEP
+               BY VALUE WS-KIND BY VALUE WS-SUBTRACT
+               BY REFERENCE DATE2 BY REFERENCE DET RETURNING RM-STATUS
+           PERFORM CHECK
+           PERFORM SHOW-DATE2
+           CALL "rm_datelogic_calendar_weekday" USING
+               BY VALUE TODAY-YEAR BY VALUE 2 BY VALUE 29
+               BY REFERENCE WS-WEEKDAY BY REFERENCE DET
+               RETURNING RM-STATUS
+           PERFORM CHECK
+           DISPLAY WS-WEEKDAY
+      * An input that the library rejects: month 13.
+           CALL "rm_datelogic_calendar_days_in_month" USING
+               BY VALUE 2040 BY VALUE 13 BY REFERENCE RM-RESULT
+               BY REFERENCE DET RETURNING RM-STATUS
+           DISPLAY "status " RM-STATUS " kind " DET-KIND
+               " argument " DET-ARG
+           CALL "rm_datelogic_settings_context_free" USING
+               BY VALUE SETTINGS-HANDLE BY REFERENCE DET
+               RETURNING RM-STATUS
+           STOP RUN.
+       SHOW-DATE1.
+           CALL "rm_datelogic_instant_format_shown_utc" USING
+               BY REFERENCE DATE1 BY REFERENCE SHOWN-TEXT
+               BY VALUE SHOWN-CAP BY REFERENCE SHOWN-NEEDED
+               BY REFERENCE DET RETURNING RM-STATUS
+           PERFORM CHECK
+           DISPLAY SHOWN-TEXT (1:SHOWN-NEEDED).
+       SHOW-DATE2.
+           CALL "rm_datelogic_instant_format_shown_utc" USING
+               BY REFERENCE DATE2 BY REFERENCE SHOWN-TEXT
+               BY VALUE SHOWN-CAP BY REFERENCE SHOWN-NEEDED
+               BY REFERENCE DET RETURNING RM-STATUS
+           PERFORM CHECK
+           DISPLAY SHOWN-TEXT (1:SHOWN-NEEDED).
+       CHECK.
+           IF RM-STATUS NOT = RM-OK
+               DISPLAY "error: status " RM-STATUS " argument " DET-ARG
+               MOVE 1 TO RETURN-CODE
+               STOP RUN
+           END-IF.
+```
+
+## Output
+
+```text
+2040-03-07 00:00:00 Etc/UTC
+2040-04-07 00:00:00 Etc/UTC
++00000000000000000003
+status +0000000004 kind +0000000004 argument -0000000001
+```
+
+## Copybooks
+
+| Copybook | What it gives |
+| --- | --- |
+| `rmstatus.cpy` | The status codes `RM-OK`, `RM-NULL-POINTER`, `RM-INVALID-UTF8`, `RM-BUFFER-TOO-SMALL`, `RM-ERROR` and `RM-PANIC` |
+| `rmdetail.cpy` | The detail struct: kind, argument and reason |
+| `rmdtime.cpy` | The date-time struct: year, month, day, hour, minute, second, offset in seconds and zone index |
+| `rmdiff.cpy` | The difference struct: years, months, weeks, days, hours, minutes and seconds |
+| `rmtext.cpy` | A text buffer with its length fields: `TEXT`, `LEN`, `CAP` and `NEEDED` |
+| `rmargs.cpy` | Working storage for the arguments of the calendar functions |
+
+Use `COPY rmdtime REPLACING ==:P:== BY ==MYDATE==.` to name the group. The names of its fields start
+with `MYDATE-`. The same holds for `rmdetail`, `rmdiff` and `rmtext`.
+
+## Types
+
+- A C `int64_t` is `BINARY-DOUBLE SIGNED`. A C `int32_t` is `BINARY-LONG SIGNED`.
+- A C `size_t` is `BINARY-C-LONG UNSIGNED`. A C `double` is `COMP-2`.
+- A number that the function reads is passed `BY VALUE`. A struct, a text and each output is passed
+  `BY REFERENCE`.
+- A handle (settings, recurrence, date value, business calendar) is a `USAGE POINTER`. Pass it
+  `BY VALUE` to a function that reads it. Pass it `BY REFERENCE` to the `_new` function that makes
+  it. Free it with its `_free` function.
+- Text in is a field and its length: `BY REFERENCE TEXT BY VALUE LEN`. The text is UTF-8. It needs
+  no zero byte.
+- Text out is a field, its capacity (`BY VALUE`) and the necessary length (`BY REFERENCE`). Read
+  the text with `FIELD (1:NEEDED)`.
+- Use `CALL ... RETURNING` with a `BINARY-LONG` item to get the status of each call.
+
+## Present time and settings
+
+The present time is an argument of each function that needs it (`now` or `today`): give a date-time
+group. A COBOL call has no argument that you can leave out, so the package never reads the clock of
+the system. To use the clock of the system, read it with `FUNCTION CURRENT-DATE` and move its parts
+to the date-time group.
+
+Settings are a handle. Make it with `rm_datelogic_settings_context_new`. Set the language with
+`rm_datelogic_settings_set_language` (for example `en` or `de`), the date order with
+`rm_datelogic_settings_set_date_order`, holidays with `rm_datelogic_settings_context_add_holiday`
+and the working day with `rm_datelogic_settings_set_working_day`.
+
+## Errors
+
+Each function gives a status in `RETURNING` and writes the detail struct. The process does not stop:
+you can read the detail and call the next function.
+
+- The status is `RM-OK` (0) when the call worked. Any other status is an error.
+- `kind` of the detail is the status. `RM-NULL-POINTER` is a pointer that is null.
+  `RM-INVALID-UTF8` is a text that is not UTF-8. `RM-BUFFER-TOO-SMALL` is a buffer that is too small;
+  `NEEDED` has the necessary length. `RM-ERROR` is an error of the library. `RM-PANIC` is a failure
+  that the library caught inside.
+- `argument` is the number (from 0) of the argument that caused the error, or -1 when no one
+  argument did. The list of functions below gives the name of each argument with its number.
+- `reason` is the number of the typed error when `kind` is `RM-ERROR`. The list of numbers is below.
+
+<!-- reasons:start -->
+- 0: `parse/empty`
+- 1: `parse/unrecognized`
+- 2: `parse/invalid-date`
+- 3: `parse/invalid-in-zone`
+- 4: `parse/unknown-zone`
+- 5: `parse/wrong-weekday`
+- 6: `parse/weekday-not-allowed`
+- 7: `parse/two-times`
+- 8: `parse/offset-too-large`
+- 9: `parse/empty-duration`
+- 10: `parse/invalid-duration`
+- 11: `parse/non-numeric-field`
+- 12: `parse/invalid-frequency`
+- 13: `date-only/empty`
+- 14: `date-only/unrecognized`
+- 15: `date-only/invalid-date`
+- 16: `date-only/invalid-in-zone`
+- 17: `time-only/empty`
+- 18: `time-only/unrecognized`
+- 19: `time-only/invalid-date`
+- 20: `time-only/invalid-in-zone`
+- 21: `pattern/empty`
+- 22: `pattern/unrecognized`
+- 23: `pattern/invalid-date`
+- 24: `pattern/invalid-in-zone`
+- 25: `pattern/wrong-weekday`
+- 26: `pattern-error/year-twice`
+- 27: `pattern-error/month-twice`
+- 28: `pattern-error/day-twice`
+- 29: `pattern-error/hour-twice`
+- 30: `pattern-error/minute-twice`
+- 31: `pattern-error/second-twice`
+- 32: `pattern-error/weekday-twice`
+- 33: `pattern-error/meridiem-twice`
+- 34: `pattern-error/zone-twice`
+- 35: `pattern-error/iso-year-twice`
+- 36: `pattern-error/iso-week-twice`
+- 37: `pattern-error/sunday-year-twice`
+- 38: `pattern-error/sunday-week-twice`
+- 39: `pattern-error/date-incomplete`
+- 40: `pattern-error/time-incomplete`
+- 41: `pattern-error/iso-week-incomplete`
+- 42: `pattern-error/sunday-week-incomplete`
+- 43: `pattern-error/unknown-zone`
+- 44: `value/no-value`
+- 45: `convert/unknown-zone`
+- 46: `convert/invalid-in-zone`
+- 47: `set/invalid-arguments`
+- 48: `set/invalid-date`
+- 49: `set/invalid-date-argument`
+- 50: `set/invalid-time-argument`
+- 51: `set/unknown-field`
+- 52: `set/unknown-option`
+- 53: `set/unknown-mode`
+- 54: `set/non-numeric-option`
+- 55: `set/non-numeric-field`
+- 56: `calculate/unusable-operand`
+- 57: `modifiers/unknown-modifier`
+- 58: `dates/reversed-range`
+- 59: `dates/out-of-range`
+- 60: `dates/search-limit`
+- 61: `occurrence/invalid-start`
+- 62: `occurrence/invalid-end`
+- 63: `occurrence/invalid-base`
+<!-- reasons:end -->
+
+## Functions
+
+Each function has the C name, in a `CALL` with the same name. The arguments are in the order of
+the call. The last argument of each function is the detail struct.
 
 <!-- functions:start -->
 - `rm_datelogic_calendar_is_leap_year`: `calendar::is_leap_year`: writes 1 or 0.
@@ -278,3 +529,9 @@
 - `rm_datelogic_text_session_shown`: `text_session::shown`: the text `YYYY-MM-DD hh:mm:ss` of a date-time struct.
   Arguments: 0 `value` (reference rm_datelogic_datetime), 1 `buffer` (reference uint8_t), 2 `capacity` (value size_t), 3 `needed` (reference size_t), 4 `detail` (reference rm_datelogic_detail).
 <!-- functions:end -->
+
+## Release notes
+
+- First release: all functions of the C library are available with copybooks. The package has the
+  scenario replay of the gate (more than 300 scenarios, each result equal to the Rust result), one
+  rejected input for each function, and this page with its example.

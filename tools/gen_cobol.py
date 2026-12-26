@@ -17,6 +17,8 @@ HEADER = ROOT / "capi" / "include" / "ricemath_datelogic.h"
 README = ROOT / "cobol" / "README.md"
 INVALID = ROOT / "cobol" / "tests" / "t_invalid.cob"
 START, END = "<!-- functions:start -->", "<!-- functions:end -->"
+RSTART, REND = "<!-- reasons:start -->", "<!-- reasons:end -->"
+ERRORS = ROOT / "src" / "error.rs"
 ZERO = {"int64_t": "ZERO-64", "int32_t": "ZERO-32", "uint32_t": "ZERO-32", "size_t": "ZERO-SIZE", "double": "ZERO-DBL"}
 KIND = {
     "int64_t": "BINARY-DOUBLE",
@@ -74,6 +76,15 @@ def readme_list(funcs):
         lines.append(f"  Arguments: {describe(params)}.")
     lines.append(END)
     return "\n".join(lines)
+
+
+def reason_list():
+    """The typed errors, numbered from 0 in the order of the enum of src/error.rs."""
+    text = ERRORS.read_text(encoding="utf-8")
+    head = text.split("pub enum Error {")[1].split("\n}\n")[0]
+    variants = re.findall(r"^    ([A-Z]\w*),$", head, re.MULTILINE)
+    arms = dict(re.findall(r"Error::(\w+) => \"([a-z/-]+)\"", text))
+    return "\n".join([RSTART] + [f"- {i}: `{arms[v]}`" for i, v in enumerate(variants)] + [REND])
 
 
 def invalid_program(funcs):
@@ -151,6 +162,8 @@ def main():
     text = README.read_text(encoding="utf-8")
     a, b = text.index(START), text.index(END) + len(END)
     new_readme = text[:a] + readme_list(funcs) + text[b:]
+    a, b = new_readme.index(RSTART), new_readme.index(REND) + len(REND)
+    new_readme = new_readme[:a] + reason_list() + new_readme[b:]
     todo = [(README, new_readme), (INVALID, invalid_program(funcs))]
     bad = False
     for path, content in todo:
