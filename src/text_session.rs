@@ -377,12 +377,11 @@ impl TextSession {
             search_limit: 100,
         };
         let mut recurrence = Recurrence::new();
+        let english = words_of(&self.config).to_english_phrase(text);
         recurrence
-            .set_frequency_words(text, &env, &words_of(&self.config))
+            .set_frequency_words(&english, &env, &WordTable::english())
             .ok()?;
-        let dates = recurrence
-            .dates(Some(low), Some(high), false, &env)
-            .ok()?;
+        let dates = recurrence.dates(Some(low), Some(high), false, &env).ok()?;
         Some(dates.iter().map(civil_shown).collect())
     }
 
@@ -401,7 +400,12 @@ impl TextSession {
             .split_whitespace()
             .filter(|w| !w.eq_ignore_ascii_case("and"))
             .collect();
-        let value = Interval::parse(&joined.join(" "), &parse, &self.schedule()).ok()?;
+        let value = Interval::parse(
+            &words_of(&self.config).to_english_phrase(&joined.join(" ")),
+            &parse,
+            &self.schedule(),
+        )
+        .ok()?;
         Some((value.field_text(), value.mode().name()))
     }
 
