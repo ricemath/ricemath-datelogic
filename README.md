@@ -59,6 +59,12 @@ spec/run.sh
 
 The examples fail until the functions are available.
 
+## JavaScript and TypeScript
+
+The workspace crate `ricemath-datelogic-wasm` in `wasm/` compiles the C library to WebAssembly. The
+package `@ricemath/datelogic` in `wasm/js/` carries all its functions to JavaScript and TypeScript
+(Node 22). The user page is [wasm/js/README.md](wasm/js/README.md).
+
 ## C library
 
 The workspace crate `ricemath-datelogic-capi` in `capi/` is a C library. Its header is
@@ -71,5 +77,5 @@ You can use this library under the MIT licence ([LICENSE-MIT](LICENSE-MIT)) or t
 ([LICENSE-APACHE](LICENSE-APACHE)). You choose.
 
 <!-- bibliography:start -->
-Sources and methods: 115 of 313 public functions are complete in the register; 198 are in the gap list. See [docs/pages/bibliography.md](docs/pages/bibliography.md).
+Sources and methods: 218 of 313 public functions are complete in the register; 95 are in the gap list. See [docs/pages/bibliography.md](docs/pages/bibliography.md).
 <!-- bibliography:end -->

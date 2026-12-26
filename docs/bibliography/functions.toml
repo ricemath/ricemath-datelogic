@@ -764,3 +764,518 @@ refs = []
 kind = "definition"
 method = "docs/methods/events.md#eventset-with_clock_lengths"
 refs = []
+
+["one_call::read_interval"]
+kind = "definition"
+method = "docs/methods/one_call.md#read_interval"
+refs = []
+
+["one_call::convert_named"]
+kind = "definition"
+method = "docs/methods/one_call.md#convert_named"
+refs = []
+
+["one_call::read_interval_words"]
+kind = "definition"
+method = "docs/methods/one_call.md#read_interval_words"
+refs = []
+
+["one_call::date_mode"]
+kind = "definition"
+method = "docs/methods/one_call.md#date_mode"
+refs = []
+
+["one_call::check_interval_mode"]
+kind = "definition"
+method = "docs/methods/one_call.md#check_interval_mode"
+refs = []
+
+["one_call::check_operand"]
+kind = "definition"
+method = "docs/methods/one_call.md#check_operand"
+refs = []
+
+["navigation::navigate"]
+kind = "definition"
+method = "docs/methods/navigation.md#navigate"
+refs = []
+
+["navigation::read_source"]
+kind = "definition"
+method = "docs/methods/navigation.md#read_source"
+refs = []
+
+["navigation::utc_seconds"]
+kind = "definition"
+method = "docs/methods/navigation.md#utc_seconds"
+refs = []
+
+["navigation::weekday_from_text"]
+kind = "definition"
+method = "docs/methods/navigation.md#weekday_from_text"
+refs = []
+
+["offset_text::OffsetParsed::offset_text"]
+kind = "definition"
+method = "docs/methods/offset_text.md#offsetparsed-offset_text"
+refs = []
+
+["offset_text::OffsetParsed::formatted"]
+kind = "definition"
+method = "docs/methods/offset_text.md#offsetparsed-formatted"
+refs = []
+
+["offset_text::parse_offset_datetime"]
+kind = "definition"
+method = "docs/methods/offset_text.md#parse_offset_datetime"
+refs = []
+
+["parse::short_year"]
+kind = "definition"
+method = "docs/methods/parse.md#short_year"
+refs = []
+
+["parse::parse_iso_date"]
+kind = "definition"
+method = "docs/methods/parse.md#parse_iso_date"
+refs = []
+
+["parse::parse_iso_date_with"]
+kind = "definition"
+method = "docs/methods/parse.md#parse_iso_date_with"
+refs = []
+
+["parse::parse_date_text"]
+kind = "definition"
+method = "docs/methods/parse.md#parse_date_text"
+refs = []
+
+["parse::parse_date_text_with"]
+kind = "definition"
+method = "docs/methods/parse.md#parse_date_text_with"
+refs = []
+
+["serialized::FieldKind::from_name"]
+kind = "definition"
+method = "docs/methods/serialized.md#fieldkind-from_name"
+refs = []
+
+["serialized::BusinessDay::from_context"]
+kind = "definition"
+method = "docs/methods/serialized.md#businessday-from_context"
+refs = []
+
+["serialized::split_fields"]
+kind = "definition"
+method = "docs/methods/serialized.md#split_fields"
+refs = []
+
+["serialized::join_fields"]
+kind = "definition"
+method = "docs/methods/serialized.md#join_fields"
+refs = []
+
+["serialized::date_text"]
+kind = "definition"
+method = "docs/methods/serialized.md#date_text"
+refs = []
+
+["serialized::read_date"]
+kind = "definition"
+method = "docs/methods/serialized.md#read_date"
+refs = []
+
+["serialized::read_duration"]
+kind = "definition"
+method = "docs/methods/serialized.md#read_duration"
+refs = []
+
+["pattern::parse_with_pattern"]
+kind = "definition"
+method = "docs/methods/pattern.md#parse_with_pattern"
+refs = []
+
+["parse_text::Options::skip"]
+kind = "definition"
+method = "docs/methods/parse_text.md#options-skip"
+refs = []
+
+["parse_text::parse_instant"]
+kind = "definition"
+method = "docs/methods/parse_text.md#parse_instant"
+refs = []
+
+["parse_text::read_time_text"]
+kind = "definition"
+method = "docs/methods/parse_text.md#read_time_text"
+refs = []
+
+["parse_text::replace_time"]
+kind = "definition"
+method = "docs/methods/parse_text.md#replace_time"
+refs = []
+
+["partial::Stored::from_parsed"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-from_parsed"
+refs = []
+
+["partial::Stored::civil"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-civil"
+refs = []
+
+["partial::Stored::with_field"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-with_field"
+refs = []
+
+["partial::Stored::converted"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-converted"
+refs = []
+
+["partial::Stored::utc_fields"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-utc_fields"
+refs = []
+
+["partial::Stored::local_fields"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-local_fields"
+refs = []
+
+["partial::Stored::zone_label"]
+kind = "definition"
+method = "docs/methods/partial.md#stored-zone_label"
+refs = []
+
+["partial::parse_date_only"]
+kind = "definition"
+method = "docs/methods/partial.md#parse_date_only"
+refs = []
+
+["partial::parse_time_only"]
+kind = "definition"
+method = "docs/methods/partial.md#parse_time_only"
+refs = []
+
+["partial::parse_prefix"]
+kind = "definition"
+method = "docs/methods/partial.md#parse_prefix"
+refs = []
+
+["lifecycle::Kind::name"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#kind-name"
+refs = []
+
+["lifecycle::Kind::from_name"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#kind-from_name"
+refs = []
+
+["lifecycle::ItemKind::from_name"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#itemkind-from_name"
+refs = []
+
+["lifecycle::Via::from_name"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#via-from_name"
+refs = []
+
+["lifecycle::Item::create"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-create"
+refs = []
+
+["lifecycle::Item::item_kind"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-item_kind"
+refs = []
+
+["lifecycle::Item::as_value"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-as_value"
+refs = []
+
+["lifecycle::Item::as_value_mut"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-as_value_mut"
+refs = []
+
+["lifecycle::Item::services"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-services"
+refs = []
+
+["lifecycle::Item::add_holiday"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-add_holiday"
+refs = []
+
+["lifecycle::Item::configure"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-configure"
+refs = []
+
+["lifecycle::Item::setting"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-setting"
+refs = []
+
+["lifecycle::Item::setting_names"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#item-setting_names"
+refs = []
+
+["lifecycle::ValueItem::kind"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-kind"
+refs = []
+
+["lifecycle::ValueItem::predicates"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-predicates"
+refs = []
+
+["lifecycle::ValueItem::input"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-input"
+refs = []
+
+["lifecycle::ValueItem::error"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-error"
+refs = []
+
+["lifecycle::ValueItem::take_error"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-take_error"
+refs = []
+
+["lifecycle::ValueItem::parse"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-parse"
+refs = []
+
+["lifecycle::ValueItem::set_field"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_field"
+refs = []
+
+["lifecycle::ValueItem::set_date"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_date"
+refs = []
+
+["lifecycle::ValueItem::parse_time"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-parse_time"
+refs = []
+
+["lifecycle::ValueItem::serialized"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-serialized"
+refs = []
+
+["lifecycle::ValueItem::fields"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-fields"
+refs = []
+
+["lifecycle::ValueItem::configure"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-configure"
+refs = []
+
+["lifecycle::ValueItem::set_frequency"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_frequency"
+refs = []
+
+["lifecycle::ValueItem::set_date_field"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_date_field"
+refs = []
+
+["lifecycle::ValueItem::set_date_value"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_date_value"
+refs = []
+
+["lifecycle::ValueItem::store_error_code"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-store_error_code"
+refs = []
+
+["lifecycle::ValueItem::parse_pattern"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-parse_pattern"
+refs = []
+
+["lifecycle::ValueItem::civil"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-civil"
+refs = []
+
+["lifecycle::ValueItem::read_civil"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-read_civil"
+refs = []
+
+["lifecycle::ValueItem::occurrences"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-occurrences"
+refs = []
+
+["lifecycle::ValueItem::occurrence"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-occurrence"
+refs = []
+
+["lifecycle::ValueItem::occurrence_step"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-occurrence_step"
+refs = []
+
+["lifecycle::ValueItem::set_modifiers"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-set_modifiers"
+refs = []
+
+["lifecycle::ValueItem::recurrence_date"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-recurrence_date"
+refs = []
+
+["lifecycle::ValueItem::modifier_list"]
+kind = "definition"
+method = "docs/methods/lifecycle.md#valueitem-modifier_list"
+refs = []
+
+["recurrence::shown"]
+kind = "definition"
+method = "docs/methods/recurrence.md#shown"
+refs = []
+
+["recurrence::Frequency::parse"]
+kind = "definition"
+method = "docs/methods/recurrence.md#frequency-parse"
+refs = []
+
+["recurrence::Frequency::text"]
+kind = "definition"
+method = "docs/methods/recurrence.md#frequency-text"
+refs = []
+
+["recurrence::Frequency::is_fixed_date"]
+kind = "definition"
+method = "docs/methods/recurrence.md#frequency-is_fixed_date"
+refs = []
+
+["recurrence::parse_words"]
+kind = "definition"
+method = "docs/methods/recurrence.md#parse_words"
+refs = []
+
+["recurrence::Recurrence::new"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-new"
+refs = []
+
+["recurrence::Recurrence::frequency_text"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-frequency_text"
+refs = []
+
+["recurrence::Recurrence::error"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-error"
+refs = []
+
+["recurrence::Recurrence::clear_error"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-clear_error"
+refs = []
+
+["recurrence::Recurrence::field"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-field"
+refs = []
+
+["recurrence::Recurrence::effective_anchor"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-effective_anchor"
+refs = []
+
+["recurrence::Recurrence::set_frequency_words"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-set_frequency_words"
+refs = []
+
+["recurrence::Recurrence::set_frequency"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-set_frequency"
+refs = []
+
+["recurrence::Recurrence::parse"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-parse"
+refs = []
+
+["recurrence::Recurrence::parse_serialized"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-parse_serialized"
+refs = []
+
+["recurrence::Recurrence::parse_arguments"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-parse_arguments"
+refs = []
+
+["recurrence::Recurrence::describe"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-describe"
+refs = []
+
+["recurrence::Recurrence::from_function_arguments"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-from_function_arguments"
+refs = []
+
+["recurrence::Recurrence::set_field"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-set_field"
+refs = []
+
+["recurrence::Recurrence::set_limit_before_modifiers"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-set_limit_before_modifiers"
+refs = []
+
+["recurrence::Recurrence::modifier_text"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-modifier_text"
+refs = []
+
+["recurrence::Recurrence::set_modifiers"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-set_modifiers"
+refs = []
+
+["recurrence::Recurrence::nth"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-nth"
+refs = []
+
+["recurrence::Recurrence::step"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-step"
+refs = []
+
+["recurrence::Recurrence::dates"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-dates"
+refs = []

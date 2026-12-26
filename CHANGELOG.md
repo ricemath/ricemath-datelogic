@@ -7,6 +7,10 @@ API.
 
 ## [0.1.0] - unreleased
 
+### Added
+
+- JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
+
 ### Changed
 
 - Recurrence limits (DL-62): a rule that is refused shows at once in a session; a list of positions keeps a position that is written twice; a range of weeks counts from both ends of the month; the number of attempts limits a search for the next event; a mixed range of days refuses a period with a skipped local time.
