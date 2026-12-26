@@ -1606,6 +1606,7 @@ impl State<'_> {
                 && parts.iter().all(|p| digits(p) && p.len() <= 6)
                 && parts[0].len() != 4
             {
+                limit(self.opts.duration)?;
                 let secs = number(parts[0]) * 3600 + number(parts[1]) * 60 + number(parts[2]);
                 let wall = epoch_from_fields(&self.now_local).map_err(invalid)? + secs;
                 return Ok(Part::Full(fields_of(wall)));
