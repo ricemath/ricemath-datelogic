@@ -2095,24 +2095,24 @@ public static unsafe partial class Datelogic
         return o3;
     }
 
-    public static unsafe int SuppliedDateTextFlags(string text)
+    public static unsafe int[] SuppliedDateTextFlags(string text)
     {
         byte[] t1 = Core.Utf8(text, "text", out int n1);
-        int o2;
+        int[] o2 = new int[2];
         Detail detail;
         int status;
-        fixed (byte* p1 = t1) { status = Native.rm_datelogic_supplied_date_text_flags(p1, (nuint)n1, &o2, &detail); }
+        fixed (byte* p1 = t1) fixed (int* q2 = o2) { status = Native.rm_datelogic_supplied_date_text_flags(p1, (nuint)n1, q2, &detail); }
         if (status != 0) throw Core.Fail(status, detail, ArgsSuppliedDateTextFlags);
         return o2;
     }
 
-    public static unsafe int SuppliedTimeTextFlags(string text)
+    public static unsafe int[] SuppliedTimeTextFlags(string text)
     {
         byte[] t1 = Core.Utf8(text, "text", out int n1);
-        int o2;
+        int[] o2 = new int[3];
         Detail detail;
         int status;
-        fixed (byte* p1 = t1) { status = Native.rm_datelogic_supplied_time_text_flags(p1, (nuint)n1, &o2, &detail); }
+        fixed (byte* p1 = t1) fixed (int* q2 = o2) { status = Native.rm_datelogic_supplied_time_text_flags(p1, (nuint)n1, q2, &detail); }
         if (status != 0) throw Core.Fail(status, detail, ArgsSuppliedTimeTextFlags);
         return o2;
     }
@@ -2139,13 +2139,13 @@ public static unsafe partial class Datelogic
         return Core.FromNative(o5);
     }
 
-    public static unsafe long ParseTextReadTimeText(string text)
+    public static unsafe long[] ParseTextReadTimeText(string text)
     {
         byte[] t1 = Core.Utf8(text, "text", out int n1);
-        long o2;
+        long[] o2 = new long[3];
         Detail detail;
         int status;
-        fixed (byte* p1 = t1) { status = Native.rm_datelogic_parse_text_read_time_text(p1, (nuint)n1, &o2, &detail); }
+        fixed (byte* p1 = t1) fixed (long* q2 = o2) { status = Native.rm_datelogic_parse_text_read_time_text(p1, (nuint)n1, q2, &detail); }
         if (status != 0) throw Core.Fail(status, detail, ArgsParseTextReadTimeText);
         return o2;
     }

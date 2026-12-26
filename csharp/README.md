@@ -215,11 +215,11 @@ inputs.
 - `string LanguageWordtableToEnglish(string language, string text, int names)`
 - `long NavigationWeekdayFromText(string language, string text)`
 - `long NavigationUtcSeconds(string zone, DateTimeValue local)`
-- `int SuppliedDateTextFlags(string text)`
-- `int SuppliedTimeTextFlags(string text)`
+- `int[] SuppliedDateTextFlags(string text)`
+- `int[] SuppliedTimeTextFlags(string text)`
 - `long ParseShortYear(long twoDigits, int ruleKind, int ruleN, long currentYear)`
 - `DateTimeValue ParseParseIsoDate(string text, int ruleKind, int ruleN, DateTimeValue? today = null)`
-- `long ParseTextReadTimeText(string text)`
+- `long[] ParseTextReadTimeText(string text)`
 - `PatternParseWithPatternResult PatternParseWithPattern(Settings handle, string pattern, string text)`
 - `string RecurrenceRecurrenceFrequencyText(Recurrence handle)`
 - `string RecurrenceRecurrenceDescribe(Recurrence handle)`

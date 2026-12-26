@@ -26,6 +26,18 @@ HANDLE_NATIVE = {"settings": "Settings", "recurrence": "Recurrence", "datevalue"
 HANDLE_NATIVE["business_calendar"] = "BusinessCalendar"
 
 
+def array_outputs():
+    """{C function name without prefix: (length, C type)} for the outputs that the header calls an array."""
+    text = gp.HEADER.read_text(encoding="utf-8")
+    found = {}
+    for m in re.finditer(r"an array of (\d+) `(\w+)`\. \*/\s*int32_t rm_datelogic_(\w+)\(", text):
+        found[m.group(3)] = (int(m.group(1)), m.group(2))
+    return found
+
+
+ARRAYS = array_outputs()
+
+
 def pascal(name):
     return "".join(w[:1].upper() + w[1:] for w in name.split("_"))
 
@@ -122,6 +134,13 @@ def build_function(fname, raw, spec, params):
         else:
             p = by_raw.get(name, "")
             nm = pascal(name) if name != "out" else "Value"
+            if kind.startswith("num_out") and name == "out" and fname in ARRAYS:
+                length, ct = ARRAYS[fname]
+                locals_.append(f"{CSTYPE[ct]}[] o{n} = new {CSTYPE[ct]}[{length}];")
+                fixed.append(f"{CSTYPE[ct]}* q{n} = o{n}")
+                outs.append((f"{CSTYPE[ct]}[]", "Values", f"o{n}"))
+                call.append(f"q{n}")
+                continue
             if kind == "dt_out":
                 locals_.append(f"DateTimeNative o{n};")
                 outs.append(("DateTimeValue", nm, f"Core.FromNative(o{n})"))

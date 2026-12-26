@@ -137,12 +137,13 @@ internal static class Program
         };
         info.Environment["TZ"] = "Etc/UTC";
         using Process process = Process.Start(info)!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
         process.StandardInput.Write(body);
         process.StandardInput.Close();
         Check(process.WaitForExit(50000), "adapter timeout");
-        string output = process.StandardOutput.ReadToEnd();
-        Equal(0, process.ExitCode, "adapter exit code");
-        return JsonDocument.Parse(output).RootElement.GetProperty("results").EnumerateArray().ToArray();
+        Equal(0, process.ExitCode, "adapter exit code: " + errors.Result);
+        return JsonDocument.Parse(output.Result).RootElement.GetProperty("results").EnumerateArray().ToArray();
     }
 
     // The six calls of one date, as (completed, value).
@@ -322,6 +323,7 @@ internal static class Program
         foreach (MethodInfo method in typeof(Datelogic).GetMethods(BindingFlags.Public | BindingFlags.Static).Where(m => !m.Name.EndsWith("Free")))
         {
             ParameterInfo[] ps = method.GetParameters();
+            if (Environment.GetEnvironmentVariable("DL_TRACE") is not null) { Console.Error.WriteLine(method.Name); }
             if (ps.All(p => p.IsOptional))
             {
                 continue;
