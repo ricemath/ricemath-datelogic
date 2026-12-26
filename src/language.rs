@@ -550,7 +550,6 @@ impl WordTable {
             let ordinal_suffix = match self.extra.ordinal {
                 OrdinalStyle::Dot => ".",
                 OrdinalStyle::SwedishColon => ":e",
-                OrdinalStyle::NorwegianWords => ".",
                 _ => "\u{0}",
             };
             if after_every
