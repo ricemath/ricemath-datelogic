@@ -1413,12 +1413,8 @@ impl State<'_> {
             return Err(Error::ParseUnrecognized);
         }
         let mut mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
-        // `day after tomorrow`, `day before yesterday`, and `a year ago` / `an hour ago`.
-        if mapped.starts_with(&["day", "after", "tomorrow"]) {
-            mapped.splice(0..3, ["overmorrow"]);
-        } else if mapped.starts_with(&["day", "before", "yesterday"]) {
-            mapped.splice(0..3, ["ereyesterday"]);
-        } else if mapped.len() == 3
+        // `a year ago` / `an hour ago`.
+        if mapped.len() == 3
             && matches!(mapped[0], "a" | "an")
             && mapped[2] == "ago"
             && unit_of(&mapped[1..2]).is_some()
