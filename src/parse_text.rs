@@ -513,6 +513,9 @@ fn local_of(zone: &str, utc: i64) -> Result<[i64; 6]> {
 /// # Errors
 /// [`Error::ParseEmpty`] for an empty text (also the text `0`), and the other `parse` errors of
 /// `spec/PROTOCOL.md`, section 1.6, for text that no form reads.
+const MAX_WORDS: usize = 1000;
+const MAX_BLANK_RUN: usize = 1000;
+
 pub fn parse_instant(
     text: &str,
     ctx: &Context,
@@ -521,6 +524,19 @@ pub fn parse_instant(
 ) -> Result<Parsed> {
     if text.is_empty() || text == "0" {
         return Err(Error::ParseEmpty);
+    }
+    // Text of hostile shape is refused: a very long run of blanks inside the text, or a very
+    // long list of words.
+    if text.split_whitespace().count() > MAX_WORDS {
+        return Err(Error::ParseUnrecognized);
+    }
+    let inner = text.trim();
+    let mut run = 0usize;
+    for c in inner.chars() {
+        run = if c.is_whitespace() { run + 1 } else { 0 };
+        if run > MAX_BLANK_RUN {
+            return Err(Error::ParseUnrecognized);
+        }
     }
     // The encoding ASCII carries no letters outside ASCII (`среда` is not a date word there).
     let ascii = ctx
@@ -1537,7 +1553,7 @@ impl State<'_> {
             let body = original[0].trim_start_matches(['+', '-']);
             if original[0].len() == body.len() + 1
                 && digits(body)
-                && body.len() <= 10
+                && body.len() == 1
                 && !original[0].starts_with(|c: char| c.is_ascii_digit())
             {
                 let count = if original[0].starts_with('-') {
