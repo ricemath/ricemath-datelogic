@@ -46,5 +46,9 @@ fn a_text_that_names_a_zone_is_written_in_that_zone() {
 fn repeat_gives_none_for_bad_text_and_never_panics() {
     let session = TextSession::new();
     assert!(session.repeat("", "", "x", "y").is_none());
-    assert!(session.repeat("tous les", "", "2041-10-30", "bad").is_none());
+    assert!(
+        session
+            .repeat("tous les", "", "2041-10-30", "bad")
+            .is_none()
+    );
 }
