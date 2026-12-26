@@ -150,6 +150,8 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `lifecycle::ValueItem::set_field` | `rm_datelogic_lifecycle_valueitem_set_field` | `&mut self, name: &str, value: i64` | `Result<()>` | yes |
 | `lifecycle::ValueItem::set_date` | `rm_datelogic_lifecycle_valueitem_set_date` | `&mut self, fields: &[i64]` | `Result<()>` | yes |
 | `lifecycle::ValueItem::parse_time` | `rm_datelogic_lifecycle_valueitem_parse_time` | `&mut self, text: &str, keep_end_of_day: bool` | `Result<()>` | yes |
+| `lifecycle::ValueItem::parse_date_only` | `rm_datelogic_lifecycle_valueitem_parse_date_only` | `&mut self, text: &str` | `Result<()>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `lifecycle::ValueItem::change_zone` | `rm_datelogic_lifecycle_valueitem_change_zone` | `&mut self, zone: &str` | `Result<()>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `lifecycle::ValueItem::serialized` | `rm_datelogic_lifecycle_valueitem_serialized` | `&mut self, selector: Option<&str>` | `String` | yes |
 | `lifecycle::ValueItem::fields` | `rm_datelogic_lifecycle_valueitem_fields` | `&mut self, selector: Option<&str>` | `Vec<i64>` | yes |
 | `lifecycle::ValueItem::configure` | `rm_datelogic_lifecycle_valueitem_configure` | `&self, name: &str, value: &str` | `Result<()>` | yes |
@@ -294,7 +296,11 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `text_session::TextSession::write` | `rm_datelogic_text_session_textsession_write` | `&self, date: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::duration` | `rm_datelogic_text_session_textsession_duration` | `&self, text: &str, options: &[&str]` | `Option<(String, &'static str)>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::duration_write` | `rm_datelogic_text_session_textsession_duration_write` | `&self, text: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
+<<<<<<< HEAD
 | `text_session::TextSession::repeat` | `rm_datelogic_text_session_textsession_repeat` | `&self, text: &str, first: &str, end: &str` | `Result<Vec<String>, &'static str>` | no: needs a handle or a table that a sheet cell cannot hold |
+=======
+| `text_session::TextSession::repeat` | `rm_datelogic_text_session_textsession_repeat` | `&self, text: &str, base: &str, start: &str, end: &str` | `Option<Vec<String>>` | no: needs a handle or a table that a sheet cell cannot hold |
+>>>>>>> origin/dev-001
 | `encoding::is_known` | `rm_datelogic_encoding_is_known` | `name: &str` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
 | `encoding::decode` | `rm_datelogic_encoding_decode` | `name: &str, bytes: &[u8]` | `Option<String>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `encoding::auto_candidates` | `rm_datelogic_encoding_auto_candidates` | `language: &str` | `&'static [&'static str]` | no: needs a handle or a table that a sheet cell cannot hold |
@@ -311,7 +317,7 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 
 ## C names that are not built yet
 
-These names are for part 2 (handles) and for later work. The header has no function with these names.
+Part 2 built the settings handle, the recurrence handle and twelve of the names of the table. PARTIAL: the names below are still open (they need more handle kinds: intervals, calendars, word tables, event sets, items and configuration). The header has no function with these names.
 
 - `rm_datelogic_date_set_datevalue_from_utc`
 - `rm_datelogic_date_set_datevalue_in_zone`
@@ -337,10 +343,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_business_calendar_nearest`
 - `rm_datelogic_business_arith_add_business_in`
 - `rm_datelogic_business_arith_invert_business_in`
-- `rm_datelogic_calendar_days_in_all_months`
-- `rm_datelogic_calendar_expand_short_year`
-- `rm_datelogic_calendar_date_of_ordinal`
-- `rm_datelogic_calendar_nth_weekday`
 - `rm_datelogic_compare_compare_texts`
 - `rm_datelogic_compare_compare_durations`
 - `rm_datelogic_config_read_from_disk`
@@ -374,7 +376,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_events_eventset_states`
 - `rm_datelogic_events_eventset_totals`
 - `rm_datelogic_format_moment_from_parsed`
-- `rm_datelogic_format_render`
 - `rm_datelogic_interval_calc_from_name`
 - `rm_datelogic_interval_mode_name`
 - `rm_datelogic_interval_kind_name`
@@ -439,6 +440,8 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_lifecycle_valueitem_set_field`
 - `rm_datelogic_lifecycle_valueitem_set_date`
 - `rm_datelogic_lifecycle_valueitem_parse_time`
+- `rm_datelogic_lifecycle_valueitem_parse_date_only`
+- `rm_datelogic_lifecycle_valueitem_change_zone`
 - `rm_datelogic_lifecycle_valueitem_serialized`
 - `rm_datelogic_lifecycle_valueitem_fields`
 - `rm_datelogic_lifecycle_valueitem_configure`
@@ -471,7 +474,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_parse_short_year`
 - `rm_datelogic_parse_parse_iso_date`
 - `rm_datelogic_parse_parse_iso_date_with`
-- `rm_datelogic_parse_parse_date_text`
 - `rm_datelogic_parse_parse_date_text_with`
 - `rm_datelogic_parse_text_options_skip`
 - `rm_datelogic_parse_text_parse_instant`
@@ -493,14 +495,12 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_recurrence_frequency_text`
 - `rm_datelogic_recurrence_frequency_is_fixed_date`
 - `rm_datelogic_recurrence_parse_words`
-- `rm_datelogic_recurrence_recurrence_new`
 - `rm_datelogic_recurrence_recurrence_frequency_text`
 - `rm_datelogic_recurrence_recurrence_error`
 - `rm_datelogic_recurrence_recurrence_clear_error`
 - `rm_datelogic_recurrence_recurrence_field`
 - `rm_datelogic_recurrence_recurrence_effective_anchor`
 - `rm_datelogic_recurrence_recurrence_set_frequency_words`
-- `rm_datelogic_recurrence_recurrence_set_frequency`
 - `rm_datelogic_recurrence_recurrence_parse`
 - `rm_datelogic_recurrence_recurrence_parse_serialized`
 - `rm_datelogic_recurrence_recurrence_parse_arguments`
@@ -512,7 +512,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_recurrence_recurrence_set_modifiers`
 - `rm_datelogic_recurrence_recurrence_nth`
 - `rm_datelogic_recurrence_recurrence_step`
-- `rm_datelogic_recurrence_recurrence_dates`
 - `rm_datelogic_serialized_fieldkind_from_name`
 - `rm_datelogic_serialized_businessday_from_context`
 - `rm_datelogic_serialized_split_fields`
@@ -520,12 +519,10 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_serialized_join_fields`
 - `rm_datelogic_serialized_read_date`
 - `rm_datelogic_serialized_read_duration`
-- `rm_datelogic_settings_context_new`
 - `rm_datelogic_settings_context_fixed`
 - `rm_datelogic_settings_context_set`
 - `rm_datelogic_settings_context_keep_clock`
 - `rm_datelogic_settings_context_use_system_clock`
-- `rm_datelogic_settings_context_add_holiday`
 - `rm_datelogic_settings_context_add_event`
 - `rm_datelogic_settings_context_holidays`
 - `rm_datelogic_settings_context_events`
@@ -554,7 +551,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_week_weekrules_week_in_calendar_year`
 - `rm_datelogic_working_hours_from_context`
 - `rm_datelogic_working_is_working_time`
-- `rm_datelogic_working_step`
 - `rm_datelogic_working_nearest`
 - `rm_datelogic_zone_events_load`
 - `rm_datelogic_zone_events_active_at`
@@ -595,3 +591,6 @@ These names are for part 2 (handles) and for later work. The header has no funct
 ## Helper of the C library without a Rust public function
 
 - `rm_datelogic_instant_format_shown_utc`: writes `YYYY-MM-DD HH:MM:SS Etc/UTC`. It is the proof of the shared text-out base.
+- `rm_datelogic_settings_context_free`, `rm_datelogic_recurrence_recurrence_free`: free the two opaque handles.
+- `rm_datelogic_settings_set_language`, `rm_datelogic_settings_set_date_order`, `rm_datelogic_settings_set_working_day`: setters of the settings handle (`Context::set` with the setting names `language`, `numericdateorder`, `businessdaystart`, `businessdayend`).
+- `rm_datelogic_recurrence_set_anchor`, `rm_datelogic_recurrence_set_lower`, `rm_datelogic_recurrence_set_upper`: `Recurrence::set_field` for each date field.

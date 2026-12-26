@@ -102,8 +102,13 @@ fn act(state: &mut TextSession, items: &[Json]) -> Json {
             ]),
             None => object(vec![("accepted", Json::Bool(false))]),
         },
+<<<<<<< HEAD
         "repeat" => match state.repeat(arg(1), arg(2), arg(4)) {
             Ok(values) => object(vec![
+=======
+        "repeat" => match state.repeat(arg(1), arg(2), arg(3), arg(4)) {
+            Some(values) => object(vec![
+>>>>>>> origin/dev-001
                 ("accepted", Json::Bool(true)),
                 (
                     "values",
