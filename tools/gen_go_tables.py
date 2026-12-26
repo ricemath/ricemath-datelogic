@@ -7,6 +7,7 @@ Output (stdout, or the files with --write): go/kinds_gen.go and go/tables_gen.go
 Nobody edits the output by hand. Run `python3 -I tools/gen_go_tables.py --write` after a change.
 """
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -90,8 +91,14 @@ def tables():
     return "\n".join(out)
 
 
+def gofmt(text):
+    """The output goes through gofmt, so that the committed files are gofmt-clean."""
+    done = subprocess.run(["gofmt"], input=text, capture_output=True, text=True, check=True)
+    return done.stdout
+
+
 def main():
-    outputs = {"go/kinds_gen.go": kinds(), "go/tables_gen.go": tables()}
+    outputs = {"go/kinds_gen.go": gofmt(kinds()), "go/tables_gen.go": gofmt(tables())}
     if "--write" in sys.argv:
         for rel, text in outputs.items():
             (ROOT / rel).write_text(text, encoding="utf-8")
