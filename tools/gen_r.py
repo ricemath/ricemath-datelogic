@@ -13,10 +13,19 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-spec_ = importlib.util.spec_from_file_location("gen_python", ROOT / "tools" / "gen_python.py")
-gp = importlib.util.module_from_spec(spec_)
-sys.modules["gen_python"] = gp
-spec_.loader.exec_module(gp)
+
+
+def _load(name):
+    found = importlib.util.spec_from_file_location(name, ROOT / "tools" / f"{name}.py")
+    assert found is not None and found.loader is not None
+    mod = importlib.util.module_from_spec(found)
+    sys.modules[name] = mod
+    found.loader.exec_module(mod)
+    return mod
+
+
+gp = _load("gen_python")
+splice = gp.splice
 
 R = ROOT / "r"
 HANDLE_FREE = {
@@ -30,39 +39,13 @@ RESERVED = {"function": "function_name", "if": "if_", "else": "else_", "for": "f
 BITS = {"int64_t": 64, "int32_t": 32, "uint32_t": 33, "size_t": 65}
 
 
-def walk(params):
-    """[(kind, name, first_index, count)] for the C arguments, without the detail argument."""
-    raw = [p.rsplit(" ", 1)[1].lstrip("*") for p in params]
-    out, i = [], 0
-    while i < len(params):
-        nxt = params[i + 1] if i + 1 < len(params) else ""
-        nxt_name = raw[i + 1] if i + 1 < len(params) else ""
-        fname = ""
-        entry = gp.classify_pair(params[i], raw[i], nxt, nxt_name)
-        if entry is None:
-            entry = gp.classify_single(fname, params[i], raw[i])
-        if entry is None:
-            i += 1
-            continue
-        out.append((entry[0], entry[1], i, entry[2]))
-        i += entry[2]
-    return raw, out
-
-
 def ctype_of(param):
     return param.replace("const ", "").split(" ")[0]
 
 
-def bool_fix(kind, fname, name, param):
-    """gen_python marks bool outputs by function name; classify_single needs the function name."""
-    return kind
-
-
-def emit_c(fname, params):
-    raw = [p.rsplit(" ", 1)[1].lstrip("*") for p in params]
-    # classification with the real function name, so that bool outputs are found as in Python
-    spec = []
-    i = 0
+def classify_all(fname, params, raw):
+    """[(kind, name, first_index, count)] for the C arguments, with the real function name."""
+    spec, i = [], 0
     while i < len(params):
         nxt = params[i + 1] if i + 1 < len(params) else ""
         nxt_name = raw[i + 1] if i + 1 < len(params) else ""
@@ -72,7 +55,111 @@ def emit_c(fname, params):
             continue
         spec.append((entry[0], entry[1], i, entry[2]))
         i += entry[2]
-    names = [r[:-7] if r.endswith("_length") else r for r in raw]
+    return spec
+
+
+def free_c(fname, lines):
+    t = next(k for k, v in HANDLE_FREE.items() if v == fname)
+    return lines + [
+        "    void *h;",
+        "    if (TYPEOF(a0) == EXTPTRSXP && R_ExternalPtrAddr(a0) == NULL) return R_NilValue;",
+        f'    if (rm_handle(&cx, a0, 0, "{t}", &h)) return cx.err;',
+        f"    int32_t st = rm_datelogic_{fname}(h, &d);",
+        "    R_ClearExternalPtr(a0);",
+        "    if (st != 0) return rm_status(&cx, st, &d);",
+        "    return R_NilValue;",
+        "}",
+    ]
+
+
+def in_c(kind, k, idx, params):
+    """(lines, call arguments) of one input argument."""
+    v = f"v{idx}"
+    if kind in ("text_in", "ints_in"):
+        what = ("const uint8_t", "rm_text") if kind == "text_in" else ("const int64_t", "rm_ints")
+        return ([f"    {what[0]} *{v}; size_t {v}n;",
+                 f"    if ({what[1]}(&cx, a{k}, {idx}, &{v}, &{v}n)) return cx.err;"], [v, f"{v}n"])
+    if kind in ("dt_in", "diff_in"):
+        t, f = ("datetime", "rm_dt") if kind == "dt_in" else ("difference", "rm_diff")
+        return ([f"    rm_datelogic_{t} {v};", f"    if ({f}(&cx, a{k}, {idx}, &{v})) return cx.err;"], [f"&{v}"])
+    if kind == "handle_in":
+        ptype = re.match(r"(?:const )?rm_datelogic_(\w+) \*", params[idx]).group(1)
+        return ([f"    void *{v};", f'    if (rm_handle(&cx, a{k}, {idx}, "{ptype}", &{v})) return cx.err;'], [v])
+    ct = kind.split(":")[1]
+    if ct == "double":
+        return ([f"    double {v};", f"    if (rm_dbl(&cx, a{k}, {idx}, &{v})) return cx.err;"], [v])
+    return ([f"    int64_t {v}i; {ct} {v};", f"    if (rm_num(&cx, a{k}, {idx}, {BITS[ct]}, &{v}i)) return cx.err;",
+             f"    {v} = ({ct}){v}i;"], [v])
+
+
+def buffer_out(o, kind):
+    """(lines, call, retry, result) of a text or datetime list output."""
+    if kind == "text_out":
+        return ([f"    size_t cap = 256, needed = 0; uint8_t *{o} = (uint8_t *)R_alloc(cap, 1);"],
+                [o, "cap", "&needed"], (o, "uint8_t", 1), f"rm_out_text({o}, needed)")
+    return ([f"    size_t cap = 256, needed = 0; rm_datelogic_datetime *{o} = "
+             "(rm_datelogic_datetime *)R_alloc(cap, sizeof(rm_datelogic_datetime));"],
+            [o, "cap", "&needed"], (o, "rm_datelogic_datetime", "sizeof(rm_datelogic_datetime)"),
+            f"rm_out_dts({o}, needed)")
+
+
+def plain_out(fname, kind, idx, param):
+    """(lines, call arguments, result) of an output that needs no buffer."""
+    o = f"o{idx}"
+    if kind in ("dt_out", "diff_out"):
+        t = "datetime" if kind == "dt_out" else "difference"
+        return ([f"    rm_datelogic_{t} {o};"], [f"&{o}"], f"rm_out_{'dt' if kind == 'dt_out' else 'diff'}(&{o})")
+    if kind == "handle_out":
+        ptype = re.match(r"rm_datelogic_(\w+) \* \*", param).group(1)
+        return ([f"    void *{o};"], [f"(rm_datelogic_{ptype} **)&{o}"], f'rm_out_handle({o}, "{ptype}", fin_{ptype})')
+    if fname == "calendar_days_in_all_months":
+        return ([f"    uint32_t {o}[12];"], [o], f"rm_out_uints({o}, 12)")
+    ct = ctype_of(param)
+    if kind == "bool_out":
+        res = f"ScalarLogical({o} != 0)"
+    elif ct == "double":
+        res = f"rm_out_dbl({o})"
+    else:
+        res = f"rm_out_num((int64_t){o})"
+    return ([f"    {ct} {o};"], [f"&{o}"], res)
+
+
+def out_c(fname, params, outs):
+    lines, call, results, retry = [], [], [], None
+    for kind, _, idx, _ in outs:
+        if kind in ("text_out", "dt_list_out"):
+            ls, cl, retry, res = buffer_out(f"o{idx}", kind)
+        else:
+            ls, cl, res = plain_out(fname, kind, idx, params[idx])
+        lines += ls
+        call += cl
+        results.append(res)
+    return lines, call, results, retry
+
+
+def tail_c(cfun, results, retry):
+    lines = [f"    int32_t st = {cfun};"]
+    if retry:
+        o, ct, size = retry
+        lines += ["    if (st == RM_DATELOGIC_BUFFER_TOO_SMALL && needed) {",
+                  f"        cap = needed; {o} = ({ct} *)R_alloc(cap, {size}); needed = 0; d.argument = -1;",
+                  f"        st = {cfun};", "    }"]
+    lines.append("    if (st != 0) return rm_status(&cx, st, &d);")
+    if not results:
+        lines.append("    return R_NilValue;")
+    elif len(results) == 1:
+        lines.append(f"    return {results[0]};")
+    else:
+        lines.append(f"    SEXP res = PROTECT(allocVector(VECSXP, {len(results)}));")
+        lines += [f"    SET_VECTOR_ELT(res, {n}, {r});" for n, r in enumerate(results)]
+        lines += ["    UNPROTECT(1);", "    return res;"]
+    return lines + ["}"]
+
+
+def emit_c(fname, params):
+    raw = [p.rsplit(" ", 1)[1].lstrip("*") for p in params]
+    spec = classify_all(fname, params, raw)
+    names = [r.removesuffix("_length") for r in raw]
     ins = [s for s in spec if s[0].endswith("_in") or s[0].startswith("num_in")]
     outs = [s for s in spec if s not in ins]
     lines = [f"static const char *const N_{fname}[] = {{" + ", ".join(f'"{n}"' for n in names) + "};"]
@@ -81,123 +168,22 @@ def emit_c(fname, params):
     lines.append(f'    rm_ctx cx = {{"{fname}", N_{fname}, {len(names)}, R_NilValue}};')
     lines.append("    rm_datelogic_detail d = {0, -1, 0};")
     if fname.endswith("_free"):
-        t = next(k for k, v in HANDLE_FREE.items() if v == fname)
-        lines += [
-            "    void *h;",
-            f'    if (TYPEOF(a0) == EXTPTRSXP && R_ExternalPtrAddr(a0) == NULL) return R_NilValue;',
-            f'    if (rm_handle(&cx, a0, 0, "{t}", &h)) return cx.err;',
-            f"    int32_t st = rm_datelogic_{fname}(h, &d);",
-            "    R_ClearExternalPtr(a0);",
-            "    if (st != 0) return rm_status(&cx, st, &d);",
-            "    return R_NilValue;",
-            "}",
-        ]
-        return "\n".join(lines) + "\n", len(ins), fname, names
-    call, k = [], 0
-    for kind, name, idx, _ in ins:
-        v = f"v{idx}"
-        if kind == "text_in":
-            lines.append(f"    const uint8_t *{v}; size_t {v}n;")
-            lines.append(f"    if (rm_text(&cx, a{k}, {idx}, &{v}, &{v}n)) return cx.err;")
-            call += [v, f"{v}n"]
-        elif kind == "ints_in":
-            lines.append(f"    const int64_t *{v}; size_t {v}n;")
-            lines.append(f"    if (rm_ints(&cx, a{k}, {idx}, &{v}, &{v}n)) return cx.err;")
-            call += [v, f"{v}n"]
-        elif kind == "dt_in":
-            lines.append(f"    rm_datelogic_datetime {v};")
-            lines.append(f"    if (rm_dt(&cx, a{k}, {idx}, &{v})) return cx.err;")
-            call.append(f"&{v}")
-        elif kind == "diff_in":
-            lines.append(f"    rm_datelogic_difference {v};")
-            lines.append(f"    if (rm_diff(&cx, a{k}, {idx}, &{v})) return cx.err;")
-            call.append(f"&{v}")
-        elif kind == "handle_in":
-            ptype = re.match(r"(?:const )?rm_datelogic_(\w+) \*", params[idx]).group(1)
-            lines.append(f"    void *{v};")
-            lines.append(f'    if (rm_handle(&cx, a{k}, {idx}, "{ptype}", &{v})) return cx.err;')
-            call.append(v)
-        else:
-            ct = kind.split(":")[1]
-            if ct == "double":
-                lines.append(f"    double {v};")
-                lines.append(f"    if (rm_dbl(&cx, a{k}, {idx}, &{v})) return cx.err;")
-            else:
-                lines.append(f"    int64_t {v}i; {ct} {v};")
-                lines.append(f"    if (rm_num(&cx, a{k}, {idx}, {BITS[ct]}, &{v}i)) return cx.err;")
-                lines.append(f"    {v} = ({ct}){v}i;")
-            call.append(v)
-        k += 1
-    results = []
-    retry = None
-    for kind, name, idx, width in outs:
-        o = f"o{idx}"
-        if kind == "text_out":
-            lines.append(f"    size_t cap = 256, needed = 0; uint8_t *{o} = (uint8_t *)R_alloc(cap, 1);")
-            call += [o, "cap", "&needed"]
-            retry = (o, "uint8_t", 1)
-            results.append(f"rm_out_text({o}, needed)")
-        elif kind == "dt_list_out":
-            lines.append(
-                f"    size_t cap = 256, needed = 0; rm_datelogic_datetime *{o} = "
-                "(rm_datelogic_datetime *)R_alloc(cap, sizeof(rm_datelogic_datetime));"
-            )
-            call += [o, "cap", "&needed"]
-            retry = (o, "rm_datelogic_datetime", "sizeof(rm_datelogic_datetime)")
-            results.append(f"rm_out_dts({o}, needed)")
-        elif kind == "dt_out":
-            lines.append(f"    rm_datelogic_datetime {o};")
-            call.append(f"&{o}")
-            results.append(f"rm_out_dt(&{o})")
-        elif kind == "diff_out":
-            lines.append(f"    rm_datelogic_difference {o};")
-            call.append(f"&{o}")
-            results.append(f"rm_out_diff(&{o})")
-        elif kind == "handle_out":
-            ptype = re.match(r"rm_datelogic_(\w+) \* \*", params[idx]).group(1)
-            lines.append(f"    void *{o};")
-            call.append(f"(rm_datelogic_{ptype} **)&{o}")
-            results.append(f'rm_out_handle({o}, "{ptype}", fin_{ptype})')
-        elif fname == "calendar_days_in_all_months":
-            lines.append(f"    uint32_t {o}[12];")
-            call.append(o)
-            results.append(f"rm_out_uints({o}, 12)")
-        else:
-            ct = ctype_of(params[idx])
-            lines.append(f"    {ct} {o};")
-            call.append(f"&{o}")
-            if kind == "bool_out":
-                results.append(f"ScalarLogical({o} != 0)")
-            elif ct == "double":
-                results.append(f"rm_out_dbl({o})")
-            else:
-                results.append(f"rm_out_num((int64_t){o})")
-    call.append("&d")
-    cfun = f"rm_datelogic_{fname}({', '.join(call)})"
-    lines.append(f"    int32_t st = {cfun};")
-    if retry:
-        o, ct, size = retry
-        lines.append(f"    if (st == RM_DATELOGIC_BUFFER_TOO_SMALL && needed) {{")
-        lines.append(f"        cap = needed; {o} = ({ct} *)R_alloc(cap, {size}); needed = 0; d.argument = -1;")
-        lines.append(f"        st = {cfun};")
-        lines.append("    }")
-    lines.append("    if (st != 0) return rm_status(&cx, st, &d);")
-    if not results:
-        lines.append("    return R_NilValue;")
-    elif len(results) == 1:
-        lines.append(f"    return {results[0]};")
-    else:
-        lines.append(f"    SEXP res = PROTECT(allocVector(VECSXP, {len(results)}));")
-        for n, r in enumerate(results):
-            lines.append(f"    SET_VECTOR_ELT(res, {n}, {r});")
-        lines += ["    UNPROTECT(1);", "    return res;"]
-    lines.append("}")
+        return "\n".join(free_c(fname, lines)) + "\n", len(ins), fname, names
+    call = []
+    for k, (kind, _, idx, _) in enumerate(ins):
+        ls, cl = in_c(kind, k, idx, params)
+        lines += ls
+        call += cl
+    ols, ocall, results, retry = out_c(fname, params, outs)
+    lines += ols
+    cfun = f"rm_datelogic_{fname}({', '.join(call + ocall + ['&d'])})"
+    lines += tail_c(cfun, results, retry)
     return "\n".join(lines) + "\n", len(ins), fname, names
 
 
 def r_signature(fname, params):
     """[(r_name, kind, default)] for the R arguments of a C function."""
-    raw, spec = gp.classify(fname, params)
+    _, spec = gp.classify(fname, params)
     out = []
     for kind, name, _ in spec:
         if kind.endswith("_in") or kind.startswith("num_in"):
@@ -208,9 +194,7 @@ def r_signature(fname, params):
 def emit_r(fname, params):
     args = r_signature(fname, params)
     sig = ", ".join(a if d is None else f"{a} = {d}" for a, _, d in args)
-    vals = []
-    for a, kind, d in args:
-        vals.append(f".rm_clock({a})" if d else a)
+    vals = [f".rm_clock({a})" if d else a for a, _, d in args]
     fixed = ", ".join("TRUE" if k == "ints_in" else "FALSE" for _, k, _ in args)
     if fname.endswith("_free"):
         return f"{fname} <- function({sig}) {{\n  invisible(.rm_check(.Call(C_{fname}, {', '.join(vals)})))\n}}\n", sig
@@ -268,13 +252,6 @@ def surface_rows():
 
 MARK = ("<!-- functions:start -->", "<!-- functions:end -->")
 MARK2 = ("<!-- unavailable:start -->", "<!-- unavailable:end -->")
-
-
-def splice(text, marks, lines):
-    a, b = marks
-    head, rest = text.split(a)
-    _, tail = rest.split(b)
-    return head + a + "\n" + "\n".join(lines) + "\n" + b + tail
 
 
 def main():
