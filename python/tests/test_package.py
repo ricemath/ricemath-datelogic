@@ -4,6 +4,7 @@ The environment variable PYRM_REPO is the path of the repository: the tests read
 `spec/features/`, the page `docs/language-surface.md` and the page `python/README.md` in place.
 """
 
+# pyright: reportMissingImports=false
 import datetime
 import json
 import os
@@ -15,6 +16,7 @@ import unittest
 
 import pyrmathdatelogic as p
 
+__all__ = ["Errors", "Pages", "Scenarios", "Values"]
 REPO = pathlib.Path(os.environ["PYRM_REPO"])
 ADAPTER = REPO / "target" / "debug" / "datelogic-adapter"
 README = (REPO / "python" / "README.md").read_text(encoding="utf-8")
