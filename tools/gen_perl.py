@@ -8,7 +8,6 @@ each argument and the C type), and perl/lib/Math/RiceMath/Datelogic.pm turns the
 --check fails when a written file is not equal to the generated text.
 """
 
-import pathlib
 import sys
 
 import gen_python as g
