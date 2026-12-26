@@ -221,7 +221,7 @@ impl TextSession {
 
     fn from_parsed(parsed: &Parsed) -> Read {
         match Moment::from_parsed(parsed) {
-            Ok(m) => accepted(&m),
+            Ok(m) => accepted(&moment_in_text_zone(parsed).unwrap_or(m)),
             Err(error) => Read::Refused(reason(&error)),
         }
     }

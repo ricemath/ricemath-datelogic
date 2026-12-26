@@ -112,12 +112,17 @@ fn parse_clock_date(text: &str) -> Option<i64> {
     if parts.len() != 6 || (text.len() == 19 && text.as_bytes()[10] != b'-') {
         return None;
     }
-    let mut fields = Vec::with_capacity(6);
+    let mut fields: Vec<i64> = Vec::with_capacity(6);
     for p in parts {
         if p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) {
             return None;
         }
         fields.push(p.parse::<i64>().ok()?);
+    }
+    if fields[3] == 24 && fields[4] == 0 && fields[5] == 0 {
+        // 24:00:00 is the end of the day: the next midnight.
+        fields[3] = 0;
+        return period::epoch_from_fields(&fields).ok().map(|w| w + 86_400);
     }
     period::epoch_from_fields(&fields).ok()
 }
