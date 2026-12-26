@@ -49,7 +49,16 @@ fn finnish_last_day_of_every_month_is_a_frequency() {
 
 #[test]
 fn odd_input_gives_text_and_no_panic() {
-    for text in ["", ".", "uur", "klo", "99999999999999999999e", "\u{0}", "'s", "é.é"] {
+    for text in [
+        "",
+        ".",
+        "uur",
+        "klo",
+        "99999999999999999999e",
+        "\u{0}",
+        "'s",
+        "é.é",
+    ] {
         for phrase in [Phrase::Date, Phrase::Duration, Phrase::Frequency] {
             let _ = dutch(text, phrase);
             let _ = finnish(text, phrase);

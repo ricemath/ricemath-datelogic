@@ -816,10 +816,8 @@ impl WordTable {
         let lower = token.to_lowercase();
         let digits_end = lower.bytes().take_while(u8::is_ascii_digit).count();
         let (number, suffix) = lower.split_at(digits_end);
-        (!number.is_empty()
-            && number.len() <= 2
-            && self.extra.day_suffixes.contains(&suffix))
-        .then(|| number.to_owned())
+        (!number.is_empty() && number.len() <= 2 && self.extra.day_suffixes.contains(&suffix))
+            .then(|| number.to_owned())
     }
 
     /// The hour word at `index` follows or precedes a word of a length of time (`5 uur geleden`,
