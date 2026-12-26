@@ -213,7 +213,7 @@ def emit_r(fname, params):
         vals.append(f".rm_clock({a})" if d else a)
     fixed = ", ".join("TRUE" if k == "ints_in" else "FALSE" for _, k, _ in args)
     if fname.endswith("_free"):
-        return f"{fname} <- function({sig}) {{\n  invisible(.Call(C_{fname}, {', '.join(vals)}))\n}}\n", sig
+        return f"{fname} <- function({sig}) {{\n  invisible(.rm_check(.Call(C_{fname}, {', '.join(vals)})))\n}}\n", sig
     body = f".rm_vec(C_{fname}, list({', '.join(vals)}), c({fixed}))" if args else f".rm_check(.Call(C_{fname}))"
     return f"{fname} <- function({sig}) {{\n  {body}\n}}\n", sig
 

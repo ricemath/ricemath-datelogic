@@ -93,7 +93,7 @@ settings_context_new <- function() {
 }
 
 settings_context_free <- function(handle) {
-  invisible(.Call(C_settings_context_free, handle))
+  invisible(.rm_check(.Call(C_settings_context_free, handle)))
 }
 
 settings_set_language <- function(handle, text) {
@@ -129,7 +129,7 @@ recurrence_recurrence_new <- function() {
 }
 
 recurrence_recurrence_free <- function(handle) {
-  invisible(.Call(C_recurrence_recurrence_free, handle))
+  invisible(.rm_check(.Call(C_recurrence_recurrence_free, handle)))
 }
 
 recurrence_recurrence_set_frequency <- function(handle, settings, now = NULL, text) {
@@ -349,7 +349,7 @@ date_set_datevalue_with_field_text <- function(handle, field, value, has_flag, f
 }
 
 date_set_datevalue_free <- function(handle) {
-  invisible(.Call(C_date_set_datevalue_free, handle))
+  invisible(.rm_check(.Call(C_date_set_datevalue_free, handle)))
 }
 
 date_set_datevalue_zone <- function(handle) {
@@ -381,7 +381,7 @@ business_calendar_new <- function(settings, now = NULL) {
 }
 
 business_calendar_free <- function(handle) {
-  invisible(.Call(C_business_calendar_free, handle))
+  invisible(.rm_check(.Call(C_business_calendar_free, handle)))
 }
 
 business_calendar_hours <- function(handle) {
