@@ -837,6 +837,10 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
             _ => rejected(),
         },
         _ => {
+            let limit = match item.setting("repeatsearchlimit") {
+                Ok(ricemath_datelogic::config::Value::Number(n)) => n,
+                _ => 0,
+            };
             let Some(value) = item.as_value_mut() else {
                 return rejected();
             };
@@ -881,10 +885,6 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
                 }
                 ("error", _) => {
                     let code = value.take_error(false).map_or("", |e| e.code());
-                    let limit = match value.setting("repeatsearchlimit") {
-                        Ok(ricemath_datelogic::config::Value::Number(n)) => n,
-                        _ => 0,
-                    };
                     // With a positive attempt limit the failed search names its attempts.
                     if code == "dates/search-limit" && limit > 0 {
                         return reply(Json::Text(format!(
