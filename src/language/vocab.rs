@@ -254,7 +254,7 @@ mod tests {
         );
         assert_eq!(date("tomorrow"), None);
         assert_eq!(date(""), Some(String::new()));
-        assert_eq!(date("cada día"), None);
+        assert_eq!(date("cada día").as_deref(), Some("every day"));
     }
 
     #[test]
