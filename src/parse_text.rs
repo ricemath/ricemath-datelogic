@@ -864,6 +864,14 @@ impl State<'_> {
         let low_ref: Vec<&str> = low.iter().map(String::as_str).collect();
         if let Some(wd) = wd {
             match low_ref.as_slice() {
+                [] if self.week_rules().first_weekday() != 1 => {
+                    // A weekday name alone is the day of the current week, and the week starts
+                    // on the setting `firstweekday`.
+                    let first = i64::from(self.week_rules().first_weekday());
+                    let back = (weekday_of(today)? - first).rem_euclid(7);
+                    let forward = (wd - first).rem_euclid(7);
+                    return Ok(Part::Date(self.shift_days(today, forward - back)?, false));
+                }
                 [] | ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
