@@ -12,3 +12,10 @@ version = "0.1.0"
 dependencies = [
  "ricemath-datelogic",
 ]
+
+[[package]]
+name = "ricemath-datelogic-wasm"
+version = "0.1.0"
+dependencies = [
+ "ricemath-datelogic-capi",
+]
