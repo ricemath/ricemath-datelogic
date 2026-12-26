@@ -25,6 +25,11 @@ kind = "algorithm"
 method = "docs/methods/arithmetic.md#add_interval_in_zone"
 refs = []
 
+["arithmetic::add_interval_in_zone_preferring"]
+kind = "definition"
+method = "docs/methods/arithmetic.md#add_interval_in_zone_preferring"
+refs = []
+
 ["arithmetic::check_size"]
 kind = "definition"
 method = "docs/methods/arithmetic.md#check_size"
@@ -43,6 +48,11 @@ refs = []
 ["arithmetic::instant_of_wall"]
 kind = "algorithm"
 method = "docs/methods/arithmetic.md#instant_of_wall"
+refs = []
+
+["arithmetic::instant_of_wall_preferring"]
+kind = "definition"
+method = "docs/methods/arithmetic.md#instant_of_wall_preferring"
 refs = []
 
 ["arithmetic::invert_business"]

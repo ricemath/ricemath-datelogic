@@ -736,6 +736,11 @@ pub fn instant_of_wall(zone: &str, wall: Instant, later: bool, strict: bool) -> 
 ///
 /// # Errors
 /// As [`instant_of_wall`].
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#instant_of_wall_preferring` (definition).
+/// - Sources: none needed; see the method section.
 pub fn instant_of_wall_preferring(
     zone: &str,
     wall: Instant,
@@ -803,6 +808,11 @@ pub fn add_interval_in_zone(
 ///
 /// # Errors
 /// As [`add_interval_in_zone`].
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#add_interval_in_zone_preferring` (definition).
+/// - Sources: none needed; see the method section.
 pub fn add_interval_in_zone_preferring(
     zone: &str,
     instant: Instant,
