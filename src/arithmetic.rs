@@ -783,10 +783,12 @@ pub fn invert_interval_in_zone(zone: &str, date: Instant, interval: &Interval) -
         early
     } else {
         let wall = wall_of(zone, early)?;
-        // Back in the order weeks, years and months, days.
-        let wall = add_fields(wall, [0, 0, f[2], 0, 0, 0, 0], true)?;
+        // Back in the order weeks, years and months, days; days that were taken away go back
+        // before the months, days that were added after them.
+        let late_days = if f[3] > 0 { f[3] } else { 0 };
+        let wall = add_fields(wall, [0, 0, f[2], f[3] - late_days, 0, 0, 0], true)?;
         let wall = add_fields(wall, [f[0], f[1], 0, 0, 0, 0, 0], true)?;
-        let wall = add_fields(wall, [0, 0, 0, f[3], 0, 0, 0], true)?;
+        let wall = add_fields(wall, [0, 0, 0, late_days, 0, 0, 0], true)?;
         instant_of_wall(zone, wall, false, true)?
     };
     if add_interval_in_zone(zone, found, interval, false)? == date {
