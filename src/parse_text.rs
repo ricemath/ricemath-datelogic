@@ -1284,6 +1284,19 @@ impl State<'_> {
             }
             return Err(Error::ParseUnrecognized);
         }
+        // Decision: `H:M:S` that is no clock time (a field with more than two digits, or one
+        // digit) is a length of time after the clock.
+        if original.len() == 1 {
+            let parts: Vec<&str> = original[0].split(':').collect();
+            if parts.len() == 3
+                && parts.iter().all(|p| digits(p) && p.len() <= 6)
+                && parts[0].len() != 4
+            {
+                let secs = number(parts[0]) * 3600 + number(parts[1]) * 60 + number(parts[2]);
+                let wall = epoch_from_fields(&self.now_local).map_err(invalid)? + secs;
+                return Ok(Part::Full(fields_of(wall)));
+            }
+        }
         if !self.opts.common {
             let mut candidates = vec![joined.clone()];
             let swapped: String = joined
