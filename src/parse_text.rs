@@ -1414,9 +1414,9 @@ impl State<'_> {
         }
         let mut mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
         // `a year ago` / `an hour ago`.
-        if self.words.extra.day_phrases && mapped.starts_with(&["day", "after", "tomorrow"]) {
+        if self.words.extra.day_phrases.0 && mapped.starts_with(&["day", "after", "tomorrow"]) {
             mapped.splice(0..3, ["overmorrow"]);
-        } else if self.words.extra.day_phrases
+        } else if self.words.extra.day_phrases.0
             && mapped.starts_with(&["day", "before", "yesterday"])
         {
             mapped.splice(0..3, ["ereyesterday"]);

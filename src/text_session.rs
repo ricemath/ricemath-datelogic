@@ -69,7 +69,7 @@ fn words_of(config: &Config) -> WordTable {
         "sv" => "swedish",
         "english" | "en" | "en_us" | "en_gb" | "en-us" | "en-gb" => {
             let mut table = WordTable::english();
-            table.extra.day_phrases = true;
+            table.extra.day_phrases = crate::language::DayPhrases(true);
             return table;
         }
         other => return WordTable::for_language(other).unwrap_or_else(WordTable::english),
