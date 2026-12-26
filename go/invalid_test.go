@@ -37,6 +37,14 @@ func TestInvalidInputs(t *testing.T) {
 			_, e := dl.NewSettings(dl.WithNow(time.Date(20000, 1, 1, 0, 0, 0, 0, time.UTC))).Now()
 			return e
 		}, dl.KindSetInvalidArguments, "t"},
+		{"WeekOneRuleParse", func() error { _, e := dl.WeekOneRuleParse("jan9"); return e }, dl.KindSetUnknownOption, "text"},
+		{"NewWeekRules", func() error { _, e := dl.NewWeekRules(0, dl.WeekOneRule{}); return e }, dl.KindSetUnknownOption, "first_weekday"},
+		{"WeekRules.WeekStart", func() error { _, _, _, e := dl.DefaultWeekRules().WeekStart(2040, 54); return e }, dl.KindSetInvalidArguments, "week"},
+		{"WeekRules.WeekPair", func() error { _, _, e := dl.DefaultWeekRules().WeekPair(2040, 2, 30); return e }, dl.KindSetInvalidDate, "day"},
+		{"CivilFields", func() error { _, e := dl.CivilFields("x"); return e }, dl.KindParseUnrecognized, "text"},
+		{"WeekdayName", func() error { _, e := dl.WeekdayName(8); return e }, dl.KindSetInvalidArguments, "number"},
+		{"WeekdayNumber", func() error { _, e := dl.WeekdayNumber("x"); return e }, dl.KindSetInvalidArguments, "name"},
+		{"OrdinalDate", func() error { _, _, e := dl.OrdinalDate(2040, math.Inf(1)); return e }, dl.KindSetInvalidArguments, "day"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

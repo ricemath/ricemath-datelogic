@@ -7,7 +7,7 @@ is an argument; without `WithNow` the system clock is used.
 
 ## Ported modules
 
-- `calendar` (all functions), the instant type, settings, zone names and language tables.
+- `calendar` (all functions), `week` and `edge_calendar` (all functions), the instant type, settings, zone names and language tables.
 
 ## Not ported
 
@@ -16,3 +16,5 @@ reason that allows leaving them out, so `TestLanguageSurfaceCoverage` fails and 
 until each module is ported or a line of the form "- `rust::path` — reason" is added here.
 Open modules: arithmetic, business, business_arith, compare, date_set, and the modules that follow
 them in the page.
+
+- `week::WeekRules::new` — the Go constructor is `NewWeekRules`; Go names a constructor with the prefix New
