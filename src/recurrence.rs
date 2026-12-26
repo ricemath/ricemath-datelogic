@@ -1297,8 +1297,18 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
     let weekday = |w: &str| words.weekday_of(w).filter(|d| (1..=7).contains(d));
     let month = |w: &str| words.month_of(w).filter(|m| (1..=12).contains(m));
     let daily = |n: i64| format!("0:0:0:{n}*0:0:0");
-    let (numeric, year) = match t.as_slice() {
-        ["each", "day"] => (daily(1), None),
+    // A counted weekday may start with "every": "every 1st Tuesday of October 2041".
+    let body: &[&str] = if t.len() > 3
+        && t[0] == "every"
+        && ordinal_word(t[1]).is_some()
+        && weekday(t[2]).is_some()
+    {
+        &t[1..]
+    } else {
+        &t
+    };
+    let (numeric, year) = match body {
+        ["each", "day"] | ["day"] => (daily(1), None),
         [
             "every",
             ord,
@@ -1343,7 +1353,10 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
                 year,
             )
         }
-        ["every", wd, "of", "every", "month", rest @ ..] if weekday(wd).is_some() => (
+        ["every" | "each", wd, "in" | "of", "every" | "each", "month", rest @ ..]
+        | [wd, "in" | "of", "every" | "each", "month", rest @ ..]
+            if weekday(wd).is_some() =>
+        (
             format!("0:1*1,2,3,4,5:{}:0:0:0", weekday(wd).ok_or(bad)?),
             year_tail(rest, now_year)?,
         ),
@@ -1363,7 +1376,7 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
                 year,
             )
         }
-        [ord, wd, "of", "every", "month", rest @ ..] if weekday(wd).is_some() => (
+        [ord, wd, "in" | "of", "every" | "each", "month", rest @ ..] if weekday(wd).is_some() => (
             format!(
                 "0:1*{}:{}:0:0:0",
                 ordinal_word(ord).ok_or(bad)?,
