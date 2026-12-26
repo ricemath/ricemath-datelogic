@@ -1090,3 +1090,10 @@ Scenarios that read `Then the request is "refused"` (for example `CAL-SET-001` t
 `edge-calendar/field-updates.feature` and `CAL-END-146` in `edge-calendar/month-ends.feature`) need the
 reply `{"value": "refused"}`, but `Then the request is refused` in other scenarios needs
 `{"rejected": ...}` for the same kind of action. One reply cannot do both. The 17 scenarios are open.
+
+### DL-55 change of two Catalan rows
+
+`tools/spec-changes/DL-55.patch` changes two rows of `spec/features/languages/phrases.feature`.
+By rule 2 (a word with its accents left out reads like the word), `d'aqui a 2 mesos` is accepted and
+gives `2040-04-28 10:20:30`, the same as `d'aquí a 2 mesos`. By rule 8 (listed unit forms joined with
+"and"), `1 any 6 mesos` has the value `1:6:0:0:0:0:0`. There is no exact-accent flag.
