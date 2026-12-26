@@ -46,6 +46,14 @@ const TEXT = {
   weekday: (m, d, y) => dl.calendarWeekday(y, m, d),
   'day-of-year': (m, d, y) => dl.calendarDayOfYear(y, m, d),
 };
+TEXT['ordinal-suffix'] = (day, language) => {
+  try {
+    return dl.languageWordtableOrdinal(language, day);
+  } catch (error) {
+    if (error instanceof dl.DatelogicError && error.kind === 'error') return null; // no ordinal for this day
+    throw error;
+  }
+};
 const TEXT_YEAR = { 'leap-year': 0, 'days-in-year': 0, 'days-in-month': 1, weekday: 2, 'day-of-year': 2 };
 
 /** The rows of the Examples tables of a feature file, each with the When step of its outline. */
@@ -110,6 +118,9 @@ function toRequest(step, row) {
     if (/^I ask for the weekday of civil date "<date>"$/.test(step)) {
       return call('weekday', [row.date.split('-').map(Number)]);
     }
+    if (/^I request localized ordinal text for day-of-month <day>$/.test(step) && row.language && /^\d+$/.test(row.day)) {
+      return { op: 'calendar.call', function: 'ordinal-suffix', profile: 'text', args: [Number(row.day)], language: row.language };
+    }
     if (/^I count the calendar days in month <month> of year <year>$/.test(step)) return call('days-in-month', [Number(row.year), Number(row.month)]);
     if (/^I count the calendar days in year <year>$/.test(step)) return call('days-in-year', [Number(row.year)]);
     if (/^I request an ordinal weekday with <request>$/.test(step)) {
@@ -129,7 +140,7 @@ function viaPackage(request) {
   const args = request.args.length === 1 && Array.isArray(request.args[0]) ? request.args[0] : request.args;
   try {
     const table = request.profile === 'text' ? TEXT : CALENDAR;
-    return { completed: true, value: table[request.function](...args) };
+    return { completed: true, value: table[request.function](...args, ...(request.language ? [request.language] : [])) };
   } catch (error) {
     assert.ok(error instanceof dl.DatelogicError, `a plain error escaped: ${error}`);
     return { completed: false };
