@@ -1013,10 +1013,13 @@ pub fn parse_with_pattern(
     if text.is_empty() || text == "0" {
         return Err(Failure::Error(Error::PatternEmpty));
     }
+    // The `native` flag (wording of text sessions) is not a difference of language.
+    let mut plain_words = words.clone();
+    plain_words.extra.native = false;
     let matcher = Matcher {
         text: text.chars().collect(),
         words,
-        english: *words == WordTable::english(),
+        english: plain_words == WordTable::english(),
         steps: Cell::new(0),
     };
     let nodes = std::slice::from_ref(&compiled.root);
