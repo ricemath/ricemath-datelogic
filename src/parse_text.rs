@@ -599,7 +599,11 @@ impl State<'_> {
                 }
                 continue;
             }
-            if chunk.contains(':') || chunk.contains('T') {
+            let dash_clock = chunk.len() > 11
+                && is_iso_calendar_date(&chunk[..10])
+                && chunk.as_bytes()[10] == b'-'
+                && chunk[11..].matches(':').count() == 2;
+            if (chunk.contains(':') || chunk.contains('T')) && !dash_clock {
                 if let Some(at) = chunk.rfind(['+', '-']) {
                     let (head, tail) = chunk.split_at(at);
                     if at > 0 && head.ends_with(|c: char| c.is_ascii_digit()) && signed(tail) {
@@ -726,11 +730,21 @@ impl State<'_> {
                     {
                         // `2040-02-29 16`: a bare hour after a full ISO calendar date.
                         time = Some(valid_time((number(w), 0, 0))?);
+                    } else if list.len() == 1
+                        && w.len() == 5
+                        && w.starts_with('-')
+                        && digits(&w[1..])
+                        && parse_iso_date(w, self.today(), self.ctx.short_year_rule()).is_err()
+                    {
+                        // `-MMSS`: the hour stays the hour of the clock.
+                        let t = (self.now_local[3], number(&w[1..3]), number(&w[3..5]));
+                        time = Some(valid_time(t)?);
                     } else if digits(w)
                         && w.len() == 6
                         && (list.len() == 1
                             || out.last().is_some_and(|d| digits(d) && d.len() == 8))
                         && (self.opts.iso
+                            || list.len() > 1
                             || parse_iso_date(w, self.today(), self.ctx.short_year_rule()).is_err())
                     {
                         if let Some(t) = clock_of(w, false).filter(|t| valid_time(*t).is_ok()) {
