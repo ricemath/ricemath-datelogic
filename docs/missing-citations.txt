@@ -45,31 +45,6 @@ language::WordTable::to_english	algorithm set by the scenarios; no published sou
 language::WordTable::to_english_phrase	algorithm set by the scenarios; no published source; method section describes the code only
 language::WordTable::words_to_english	algorithm set by the scenarios; no published source; method section describes the code only
 language::vocab::WordTable::translate	algorithm set by the scenarios; no published source; method section describes the code only
-recurrence::Frequency::is_fixed_date	next part
-recurrence::Frequency::parse	next part
-recurrence::Frequency::text	next part
-recurrence::Recurrence::clear_error	next part
-recurrence::Recurrence::dates	next part
-recurrence::Recurrence::describe	next part
-recurrence::Recurrence::effective_anchor	next part
-recurrence::Recurrence::error	next part
-recurrence::Recurrence::field	next part
-recurrence::Recurrence::frequency_text	next part
-recurrence::Recurrence::from_function_arguments	next part
-recurrence::Recurrence::modifier_text	next part
-recurrence::Recurrence::new	next part
-recurrence::Recurrence::nth	next part
-recurrence::Recurrence::parse	next part
-recurrence::Recurrence::parse_arguments	next part
-recurrence::Recurrence::parse_serialized	next part
-recurrence::Recurrence::set_field	next part
-recurrence::Recurrence::set_frequency	next part
-recurrence::Recurrence::set_frequency_words	next part
-recurrence::Recurrence::set_limit_before_modifiers	next part
-recurrence::Recurrence::set_modifiers	next part
-recurrence::Recurrence::step	next part
-recurrence::parse_words	next part
-recurrence::shown	next part
 settings::Context::add_event	next part
 settings::Context::add_holiday	next part
 settings::Context::all_hours	next part

@@ -1010,3 +1010,128 @@ refs = []
 kind = "definition"
 method = "docs/methods/lifecycle.md#valueitem-modifier_list"
 refs = []
+
+["recurrence::shown"]
+kind = "definition"
+method = "docs/methods/recurrence.md#shown"
+refs = []
+
+["recurrence::Frequency::parse"]
+kind = "definition"
+method = "docs/methods/recurrence.md#frequency-parse"
+refs = []
+
+["recurrence::Frequency::text"]
+kind = "definition"
+method = "docs/methods/recurrence.md#frequency-text"
+refs = []
+
+["recurrence::Frequency::is_fixed_date"]
+kind = "definition"
+method = "docs/methods/recurrence.md#frequency-is_fixed_date"
+refs = []
+
+["recurrence::parse_words"]
+kind = "definition"
+method = "docs/methods/recurrence.md#parse_words"
+refs = []
+
+["recurrence::Recurrence::new"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-new"
+refs = []
+
+["recurrence::Recurrence::frequency_text"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-frequency_text"
+refs = []
+
+["recurrence::Recurrence::error"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-error"
+refs = []
+
+["recurrence::Recurrence::clear_error"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-clear_error"
+refs = []
+
+["recurrence::Recurrence::field"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-field"
+refs = []
+
+["recurrence::Recurrence::effective_anchor"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-effective_anchor"
+refs = []
+
+["recurrence::Recurrence::set_frequency_words"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-set_frequency_words"
+refs = []
+
+["recurrence::Recurrence::set_frequency"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-set_frequency"
+refs = []
+
+["recurrence::Recurrence::parse"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-parse"
+refs = []
+
+["recurrence::Recurrence::parse_serialized"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-parse_serialized"
+refs = []
+
+["recurrence::Recurrence::parse_arguments"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-parse_arguments"
+refs = []
+
+["recurrence::Recurrence::describe"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-describe"
+refs = []
+
+["recurrence::Recurrence::from_function_arguments"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-from_function_arguments"
+refs = []
+
+["recurrence::Recurrence::set_field"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-set_field"
+refs = []
+
+["recurrence::Recurrence::set_limit_before_modifiers"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-set_limit_before_modifiers"
+refs = []
+
+["recurrence::Recurrence::modifier_text"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-modifier_text"
+refs = []
+
+["recurrence::Recurrence::set_modifiers"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-set_modifiers"
+refs = []
+
+["recurrence::Recurrence::nth"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-nth"
+refs = []
+
+["recurrence::Recurrence::step"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-step"
+refs = []
+
+["recurrence::Recurrence::dates"]
+kind = "definition"
+method = "docs/methods/recurrence.md#recurrence-dates"
+refs = []
