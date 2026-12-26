@@ -185,7 +185,10 @@ impl TextSession {
     }
 
     fn from_parsed(parsed: &Parsed) -> Read {
-        match moment_in_text_zone(parsed).ok_or(()).or_else(|()| Moment::from_parsed(parsed)) {
+        match moment_in_text_zone(parsed)
+            .ok_or(())
+            .or_else(|()| Moment::from_parsed(parsed))
+        {
             Ok(m) => accepted(&m),
             Err(error) => Read::Refused(reason(&error)),
         }
@@ -297,16 +300,28 @@ impl TextSession {
     /// `high` (`yyyy-mm-dd`). `None` when the phrase or a limit is not valid. No panic.
     pub fn repeat(&self, text: &str, low: &str, high: &str) -> Option<Vec<String>> {
         let limit = |t: &str, end: bool| -> Option<[i64; 6]> {
-            let parts: Vec<i64> = t.split('-').map(|p| p.parse().ok()).collect::<Option<_>>()?;
+            let parts: Vec<i64> = t
+                .split('-')
+                .map(|p| p.parse().ok())
+                .collect::<Option<_>>()?;
             let [y, m, d] = <[i64; 3]>::try_from(parts).ok()?;
-            Some(if end { [y, m, d, 23, 59, 59] } else { [y, m, d, 0, 0, 0] })
+            Some(if end {
+                [y, m, d, 23, 59, 59]
+            } else {
+                [y, m, d, 0, 0, 0]
+            })
         };
         let env = self.env();
         let words = words_of(&self.config);
         let mut recurrence = Recurrence::new();
         recurrence.set_frequency_words(text, &env, &words).ok()?;
         let dates = recurrence
-            .dates(Some(limit(low, false)?), Some(limit(high, true)?), false, &env)
+            .dates(
+                Some(limit(low, false)?),
+                Some(limit(high, true)?),
+                false,
+                &env,
+            )
             .ok()?;
         Some(dates.iter().map(civil_text).collect())
     }
@@ -388,8 +403,7 @@ impl TextSession {
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
         let schedule = self.schedule();
         let words = words_of(&self.config);
-        let value =
-            Interval::parse_words(text, &ParseOptions::default(), &schedule, &words).ok();
+        let value = Interval::parse_words(text, &ParseOptions::default(), &schedule, &words).ok();
         patterns
             .iter()
             .map(|p| {

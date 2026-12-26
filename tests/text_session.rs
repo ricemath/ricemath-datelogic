@@ -41,3 +41,44 @@ fn a_text_that_names_a_zone_is_written_in_that_zone() {
     let written = session.write("2041-07-15 12:00:00 +05:30", &["%z"]);
     assert_eq!(written, vec!["+0530".to_owned()]);
 }
+
+#[test]
+fn repeat_with_a_bad_phrase_or_limit_gives_no_dates_and_no_panic() {
+    let session = TextSession::new();
+    for (text, low, high) in [
+        ("", "2041-01-01", "2041-01-05"),
+        ("no such phrase", "2041-01-01", "2041-01-05"),
+        ("every day", "x", "2041-01-05"),
+        ("every day", "2041-01-01", "2041-13"),
+        ("every day", "", ""),
+    ] {
+        assert!(
+            session.repeat(text, low, high).is_none(),
+            "{text:?} {low:?}"
+        );
+    }
+}
+
+#[test]
+fn repeat_lists_the_dates_of_an_english_phrase() {
+    let session = TextSession::new();
+    let dates = session.repeat("every 3 days", "2041-10-28", "2041-11-05");
+    assert_eq!(
+        dates,
+        Some(vec![
+            "2041-10-28 00:00:00".to_owned(),
+            "2041-10-31 00:00:00".to_owned(),
+            "2041-11-03 00:00:00".to_owned(),
+        ])
+    );
+}
+
+#[test]
+fn a_letter_with_a_separate_combining_mark_reads_like_the_composed_letter() {
+    let session = TextSession::new();
+    assert_eq!(ricemath_datelogic::language::compose_marks("e\u{301}"), "é");
+    assert!(matches!(
+        session.read("2041-07-15", &[]),
+        Read::Accepted { .. }
+    ));
+}

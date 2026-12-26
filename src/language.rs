@@ -654,7 +654,8 @@ impl WordTable {
                     let end = i + parts.len();
                     if end <= tokens.len() && folded[i..end] == parts[..] {
                         // `saat` after a count is a unit; a dropped word only ends a text.
-                        let table_is_date = phrase == Phrase::Date && std::ptr::eq(*table, e.date_words);
+                        let table_is_date =
+                            phrase == Phrase::Date && std::ptr::eq(*table, e.date_words);
                         if table_is_date
                             && ((*english == "at" && out.last().is_some_and(|p| is_number(p)))
                                 || (english.is_empty() && end != tokens.len()))
@@ -684,7 +685,9 @@ impl WordTable {
                                 .filter(|h| h.parse::<i64>().is_ok_and(|n| (1..=12).contains(&n)));
                         }
                         out.extend(english.split_whitespace().map(str::to_owned));
-                        if !e.period_hour_word.is_empty() && fold(e.period_hour_word) == parts.join(" ") {
+                        if !e.period_hour_word.is_empty()
+                            && fold(e.period_hour_word) == parts.join(" ")
+                        {
                             period_at = Some(out.len());
                         }
                         i = end;
@@ -717,9 +720,9 @@ impl WordTable {
             if let Some(item) = out.get_mut(at) {
                 let parts: Vec<&str> = item.split('.').collect();
                 if (2..=3).contains(&parts.len())
-                    && parts
-                        .iter()
-                        .all(|p| (1..=2).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit()))
+                    && parts.iter().all(|p| {
+                        (1..=2).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit())
+                    })
                 {
                     *item = parts.join(":");
                 }
@@ -1279,7 +1282,7 @@ const COMPOSED: [(char, char, char); 239] = [
 ];
 
 /// The text with each letter and following combining mark replaced by the composed letter.
-pub(crate) fn compose_marks(text: &str) -> String {
+pub fn compose_marks(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
