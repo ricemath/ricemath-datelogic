@@ -8,6 +8,11 @@ function of this table under the camelCase name of the C name without `rm_datelo
 `rm_datelogic_calendar_days_in_month` is `calendarDaysInMonth`. A row without a C name has its reason in
 the last column or in the section `Rust only`; the package has no other function.
 
+The Excel (Office.js) package (folder `excel/`, namespace `RICEMATH.DATELOGIC`) carries each row whose
+column `Excel possible` is `yes`, under the id of the C name without `rm_datelogic_`, in capital
+letters, for example `CALENDAR_DAYS_IN_MONTH`. A row with `no:` has its reason in that column.
+`tools/gen_excel.mjs` writes this column; the gate checks it.
+
 Text in is a pointer and a length (UTF-8). Text out is a buffer of the caller, its length and the
 necessary length. A date-time is the struct `rm_datelogic_datetime`, a difference is
 `rm_datelogic_difference`. The present time is always an argument. `Instant` is the struct
