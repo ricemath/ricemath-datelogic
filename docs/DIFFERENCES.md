@@ -1097,3 +1097,13 @@ reply `{"value": "refused"}`, but `Then the request is refused` in other scenari
 By rule 2 (a word with its accents left out reads like the word), `d'aqui a 2 mesos` is accepted and
 gives `2040-04-28 10:20:30`, the same as `d'aquí a 2 mesos`. By rule 8 (listed unit forms joined with
 "and"), `1 any 6 mesos` has the value `1:6:0:0:0:0:0`. There is no exact-accent flag.
+
+### DL-59: edge cases of zones
+
+- A rule change that falls on the first instant of a zone line is made. Its clock reading uses the
+  offset of the line before, which was running when the line ended.
+- A zone that still uses an offset or label comes first in a list; then `WELL_KNOWN`; then more periods; then name.
+- `std` and `dst` change only the order of the list. `stdonly` and `dstonly` filter.
+- A label after an offset (`-0600 EST`) that no zone uses with that offset is rejected.
+- In a session, `compare` and the non-exact differences read both dates on the clock of the first
+  zone, so the two readings of a repeated hour are equal and have a semi difference of zero.
