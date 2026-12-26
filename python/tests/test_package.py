@@ -20,6 +20,9 @@ __all__ = ["Errors", "Pages", "Scenarios", "Values"]
 REPO = pathlib.Path(os.environ["PYRM_REPO"])
 ADAPTER = REPO / "target" / "debug" / "datelogic-adapter"
 README = (REPO / "python" / "README.md").read_text(encoding="utf-8")
+sys.path.insert(0, str(REPO / "tools"))
+import cobol_replay_data
+
 MINIMUM = 300
 PER_FILE = 12
 
@@ -87,19 +90,6 @@ def python_results(f):
     return out
 
 
-def adapter_requests(f):
-    y, mo, d, h, mi, s = f
-    items = [
-        ("leap-year", [y]),
-        ("days-in-month", [y, mo]),
-        ("weekday", [[y, mo, d]]),
-        ("day-number", [[y, mo, d]]),
-        ("epoch-seconds", [[y, mo, d, h, mi, s]]),
-        ("validate-date", [[y, mo, d, h, mi, s]]),
-    ]
-    return [{"op": "calendar.call", "function": n, "profile": "calendar", "args": a} for n, a in items]
-
-
 class Scenarios(unittest.TestCase):
     def test_scenarios_equal_rust(self):
         """Given scenarios of all families, when replayed, then each result equals the Rust result."""
@@ -111,7 +101,7 @@ class Scenarios(unittest.TestCase):
                 families.add(path.parent.name)
         self.assertGreaterEqual(len(dates), MINIMUM)
         self.assertGreaterEqual(len(families), 3)
-        results = adapter([r for f in dates for r in adapter_requests(f)])
+        results = adapter([r for f in dates for r in cobol_replay_data.requests(f)])
         for i, f in enumerate(dates):
             mine, theirs = python_results(f), results[6 * i : 6 * i + 6]
             for a, b in zip(mine, theirs):

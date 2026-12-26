@@ -73,13 +73,14 @@ def main():
     results = json.loads(done.stdout)["results"]
     lines = []
     for i, f in enumerate(dates):
-        line = "%04d%02d%02d%02d%02d%02d" % tuple(f)
+        line = "{:04d}{:02d}{:02d}{:02d}{:02d}{:02d}".format(*f)
         for r in results[6 * i : 6 * i + 6]:
             value = int(r["value"]) if r["completed"] else 0
-            line += "%d%+016d" % (1 if r["completed"] else 0, value)
+            line += "{}{:+016d}".format(1 if r["completed"] else 0, value)
         lines.append(line)
     pathlib.Path(sys.argv[1]).write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("cobol_replay_data: %d scenarios" % len(lines))
+    print(f"cobol_replay_data: {len(lines)} scenarios")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -123,7 +123,7 @@ def invalid_program(funcs):
                 args.append("BY VALUE NULL-PTR")
             else:
                 args.append(f"BY VALUE {ZERO[ctype]}")
-        out.append(f"           MOVE -9 TO DET-ARG")
+        out.append("           MOVE -9 TO DET-ARG")
         out.append(f'           MOVE "{name}"')
         out.append("               TO WS-NAME")
         out.append(f"           MOVE {len(params)} TO WS-LIMIT")
