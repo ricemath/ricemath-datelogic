@@ -639,8 +639,14 @@ impl State<'_> {
             // A word that a zone shows as its abbreviation is an abbreviation, also when a
             // backward link has the same name (`CET`, `WET`, `EST`); `MET` is only a name.
             if upper && chunk.bytes().all(|b| b.is_ascii_uppercase()) {
-                if let Ok(Some(name)) = names.resolve_first(&[Arg::Text(chunk.clone())]) {
-                    if names.lookup_name(&chunk).is_none_or(|n| n != name) {
+                let first = match names.resolve_all(&[Arg::Text(chunk.clone())]) {
+                    crate::zone::names::Resolution::Zones(z) => {
+                        z.into_iter().find(|n| !n.eq_ignore_ascii_case(&chunk))
+                    }
+                    crate::zone::names::Resolution::Unrecognized => None,
+                };
+                if let Some(name) = first {
+                    if names.lookup_name(&chunk).is_some() {
                         chunks.remove(i);
                         return Ok(Some(Zone::Named {
                             name,
@@ -1393,7 +1399,10 @@ impl State<'_> {
                 }) = source
                 {
                     let zones = match ZoneNames::new().resolve_all(&[Arg::Text(abbr.clone())]) {
-                        crate::zone::names::Resolution::Zones(z) => z,
+                        crate::zone::names::Resolution::Zones(z) => z
+                            .into_iter()
+                            .filter(|n| !n.eq_ignore_ascii_case(abbr))
+                            .collect(),
                         crate::zone::names::Resolution::Unrecognized => Vec::new(),
                     };
                     let shows = |zone: &str| {
