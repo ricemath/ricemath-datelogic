@@ -1411,6 +1411,7 @@ impl State<'_> {
                             .flatten()
                             .is_some_and(|p| p.abbreviation.eq_ignore_ascii_case(abbr))
                     };
+                    eprintln!("DBG {abbr} {zones:?}");
                     let chosen = zones.iter().find(|z| shows(z)).cloned();
                     match chosen {
                         Some(zone) => {
