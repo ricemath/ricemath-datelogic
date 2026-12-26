@@ -110,11 +110,19 @@ fn walk(cal: &Calendar, date: Instant, amount: i128) -> Result<Instant> {
     }
 }
 
-fn parts(interval: &Interval) -> Result<([i64; 7], [i64; 7])> {
+/// Splits an interval into the calendar part and the part that counts in working time. When the
+/// calendar has holidays, a week is seven calendar days: the date then moves into working time.
+fn parts(cal: &Calendar, interval: &Interval) -> Result<([i64; 7], [i64; 7])> {
     let f = interval.fields();
+    if cal.is_empty() {
+        return Ok((
+            [f[0], f[1], 0, 0, 0, 0, 0],
+            [0, 0, f[2], f[3], f[4], f[5], f[6]],
+        ));
+    }
     Ok((
-        [f[0], f[1], 0, 0, 0, 0, 0],
-        [0, 0, f[2], f[3], f[4], f[5], f[6]],
+        [f[0], f[1], f[2], 0, 0, 0, 0],
+        [0, 0, 0, f[3], f[4], f[5], f[6]],
     ))
 }
 
@@ -152,7 +160,7 @@ pub fn add_business_in(
     if interval.mode() != Mode::Business || !(0..86_400).contains(&day_start) {
         return Err(Error::CalculateUnusableOperand);
     }
-    let (months, rest) = parts(interval)?;
+    let (months, rest) = parts(cal, interval)?;
     let base = add_fields(date, months, subtract)?;
     move_working(cal, base, rest, subtract, day_start, schedule)
 }
@@ -191,7 +199,7 @@ pub fn invert_business_in(
     if !cal.is_working_moment(date.utc_fields(), true)? {
         return Err(Error::CalculateUnusableOperand);
     }
-    let (months, rest) = parts(interval)?;
+    let (months, rest) = parts(cal, interval)?;
     let early = move_working(cal, date, rest, true, day_start, schedule)?;
     let calendar_date = add_fields(early, months, true)?;
     let mut candidates = vec![calendar_date];
