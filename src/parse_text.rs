@@ -845,7 +845,17 @@ impl State<'_> {
         let weekdays: Vec<(usize, i64)> = lower
             .iter()
             .enumerate()
-            .filter_map(|(i, w)| self.words.weekday_of(w).map(|d| (i, d)))
+            .filter_map(|(i, w)| {
+                // A short month name after a day number is the month (`31 mar`).
+                let month_after_day = i > 0
+                    && lower[i - 1].len() <= 2
+                    && digits(&lower[i - 1])
+                    && self.words.month_of(w).is_some();
+                self.words
+                    .weekday_of(w)
+                    .filter(|_| !month_after_day)
+                    .map(|d| (i, d))
+            })
             .collect();
         if weekdays.len() > 1 {
             return Err(Error::ParseUnrecognized);
