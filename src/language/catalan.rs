@@ -87,7 +87,6 @@ const PHRASES: &[(&str, &str)] = &[
     ("3r", "third"),
     ("4t", "fourth"),
     ("de", "of"),
-    ("cada tercer dia", "every 3 days"),
     ("cada", "every"),
     ("dies", "days"),
     ("dia", "day"),
