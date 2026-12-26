@@ -110,7 +110,7 @@ pub const FAMILIES: &[(&str, Operations)] = &[
     ("edge-language", text_session::OPERATIONS),
     ("edge-parsing", text_session::OPERATIONS),
     ("edge-recurrence", NOT_WRITTEN),
-    ("edge-zones", NOT_WRITTEN),
+    ("edge-zones", edge_session::OPERATIONS),
     ("epoch", epoch::OPERATIONS),
     ("fixed-offsets", fixed_offsets::OPERATIONS),
     ("input-history", input_history::OPERATIONS),

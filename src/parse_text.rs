@@ -5,8 +5,7 @@
 //! an abbreviation) and a clock chunk are taken out, then the rest is read as one date
 //! expression. The civil calendar functions are the known proleptic Gregorian algorithms.
 //!
-//! Decisions where the scenarios are silent: a weekday name alone is the first such day after
-//! today; a number alone that is no ISO date is a count of seconds after the clock; `now` and
+//! Decisions where the scenarios are silent: a weekday name alone is that day in the current week; a number alone that is no ISO date is a count of seconds after the clock; `now` and
 //! `epoch N` are instants that ignore a zone suffix; every other form reads its wall time in the
 //! zone of the suffix, or in the local zone; a repeated local time is read as daylight time first;
 //! a text that no form reads is [`Error::ParseUnrecognized`].
@@ -557,6 +556,25 @@ impl State<'_> {
                 if let Some(o) = parse_offset_text(&chunk) {
                     offset_exists(o)?;
                     chunks.remove(i);
+                    // A label after the offset (`-0500 EST`, `-0500 (EST)`) only repeats it.
+                    let label = chunks
+                        .get(i)
+                        .map(|c| c.trim_matches(|ch| ch == '(' || ch == ')').to_owned())
+                        .filter(|inner| {
+                            (2..=5).contains(&inner.len())
+                                && inner.bytes().all(|b| b.is_ascii_uppercase())
+                        });
+                    if let Some(label) = label {
+                        // A known label that no zone uses with this offset is a conflict.
+                        let asked = [Arg::Text(label), Arg::Text(chunk.clone())];
+                        if matches!(
+                            ZoneNames::new().resolve_all(&asked),
+                            crate::zone::names::Resolution::Zones(found) if found.is_empty()
+                        ) {
+                            return Err(Error::ParseUnrecognized);
+                        }
+                        chunks.remove(i);
+                    }
                     return Ok(Some(Zone::Offset(i64::from(o))));
                 }
                 continue;
@@ -587,6 +605,10 @@ impl State<'_> {
             }
             if i == 0 || self.is_word(&chunk) {
                 continue;
+            }
+            if chunk == "Z" {
+                chunks.remove(i);
+                return Ok(Some(Zone::Offset(0)));
             }
             let upper = chunk
                 .bytes()
@@ -620,6 +642,29 @@ impl State<'_> {
     }
 
     fn extract_time(&self, chunks: Vec<String>) -> Result<(Vec<String>, Option<Hms>)> {
+        // `in the morning` is `am`; `in the afternoon` is `pm`, after a clock time.
+        let mut joined: Vec<String> = Vec::with_capacity(chunks.len());
+        let mut k = 0;
+        while k < chunks.len() {
+            let three = chunks.get(k..k + 3).map(|w| {
+                [
+                    w[0].to_lowercase(),
+                    w[1].to_lowercase(),
+                    w[2].to_lowercase(),
+                ]
+            });
+            let after_clock = joined.last().is_some_and(|p| p.contains(':'));
+            if let Some([a, b, c]) = three.filter(|_| after_clock) {
+                if a == "in" && b == "the" && matches!(c.as_str(), "morning" | "afternoon") {
+                    joined.push(if c == "morning" { "am" } else { "pm" }.to_string());
+                    k += 3;
+                    continue;
+                }
+            }
+            joined.push(chunks[k].clone());
+            k += 1;
+        }
+        let chunks = joined;
         let mut list: Vec<Tok> = Vec::new();
         for chunk in chunks {
             let (date, time) = self.split_compound(&chunk);
@@ -734,7 +779,10 @@ impl State<'_> {
         if digits(chunk) && chunk.len() == 14 {
             return (chunk[..8].to_owned(), clock_of(&chunk[8..], false));
         }
-        if chunk.len() == 16 && digits(&chunk[..10]) && chunk[10..].starts_with(':') {
+        if chunk.len() == 16
+            && chunk.get(..10).is_some_and(digits)
+            && chunk.get(10..).is_some_and(|r| r.starts_with(':'))
+        {
             if let Some(t) = clock_of(&chunk[8..], false) {
                 return (chunk[..8].to_owned(), Some(t));
             }
@@ -871,7 +919,8 @@ impl State<'_> {
         if let Some(wd) = wd {
             match low_ref.as_slice() {
                 [] => {
-                    // A bare weekday name is that weekday of the current week.
+                    // A weekday name alone is that day in the current week (the week starts
+                    // on the setting `firstweekday`); today stays today.
                     let first = i64::from(self.week_rules().first_weekday());
                     let back = (weekday_of(today)? - first).rem_euclid(7);
                     let forward = (wd - first).rem_euclid(7);
@@ -1029,7 +1078,19 @@ impl State<'_> {
         {
             return Err(Error::ParseUnrecognized);
         }
-        let mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
+        let mut mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
+        // `day after tomorrow`, `day before yesterday`, and `a year ago` / `an hour ago`.
+        if mapped.starts_with(&["day", "after", "tomorrow"]) {
+            mapped.splice(0..3, ["overmorrow"]);
+        } else if mapped.starts_with(&["day", "before", "yesterday"]) {
+            mapped.splice(0..3, ["ereyesterday"]);
+        } else if mapped.len() == 3
+            && matches!(mapped[0], "a" | "an")
+            && mapped[2] == "ago"
+            && unit_of(&mapped[1..2]).is_some()
+        {
+            mapped[0] = "1";
+        }
         // A language with its own day words does not accept the English day words.
         // A language with word orders is rewritten before, and rejects English words there.
         if !self.words.extra.tomorrow.is_empty()
@@ -1290,18 +1351,41 @@ impl State<'_> {
         }
     }
 
-    fn wall_to_utc(&self, wall: i64, source: &Option<Zone>) -> Result<i64> {
-        let (name, abbr) = match source {
+    fn wall_to_utc(&self, wall: i64, source: &mut Option<Zone>) -> Result<i64> {
+        let owned = source.clone();
+        let (name, abbr) = match owned.as_ref() {
             Some(Zone::Offset(o)) => return Ok(wall - o),
             Some(Zone::Named { name, abbr }) => (name.as_str(), abbr.as_deref()),
             None => (self.zone.as_str(), None),
         };
-        let data = load_zone(name).map_err(|_| Error::ParseUnknownZone)?;
-        let found = periods_at_wall_in(&data, wall);
+        let mut data = load_zone(name).map_err(|_| Error::ParseUnknownZone)?;
+        let mut found = periods_at_wall_in(&data, wall);
+        if let Some(a) = abbr {
+            // The zone of an abbreviation is the first zone that uses it at this wall time.
+            let args = [
+                Arg::Text(a.to_owned()),
+                Arg::Numbers(fields_of(wall).to_vec()),
+            ];
+            if let Ok(Some(other)) = ZoneNames::new().resolve_first(&args) {
+                if let Ok(d) = load_zone(&other) {
+                    data = d;
+                    found = periods_at_wall_in(&data, wall);
+                    *source = Some(Zone::Named {
+                        name: other,
+                        abbr: Some(a.to_owned()),
+                    });
+                }
+            }
+        }
         let chosen = match abbr {
             Some(a) => found
                 .iter()
                 .find(|p| p.abbreviation.eq_ignore_ascii_case(a)),
+            // A repeated clock read in a named zone takes the standard reading; in the local
+            // zone it takes the daylight reading first.
+            None if matches!(source, Some(Zone::Named { .. })) => {
+                found.iter().find(|p| !p.is_dst).or(found.first())
+            }
             None => found.iter().find(|p| p.is_dst).or(found.first()),
         };
         match chosen {
@@ -1318,6 +1402,7 @@ impl State<'_> {
         source: &Option<Zone>,
         supplied: [bool; 5],
     ) -> Result<Parsed> {
+        let mut source = source.clone();
         let policy_curr = self
             .ctx
             .get("omittedtime")
@@ -1340,7 +1425,7 @@ impl State<'_> {
                 if let Some(Zone::Named {
                     name,
                     abbr: Some(abbr),
-                }) = source
+                }) = &source
                 {
                     let period = period_at_utc(name, utc)
                         .map_err(|_| Error::ParseUnknownZone)?
@@ -1355,9 +1440,11 @@ impl State<'_> {
                 if time.is_some() {
                     return Err(Error::ParseTwoTimes);
                 }
-                self.wall_to_utc(epoch_from_fields(&fields).map_err(invalid)?, source)?
+                self.wall_to_utc(epoch_from_fields(&fields).map_err(invalid)?, &mut source)?
             }
-            Part::Iso(date) => self.wall_to_utc(at(date, time.unwrap_or((0, 0, 0)))?, source)?,
+            Part::Iso(date) => {
+                self.wall_to_utc(at(date, time.unwrap_or((0, 0, 0)))?, &mut source)?
+            }
             Part::Date(date, end_of_day) => {
                 let t = time.unwrap_or(if end_of_day {
                     (23, 59, 59)
@@ -1366,11 +1453,13 @@ impl State<'_> {
                 } else {
                     (0, 0, 0)
                 });
-                self.wall_to_utc(at(date, t)?, source)?
+                self.wall_to_utc(at(date, t)?, &mut source)?
             }
-            Part::Keep(date) => self.wall_to_utc(at(date, time.unwrap_or(now_time))?, source)?,
+            Part::Keep(date) => {
+                self.wall_to_utc(at(date, time.unwrap_or(now_time))?, &mut source)?
+            }
         };
-        let source_zone = match source {
+        let source_zone = match &source {
             Some(Zone::Named { name, .. }) => Some(name.clone()),
             _ => None,
         };
