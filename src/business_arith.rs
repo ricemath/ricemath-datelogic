@@ -114,7 +114,8 @@ fn walk(cal: &Calendar, date: Instant, amount: i128) -> Result<Instant> {
 /// calendar has holidays, a week is seven calendar days: the date then moves into working time.
 fn parts(cal: &Calendar, interval: &Interval) -> Result<([i64; 7], [i64; 7])> {
     let f = interval.fields();
-    if cal.is_empty() {
+    // A week of a difference in weeks and days (semi or approximate) is a work week.
+    if cal.is_empty() || interval.kind() != Kind::Exact {
         return Ok((
             [f[0], f[1], 0, 0, 0, 0, 0],
             [0, 0, f[2], f[3], f[4], f[5], f[6]],
