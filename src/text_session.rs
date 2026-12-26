@@ -426,8 +426,23 @@ impl TextSession {
             .split_whitespace()
             .filter(|w| !(named && w.eq_ignore_ascii_case("and")))
             .collect();
+        // A decimal number (`5.`, `1.25`) is no ordinal and no clock time: hide its point from
+        // the word translation.
+        let hidden: Vec<String> = joined
+            .iter()
+            .map(|w| {
+                let number = w.contains('.')
+                    && w.trim_start_matches(['+', '-'])
+                        .bytes()
+                        .all(|b| b.is_ascii_digit() || b == b'.');
+                if number { w.replace('.', "_") } else { (*w).to_owned() }
+            })
+            .collect();
+        let english = words_of(&self.config)
+            .to_english_phrase(&hidden.join(" "))
+            .replace('_', ".");
         let value = Interval::parse(
-            &words_of(&self.config).to_english_phrase(&joined.join(" ")),
+            &english,
             &parse,
             &self.schedule(),
         )
