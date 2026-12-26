@@ -48,6 +48,12 @@ fn lookup(list: &[(&str, &'static str)], word: &str) -> Option<&'static str> {
 impl WordTable {
     /// The phrase translated into English words, or `None` when a word is not known. A table
     /// without a vocabulary (English and the languages of other tasks) gives the phrase itself.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-translate` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn translate(&self, phrase: &str, kind: PhraseKind) -> Option<String> {
         let Some(vocab) = self.extra.vocab else {
             return Some(phrase.to_owned());

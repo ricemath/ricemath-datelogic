@@ -280,3 +280,343 @@ refs = []
 kind = "definition"
 method = "docs/methods/config.md#read_from_disk"
 refs = []
+
+["date_set::DateValue::from_civil"]
+kind = "definition"
+method = "docs/methods/date_set.md#datevalue-from_civil"
+refs = []
+
+["date_set::DateValue::from_parsed"]
+kind = "definition"
+method = "docs/methods/date_set.md#datevalue-from_parsed"
+refs = []
+
+["date_set::DateValue::zone"]
+kind = "definition"
+method = "docs/methods/date_set.md#datevalue-zone"
+refs = []
+
+["date_set::DateValue::fields"]
+kind = "definition"
+method = "docs/methods/date_set.md#datevalue-fields"
+refs = []
+
+["date_set::DateValue::epoch_seconds"]
+kind = "definition"
+method = "docs/methods/date_set.md#datevalue-epoch_seconds"
+refs = []
+
+["date_set::DateValue::fields_in"]
+kind = "definition"
+method = "docs/methods/date_set.md#datevalue-fields_in"
+refs = []
+
+["date_set::DateValue::utc_fields"]
+kind = "definition"
+method = "docs/methods/date_set.md#datevalue-utc_fields"
+refs = []
+
+["date_set::DateValue::compact"]
+kind = "definition"
+method = "docs/methods/date_set.md#datevalue-compact"
+refs = []
+
+["date_set::DateValue::with_field"]
+kind = "definition"
+method = "docs/methods/date_set.md#datevalue-with_field"
+refs = []
+
+["date_set::DateValue::with_field_text"]
+kind = "definition"
+method = "docs/methods/date_set.md#datevalue-with_field_text"
+refs = []
+
+["date_set::replace"]
+kind = "definition"
+method = "docs/methods/date_set.md#replace"
+refs = []
+
+["error::Error::code"]
+kind = "definition"
+method = "docs/methods/error.md#error-code"
+refs = []
+
+["error::Error::from_code"]
+kind = "definition"
+method = "docs/methods/error.md#error-from_code"
+refs = []
+
+["events::EventSet::new"]
+kind = "definition"
+method = "docs/methods/events.md#eventset-new"
+refs = []
+
+["events::EventSet::len"]
+kind = "definition"
+method = "docs/methods/events.md#eventset-len"
+refs = []
+
+["events::EventSet::is_empty"]
+kind = "definition"
+method = "docs/methods/events.md#eventset-is_empty"
+refs = []
+
+["events::EventSet::events"]
+kind = "algorithm"
+method = "docs/methods/events.md#eventset-events"
+refs = []
+
+["events::EventSet::at_instant"]
+kind = "definition"
+method = "docs/methods/events.md#eventset-at_instant"
+refs = []
+
+["events::EventSet::states"]
+kind = "algorithm"
+method = "docs/methods/events.md#eventset-states"
+refs = []
+
+["events::EventSet::totals"]
+kind = "algorithm"
+method = "docs/methods/events.md#eventset-totals"
+refs = []
+
+["format::Moment::from_parsed"]
+kind = "definition"
+method = "docs/methods/format.md#moment-from_parsed"
+refs = []
+
+["format::render"]
+kind = "algorithm"
+method = "docs/methods/format.md#render"
+refs = []
+
+["interval::Calc::from_name"]
+kind = "definition"
+method = "docs/methods/interval.md#calc-from_name"
+refs = []
+
+["interval::Mode::name"]
+kind = "definition"
+method = "docs/methods/interval.md#mode-name"
+refs = []
+
+["interval::Kind::name"]
+kind = "definition"
+method = "docs/methods/interval.md#kind-name"
+refs = []
+
+["interval::Kind::from_name"]
+kind = "definition"
+method = "docs/methods/interval.md#kind-from_name"
+refs = []
+
+["interval::Schedule::new"]
+kind = "definition"
+method = "docs/methods/interval.md#schedule-new"
+refs = []
+
+["interval::Schedule::standard_week"]
+kind = "definition"
+method = "docs/methods/interval.md#schedule-standard_week"
+refs = []
+
+["interval::Schedule::day_seconds"]
+kind = "definition"
+method = "docs/methods/interval.md#schedule-day_seconds"
+refs = []
+
+["interval::Schedule::week_days"]
+kind = "definition"
+method = "docs/methods/interval.md#schedule-week_days"
+refs = []
+
+["interval::Interval::zero"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-zero"
+refs = []
+
+["interval::Interval::new"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-new"
+refs = []
+
+["interval::Interval::fields"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-fields"
+refs = []
+
+["interval::Interval::mode"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-mode"
+refs = []
+
+["interval::Interval::kind"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-kind"
+refs = []
+
+["interval::Interval::field_text"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-field_text"
+refs = []
+
+["interval::Interval::text"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-text"
+refs = []
+
+["interval::Interval::text_carry"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-text_carry"
+refs = []
+
+["interval::Interval::parse"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-parse"
+refs = []
+
+["interval::Interval::parse_words"]
+kind = "algorithm"
+method = "docs/methods/interval.md#interval-parse_words"
+refs = []
+
+["interval::Interval::normalized"]
+kind = "algorithm"
+method = "docs/methods/interval.md#interval-normalized"
+refs = []
+
+["interval::Interval::length_seconds"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-length_seconds"
+refs = []
+
+["interval::Interval::with_default_kind"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-with_default_kind"
+refs = []
+
+["interval::Interval::with_fields"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-with_fields"
+refs = []
+
+["interval::Interval::change"]
+kind = "algorithm"
+method = "docs/methods/interval.md#interval-change"
+refs = []
+
+["interval::Interval::convert"]
+kind = "algorithm"
+method = "docs/methods/interval.md#interval-convert"
+refs = []
+
+["interval::Interval::combine"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-combine"
+refs = []
+
+["interval::Interval::compare"]
+kind = "definition"
+method = "docs/methods/interval.md#interval-compare"
+refs = []
+
+["interval::Interval::render"]
+kind = "algorithm"
+method = "docs/methods/interval.md#interval-render"
+refs = []
+
+["interval::Interval::render_with"]
+kind = "algorithm"
+method = "docs/methods/interval.md#interval-render_with"
+refs = []
+
+["language::OrdinalStyle::text"]
+kind = "constants"
+method = "docs/methods/language.md#ordinalstyle-text"
+refs = []
+
+["language::WordTable::english"]
+kind = "constants"
+method = "docs/methods/language.md#wordtable-english"
+refs = []
+
+["language::WordTable::selected"]
+kind = "definition"
+method = "docs/methods/language.md#wordtable-selected"
+refs = []
+
+["language::WordTable::for_language"]
+kind = "constants"
+method = "docs/methods/language.md#wordtable-for_language"
+refs = []
+
+["language::WordTable::french"]
+kind = "definition"
+method = "docs/methods/language.md#wordtable-french"
+refs = []
+
+["language::WordTable::relative_day"]
+kind = "definition"
+method = "docs/methods/language.md#wordtable-relative_day"
+refs = []
+
+["language::WordTable::to_english"]
+kind = "algorithm"
+method = "docs/methods/language.md#wordtable-to_english"
+refs = []
+
+["language::WordTable::phrases_to_english"]
+kind = "algorithm"
+method = "docs/methods/language.md#wordtable-phrases_to_english"
+refs = []
+
+["language::WordTable::english_names"]
+kind = "definition"
+method = "docs/methods/language.md#wordtable-english_names"
+refs = []
+
+["language::WordTable::words_to_english"]
+kind = "algorithm"
+method = "docs/methods/language.md#wordtable-words_to_english"
+refs = []
+
+["language::WordTable::ordinal"]
+kind = "definition"
+method = "docs/methods/language.md#wordtable-ordinal"
+refs = []
+
+["language::WordTable::to_english_phrase"]
+kind = "algorithm"
+method = "docs/methods/language.md#wordtable-to_english_phrase"
+refs = []
+
+["language::WordTable::month_of"]
+kind = "definition"
+method = "docs/methods/language.md#wordtable-month_of"
+refs = []
+
+["language::WordTable::weekday_of"]
+kind = "definition"
+method = "docs/methods/language.md#wordtable-weekday_of"
+refs = []
+
+["language::day_ordinal"]
+kind = "definition"
+method = "docs/methods/language.md#day_ordinal"
+refs = []
+
+["language::day_ordinal_of"]
+kind = "definition"
+method = "docs/methods/language.md#day_ordinal_of"
+refs = []
+
+["language::english_ordinal"]
+kind = "definition"
+method = "docs/methods/language.md#english_ordinal"
+refs = []
+
+["language::vocab::WordTable::translate"]
+kind = "algorithm"
+method = "docs/methods/language.md#wordtable-translate"
+refs = []

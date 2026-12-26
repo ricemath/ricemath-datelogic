@@ -85,6 +85,11 @@ impl DateValue {
     /// # Errors
     /// [`Error::SetInvalidDate`] for fields that do not exist, a zone that is not known, a
     /// wall-clock time that the zone skips, or an instant outside the supported range.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#datevalue-from_civil` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_civil(zone: &str, fields: [i64; 6], prefer_dst: bool) -> Result<Self> {
         Self::resolve(zone, fields, prefer_dst, false)
     }
@@ -116,6 +121,11 @@ impl DateValue {
     ///
     /// # Errors
     /// [`Error::SetInvalidDate`] when the parsed fields give no instant.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#datevalue-from_parsed` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_parsed(parsed: &Parsed) -> Result<Self> {
         let wall = epoch_from_fields(&parsed.fields).map_err(|_| Error::SetInvalidDate)?;
         let local = period_at_wall(&parsed.zone, wall, true)
@@ -128,16 +138,31 @@ impl DateValue {
     }
 
     /// The zone name.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#datevalue-zone` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn zone(&self) -> &str {
         &self.zone
     }
 
     /// The civil fields in the zone of the value.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#datevalue-fields` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn fields(&self) -> [i64; 6] {
         self.fields
     }
 
     /// The instant in UTC seconds from 1970-01-01.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#datevalue-epoch_seconds` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn epoch_seconds(&self) -> i64 {
         self.utc
     }
@@ -146,16 +171,31 @@ impl DateValue {
     ///
     /// # Errors
     /// [`Error::SetInvalidDate`] for an unknown zone or an instant outside the zone data.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#datevalue-fields_in` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn fields_in(&self, zone: &str) -> Result<[i64; 6]> {
         fields_in(zone, self.utc)
     }
 
     /// The fields of the instant in UTC.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#datevalue-utc_fields` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn utc_fields(&self) -> [i64; 6] {
         fields_of(self.utc)
     }
 
     /// The compact text `YYYYMMDDHH:MM:SS` of the civil fields.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#datevalue-compact` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn compact(&self) -> String {
         let [y, m, d, h, mi, s] = self.fields;
         format!("{y:04}{m:02}{d:02}{h:02}:{mi:02}:{s:02}")
@@ -167,6 +207,11 @@ impl DateValue {
     /// # Errors
     /// [`Error::SetUnknownField`] for another name; [`Error::SetInvalidDate`] for a value that
     /// makes no date or for a skipped wall-clock time.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#datevalue-with_field` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn with_field(&self, field: &str, value: i64, flag: Option<i64>) -> Result<Self> {
         let mut f = fields_in(&self.zone, self.utc)?;
         let index = field_index(field)?;
@@ -182,6 +227,11 @@ impl DateValue {
     /// # Errors
     /// [`Error::SetUnknownField`] for an unknown name; [`Error::SetInvalidDateArgument`] for a
     /// value outside the range of the field; [`Error::SetInvalidDate`] for a skipped time.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/date_set.md#datevalue-with_field_text` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn with_field_text(&self, field: &str, value: i64, flag: Option<i64>) -> Result<Self> {
         let mut f = fields_in(&self.zone, self.utc)?;
         let index = field_index(field)?;
@@ -273,6 +323,11 @@ fn date_list(arg: &SetArg) -> Result<[i64; 6]> {
 /// The error of the value when it holds one; otherwise [`Error::SetInvalidArguments`],
 /// [`Error::SetInvalidDate`], [`Error::SetInvalidDateArgument`],
 /// [`Error::SetInvalidTimeArgument`] or [`Error::SetUnknownField`].
+///
+/// # References
+///
+/// - Method: `docs/methods/date_set.md#replace` (definition).
+/// - Sources: none needed; see the method section.
 pub fn replace(
     current: Current<'_>,
     selector: Option<&str>,

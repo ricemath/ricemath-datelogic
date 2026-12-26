@@ -44,6 +44,11 @@ impl Moment {
     /// # Errors
     /// [`Error::ParseInvalidInZone`] when the zone has no period for the time, and the zone
     /// errors of the zone data.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/format.md#moment-from_parsed` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_parsed(parsed: &Parsed) -> Result<Self> {
         let period = if parsed.source_zone.is_some() {
             period_at_utc(&parsed.zone, parsed.utc)?
@@ -424,6 +429,12 @@ impl Render<'_> {
 /// date order, week rules and the clock) and `words` gives the names.
 ///
 /// This function never fails: a part of the pattern that is not a directive stays as it is.
+///
+/// # References
+///
+/// - Method: `docs/methods/format.md#render` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn render(pattern: &str, moment: &Moment, ctx: &Context, words: &WordTable) -> String {
     let [y, mo, d, ..] = moment.fields;
     let weekday = calendar::weekday(y, mo, d).map_or(1, i64::from);
