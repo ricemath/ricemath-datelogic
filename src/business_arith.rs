@@ -69,7 +69,7 @@ fn walk(cal: &Calendar, date: Instant, amount: i128) -> Result<Instant> {
         }
         loop {
             let avail = i128::from(he - time);
-            if left < avail {
+            if left < avail || left == 0 {
                 let moved = i64::try_from(left).map_err(|_| Error::SetInvalidArguments)?;
                 return instant_at(day, time + moved);
             }
