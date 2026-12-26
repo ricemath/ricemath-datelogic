@@ -115,7 +115,7 @@ fn settings_of(config: Option<&Json>) -> Option<Settings> {
         range: RepeatRange::None,
         zone: None,
         work_week: Env::MONDAY_TO_FRIDAY,
-        tomorrow_first: true,
+        tomorrow_first: false,
         holidays: None,
         search_limit: 100,
     };
@@ -151,7 +151,7 @@ fn settings_of(config: Option<&Json>) -> Option<Settings> {
                 }
                 "zone" => env.zone = Some(value.to_owned()),
                 "work week" => env.work_week = read_work_week(value)?,
-                "tomorrow first" => env.tomorrow_first = value == "yes",
+                "tomorrow first" | "prefer later day" => env.tomorrow_first = value == "yes",
                 "maximum attempts" => limit = value.parse().ok()?,
                 _ => {}
             }
