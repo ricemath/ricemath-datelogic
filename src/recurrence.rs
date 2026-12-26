@@ -1226,8 +1226,8 @@ impl Frequency {
             if before_modifiers {
                 let mut events: Vec<Civil> = events.into_iter().flatten().collect();
                 events.sort_unstable();
-                if self.sel.iter().any(Sel::has_span) {
-                    // A range of positions: the limits select whole periods. A period counts
+                if self.modifiers.is_empty() || self.sel.iter().any(Sel::has_span) {
+                    // A range of positions, or no modifier: the limits select whole periods. A period counts
                     // when it starts no later than the upper limit and its first event is not
                     // before the lower limit.
                     if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
