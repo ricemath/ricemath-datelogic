@@ -66,6 +66,18 @@ impl Env {
         civil_of_seconds(utc.checked_add(i64::from(to.utoff))?)
     }
 
+    /// The elapsed hour (UTC hours since 1970) of a local time, for a zone. `None` without a zone.
+    fn zone_hour_unit(&self, c: &Civil) -> Option<i64> {
+        use crate::zone::period::{period_at_utc, period_at_wall};
+        let zone = self.zone.as_deref()?;
+        let mut wall = seconds_of(c)?;
+        wall += self.gap_shift(c).unwrap_or(0);
+        let p = period_at_wall(zone, wall, true).ok()??;
+        let utc = wall - i64::from(p.utoff);
+        period_at_utc(zone, utc).ok()??;
+        Some(utc.div_euclid(3600))
+    }
+
     /// For a local time that the zone skips: the seconds to add to reach the first valid
     /// time. `None` when there is no zone or the time exists.
     fn gap_shift(&self, c: &Civil) -> Option<i64> {
@@ -751,7 +763,10 @@ impl Frequency {
             1 => c[0] * 12 + c[1] - 1,
             2 => week_start(day_of(c)?, env),
             3 => day_of(c)?,
-            4 => seconds_of(c)?.div_euclid(3600),
+            4 => match env.zone_hour_unit(c) {
+                Some(unit) => unit,
+                None => seconds_of(c)?.div_euclid(3600),
+            },
             _ => seconds_of(c)?.div_euclid(60),
         })
     }
@@ -803,6 +818,11 @@ impl Frequency {
             }
             return out;
         }
+        if level == 4 && env.zone.is_some() {
+            if let Some(events) = self.zone_hour_events(unit, env) {
+                return events;
+            }
+        }
         let Some(start) = unit
             .checked_mul(if level == 4 { 3600 } else { 60 })
             .and_then(civil_of_seconds)
@@ -821,6 +841,26 @@ impl Frequency {
             out.push(civil_of_day(day, h, m, s));
         }
         out
+    }
+
+    /// The events of one elapsed hour of a zone: the unit counts real hours, so an hour that a
+    /// clock change repeats has its events twice and an hour that it skips has none.
+    fn zone_hour_events(&self, unit: i64, env: &Env) -> Option<Vec<Option<Civil>>> {
+        use crate::zone::period::period_at_utc;
+        let zone = env.zone.as_deref()?;
+        let t = unit.checked_mul(3600)?;
+        let offset = i64::from(period_at_utc(zone, t).ok()??.utoff);
+        let start = (t + offset).div_euclid(3600) * 3600 - offset;
+        let mut out = Vec::new();
+        for (_, m, s) in self.times(Some(0), None) {
+            let utc = start + m * 60 + s;
+            let wall = match period_at_utc(zone, utc).ok()? {
+                Some(p) => utc + i64::from(p.utoff),
+                None => return None,
+            };
+            out.push(civil_of_seconds(wall));
+        }
+        Some(out)
     }
 
     fn year_days(&self, year: i64, env: &Env) -> Vec<Option<i64>> {
@@ -2163,7 +2203,9 @@ impl Recurrence {
                 if !before_modifiers {
                     events.retain(|e| *e >= low && *e <= high);
                 }
-                events.sort();
+                if !(frequency.level() == Some(4) && env.zone.is_some() && modifiers.is_empty()) {
+                    events.sort();
+                }
                 events
             });
         match &result {
