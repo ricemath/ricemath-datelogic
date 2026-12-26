@@ -1,0 +1,18 @@
+[package]
+name = "ricemath-datelogic-wasm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "WebAssembly build of ricemath-datelogic: the base of the JavaScript and TypeScript package."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "ricemath_datelogic_wasm"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ricemath-datelogic-capi = { path = "../capi" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
