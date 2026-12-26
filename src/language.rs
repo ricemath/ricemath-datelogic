@@ -615,7 +615,9 @@ impl WordTable {
                     .filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
             };
             let ordinal_suffix = match self.extra.ordinal {
-                OrdinalStyle::Dot | OrdinalStyle::NorwegianWords => ".",
+                OrdinalStyle::Dot => ".",
+                // `hver 3. dag` is read in text sessions only (native wording).
+                OrdinalStyle::NorwegianWords if self.extra.native => ".",
                 OrdinalStyle::SwedishColon => ":e",
                 _ => "\u{0}",
             };
