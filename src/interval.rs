@@ -396,13 +396,14 @@ impl Interval {
     /// The fields as text, as `set` and the readers show them: the sign of the first field that
     /// is not zero stands on that field only, and a later field with the same sign has no sign.
     pub fn text(&self) -> String {
-        let first = self.fields.iter().find(|f| **f != 0).copied().unwrap_or(0);
         let mut shown = Vec::with_capacity(7);
-        let mut seen = false;
+        let mut previous: Option<bool> = None;
         for f in self.fields {
-            let same = f != 0 && (f < 0) == (first < 0);
-            shown.push(if seen && same { f.abs() } else { f }.to_string());
-            seen |= f != 0;
+            let same = f != 0 && previous == Some(f < 0);
+            shown.push(if same { f.abs() } else { f }.to_string());
+            if f != 0 {
+                previous = Some(f < 0);
+            }
         }
         shown.join(":")
     }
