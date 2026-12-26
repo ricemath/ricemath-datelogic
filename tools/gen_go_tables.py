@@ -39,7 +39,7 @@ def name_entries(text):
         return [[full] + re.findall(r'"([^"]*)"', short) for full, short in found]
 
     def array(key):
-        m = re.search(r"\b" + key + r": \[(.*?)\]", text, re.S)
+        m = re.search(r"\b" + key + r": \[(.*?)\]", text, re.DOTALL)
         return re.findall(r'"([^"]*)"', m.group(1)) if m else []
 
     months, mabbr = array("months"), array("month_abbreviations")
@@ -60,7 +60,10 @@ def tables():
             links[f[1]] = f[2]
         elif f[0] == "Z":
             names.append(f[1])
-    release = re.search(r"^V\t(\S+)", zones, re.M).group(1)
+    found_release = re.search(r"^V\t(\S+)", zones, re.MULTILINE)
+    if found_release is None:
+        raise SystemExit("zones.txt has no V line")
+    release = found_release.group(1)
     lang_src = (ROOT / "src/language.rs").read_text(encoding="utf-8")
     aliases = {}
     for arm, stem in re.findall(r'((?:"[\w]+"\s*\|\s*)*"[\w]+")\s*=>\s*Some\((\w+)::table\(\)\)', lang_src):
