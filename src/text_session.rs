@@ -677,10 +677,19 @@ impl TextSession {
     /// - Sources: none needed; see the method section.
     pub fn repeat(&self, text: &str, anchor: &str, low: &str, high: &str) -> Option<Vec<String>> {
         let env = self.env();
-        let reader = |value: &str| self.fields_of_text(value).ok_or(Error::ParseUnrecognized);
+        let ctx = self.config.context();
+        let own = words_of(&self.config);
+        // A limit follows the language of the session: a language with a phrase vocabulary
+        // is translated first, any other by its word table.
+        let reader = |value: &str| {
+            let (text, words) = phrase_of(&self.config, &own, value, PhraseKind::Date)
+                .ok_or(Error::ParseUnrecognized)?;
+            let parsed = parse_instant(&text, ctx, &words, &Options::default())
+                .map_err(|_| Error::ParseUnrecognized)?;
+            Moment::from_parsed(&parsed).map(|m| m.fields)
+        };
         // The words of the repetition follow the language of the session: a language with a
         // phrase vocabulary is translated first, any other by its word table.
-        let own = words_of(&self.config);
         let english = if own.extra.vocab.is_none() {
             own.to_english_phrase(text)
         } else {
