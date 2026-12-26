@@ -432,6 +432,8 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_lifecycle_valueitem_set_field`
 - `rm_datelogic_lifecycle_valueitem_set_date`
 - `rm_datelogic_lifecycle_valueitem_parse_time`
+- `rm_datelogic_lifecycle_valueitem_parse_date_only`
+- `rm_datelogic_lifecycle_valueitem_change_zone`
 - `rm_datelogic_lifecycle_valueitem_serialized`
 - `rm_datelogic_lifecycle_valueitem_fields`
 - `rm_datelogic_lifecycle_valueitem_configure`
