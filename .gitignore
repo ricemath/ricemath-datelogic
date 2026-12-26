@@ -9,3 +9,9 @@ __pycache__/
 # Editor and OS files
 .DS_Store
 *.swp
+__pycache__/
+*.egg-info/
+python/build/
+python/src/pyrmathdatelogic/*.so
+python/src/pyrmathdatelogic/*.dylib
+python/src/pyrmathdatelogic/*.dll
