@@ -17,6 +17,7 @@ API.
 
 ### Added
 
+- Python package `pyrmathdatelogic` (`python/`): `ctypes` over the C library, no dependency, type annotations, user page `python/README.md`; the gate builds a wheel and runs ruff, `mypy --strict`, 300 scenarios and the example of the page.
 - C library `ricemath-datelogic-capi` (`capi/`): header `capi/include/ricemath_datelogic.h`, user page `docs/c-api.md`, a C example program that the gate compiles with `-Wall -Wextra -Werror` and runs, and a test that compares at least 300 scenarios of `spec/features/` through C and through Rust.
 
 - Text sessions (`text_session`): read, write, duration and setting verbs over one configuration, and the format edge cases of zones, selectors and a lone `Z` zone.

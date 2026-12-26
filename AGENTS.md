@@ -73,8 +73,12 @@ of your task pass, add the file of your task, for example `tools/spec-enabled/DL
 line: the task number. Add only the file of your task, and do not remove or change the file of a
 different task. Do not change `tools/spec-selections/`, `tools/spec_enabled.sh` or `tools/gate.sh`.
 
-This repository has Python only for the specification run and for data generators in `tools/`. Do not
-write new Python tests or feature files. Your own tests are Rust tests.
+This repository has Python for the specification run, for data generators in `tools/`, and for the
+package in `python/` (`pyrmathdatelogic`, over the C library). Do not write other Python tests or
+feature files. Your own tests are Rust tests. The tests of `python/tests/` use `unittest`, run
+against the built wheel (`tools/check_python.sh`), and need `ruff` and `mypy`: a missing tool is an
+error. `python/src/pyrmathdatelogic/_functions.py` and the function list of `python/README.md` are
+written by `tools/gen_python.py`; do not edit them by hand.
 
 ## 5. Where things are
 

@@ -11,7 +11,8 @@ Date logic in Rust. The library reads dates that people write, and it does calcu
   or repeats.
 - **Business days.** It counts business days with your work week, your work hours and your holidays.
 
-The library has no dependencies and no unsafe code.
+The library has no dependencies and no unsafe code. It is also available from C (`capi/`, see
+[`docs/c-api.md`](docs/c-api.md)) and from Python (`python/`, see [`python/README.md`](python/README.md)).
 
 ## Status
 
