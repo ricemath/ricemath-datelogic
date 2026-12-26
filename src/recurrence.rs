@@ -2140,8 +2140,16 @@ impl Recurrence {
             self.error = Some(Error::DatesReversedRange);
             return Err(Error::DatesReversedRange);
         }
-        let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
-        let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
+        // A fixed date names its own years, so a missing limit does not bound it.
+        let open = frequency.is_fixed_date();
+        let low = low
+            .or(self.lower)
+            .or_else(|| open.then_some([1, 1, 1, 0, 0, 0]))
+            .ok_or(Error::DatesOutOfRange)?;
+        let high = high
+            .or(self.upper)
+            .or_else(|| open.then_some([9999, 12, 31, 23, 59, 59]))
+            .ok_or(Error::DatesOutOfRange)?;
         if Modifier::contradict(&self.modifiers) {
             // No event can pass: the rule is refused at once, not searched.
             self.error = Some(Error::DatesSearchLimit);
