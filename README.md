@@ -12,7 +12,7 @@ Date logic in Rust. The library reads dates that people write, and it does calcu
 - **Business days.** It counts business days with your work week, your work hours and your holidays.
 
 The library has no dependencies and no unsafe code. It is also available from C (`capi/`, see
-[`docs/c-api.md`](docs/c-api.md)) and from Python (`python/`, see [`python/README.md`](python/README.md)).
+[`docs/c-api.md`](docs/c-api.md)) from Python (`python/`, see [`python/README.md`](python/README.md)) and from R (`r/`, see [`r/README.md`](r/README.md)).
 
 ## Status
 
@@ -65,6 +65,11 @@ The examples fail until the functions are available.
 The workspace crate `ricemath-datelogic-wasm` in `wasm/` compiles the C library to WebAssembly. The
 package `@ricemath/datelogic` in `wasm/js/` carries all its functions to JavaScript and TypeScript
 (Node 22). The user page is [wasm/js/README.md](wasm/js/README.md).
+
+## R
+
+The package `ricemathdatelogic` in `r/` carries all functions of the C library to R. The user page is
+[r/README.md](r/README.md).
 
 ## C library
 

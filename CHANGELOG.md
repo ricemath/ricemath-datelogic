@@ -9,6 +9,7 @@ API.
 
 ### Added
 
+- R package `ricemathdatelogic` (`r/`): `.Call` wrappers over the C library, vectors, `POSIXct` and `Date`, errors as conditions, user page `r/README.md`; the gate installs it in a temporary library and runs testthat with 300 scenarios of `spec/features/`.
 - JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 
 ### Changed

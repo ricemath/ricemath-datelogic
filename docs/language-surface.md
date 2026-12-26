@@ -8,6 +8,8 @@ function of this table under the camelCase name of the C name without `rm_datelo
 `rm_datelogic_calendar_days_in_month` is `calendarDaysInMonth`. A row without a C name has its reason in
 the last column or in the section `Rust only`; the package has no other function.
 
+The R package `ricemathdatelogic` (folder `r/`) carries each C function of this table under the C name without `rm_datelogic_`; the tool `tools/gen_r.py` writes the R functions from the header, and the test `r/tests/testthat/test-pages.R` reads this page and fails when a function has no R function or no reason on `r/README.md`.
+
 The languages that use the C library are C (`capi/`) and Python (`python/`, the package `pyrmathdatelogic`, with the same names without the prefix `rm_datelogic_`; the tool `tools/gen_python.py` writes the Python functions from the header, and the test `python/tests/test_package.py` reads this page and fails when a function has no Python function or no reason on `python/README.md`).
 
 Text in is a pointer and a length (UTF-8). Text out is a buffer of the caller, its length and the
