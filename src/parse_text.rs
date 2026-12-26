@@ -1379,7 +1379,10 @@ impl State<'_> {
         let chosen = match abbr {
             Some(a) => found
                 .iter()
-                .find(|p| p.abbreviation.eq_ignore_ascii_case(a)),
+                .find(|p| p.abbreviation.eq_ignore_ascii_case(a))
+                // A standard-time abbreviation in summer reads as the daylight time of the zone;
+                // a daylight abbreviation in winter names no zone that is in use.
+                .or_else(|| found.iter().find(|p| p.is_dst)),
             None => found.iter().find(|p| p.is_dst).or(found.first()),
         };
         match chosen {
@@ -1439,7 +1442,19 @@ impl State<'_> {
                             });
                         }
                         None if shows(name) => {}
-                        None => return Err(Error::ParseUnrecognized),
+                        None => {
+                            // A standard abbreviation in summer is an invalid reading; a
+                            // daylight abbreviation in winter is not recognized.
+                            let summer = period_at_utc(name, utc)
+                                .ok()
+                                .flatten()
+                                .is_some_and(|p| p.is_dst);
+                            return Err(if summer {
+                                Error::ParseInvalidInZone
+                            } else {
+                                Error::ParseUnrecognized
+                            });
+                        }
                     }
                 }
                 utc
