@@ -1,0 +1,13 @@
+{
+  "name": "@ricemath/datelogic",
+  "version": "0.1.0",
+  "description": "Date logic from the Rust library ricemath-datelogic, through WebAssembly.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
+  "files": ["index.js", "index.d.ts", "runtime.js", "functions.js", "signatures.js", "ricemath_datelogic_wasm.wasm", "README.md"],
+  "engines": { "node": ">=22" },
+  "private": true
+}
