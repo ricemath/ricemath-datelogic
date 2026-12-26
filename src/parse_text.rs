@@ -5,8 +5,8 @@
 //! an abbreviation) and a clock chunk are taken out, then the rest is read as one date
 //! expression. The civil calendar functions are the known proleptic Gregorian algorithms.
 //!
-//! Decisions where the scenarios are silent: a weekday name alone is the first such day after
-//! today, and `on` before it gives the day of the current week; a number alone that is no ISO date is a count of seconds after the clock; `now` and
+//! Decisions where the scenarios are silent: a weekday name alone, with or without `on`, is that
+//! day of the current week; a number alone that is no ISO date is a count of seconds after the clock; `now` and
 //! `epoch N` are instants that ignore a zone suffix; every other form reads its wall time in the
 //! zone of the suffix, or in the local zone; a repeated local time is read as daylight time first;
 //! a text that no form reads is [`Error::ParseUnrecognized`].
@@ -1128,23 +1128,18 @@ impl State<'_> {
             .collect();
         let low: Vec<String> = others.iter().map(|w| w.to_lowercase()).collect();
         let low_ref: Vec<&str> = low.iter().map(String::as_str).collect();
-        let has_on = weekdays
-            .first()
-            .is_some_and(|(at, _)| *at > 0 && lower[*at - 1] == "on");
         if let Some(wd) = wd {
             match low_ref.as_slice() {
                 ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
-                [] if has_on => {
-                    // `on Monday` is that weekday of the current week.
+                [] => {
+                    // A bare weekday, with or without `on`, is that weekday of the current
+                    // week (the week starts on the first weekday of the week rules).
                     let first = i64::from(self.week_rules().first_weekday());
                     let back = (weekday_of(today)? - first).rem_euclid(7);
                     let forward = (wd - first).rem_euclid(7);
                     return Ok(Part::Date(self.shift_days(today, forward - back)?, false));
-                }
-                [] => {
-                    return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
                 ["last"] => return Ok(Part::Date(self.weekday_from(today, wd, false)?, false)),
                 ["week"] => {
