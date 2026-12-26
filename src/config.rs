@@ -54,22 +54,6 @@ pub struct Report {
 }
 
 const MAX_DEPTH: usize = 16;
-const ENCODINGS: &[&str] = &[
-    "utf-8",
-    "utf8",
-    "ascii",
-    "us-ascii",
-    "iso-8859-1",
-    "latin1",
-    "iso-8859-15",
-    "windows-1252",
-    "cp1252",
-    "koi8-r",
-    "shiftjis",
-    "utf-16",
-    "utf-16le",
-    "utf-16be",
-];
 
 /// A context with the texts that the settings show.
 #[derive(Clone, Debug)]
@@ -268,7 +252,7 @@ impl Config {
                 let ok = parts.len() <= 2
                     && parts.iter().all(|p| {
                         let p = p.trim();
-                        p.is_empty() || ENCODINGS.contains(&p.to_ascii_lowercase().as_str())
+                        p.is_empty() || crate::encoding::is_known(p)
                     });
                 if ok {
                     self.encoding_text = v.to_string();
