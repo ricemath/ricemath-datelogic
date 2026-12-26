@@ -78,6 +78,7 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `date_set::replace` | `rm_datelogic_date_set_replace` | `current: Current<'_>, selector: Option<&str>, args: &[SetArg], local_zone: &str` | `Result<Option<DateValue>>` | yes |
 | `error::Error::from_code` | `rm_datelogic_error_error_from_code` | `code: &str` | `Option<Error>` | yes |
 | `events::EventSet::new` | `rm_datelogic_events_eventset_new` | `events: &[(String, String)], ctx: &Context, words: &WordTable, env: Env` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
+| `events::EventSet::with_clock_lengths` | `rm_datelogic_events_eventset_with_clock_lengths` | `events: &[(String, String)], ctx: &Context, words: &WordTable, env: Env` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
 | `events::EventSet::len` | `rm_datelogic_events_eventset_len` | `&self` | `usize` | yes |
 | `events::EventSet::is_empty` | `rm_datelogic_events_eventset_is_empty` | `&self` | `bool` | yes |
 | `events::EventSet::events` | `rm_datelogic_events_eventset_events` | `&self, from: i64, to: i64` | `Result<Vec<Event>>` | yes |
@@ -346,6 +347,7 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_date_set_datevalue_with_field_text`
 - `rm_datelogic_date_set_replace`
 - `rm_datelogic_error_error_from_code`
+- `rm_datelogic_events_eventset_with_clock_lengths`
 - `rm_datelogic_events_eventset_new`
 - `rm_datelogic_events_eventset_len`
 - `rm_datelogic_events_eventset_is_empty`

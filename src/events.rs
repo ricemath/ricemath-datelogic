@@ -194,7 +194,12 @@ fn civil_point(text: &str, ctx: &Context, words: &WordTable) -> Option<Civil> {
     Some([point.year?, point.month, point.day, h, m, s])
 }
 
-fn read_shape(definition: &str, ctx: &Context, words: &WordTable) -> Option<Shape> {
+fn read_shape(
+    definition: &str,
+    ctx: &Context,
+    words: &WordTable,
+    clock_lengths: bool,
+) -> Option<Shape> {
     let parts: Vec<&str> = definition.split(';').map(str::trim).collect();
     let first = *parts.first()?;
     if parts.len() > 2 {
@@ -236,6 +241,7 @@ fn read_shape(definition: &str, ctx: &Context, words: &WordTable) -> Option<Shap
             Some(_) => return None,
             None => End::Length(
                 clock_length(text)
+                    .filter(|_| clock_lengths)
                     .or_else(|| field_length(text))
                     .or_else(|| word_length(text))?,
             ),
@@ -278,10 +284,33 @@ impl EventSet {
     /// settings of the recurrences.
     #[must_use]
     pub fn new(events: &[(String, String)], ctx: &Context, words: &WordTable, env: Env) -> Self {
+        Self::build(events, ctx, words, env, false)
+    }
+
+    /// Like [`EventSet::new`]; a start with a length `H:M:S` (`2040-06-01 10:00:00 ; 2:00:00`)
+    /// is also read. The scenarios of `zones-business` skip such a definition, those of
+    /// `edge-business` read it (see `docs/DIFFERENCES.md`, DL-61).
+    #[must_use]
+    pub fn with_clock_lengths(
+        events: &[(String, String)],
+        ctx: &Context,
+        words: &WordTable,
+        env: Env,
+    ) -> Self {
+        Self::build(events, ctx, words, env, true)
+    }
+
+    fn build(
+        events: &[(String, String)],
+        ctx: &Context,
+        words: &WordTable,
+        env: Env,
+        clock_lengths: bool,
+    ) -> Self {
         let items = events
             .iter()
             .filter_map(|(definition, name)| {
-                read_shape(definition, ctx, words).map(|shape| (shape, name.clone()))
+                read_shape(definition, ctx, words, clock_lengths).map(|shape| (shape, name.clone()))
             })
             .collect();
         Self { items, env }
@@ -617,7 +646,7 @@ mod length_tests {
             holidays: None,
             search_limit: 100,
         };
-        let set = EventSet::new(&defs, &ctx, &words, env);
+        let set = EventSet::with_clock_lengths(&defs, &ctx, &words, env);
         assert_eq!(set.len(), 3);
         let from = calendar::epoch_seconds(2040, 6, 1, 11, 30, 0).unwrap();
         let to = calendar::epoch_seconds(2040, 6, 1, 12, 0, 0).unwrap();

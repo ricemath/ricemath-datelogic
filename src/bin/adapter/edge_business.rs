@@ -347,7 +347,7 @@ impl State {
             }
             _ => return Err(rejected("scope")),
         };
-        let set = EventSet::new(
+        let set = EventSet::with_clock_lengths(
             self.config.context().events(),
             self.config.context(),
             &WordTable::english(),

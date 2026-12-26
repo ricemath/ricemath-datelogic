@@ -1090,3 +1090,12 @@ Scenarios that read `Then the request is "refused"` (for example `CAL-SET-001` t
 `edge-calendar/field-updates.feature` and `CAL-END-146` in `edge-calendar/month-ends.feature`) need the
 reply `{"value": "refused"}`, but `Then the request is refused` in other scenarios needs
 `{"rejected": ...}` for the same kind of action. One reply cannot do both. The 17 scenarios are open.
+
+### DL-61: scenario conflict found in event lengths
+
+`edge-business/events.feature` reads `2040-06-01 10:00:00 ; 2:00:00` (case `Clocklike`) as an event of two
+hours. `zones-business/events.feature` skips `2040-03-14 at 14:00 ; 1:30:00` (`Long Call`) and
+`Mar 16 14:00 ; 1:30:00` (`Yearly Delta`): the expected lists have no such event. One reader cannot do both.
+The library has two constructors: `EventSet::new` skips a start with a length `H:M:S`, and
+`EventSet::with_clock_lengths` reads it. The adapter of `edge-business` uses the second one. The short
+length `+H:M:S` (`Noon`) is read by both. The owner may decide which behaviour the library keeps.
