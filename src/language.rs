@@ -661,8 +661,9 @@ impl WordTable {
                     let end = i + parts.len();
                     if end <= tokens.len() && folded[i..end] == parts[..] {
                         // `saat` after a count is a unit; a dropped word only ends a text.
-                        let table_is_date =
-                            phrase == Phrase::Date && (std::ptr::eq(*table, e.date_words) || std::ptr::eq(*table, e.native_date_words));
+                        let table_is_date = phrase == Phrase::Date
+                            && (std::ptr::eq(*table, e.date_words)
+                                || std::ptr::eq(*table, e.native_date_words));
                         if table_is_date
                             && ((*english == "at" && out.last().is_some_and(|p| is_number(p)))
                                 || (english.is_empty() && end != tokens.len()))
