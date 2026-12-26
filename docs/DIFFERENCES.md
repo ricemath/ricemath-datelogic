@@ -1100,6 +1100,13 @@ The library has two constructors: `EventSet::new` skips a start with a length `H
 `EventSet::with_clock_lengths` reads it. The adapter of `edge-business` uses the second one. The short
 length `+H:M:S` (`Noon`) is read by both. The owner may decide which behaviour the library keeps.
 
+### DL-55 change of two Catalan rows
+
+`tools/spec-changes/DL-55.patch` changes two rows of `spec/features/languages/phrases.feature`.
+By rule 2 (a word with its accents left out reads like the word), `d'aqui a 2 mesos` is accepted and
+gives `2040-04-28 10:20:30`, the same as `d'aquí a 2 mesos`. By rule 8 (listed unit forms joined with
+"and"), `1 any 6 mesos` has the value `1:6:0:0:0:0:0`. There is no exact-accent flag.
+
 ### DL-60 decisions
 
 - Interval text shows a sign on a field only when the field before (the last one not zero) has the other sign.

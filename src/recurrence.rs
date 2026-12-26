@@ -670,8 +670,12 @@ impl Frequency {
                 interval[6] = 1;
             }
         } else if first_fixed > 0 {
-            let last = interval.iter().rposition(|v| *v != 0).ok_or(bad)?;
-            first_fixed = last + 1;
+            // An interval of zeros means one step of the unit before the star.
+            match interval.iter().rposition(|v| *v != 0) {
+                Some(last) => first_fixed = last + 1,
+                None if first_fixed > 1 => interval[first_fixed - 1] = 1,
+                None => return Err(bad),
+            }
         }
         let mut sel: [Sel; 7] = std::array::from_fn(|_| Sel::zero());
         for (i, slot) in slots.iter().enumerate().skip(first_fixed) {
@@ -2149,8 +2153,16 @@ impl Recurrence {
             self.error = Some(Error::DatesReversedRange);
             return Err(Error::DatesReversedRange);
         }
-        let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
-        let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
+        // A fixed date names its own years, so a missing limit does not bound it.
+        let open = frequency.is_fixed_date();
+        let low = low
+            .or(self.lower)
+            .or_else(|| open.then_some([1, 1, 1, 0, 0, 0]))
+            .ok_or(Error::DatesOutOfRange)?;
+        let high = high
+            .or(self.upper)
+            .or_else(|| open.then_some([9999, 12, 31, 23, 59, 59]))
+            .ok_or(Error::DatesOutOfRange)?;
         if Modifier::contradict(&self.modifiers) {
             // No event can pass: the rule is refused at once, not searched.
             self.error = Some(Error::DatesSearchLimit);
@@ -2199,7 +2211,9 @@ impl Recurrence {
                 if !before_modifiers {
                     events.retain(|e| *e >= low && *e <= high);
                 }
-                if !modifiers.is_empty() {
+                // Listed positions can come out of order; a clock repeated by a zone change
+                // must keep its order, so only dates of whole days are sorted.
+                if !modifiers.is_empty() || frequency.first_fixed <= 4 {
                     events.sort();
                 }
                 events

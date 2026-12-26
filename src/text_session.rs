@@ -537,8 +537,13 @@ impl TextSession {
         } else {
             phrase_of(&self.config, &own, text, PhraseKind::Date)?
         };
-        let day = |t: &str| parse_instant(t, ctx, &own, &Options::default()).ok();
-        let now = day("now")?.fields;
+        let day = |t: &str| {
+            let (text, words) = phrase_of(&self.config, &own, t, PhraseKind::Date)?;
+            parse_instant(&text, ctx, &words, &Options::default()).ok()
+        };
+        let now = parse_instant("now", ctx, &WordTable::english(), &Options::default())
+            .ok()?
+            .fields;
         let low = day(start)?.fields;
         let high = day(end)?.fields;
         let _ = base;
