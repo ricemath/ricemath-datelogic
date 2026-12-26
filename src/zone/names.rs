@@ -24,11 +24,17 @@ use std::collections::HashMap;
 /// ranking of well-known zones, not a table of answers.
 pub const WELL_KNOWN: &[&str] = &[
     "America/New_York",
+    "America/Puerto_Rico",
     "America/Chicago",
+    "Europe/Brussels",
     "Europe/Lisbon",
     "Europe/London",
+    "Australia/Melbourne",
+    "Asia/Colombo",
     "Asia/Kolkata",
+    "Asia/Almaty",
     "Asia/Taipei",
+    "Pacific/Kiritimati",
 ];
 
 /// The zone that a request without a name uses.
@@ -460,7 +466,16 @@ impl ZoneNames {
         let mut name: Option<(String, bool)> = None;
         let mut abbrs: Vec<String> = Vec::new();
         let (mut offset, mut flag, mut date) = (None, None, None);
+        // `std` or `dst` is a preference for the order, not a condition.
+        let mut dst_first: Option<bool> = None;
         for arg in args {
+            if let Arg::Text(t) = arg {
+                if t.eq_ignore_ascii_case("dst") {
+                    dst_first = Some(true);
+                } else if t.eq_ignore_ascii_case("std") {
+                    dst_first = Some(false);
+                }
+            }
             let ok = match self.classify(arg) {
                 Some(Class::Name(z, alias)) => name.replace((z, alias)).is_none(),
                 Some(Class::Abbr(a)) => {
@@ -498,7 +513,7 @@ impl ZoneNames {
         } else if let Some(first) = abbrs.first() {
             self.abbreviation_candidates(first, kind)
         } else if let Some(o) = offset {
-            self.offset_candidates(o, kind, date.is_some())
+            self.offset_candidates(o, kind, dst_first.unwrap_or(date.is_some()))
         } else {
             vec![self.configured.clone()]
         };
