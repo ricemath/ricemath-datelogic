@@ -123,6 +123,10 @@ pub struct Extra {
     pub ago_before: &'static str,
     /// A repeating event with `every` is read only when it names a weekday (Turkish).
     pub every_needs_weekday: bool,
+    /// The own hour word after which a period separates hours and minutes (`godz. 17.06`).
+    pub period_hour_word: &'static str,
+    /// English `am` and `pm` are not words of the language: a text with them is refused.
+    pub refuse_english_ampm: bool,
 }
 
 /// The kind of phrase that [`WordTable::to_english`] reads.
@@ -633,6 +637,13 @@ impl WordTable {
             &[e.words]
         };
         let folded: Vec<String> = tokens.iter().map(|t| fold(t)).collect();
+        if e.refuse_english_ampm
+            && phrase == Phrase::Date
+            && folded.iter().any(|t| matches!(t.as_str(), "am" | "pm"))
+        {
+            return vec!["unrecognized".to_owned(), "word".to_owned()];
+        }
+        let mut period_at: Option<usize> = None;
         let mut out: Vec<String> = Vec::new();
         let mut afternoon: Option<String> = None;
         let mut i = 0;
@@ -642,6 +653,25 @@ impl WordTable {
                     let parts: Vec<String> = native.split(' ').map(fold).collect();
                     let end = i + parts.len();
                     if end <= tokens.len() && folded[i..end] == parts[..] {
+                        // `saat` after a count is a unit; a dropped word only ends a text.
+                        let table_is_date = phrase == Phrase::Date && std::ptr::eq(*table, e.date_words);
+                        if table_is_date
+                            && ((*english == "at" && out.last().is_some_and(|p| is_number(p)))
+                                || (english.is_empty() && end != tokens.len()))
+                        {
+                            continue;
+                        }
+                        // `5:06 дня` is the afternoon.
+                        if phrase == Phrase::Date
+                            && !e.pm_unit.is_empty()
+                            && fold(e.pm_unit) == parts.join(" ")
+                            && end == tokens.len()
+                            && out.last().is_some_and(|p| p.contains(':'))
+                        {
+                            out.push("pm".to_owned());
+                            i = end;
+                            continue 'next;
+                        }
                         let hour = out.last().filter(|p| is_number(p)).cloned();
                         // A number is an hour only after `at`: `3 дня позже` is a duration.
                         let after_at = out.len() >= 2 && out[out.len() - 2] == "at";
@@ -654,12 +684,20 @@ impl WordTable {
                                 .filter(|h| h.parse::<i64>().is_ok_and(|n| (1..=12).contains(&n)));
                         }
                         out.extend(english.split_whitespace().map(str::to_owned));
+                        if !e.period_hour_word.is_empty() && fold(e.period_hour_word) == parts.join(" ") {
+                            period_at = Some(out.len());
+                        }
                         i = end;
                         continue 'next;
                     }
                 }
             }
             let token = &tokens[i];
+            // The ordinal mark of a day number (`1-е`).
+            let token = match token.split_once('-') {
+                Some((d, mark)) if is_number(d) && matches!(mark, "е" | "й" | "го") => d,
+                _ => token.as_str(),
+            };
             let bare = token.strip_suffix('.').filter(|d| is_number(d));
             out.push(bare.unwrap_or(token).to_owned());
             i += 1;
@@ -674,18 +712,37 @@ impl WordTable {
         {
             out.insert(0, "1".to_owned());
         }
-        // After `at`, a period between two numbers separates hours and minutes.
-        if phrase == Phrase::Date {
-            for i in 1..out.len() {
-                let parts: Vec<&str> = out[i].split('.').collect();
-                if out[i - 1] == "at"
-                    && parts.len() >= 2
-                    && parts.len() <= 3
+        // After the hour word of the language, a period separates hours and minutes.
+        if let Some(at) = period_at {
+            if let Some(item) = out.get_mut(at) {
+                let parts: Vec<&str> = item.split('.').collect();
+                if (2..=3).contains(&parts.len())
                     && parts
                         .iter()
                         .all(|p| (1..=2).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit()))
                 {
-                    out[i] = parts.join(":");
+                    *item = parts.join(":");
+                }
+            }
+        }
+        // `at 17 hours`: the hour word after the hour is dropped.
+        if phrase == Phrase::Date
+            && out.len() >= 3
+            && out[out.len() - 3] == "at"
+            && is_number(&out[out.len() - 2])
+            && out[out.len() - 1] == "hours"
+        {
+            out.pop();
+        }
+        // A day period before the time (`sabah 5:06`) goes after it.
+        if phrase == Phrase::Date {
+            for i in 0..out.len().saturating_sub(1) {
+                if matches!(out[i].as_str(), "am" | "pm")
+                    && out[i + 1].contains(':')
+                    && (i == 0 || out[i - 1] != "at")
+                {
+                    out.swap(i, i + 1);
+                    break;
                 }
             }
         }
