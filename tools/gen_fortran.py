@@ -11,7 +11,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import gen_python as gp  # noqa: E402
+import gen_python as gp
 
 ROOT = gp.ROOT
 OUT = ROOT / "fortran" / "src" / "ricemath_datelogic.f90"
@@ -69,8 +69,7 @@ class Fn:
         for kind, cname, _ in spec:
             ctype = kind.split(":")[1] if ":" in kind else None
             base = kind.split(":")[0]
-            self.args.append((base, dummy_name(kind, cname), cname, ctype if ctype else cname))
-        self.has_clock = any(k == "dt_in" and c in CLOCK for k, _, c, _ in self.args)
+            self.args.append((base, dummy_name(kind, cname), cname, ctype or cname))
 
     def arg_names(self):
         """The dummy name of each C argument (the detail is not in the list)."""
@@ -128,9 +127,7 @@ def declaration(fn, a):
         t = fortran_type(a)
         intent = "out" if kind.endswith("_out") else "in"
     dim = ""
-    if kind == "ints_in":
-        dim = "(:)"
-    elif kind == "dt_list_out":
+    if kind in ("ints_in", "dt_list_out"):
         dim = "(:)"
     elif kind == "num_out" and ctype == "uint32_t":
         dim = "(12)"
@@ -138,43 +135,47 @@ def declaration(fn, a):
     return f"{t}, intent({intent}){opt} :: {d}{dim}"
 
 
+def _datetime_decl(p, n, nxt):
+    m = re.match(r"(const )?rm_datelogic_(\w+) \*", p)
+    if m is None:
+        raise SystemExit(f"bad parameter {p}")
+    dim = "(*)" if n == "out" and nxt.startswith("size_t capacity") else ""
+    io = "in" if m.group(1) else ("inout" if dim else "out")
+    return f"type(rm_{m.group(2)}), intent({io}) :: {n}{dim}"
+
+
+HANDLE_RE = r"(?:const )?rm_datelogic_(settings|recurrence|datevalue|business_calendar) \*"
+# (test on the C parameter, Fortran declaration); the first test that fits is used.
+DECL_RULES = [
+    (lambda p: p.startswith(("const uint8_t *", "uint8_t *")),
+     lambda p, n, x: f"character(kind=c_char), intent({'in' if p.startswith('const') else 'out'}) :: {n}(*)"),
+    (lambda p: p.startswith("const int64_t *"), lambda p, n, x: f"integer(c_int64_t), intent(in) :: {n}(*)"),
+    (lambda p: "* *" in p, lambda p, n, x: f"type(c_ptr), intent(out) :: {n}"),
+    (lambda p: re.match(HANDLE_RE, p), lambda p, n, x: f"type(c_ptr), value :: {n}"),
+    (lambda p: p.startswith("rm_datelogic_detail"), lambda p, n, x: f"type(rm_detail), intent(out) :: {n}"),
+    (lambda p: re.match(r"(const )?rm_datelogic_(datetime|difference) \*", p), _datetime_decl),
+    (lambda p: p.startswith("uint32_t *"), lambda p, n, x: f"integer(c_int32_t), intent(out) :: {n}(*)"),
+    (lambda p: p.startswith("size_t *"), lambda p, n, x: f"integer(c_size_t), intent(out) :: {n}"),
+    (lambda p: re.match(r"(int64_t|int32_t) \*", p),
+     lambda p, n, x: f"integer(c_{p.split(' ')[0]}), intent(out) :: {n}"),
+    (lambda p: p.startswith("size_t "), lambda p, n, x: f"integer(c_size_t), value :: {n}"),
+    (lambda p: p.startswith("double "), lambda p, n, x: f"real(c_double), value :: {n}"),
+    (lambda p: p.startswith("uint32_t "), lambda p, n, x: f"integer(c_int32_t), value :: {n}"),
+]
+
+
+def c_decl(p, n, nxt):
+    """The Fortran declaration of one C parameter."""
+    for test, build in DECL_RULES:
+        if test(p):
+            return build(p, n, nxt)
+    return f"integer(c_{p.split(' ')[0]}), value :: {n}"
+
+
 def c_interface(fn):
     """The lines of the bind(C) interface of one C function."""
-    decls, argnames = [], []
-    for i, p in enumerate(fn.params):
-        n = fn.raw[i]
-        argnames.append(n)
-        nxt = fn.params[i + 1] if i + 1 < len(fn.params) else ""
-        if p.startswith(("const uint8_t *", "uint8_t *")):
-            io = "in" if p.startswith("const") else "out"
-            decls.append(f"character(kind=c_char), intent({io}) :: {n}(*)")
-        elif p.startswith("const int64_t *"):
-            decls.append(f"integer(c_int64_t), intent(in) :: {n}(*)")
-        elif "* *" in p:
-            decls.append(f"type(c_ptr), intent(out) :: {n}")
-        elif re.match(r"(?:const )?rm_datelogic_(settings|recurrence|datevalue|business_calendar) \*", p):
-            decls.append(f"type(c_ptr), value :: {n}")
-        elif p.startswith("rm_datelogic_detail"):
-            decls.append(f"type(rm_detail), intent(out) :: {n}")
-        elif re.match(r"(const )?rm_datelogic_(datetime|difference) \*", p):
-            m = re.match(r"(const )?rm_datelogic_(\w+) \*", p)
-            dim = "(*)" if n == "out" and nxt.startswith("size_t capacity") else ""
-            io = "in" if m.group(1) else ("inout" if dim else "out")
-            decls.append(f"type(rm_{m.group(2)}), intent({io}) :: {n}{dim}")
-        elif p.startswith("uint32_t *"):
-            decls.append(f"integer(c_int32_t), intent(out) :: {n}(*)")
-        elif p.startswith("size_t *"):
-            decls.append(f"integer(c_size_t), intent(out) :: {n}")
-        elif re.match(r"(int64_t|int32_t) \*", p):
-            decls.append(f"integer(c_{p.split(' ')[0]}), intent(out) :: {n}")
-        elif p.startswith("size_t "):
-            decls.append(f"integer(c_size_t), value :: {n}")
-        elif p.startswith("double "):
-            decls.append(f"real(c_double), value :: {n}")
-        elif p.startswith("uint32_t "):
-            decls.append(f"integer(c_int32_t), value :: {n}")
-        else:
-            decls.append(f"integer(c_{p.split(' ')[0]}), value :: {n}")
+    argnames = list(fn.raw[: len(fn.params)])
+    decls = [c_decl(p, argnames[i], fn.params[i + 1] if i + 1 < len(fn.params) else "") for i, p in enumerate(fn.params)]
     lines = wrap(f"    function c_{fn.name}(", argnames, f") bind(C, name='rm_datelogic_{fn.name}') result(w_rc)", "    ")
     lines.append("      import")
     lines += [f"      {d}" for d in decls]
@@ -182,65 +183,55 @@ def c_interface(fn):
     return lines
 
 
+def _num_arg(d, cname, ctype):
+    if cname in FLAGS:
+        return f"merge(1_c_int32_t, 0_c_int32_t, {d})"
+    if ctype in ("uint32_t", "size_t"):
+        return f"int({d}, {'c_size_t' if ctype == 'size_t' else 'c_int32_t'})"
+    return d
+
+
+def _clock_pre(d):
+    return [f"if (present({d})) then", f"  w_{d} = {d}", "else", f"  call w_clock(w_{d})", "end if"]
+
+
+def _one_arg(kind, d, cname, ctype):
+    """(call arguments, lines before, lines after) of one C argument."""
+    if kind == "text_in":
+        return [f"{d} // c_null_char", f"int(len({d}), c_size_t)"], [], []
+    if kind == "ints_in":
+        return [f"[{d}, 0_c_int64_t]", f"int(size({d}), c_size_t)"], [], []
+    if kind in ("dt_in", "diff_in") and cname in CLOCK:
+        return [f"w_{d}"], _clock_pre(d), []
+    if kind == "handle_in":
+        return [f"{d}%ptr"], [], []
+    if kind == "num_in":
+        return [_num_arg(d, cname, ctype)], [], []
+    if kind == "bool_out":
+        return [f"w_{d}"], [], [f"{d} = w_{d} /= 0"]
+    if kind == "handle_out":
+        return ["w_ptr"], [], [f"{d}%ptr = w_ptr"]
+    if kind == "text_out":
+        return ["w_buf", "int(size(w_buf), c_size_t)", "w_needed"], [], []
+    if kind == "dt_list_out":
+        return ["w_dates", "int(size(w_dates), c_size_t)", "w_needed"], [], []
+    return [d], [], []
+
+
 def call_args(fn):
     """The C call arguments, and the lines to run before and after the call."""
     pre, post, call = [], [], []
     for kind, d, cname, ctype in fn.args:
-        if kind == "text_in":
-            call += [f"{d} // c_null_char", f"int(len({d}), c_size_t)"]
-        elif kind == "ints_in":
-            call += [f"[{d}, 0_c_int64_t]", f"int(size({d}), c_size_t)"]
-        elif kind in ("dt_in", "diff_in"):
-            if cname in CLOCK:
-                pre += [f"if (present({d})) then", f"  w_{d} = {d}", "else", f"  call w_clock(w_{d})", "end if"]
-                call.append(f"w_{d}")
-            else:
-                call.append(d)
-        elif kind == "handle_in":
-            call.append(f"{d}%ptr")
-        elif kind == "num_in":
-            if cname in FLAGS:
-                call.append(f"merge(1_c_int32_t, 0_c_int32_t, {d})")
-            elif ctype == "int32_t":
-                call.append(d)
-            elif ctype == "double":
-                call.append(d)
-            elif ctype in ("uint32_t", "size_t"):
-                call.append(f"int({d}, {'c_size_t' if ctype == 'size_t' else 'c_int32_t'})")
-            else:
-                call.append(d)
-        elif kind == "bool_out":
-            call.append(f"w_{d}")
-            post.append(f"{d} = w_{d} /= 0")
-        elif kind == "handle_out":
-            call.append("w_ptr")
-            post.append(f"{d}%ptr = w_ptr")
-        elif kind == "text_out":
-            call += ["w_buf", "int(size(w_buf), c_size_t)", "w_needed"]
-        elif kind == "dt_list_out":
-            call += ["w_dates", "int(size(w_dates), c_size_t)", "w_needed"]
-        else:
-            call.append(d)
+        c, b, a = _one_arg(kind, d, cname, ctype)
+        call += c
+        pre += b
+        post += a
     return pre, post, call
 
 
-def wrapper(fn):
-    ins, outs, clocks = fn.ordered()
-    ordered = ins + outs + clocks
-    dnames = [a[1] for a in ordered]
-    L = wrap(f"  subroutine {fn.name}(", dnames + ["stat", "errmsg"], ")", "  ")
-    for a in ordered:
-        L.append("    " + declaration(fn, a))
-    L += ["    integer, intent(out), optional :: stat", "    character(len=*), intent(inout), optional :: errmsg"]
-    L.append("    integer(c_int32_t) :: w_code")
-    L.append("    type(rm_detail) :: w_detail")
-    names = fn.arg_names()
-    L += wrap("    character(len=24), parameter :: w_names(*) = [character(len=24) :: ", [repr(n).replace('"', "'") for n in names], "]", "    ")
-    if fn.free:
-        h = fn.args[0][1]
-        L += [f"    w_code = c_{fn.name}({h}%ptr, w_detail)", f"    call w_report(w_code, w_detail, w_names, stat, errmsg)", f"    if (w_code == 0_c_int32_t) {h}%ptr = c_null_ptr", f"  end subroutine {fn.name}"]
-        return L
-    kinds = {a[0] for a in fn.args}
+def _locals(fn, kinds):
+    """Local variable declarations of a wrapper."""
+    L = []
     for a in fn.args:
         if a[0] == "bool_out":
             L.append(f"    integer(c_int32_t) :: w_{a[1]}")
@@ -249,23 +240,49 @@ def wrapper(fn):
     if "handle_out" in kinds:
         L.append("    type(c_ptr) :: w_ptr")
     if "text_out" in kinds:
-        L += ["    character(kind=c_char), allocatable :: w_buf(:)", "    integer(c_size_t) :: w_needed", "    integer(c_size_t) :: w_cap"]
+        L.append("    character(kind=c_char), allocatable :: w_buf(:)")
     if "dt_list_out" in kinds:
-        L += ["    type(rm_datetime), allocatable :: w_dates(:)", "    integer(c_size_t) :: w_needed", "    integer(c_size_t) :: w_cap"]
+        L.append("    type(rm_datetime), allocatable :: w_dates(:)")
+    if kinds & {"text_out", "dt_list_out"}:
+        L += ["    integer(c_size_t) :: w_needed", "    integer(c_size_t) :: w_cap"]
+    return L
+
+
+def _call_block(fn, kinds, callline):
+    """The lines that call C, with a retry loop when the buffer is too small."""
+    if not kinds & {"text_out", "dt_list_out"}:
+        return ["    " + x[2:] if x.startswith("  ") else x for x in callline]
+    buf = "w_buf" if "text_out" in kinds else "w_dates"
+    return (["    w_cap = 256_c_size_t", "    do", f"      allocate({buf}(w_cap))"] + callline
+            + ["      if (w_code /= 3_c_int32_t) exit", f"      deallocate({buf})",
+               "      w_cap = max(w_needed, w_cap + 1_c_size_t)", "    end do"])
+
+
+def _free_wrapper(fn, L):
+    h = fn.args[0][1]
+    return L + [f"    w_code = c_{fn.name}({h}%ptr, w_detail)",
+                "    call w_report(w_code, w_detail, w_names, stat, errmsg)",
+                f"    if (w_code == 0_c_int32_t) {h}%ptr = c_null_ptr", f"  end subroutine {fn.name}"]
+
+
+def wrapper(fn):
+    ins, outs, clocks = fn.ordered()
+    ordered = ins + outs + clocks
+    L = wrap(f"  subroutine {fn.name}(", [a[1] for a in ordered] + ["stat", "errmsg"], ")", "  ")
+    L += ["    " + declaration(fn, a) for a in ordered]
+    L += ["    integer, intent(out), optional :: stat", "    character(len=*), intent(inout), optional :: errmsg",
+          "    integer(c_int32_t) :: w_code", "    type(rm_detail) :: w_detail"]
+    names = fn.arg_names()
+    L += wrap("    character(len=24), parameter :: w_names(*) = [character(len=24) :: ",
+              [repr(n).replace('"', "'") for n in names], "]", "    ")
+    if fn.free:
+        return _free_wrapper(fn, L)
+    kinds = {a[0] for a in fn.args}
+    L += _locals(fn, kinds)
     pre, post, call = call_args(fn)
     call.append("w_detail")
     L += ["    " + x for x in pre]
-    callline = wrap(f"      w_code = c_{fn.name}(", call, ")", "      ")
-    if "text_out" in kinds or "dt_list_out" in kinds:
-        buf = "w_buf" if "text_out" in kinds else "w_dates"
-        init = "allocate(character(kind=c_char) :: w_buf(256))" if "text_out" in kinds else "allocate(w_dates(64))"
-        L += ["    w_cap = 256_c_size_t", "    do"]
-        L.append("      " + ("allocate(w_buf(w_cap))" if "text_out" in kinds else "allocate(w_dates(w_cap))"))
-        L += callline
-        L += ["      if (w_code /= 3_c_int32_t) exit", f"      deallocate({buf})", "      w_cap = max(w_needed, w_cap + 1_c_size_t)", "    end do"]
-        del init
-    else:
-        L += ["    " + x[2:] if x.startswith("  ") else x for x in callline]
+    L += _call_block(fn, kinds, wrap(f"      w_code = c_{fn.name}(", call, ")", "      "))
     L += ["    call w_report(w_code, w_detail, w_names, stat, errmsg)", "    if (w_code /= 0_c_int32_t) return"]
     for a in fn.args:
         if a[0] == "text_out":
@@ -441,49 +458,51 @@ def generate_module(fns):
     return "\n".join(L) + "\n"
 
 
+HANDLE_VAR = {"rm_settings": "hs", "rm_recurrence": "hr", "rm_datevalue": "hd", "rm_business_calendar": "hb"}
+
+
+def _bad_num(cname, ctype):
+    if cname in FLAGS:
+        return ".false."
+    return {"int32_t": "int(bad, c_int32_t)", "double": "real(bad, c_double)"}.get(ctype, "bad")
+
+
+def _bad_value(fn, a):
+    """The bad actual argument of one input, or None for an output."""
+    kind, _d, cname, ctype = a
+    fixed = {"text_in": "'zz'", "ints_in": "[bad]", "diff_in": "bad_diff"}
+    if kind in fixed:
+        return fixed[kind]
+    if kind == "num_in":
+        return _bad_num(cname, ctype)
+    if kind == "dt_in":
+        return "when" if cname in CLOCK else "bad_date"
+    if kind == "handle_in":
+        return HANDLE_VAR[handle_of(fn, cname)] + "(k)"
+    return None
+
+
 def bad_call(fn):
     """The lines of a block that calls one function with bad values; `ok` is set when it fails."""
     ins, outs, clocks = fn.ordered()
     L = ["    block"]
-    decl, call = [], []
+    call = []
     for a in ins + outs + clocks:
-        kind, d, cname, ctype = a
-        v = "o_" + d
-        if kind == "num_in":
-            if cname in FLAGS:
-                call.append(".false.")
-            elif ctype == "int32_t":
-                call.append("int(bad, c_int32_t)")
-            elif ctype == "double":
-                call.append("real(bad, c_double)")
-            else:
-                call.append("bad")
-        elif kind == "text_in":
-            call.append("'zz'")
-        elif kind == "ints_in":
-            call.append("[bad]")
-        elif kind == "dt_in":
-            call.append("when" if cname in CLOCK else "bad_date")
-        elif kind == "diff_in":
-            call.append("bad_diff")
-        elif kind == "handle_in":
-            call.append(f"{ {'rm_settings':'hs','rm_recurrence':'hr','rm_datevalue':'hd','rm_business_calendar':'hb'}[handle_of(fn, cname)] }(k)")
-        else:
-            decl.append(f"      {_out_decl(fn, a, v)}")
-            call.append(v)
-    decl = [x for x in decl if x]
-    L += decl
+        v = _bad_value(fn, a)
+        if v is None:
+            v = "o_" + a[1]
+            L.append(f"      {_out_decl(fn, a, v)}")
+        call.append(v)
     if fn.free:
-        L = ["    block"]
-        call = [f"{ {'rm_settings':'hs','rm_recurrence':'hr','rm_datevalue':'hd','rm_business_calendar':'hb'}[handle_of(fn, fn.args[0][2])] }(k)"]
-        L.append("      type(rm_settings) :: dummy_free")
+        call = [HANDLE_VAR[handle_of(fn, fn.args[0][2])] + "(k)"]
+        L = ["    block", "      type(rm_settings) :: dummy_free"]
     L += wrap(f"      call {fn.name}(", call + ["stat=st"], ")", "      ")
     L += ["      if (st /= 0) ok = .true.", "    end block"]
     return L
 
 
 def _out_decl(fn, a, v):
-    kind, d, cname, ctype = a
+    kind, _d, _cname, ctype = a
     if kind == "handle_out":
         return f"type({HANDLE_TYPE[ctype]}) :: {v}"
     t = declaration(fn, a).split(", intent(")[0]
@@ -523,11 +542,8 @@ def generate_test(fns):
         "  checked = 0",
         "  failed = 0",
     ]
-    skip = 0
     for fn in fns:
-        ins, outs, clocks = fn.ordered()
         if fn.free or not any(a[0].endswith("_in") and (a[0] != "dt_in" or a[2] not in CLOCK) for a in fn.args):
-            skip += 1
             continue
         L += [
             "  ok = .false.",
@@ -559,16 +575,14 @@ def generate_test(fns):
         "  found = .false.",
         "  if (found) failed = failed + 1",
         "  print '(a, i0, a)', 'test_errors: ', checked, ' functions with an invalid input'",
-        f"  if (failed /= 0 .or. checked < 100) error stop 'test_errors failed'",
+        "  if (failed /= 0 .or. checked < 100) error stop 'test_errors failed'",
         "end program test_errors",
     ]
     return "\n".join(L) + "\n"
 
 
 def type_text(fn, a):
-    kind, d, cname, ctype = a
-    t = declaration(fn, a).split(", intent(")[0]
-    return t.replace("character(len=:), allocatable", "character(len=:), allocatable")
+    return declaration(fn, a).split(", intent(")[0]
 
 
 def readme_lines(fns):
@@ -584,10 +598,7 @@ def readme_lines(fns):
 
 
 def build():
-    fns = []
-    for name, raw, spec, params in gp.build():
-        fns.append(Fn(name, raw, spec, params))
-    return fns
+    return [Fn(name, raw, spec, params) for name, raw, spec, params in gp.build()]
 
 
 def main():
