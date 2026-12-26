@@ -24,10 +24,12 @@ test_that("POSIXct and Date go in and out", {
 })
 
 test_that("a value that POSIXct cannot hold comes back as ricemath_datetime", {
-  v <- calendar_civil_from_epoch(-70000000000)
-  expect_true(inherits(v, "POSIXct") || inherits(v, "ricemath_datetime"))
-  wide <- datetime(12000, 1, 1)
-  expect_true(calendar_is_valid_date_time(wide))
+  expect_true(calendar_is_valid_date_time(datetime(12000, 2, 29)))
+  far <- calendar_civil_from_epoch(calendar_epoch_seconds(datetime(12000, 1, 1)))
+  expect_s3_class(far, "POSIXct")
+  moved <- arithmetic_add_fields(datetime(2040, 1, 1, 0, 0, 0, 3600), difference(days = 1), 0)
+  expect_s3_class(moved, "ricemath_datetime")
+  expect_equal(moved$offset_seconds, 3600)
 })
 
 test_that("the clock of the system is used when the time is left out", {

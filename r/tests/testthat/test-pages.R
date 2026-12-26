@@ -21,7 +21,7 @@ test_that("each function of the surface is in r/ or named on the page with a rea
 
 test_that("the example of the page has the output of the page", {
   block <- function(title) {
-    m <- regmatches(readme, regexec(paste0("## ", title, "\n\n```[a-z]*\n(.*?)```"), readme, perl = TRUE))[[1]]
+    m <- regmatches(readme, regexec(paste0("(?s)## ", title, "\n\n```[a-z]*\n(.*?)```"), readme, perl = TRUE))[[1]]
     expect_length(m, 2L)
     m[[2]]
   }
