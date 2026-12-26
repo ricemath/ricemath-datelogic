@@ -159,6 +159,7 @@ Names with no C function. Each has the reason in one line.
 | --- | --- |
 | `arithmetic::difference_with` | it takes a Rust `Schedule` and a work counter closure; the C library has `rm_datelogic_arithmetic_difference` for this |
 | `business_arith::working_seconds` | it takes a Rust `Calendar` handle and returns an `i128`; a C program uses the working-time functions of the C library |
+| `business_arith::search_working` | it returns the number of days that the search asked, as a test count; a C program uses the working-day functions of the C library |
 | `events::EventSet::new` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
 | `events::EventSet::with_clock_lengths` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
 | `events::EventSet::len` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the text functions |
