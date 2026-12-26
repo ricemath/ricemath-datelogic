@@ -857,10 +857,25 @@ impl Frequency {
                 .collect();
         }
         let first_weekday = i64::from(env.rules.first_weekday());
-        for w in week.values() {
-            for d in day.values() {
-                let wd = if d == 0 { first_weekday } else { d };
-                out.push(nth_in_range(first, first + length - 1, wd, w));
+        for d in day.values() {
+            let wd = if d == 0 { first_weekday } else { d };
+            let start = first + (wd - weekday_of_day(first)).rem_euclid(7);
+            let count = if start > first + length - 1 {
+                0
+            } else {
+                (first + length - 1 - start) / 7 + 1
+            };
+            for item in &week.0 {
+                match *item {
+                    Item::Value(w) => out.push(nth_in_range(first, first + length - 1, wd, w)),
+                    Item::Span(a, b) => {
+                        // A range may mix a count from the start and one from the end.
+                        let resolve = |v: i64| if v > 0 { v } else { count + v + 1 };
+                        for n in resolve(a).max(1)..=resolve(b).min(count) {
+                            out.push(nth_in_range(first, first + length - 1, wd, n));
+                        }
+                    }
+                }
             }
         }
         out
