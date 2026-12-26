@@ -958,16 +958,16 @@ impl TextSession {
             Err(error) => return Read::Refused(reason(&error)),
         };
         let schedule = self.schedule();
-        let Some(interval) = english_of(ctx, &own, amount, PhraseKind::Duration, false).and_then(
-            |text| {
+        let Some(interval) =
+            english_of(ctx, &own, amount, PhraseKind::Duration, false).and_then(|text| {
                 let words = if own.extra.vocab.is_some() {
                     WordTable::english()
                 } else {
                     own.clone()
                 };
                 Interval::parse_words(&text, &ParseOptions::default(), &schedule, &words).ok()
-            },
-        ) else {
+            })
+        else {
             return Read::Refused("failure");
         };
         let zone = ctx.zone().unwrap_or("Etc/UTC");
