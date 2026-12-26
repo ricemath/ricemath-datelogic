@@ -1694,9 +1694,12 @@ impl Recurrence {
         let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
         let english = words.words_to_english(&tokens, crate::language::Phrase::Frequency);
         if english == tokens {
-            return self.set_frequency(text, env);
+            self.set_frequency(text, env)?;
+        } else {
+            self.set_frequency(&english.join(" "), env)?;
         }
-        self.set_frequency(&english.join(" "), env)
+        self.apply_default_range(env);
+        Ok(())
     }
 
     /// Sets the frequency from the numeric form or from an English phrase. An English phrase
