@@ -306,6 +306,48 @@ impl TextSession {
         Schedule::new(seconds, days).unwrap_or_else(|_| Schedule::standard_week())
     }
 
+    /// List the dates of a repeating phrase from the day `first` to the day `end`, written as
+    /// date text. The anchor is `first`. A refusal gives its reason; nothing panics.
+    pub fn repeat(&self, text: &str, first: &str, end: &str) -> Result<Vec<String>, &'static str> {
+        use crate::recurrence::{Env, Recurrence, shown};
+        use crate::settings::RepeatRange;
+        use crate::week::WeekRules;
+        let ctx = self.config.context();
+        let day = |t: &str| {
+            parse_instant(t, ctx, &WordTable::english(), &Options::default())
+                .map(|p| p.fields)
+                .map_err(|e| reason(&e))
+        };
+        let (low, high) = (day(first)?, day(end)?);
+        let words = words_of(&self.config);
+        let (phrase, table) = if words.extra.vocab.is_some() {
+            let english = words
+                .translate(text, PhraseKind::Date)
+                .ok_or("unrecognized")?;
+            (english, WordTable::english())
+        } else {
+            (text.to_owned(), words)
+        };
+        let env = Env {
+            rules: WeekRules::default(),
+            now: low,
+            range: RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let mut recurrence = Recurrence::new();
+        recurrence
+            .set_frequency_words(&phrase, &env, &table)
+            .map_err(|_| "unrecognized")?;
+        let dates = recurrence
+            .dates(Some(low), Some(high), false, &env)
+            .map_err(|_| "unrecognized")?;
+        Ok(dates.iter().map(shown).collect())
+    }
+
     /// Read a duration: its field text and kind name.
     pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
         let mut parse = ParseOptions::default();

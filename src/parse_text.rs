@@ -395,10 +395,26 @@ pub fn parse_instant(
     // A table without a lexicon (Dutch, German, Finnish) is read natively by the parser.
     let english = if words.extra.lexicon.is_empty() {
         normalize(text)
+    } else if let Some(date) = bare_weekday(&state, words, text) {
+        // A weekday name alone is that weekday of the current week, Monday first.
+        date
     } else {
         words.to_english(&normalize(text), false)?
     };
     state.parse(&english)
+}
+
+/// The date text of a lone weekday name in the week of today, Monday first.
+fn bare_weekday(state: &State<'_>, words: &WordTable, text: &str) -> Option<String> {
+    let mut tokens = text.split_whitespace();
+    let (word, None) = (tokens.next()?, tokens.next()) else {
+        return None;
+    };
+    let wanted = words.weekday_of(&word.to_lowercase())?;
+    let today = state.today();
+    let shift = wanted - weekday_of(today).ok()?;
+    let [y, m, d] = state.shift_days(today, shift).ok()?;
+    Some(format!("{y:04}-{m:02}-{d:02}"))
 }
 
 fn state_for<'a>(ctx: &'a Context, words: &'a WordTable, opts: &'a Options) -> Result<State<'a>> {
