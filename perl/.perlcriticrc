@@ -1,0 +1,6 @@
+severity = 4
+verbose = 8
+theme = core
+
+[-Documentation::RequirePodSections]
+[-ValuesAndExpressions::ProhibitMagicNumbers]
