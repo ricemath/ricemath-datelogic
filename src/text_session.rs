@@ -581,14 +581,17 @@ impl TextSession {
         recurrence
             .set_frequency_words(&english, &env, &words)
             .ok()?;
-        let dates = recurrence
-            .dates(
-                low,
-                high.map(|h| [h[0], h[1], h[2], 23, 59, 59]),
-                false,
-                &env,
-            )
-            .ok()?;
+        let dates = match recurrence.dates(
+            low,
+            high.map(|h| [h[0], h[1], h[2], 23, 59, 59]),
+            false,
+            &env,
+        ) {
+            Ok(dates) => dates,
+            // No limit and no range: there is nothing to list, and nothing is wrong.
+            Err(Error::DatesOutOfRange) if low.is_none() && high.is_none() => Vec::new(),
+            Err(_) => return None,
+        };
         Some(dates.iter().map(crate::recurrence::shown).collect())
     }
 
