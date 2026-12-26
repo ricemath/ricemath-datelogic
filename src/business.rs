@@ -39,6 +39,10 @@ enum Kind {
     Yearly(i64, i64),
     Recurring {
         frequency: String,
+        /// The leading modifiers that move an event by the calendar of dates alone (`EASTER`,
+        /// `BD2`); the recurrence applies them.
+        inner: Vec<String>,
+        /// The other modifiers, which the working days of this calendar decide.
         modifiers: Vec<String>,
         bounds: Option<(Civil, Civil)>,
     },
@@ -89,6 +93,14 @@ fn civil_of(text: &str, ctx: &Context, words: &WordTable) -> Option<Civil> {
     Some([year?, month, day, 0, 0, 0])
 }
 
+/// A modifier that moves an event by dates alone: Easter, or a number of days or a weekday step.
+fn is_inner_modifier(name: &str) -> bool {
+    name == "easter"
+        || (name.len() > 2
+            && matches!(&name[..2], "fd" | "bd" | "pd" | "pt" | "nd" | "nt" | "wd")
+            && name[2..].bytes().all(|b| b.is_ascii_digit()))
+}
+
 fn is_modifier(name: &str) -> bool {
     matches!(
         name,
@@ -103,7 +115,7 @@ fn read_recurrence(text: &str, ctx: &Context, words: &WordTable) -> Option<Kind>
     } else {
         (format!("{}*{}", parts[0], parts.get(1)?), parts.get(2..)?)
     };
-    let modifiers: Vec<String> = rest
+    let all: Vec<String> = rest
         .first()
         .map(|m| {
             m.split(',')
@@ -112,6 +124,8 @@ fn read_recurrence(text: &str, ctx: &Context, words: &WordTable) -> Option<Kind>
                 .collect()
         })
         .unwrap_or_default();
+    let split = all.iter().take_while(|m| is_inner_modifier(m)).count();
+    let (inner, modifiers) = (all[..split].to_vec(), all[split..].to_vec());
     if !modifiers.iter().all(|m| is_modifier(m)) {
         return None;
     }
@@ -122,8 +136,12 @@ fn read_recurrence(text: &str, ctx: &Context, words: &WordTable) -> Option<Kind>
     let mut probe = Recurrence::new();
     let env = probe_env();
     probe.set_frequency(&frequency, &env).ok()?;
+    if !inner.is_empty() {
+        probe.set_modifiers(&[inner.join(",")]).ok()?;
+    }
     Some(Kind::Recurring {
         frequency,
+        inner,
         modifiers,
         bounds,
     })
@@ -310,7 +328,10 @@ impl Calendar {
     /// The unmoved events of a recurrence inside one year.
     fn events(&self, item: &Item, year: i64, unclipped: bool) -> Vec<Civil> {
         let Kind::Recurring {
-            frequency, bounds, ..
+            frequency,
+            inner,
+            bounds,
+            ..
         } = &item.kind
         else {
             return Vec::new();
@@ -329,6 +350,9 @@ impl Calendar {
         }
         let mut recurrence = Recurrence::new();
         if recurrence.set_frequency(frequency, &self.env).is_err() {
+            return Vec::new();
+        }
+        if !inner.is_empty() && recurrence.set_modifiers(&[inner.join(",")]).is_err() {
             return Vec::new();
         }
         recurrence
