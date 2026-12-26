@@ -381,12 +381,14 @@ package body Test_Calendar is
       --  The text profile gives the month first: bring the fields to the order year, month, day.
       if Text_Profile and then F /= "date-of-ordinal" and then F /= "days-in-year" then
          if F = "days-in-month" and then A.Length = 2 then
-            A (1) := Raw (2);
-            A (2) := Raw (1);
-         elsif A.Length in 3 | 6 and then F in "day-number" | "weekday" | "day-of-year" | "epoch-seconds" then
-            A (1) := Raw (3);
-            A (2) := Raw (1);
-            A (3) := Raw (2);
+            A.Replace_Element (1, Raw (2));
+            A.Replace_Element (2, Raw (1));
+         elsif (A.Length = 3 or else A.Length = 6)
+           and then (F = "day-number" or else F = "weekday" or else F = "day-of-year" or else F = "epoch-seconds")
+         then
+            A.Replace_Element (1, Raw (3));
+            A.Replace_Element (2, Raw (1));
+            A.Replace_Element (3, Raw (2));
          else
             return;
          end if;
@@ -579,6 +581,43 @@ package body Test_Calendar is
       end loop;
    end Leap_And_Nth_Rows;
 
+   procedure Ordinal_Rows (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      for Path of Split ("year-day-conversions/forward.feature,year-day-conversions/inverse.feature,"
+                         & "year-day-conversions/edges.feature", ',') loop
+         for Line of Rows (Path) loop
+            declare
+               C : constant Cells.Vector := Row_Cells (Line);
+            begin
+               if Is_Header (C) then
+                  null;
+               elsif C.Last_Index = 4 and then Is_Int (C (4)) and then All_Int (Args (C (3)))
+                 and then Args (C (3)).Length = 3
+               then
+                  declare
+                     A : constant Cells.Vector := Args (C (3));
+                     R : constant Int_Result := Day_Of_Year (To_Int (A (1)), To_Int (A (2)), To_Int (A (3)));
+                  begin
+                     Assert (R.Status.State = Ok and then R.Value = To_Int (C (4)), C (1));
+                     Replayed := Replayed + 1;
+                  end;
+               elsif C.Last_Index = 5 and then Is_Int (C (3)) and then Is_Int (C (4))
+                 and then All_Int (Args (C (5))) and then Args (C (5)).Length >= 3
+               then
+                  declare
+                     E : constant Cells.Vector := Args (C (5));
+                     R : constant Triple_Result := Date_Of_Ordinal (To_Int (C (3)), To_Int (C (4)));
+                  begin
+                     Assert (R.Status.State = Ok and then R.A = To_Int (E (2)) and then R.B = To_Int (E (3)), C (1));
+                     Replayed := Replayed + 1;
+                  end;
+               end if;
+            end;
+         end loop;
+      end loop;
+   end Ordinal_Rows;
+
    procedure Replay_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -661,6 +700,7 @@ package body Test_Calendar is
       Register_Routine (T, Epoch_Rows'Access, "scenarios: epoch");
       Register_Routine (T, Function_Rows'Access, "scenarios: function and validation tables");
       Register_Routine (T, Leap_And_Nth_Rows'Access, "scenarios: leap years and nth weekdays");
+      Register_Routine (T, Ordinal_Rows'Access, "scenarios: ordinal conversions");
       Register_Routine (T, Replay_Count'Access, "scenario count");
       Register_Routine (T, Edge_Cases'Access, "calendar edge cases");
       Register_Routine (T, Invalid_Inputs'Access, "calendar invalid inputs");
