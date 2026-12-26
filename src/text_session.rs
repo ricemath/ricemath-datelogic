@@ -8,9 +8,12 @@ use crate::config::{Config, FileError, Report, Value};
 use crate::error::Error;
 use crate::format::{Moment, render};
 use crate::interval::{Interval, ParseOptions, Schedule};
-use crate::language::WordTable;
+use crate::language::{PhraseKind, WordTable};
 use crate::parse_text::{Options, Parsed, Zone, parse_instant};
 use crate::pattern::{Failure, parse_with_pattern};
+use crate::recurrence::{Env, Recurrence, shown as shown_civil};
+use crate::settings::{Context, RepeatRange};
+use crate::week::WeekRules;
 use crate::zone::period::{fields_of, period_at_utc};
 
 /// The result of one read verb.
@@ -53,6 +56,61 @@ fn reason(error: &Error) -> &'static str {
         Error::ParseInvalidDate => "invalid-date",
         Error::ParseUnrecognized => "unrecognized",
         _ => "failure",
+    }
+}
+
+/// True when the encoding is ASCII and the text has other letters.
+fn ascii_rejects(ctx: &Context, text: &str) -> bool {
+    !text.is_ascii()
+        && ctx
+            .get("encoding")
+            .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"))
+}
+
+/// The phrase as English words: by the vocabulary of the language when it has one, else by
+/// `to_english`. `None` when a word is not known.
+fn english_of(
+    ctx: &Context,
+    words: &WordTable,
+    text: &str,
+    kind: PhraseKind,
+    names: bool,
+) -> Option<String> {
+    if words.extra.vocab.is_some() {
+        if ascii_rejects(ctx, text) {
+            return None;
+        }
+        words.translate(text, kind)
+    } else if words == &WordTable::english()
+        || !words.extra.words.is_empty()
+        || !words.extra.date_words.is_empty()
+    {
+        Some(text.to_owned())
+    } else {
+        words.to_english(text, names).ok()
+    }
+}
+
+/// Read a date text in the language of the table. A text that the table does not read is tried
+/// again as English words; when both fail, the error of the first reading is the answer.
+fn parse_in(
+    text: &str,
+    ctx: &Context,
+    words: &WordTable,
+    options: &Options,
+) -> Result<Parsed, Error> {
+    let english = WordTable::english();
+    if words.extra.vocab.is_some() {
+        return match english_of(ctx, words, text, PhraseKind::Date, false) {
+            Some(translated) => parse_instant(&translated, ctx, &english, options),
+            None => Err(Error::ParseUnrecognized),
+        };
+    }
+    match parse_instant(text, ctx, words, options) {
+        Err(first) if words != &english && !ascii_rejects(ctx, text) => {
+            parse_instant(&words.to_english_phrase(text), ctx, &english, options).map_err(|_| first)
+        }
+        other => other,
     }
 }
 
@@ -175,7 +233,7 @@ impl TextSession {
             }
         }
         let ctx = self.config.context();
-        match parse_instant(text, ctx, &words_of(&self.config), &chosen) {
+        match parse_in(text, ctx, &words_of(&self.config), &chosen) {
             Ok(parsed) => Self::from_parsed(&parsed),
             Err(error) => Read::Refused(reason(&error)),
         }
@@ -217,10 +275,10 @@ impl TextSession {
         let ctx = self.config.context();
         let words = words_of(&self.config);
         let options = Options::default();
-        let Ok(b) = parse_instant(base, ctx, &words, &options) else {
+        let Ok(b) = parse_in(base, ctx, &words, &options) else {
             return Read::Refused("failure");
         };
-        let t = match parse_instant(text, ctx, &words, &options) {
+        let t = match parse_in(text, ctx, &words, &options) {
             Ok(t) => t,
             Err(error) => return Read::Refused(reason(&error)),
         };
@@ -277,7 +335,7 @@ impl TextSession {
     pub fn write(&self, date: &str, patterns: &[&str]) -> Vec<String> {
         let ctx = self.config.context();
         let words = words_of(&self.config);
-        let moment = parse_instant(date, ctx, &words, &Options::default())
+        let moment = parse_in(date, ctx, &words, &Options::default())
             .ok()
             .and_then(|p| moment_in_text_zone(&p));
         patterns
@@ -306,6 +364,59 @@ impl TextSession {
         Schedule::new(seconds, days).unwrap_or_else(|_| Schedule::standard_week())
     }
 
+    /// A duration text in the language of the settings.
+    fn parse_duration(
+        &self,
+        text: &str,
+        parse: &ParseOptions,
+        schedule: &Schedule,
+    ) -> Option<Interval> {
+        let ctx = self.config.context();
+        let words = words_of(&self.config);
+        let english = english_of(ctx, &words, text, PhraseKind::Duration, false)?;
+        let table = if words.extra.vocab.is_some() {
+            WordTable::english()
+        } else {
+            words
+        };
+        Interval::parse_words(&english, parse, schedule, &table).ok()
+    }
+
+    /// The dates of a recurrence text between two dates (an unreadable text gives `None`).
+    pub fn repeat(&self, text: &str, start: &str, end: &str) -> Option<Vec<String>> {
+        let ctx = self.config.context();
+        let words = words_of(&self.config);
+        let fields = |t: &str| {
+            parse_instant(t, ctx, &WordTable::english(), &Options::default())
+                .ok()
+                .map(|p| p.fields)
+        };
+        let now = fields("now")?;
+        let (low, high) = (fields(start)?, fields(end)?);
+        let english = english_of(ctx, &words, text, PhraseKind::Date, true)?;
+        let words = if words.extra.vocab.is_some() {
+            WordTable::english()
+        } else {
+            words
+        };
+        let env = Env {
+            rules: WeekRules::default(),
+            now,
+            range: RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let mut recurrence = Recurrence::new();
+        recurrence
+            .set_frequency_words(&english, &env, &words)
+            .ok()?;
+        let dates = recurrence.dates(Some(low), Some(high), false, &env).ok()?;
+        Some(dates.iter().map(|d| shown_civil(d)).collect())
+    }
+
     /// Read a duration: its field text and kind name.
     pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
         let mut parse = ParseOptions::default();
@@ -316,14 +427,14 @@ impl TextSession {
                 parse.mode_word = Some((*name).to_owned());
             }
         }
-        let value = Interval::parse(text, &parse, &self.schedule()).ok()?;
+        let value = self.parse_duration(text, &parse, &self.schedule())?;
         Some((value.field_text(), value.kind().name()))
     }
 
     /// Write a duration with each pattern; empty texts when the duration is not valid.
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
         let schedule = self.schedule();
-        let value = Interval::parse(text, &ParseOptions::default(), &schedule).ok();
+        let value = self.parse_duration(text, &ParseOptions::default(), &schedule);
         patterns
             .iter()
             .map(|p| {
