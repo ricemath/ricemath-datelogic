@@ -147,6 +147,8 @@ pub(super) fn table() -> WordTable {
             ordinal: OrdinalStyle::Dutch,
             phrases: PHRASES,
             ago_before: "",
+            day_after_tomorrow: "overmorgen",
+            day_before_yesterday: "eergisteren",
             words: WORDS,
             date_words: DATE_WORDS,
             hour_word: "uur",

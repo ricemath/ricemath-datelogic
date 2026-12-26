@@ -48,7 +48,6 @@ const PHRASES: &[(&str, &str)] = &[
 const WORDS: &[(&str, &str)] = &[
     ("joka kuukauden viimeinen päivä", "last day every month"),
     ("nyt", "now"),
-    ("eilen", "yesterday"),
     ("viime", "last"),
     ("ensi", "next"),
     ("viimeinen", "last"),
@@ -128,6 +127,8 @@ pub(super) fn table() -> WordTable {
         ],
         extra: Extra {
             yesterday: "eilen",
+            day_after_tomorrow: "ylihuomenna",
+            day_before_yesterday: "toissapäivänä",
             today: "tänään",
             tomorrow: "huomenna",
             am: "AM",
