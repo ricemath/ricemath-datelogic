@@ -317,6 +317,8 @@ Names with no C function. Each has the reason in one line.
 | `text_session::TextSession::duration_write` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
 | `text_session::TextSession::read_bytes` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
 | `text_session::TextSession::repeat` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::shift` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::working` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
 
 ## Helper of the C library without a Rust public function
 

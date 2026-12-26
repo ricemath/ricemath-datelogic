@@ -740,6 +740,16 @@ kind = "definition"
 method = "docs/methods/text_session.md#repeat"
 refs = []
 
+["text_session::TextSession::shift"]
+kind = "definition"
+method = "docs/methods/text_session.md#shift"
+refs = []
+
+["text_session::TextSession::working"]
+kind = "definition"
+method = "docs/methods/text_session.md#working"
+refs = []
+
 ["lifecycle::ValueItem::change_zone"]
 kind = "definition"
 method = "docs/methods/lifecycle.md#change_zone"

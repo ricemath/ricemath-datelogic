@@ -69,3 +69,11 @@ Calculates: Reads a date text given as bytes. With a named encoding it decodes u
 ## repeat
 
 Calculates: Lists the dates of a repetition text between two limits. The limits are read as date texts of the session; the repetition words follow the language. A limit or a repetition that is not read gives none.
+
+## shift
+
+Calculates: Adds a duration text to a date text under the settings of the moment of the call. A business duration moves in working time (working week, working hours, holidays). A date or duration that is not read, or a sum that no working time reaches, is refused.
+
+## working
+
+Calculates: Tells whether a date text is a working moment (with the clock) or a working day (without it) under the working week, the working hours and the holidays now in force. A date that is not read gives none.
