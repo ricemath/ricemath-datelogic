@@ -9,6 +9,7 @@ API.
 
 ### Added
 
+- Excel add-in (`excel-xll/`, XLL over the C library): scalar functions as `DATELOGIC.*` sheet functions, Windows cross build, scenario replay, coverage test and user page `excel-xll/README.md`.
 - JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 
 ### Changed

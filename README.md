@@ -66,6 +66,13 @@ The workspace crate `ricemath-datelogic-wasm` in `wasm/` compiles the C library 
 package `@ricemath/datelogic` in `wasm/js/` carries all its functions to JavaScript and TypeScript
 (Node 22). The user page is [wasm/js/README.md](wasm/js/README.md).
 
+## Excel add-in
+
+The folder `excel-xll/` has an Excel add-in (XLL) over the static C library. It has the scalar functions
+of the library as sheet functions `DATELOGIC.*`. A date is an Excel date number. The user page is
+[excel-xll/README.md](excel-xll/README.md). The step `tools/check_xll.sh` builds it for Windows with the
+mingw cross compiler.
+
 ## C library
 
 The workspace crate `ricemath-datelogic-capi` in `capi/` is a C library. Its header is

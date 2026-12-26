@@ -10,6 +10,8 @@ the last column or in the section `Rust only`; the package has no other function
 
 The languages that use the C library are C (`capi/`) and Python (`python/`, the package `pyrmathdatelogic`, with the same names without the prefix `rm_datelogic_`; the tool `tools/gen_python.py` writes the Python functions from the header, and the test `python/tests/test_package.py` reads this page and fails when a function has no Python function or no reason on `python/README.md`).
 
+The Excel add-in (`excel-xll/`, a native XLL over the static C library) carries each row whose last column is `yes` and whose arguments and result are numbers, text, dates or truth values, as `DATELOGIC.` and the C name in capital letters without `rm_datelogic_`. A date is an Excel date number. `tools/gen_xll.py` writes the list `excel-xll/src/udf_list.h` from the header and this page; the user page `excel-xll/README.md` names every other function with its reason, and the test `excel-xll/tests/coverage.test.mjs` reads this page and fails when a function has neither.
+
 Text in is a pointer and a length (UTF-8). Text out is a buffer of the caller, its length and the
 necessary length. A date-time is the struct `rm_datelogic_datetime`, a difference is
 `rm_datelogic_difference`. The present time is always an argument. `Instant` is the struct

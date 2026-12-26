@@ -57,6 +57,7 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
 | `tools/test.sh` | Rust tests, fast |
 | `tools/gate.sh` | Format, lints, tests, documentation and the scenarios of all finished tasks. It must be green before you finish. |
 | `tools/check_c_api.sh` | Gate step of the C library: it compiles `capi/tests/example.c` with `-Wall -Wextra -Werror`, runs it, and compares the code, the output and the function names with `docs/c-api.md`. |
+| `tools/check_xll.sh` | Gate step of the Excel add-in in `excel-xll/`: it checks the generated files (`python3 tools/gen_xll.py` writes them after a change of the C header or `docs/language-surface.md`), builds the DLL with the mingw cross compiler, checks the exports and the registration text, and runs the Node tests with the host program. |
 | `tools/check_wasm.sh` | Gate step of the JavaScript and TypeScript package in `wasm/`: it builds the module, checks the declarations with `tsc` (strict) and runs the Node tests. After a change of the C header, run `python3 tools/gen_wasm.py`. |
 | `tools/spec_enabled.sh DL-24` | The scenarios of one task, finished or not |
 | `cargo build && spec/run.sh` | All scenarios with the adapter of this repository |
