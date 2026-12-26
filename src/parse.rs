@@ -443,7 +443,10 @@ pub fn parse_date_text_with(
             }
             // Without `MonthYearOrder`, digits that follow a month name are a day and a year:
             // `Jun 2040` is June 20, year 40.
-            let joined = shape == "Mn" || (four && matches!(shape.as_str(), "M n" | "n M"));
+            let joined = shape == "Mn"
+                || (numbers.len() == 1
+                    && matches!(first_len, 4 | 6)
+                    && matches!(shape.as_str(), "M n" | "n M"));
             if joined && first_len > 2 {
                 // Joined digits: day of two digits, then a year of two or four digits.
                 let (day, year) = numbers[0].split_at(2);
