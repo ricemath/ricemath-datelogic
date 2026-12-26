@@ -1,1 +1,2 @@
 Resolve conflicts in CHANGELOG.md and src/parse_text.rs keeping both sides.
+- 2026-12-26T02:30:53Z launcher: no commit for 62 s; 94 s elapsed. Files changed so far: .github/workflows/release-ci.yml, CHANGELOG.md, docs/DIFFERENCES.md, docs/language-surface.md, docs/worker-notes/demand-c1de0da956c14462ab751aa6a2c71f9d.md, src/bin/adapter/edge_session.rs, src/bin/adapter/table.rs, src/date_set.rs, src/parse_text.rs, src/zone/generated/zones.txt, src/zone/names.rs, tests/edge_zone_names_and_labels.rs.
