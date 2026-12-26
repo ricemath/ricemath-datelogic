@@ -14,6 +14,7 @@
 use crate::calendar;
 use crate::error::{Error, Result};
 use crate::language::WordTable;
+use crate::relative_span::{Kind, Span};
 use crate::parse::{parse_date_text_with, parse_iso_date, parse_iso_date_with};
 use crate::settings::{Clock, Context};
 use crate::zone::data::load_zone;
@@ -131,6 +132,7 @@ struct State<'a> {
     now_utc: i64,
     now_local: [i64; 6],
     period_sep: bool,
+    decimal_comma: bool,
 }
 
 fn digits(s: &str) -> bool {
@@ -423,6 +425,9 @@ fn count_word(w: &str) -> Option<i64> {
     if digits(w) && w.len() <= 12 {
         return Some(number(w));
     }
+    if let Some(n) = crate::relative_span::number_word(w) {
+        return Some(n);
+    }
     [
         "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
     ]
@@ -523,7 +528,10 @@ pub fn parse_instant(
     if ascii && !text.is_ascii() {
         return Err(Error::ParseUnrecognized);
     }
-    let state = state_for(ctx, words, opts)?;
+    let mut state = state_for(ctx, words, opts)?;
+    state.decimal_comma = text.as_bytes().windows(3).any(|w| {
+        w[0].is_ascii_digit() && w[1] == b',' && w[2].is_ascii_digit()
+    });
     // A language with a lexicon is read as English words after the translation.
     // A table without a lexicon (Dutch, German, Finnish) is read natively by the parser.
     let english = if words.extra.lexicon.is_empty() {
@@ -573,6 +581,7 @@ fn state_for<'a>(ctx: &'a Context, words: &'a WordTable, opts: &'a Options) -> R
         now_utc,
         now_local,
         period_sep: ctx.get("periodtimeseparator").is_ok_and(|v| v == "1"),
+        decimal_comma: false,
     })
 }
 
@@ -660,6 +669,17 @@ impl State<'_> {
             .words
             .words_to_english(&chunks, crate::language::Phrase::Date);
         let mut chunks = chunks;
+        if !self.opts.duration {
+            let low: Vec<String> = chunks.iter().map(|c| c.to_lowercase()).collect();
+            let low: Vec<&str> = low.iter().map(String::as_str).collect();
+            if let Some(span) = crate::relative_span::read_span(&low) {
+                if self.decimal_comma {
+                    return Err(Error::ParseUnrecognized);
+                }
+                let utc = self.span_instant(&span)?;
+                return self.compose(Part::Abs(utc), None, &None, [true; 5]);
+            }
+        }
         let zone = self.extract_zone(&mut chunks)?;
         let before_time = chunks.join(" ");
         // A weekday word beside an ISO date with a clock (`...T13:14:15 Monday`) is refused.
@@ -1537,6 +1557,148 @@ impl State<'_> {
                 Ok(Part::Keep(date))
             }
         }
+    }
+
+
+    /// The instant of a span from the clock. Months, years, weeks and days keep the wall time of
+    /// the clock; hours, minutes and seconds count elapsed time. A wall time that the zone skips
+    /// moves on in the direction of the span. Working units count Monday to Friday, 08:00 to
+    /// 17:00.
+    fn span_instant(&self, span: &Span) -> Result<i64> {
+        let too_large = Error::ParseOffsetTooLarge;
+        let (mut months, mut days, mut secs) = (0_i64, 0_i64, 0_i64);
+        let mut ordered: Vec<(i64, Kind)> = Vec::new();
+        for (n, kind) in &span.terms {
+            let n = n.checked_mul(span.direction).ok_or(too_large)?;
+            ordered.push((n, *kind));
+            let (slot, per) = match kind {
+                Kind::Second => (&mut secs, 1),
+                Kind::Minute => (&mut secs, 60),
+                Kind::Hour => (&mut secs, 3600),
+                Kind::Day => (&mut days, 1),
+                Kind::Week => (&mut days, 7),
+                Kind::Month => (&mut months, 1),
+                Kind::Year => (&mut months, 12),
+            };
+            *slot = n
+                .checked_mul(per)
+                .and_then(|v| slot.checked_add(v))
+                .ok_or(too_large)?;
+        }
+        let in_range = |utc: i64| -> Result<i64> {
+            let local = local_of(&self.zone, utc).map_err(|_| too_large)?;
+            if (1..=9999).contains(&local[0]) {
+                Ok(utc)
+            } else {
+                Err(too_large)
+            }
+        };
+        if span.business {
+            return in_range(self.business_instant(&ordered)?);
+        }
+        let mut utc = self.now_utc;
+        if months != 0 || days != 0 {
+            let date = self.shift_days(add_months(self.today(), months)?, days)?;
+            let time = self.now_local[3] * 3600 + self.now_local[4] * 60 + self.now_local[5];
+            let wall = epoch_from_fields(&[date[0], date[1], date[2], 0, 0, 0]).map_err(invalid)?
+                + time;
+            let forward = span.direction > 0;
+            utc = self.wall_near(wall, forward)?;
+        }
+        in_range(utc.checked_add(secs).ok_or(too_large)?)
+    }
+
+    /// The instant of a wall time in the local zone. A repeated wall time keeps the offset of the
+    /// clock when it can. A skipped wall time takes the offset before the gap going forward and
+    /// the offset after it going back.
+    fn wall_near(&self, wall: i64, forward: bool) -> Result<i64> {
+        let data = load_zone(&self.zone).map_err(|_| Error::ParseUnknownZone)?;
+        let found = periods_at_wall_in(&data, wall);
+        if !found.is_empty() {
+            let current = period_at_utc(&self.zone, self.now_utc)
+                .ok()
+                .flatten()
+                .map(|p| p.utoff);
+            let chosen = found
+                .iter()
+                .find(|p| Some(p.utoff) == current)
+                .or(found.first());
+            return chosen.map(|p| wall - i64::from(p.utoff)).ok_or(Error::ParseInvalidInZone);
+        }
+        let probe = if forward { wall - 86_400 } else { wall + 86_400 };
+        let period = period_at_utc(&self.zone, probe)
+            .map_err(|_| Error::ParseInvalidInZone)?
+            .ok_or(Error::ParseInvalidInZone)?;
+        Ok(wall - i64::from(period.utoff))
+    }
+
+    fn business_instant(&self, terms: &[(i64, Kind)]) -> Result<i64> {
+        const OPEN: i64 = 8 * 3600;
+        const CLOSE: i64 = 17 * 3600;
+        let too_large = Error::ParseOffsetTooLarge;
+        let next = |date: [i64; 3], step: i64| -> Result<[i64; 3]> {
+            let mut d = self.shift_days(date, step)?;
+            while !is_business(d)? {
+                d = self.shift_days(d, step)?;
+            }
+            Ok(d)
+        };
+        let mut date = self.today();
+        let mut time = self.now_local[3] * 3600 + self.now_local[4] * 60 + self.now_local[5];
+        if !is_business(date)? || time >= CLOSE {
+            date = next(date, 1)?;
+            time = OPEN;
+        } else if time < OPEN {
+            time = OPEN;
+        }
+        let mut forward = true;
+        for (n, kind) in terms {
+            forward = *n >= 0;
+            let step = if forward { 1 } else { -1 };
+            let (count, per) = match kind {
+                Kind::Day => (*n, 0),
+                Kind::Week => (n.checked_mul(5).ok_or(too_large)?, 0),
+                Kind::Month | Kind::Year => {
+                    let months = if *kind == Kind::Year {
+                        n.checked_mul(12).ok_or(too_large)?
+                    } else {
+                        *n
+                    };
+                    date = add_months(date, months)?;
+                    continue;
+                }
+                Kind::Hour => (*n, 3600),
+                Kind::Minute => (*n, 60),
+                Kind::Second => (*n, 1),
+            };
+            if per == 0 {
+                if count.abs() > 100_000 {
+                    return Err(too_large);
+                }
+                for _ in 0..count.abs() {
+                    date = next(date, step)?;
+                }
+                continue;
+            }
+            let mut left = count.checked_mul(per).ok_or(too_large)?.abs();
+            if left > 100_000 * 3600 {
+                return Err(too_large);
+            }
+            while left > 0 {
+                let room = if forward { CLOSE - time } else { time - OPEN };
+                if left <= room {
+                    time += step * left;
+                    left = 0;
+                } else {
+                    left -= room;
+                    date = next(date, step)?;
+                    time = if forward { OPEN } else { CLOSE };
+                }
+            }
+        }
+        let wall = epoch_from_fields(&[date[0], date[1], date[2], 0, 0, 0]).map_err(invalid)?
+            + time;
+        self.wall_near(wall, forward)
     }
 
     fn wall_to_utc(&self, wall: i64, source: &Option<Zone>) -> Result<i64> {
