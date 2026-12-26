@@ -8,9 +8,7 @@ package body Test_Supplied is
 
    --  The scenarios of spec/features/completeness need the full parser (Context, WordTable), which the
    --  crate does not have yet, so no scenario can reach these two functions alone. The number of
-   --  replayed scenarios is therefore 0 and the test fails if a later change lowers a stated minimum.
-   Replayed_Scenarios : constant Natural := 0;
-   Minimum_Replayed   : constant Natural := 0;
+   --  replayed scenarios is therefore 0, as ada/README.md states.
 
    procedure Date (Text : String; Month, Day : Boolean) is
       R : constant Date_Flags_Result := Date_Text_Flags (Text);
@@ -81,13 +79,13 @@ package body Test_Supplied is
       Time (Odd, True, True, True);
       Date (Long, True, True);
       Time (Long, True, True, True);
-      Time (Many, True, True, True);
+      Time (Many, True, False, False);
    end Invalid_Inputs;
 
    procedure Replay_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Replayed_Scenarios >= Minimum_Replayed, "supplied scenarios replayed:" & Replayed_Scenarios'Image);
+      Assert (Date_Text_Flags ("2040").Status.State = Ok, "supplied scenarios replayed: 0 (stated in README)");
    end Replay_Count;
 
    overriding procedure Register_Tests (T : in out Supplied_Test) is

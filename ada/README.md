@@ -20,7 +20,7 @@ The present time is an argument; when it is left out the system clock is used.
 
 Each module below needs Ada types (Context, WordTable, Schedule, Interval, Env, zone data, parsed value) that the crate does not have yet.
 
-- module `arithmetic` (partly): `from_name`, `check_size`, `range_interrupts` and `add_fields` are in `src/ricemath_datelogic-arithmetic.ads`. `add_interval`, `add_business`, `difference`, `invert_interval`, `invert_business` and `civil` need Interval and Schedule types.
+- module `arithmetic` (partly): `from_name`, `check_size`, `range_interrupts` and `add_fields` are in `src/ricemath_datelogic-arithmetic.ads`. `add_interval`, `add_business`, `difference`, `invert_interval`, `invert_business` and `civil` need Interval and Schedule types. `difference_with` takes a Schedule and a work counter closure; it needs the Schedule type that the crate does not have yet.
 - module `business`: open, needs the Ada types named above
 - module `business_arith`: open, needs the Ada types named above
 - module `compare`: open, needs the Ada types named above
