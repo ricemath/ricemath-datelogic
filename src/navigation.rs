@@ -60,6 +60,11 @@ fn local_in(zone: &str, utc: i64) -> Result<[i64; 6]> {
 /// # Errors
 /// The `parse` errors of [`parse_instant`], and [`Error::ParseInvalidInZone`] for a time that
 /// the zone skips.
+///
+/// # References
+///
+/// - Method: `docs/methods/navigation.md#read_source` (definition).
+/// - Sources: none needed; see the method section.
 pub fn read_source(text: &str, ctx: &Context, words: &WordTable) -> Result<Source> {
     let parsed = parse_instant(text, ctx, words, &Options::default())?;
     let zone = parsed.source_zone.clone().unwrap_or(parsed.zone.clone());
@@ -77,6 +82,11 @@ pub fn read_source(text: &str, ctx: &Context, words: &WordTable) -> Result<Sourc
 
 /// The weekday number (1 to 7) of a weekday word or digit text, or `None`. A single letter must
 /// be unambiguous in the word table (`F`, `W` and `M` in English).
+///
+/// # References
+///
+/// - Method: `docs/methods/navigation.md#weekday_from_text` (definition).
+/// - Sources: none needed; see the method section.
 pub fn weekday_from_text(text: &str, words: &WordTable) -> Option<i64> {
     if let Some(day) = words.weekday_of(text) {
         return Some(day);
@@ -130,6 +140,11 @@ fn accepted(direction: Direction, mode: i64, weekday: bool, candidate: i64, now:
 /// there is neither a weekday nor a clock; [`Error::DatesOutOfRange`] when the result is outside
 /// the years 1 to 9999; [`Error::ParseInvalidInZone`] when the zone skips the result;
 /// [`Error::ParseInvalidDate`] for invalid start fields.
+///
+/// # References
+///
+/// - Method: `docs/methods/navigation.md#navigate` (definition).
+/// - Sources: none needed; see the method section.
 pub fn navigate(
     fields: [i64; 6],
     zone: &str,
@@ -236,6 +251,11 @@ pub fn navigate(
 /// # Errors
 /// [`Error::ParseInvalidDate`] for fields that do not exist, [`Error::ParseInvalidInZone`] for a
 /// time that the zone skips, and [`Error::ParseUnknownZone`] for an unknown zone.
+///
+/// # References
+///
+/// - Method: `docs/methods/navigation.md#utc_seconds` (definition).
+/// - Sources: none needed; see the method section.
 pub fn utc_seconds(zone: &str, fields: [i64; 6]) -> Result<i64> {
     let day = if fields[3] == 24 {
         epoch_from_fields(&[fields[0], fields[1], fields[2], 0, fields[4], fields[5]])? + DAY
