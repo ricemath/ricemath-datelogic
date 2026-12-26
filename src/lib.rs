@@ -11,6 +11,8 @@ pub mod compare;
 pub mod config;
 pub mod date_set;
 pub mod edge_calendar;
+pub mod encoding;
+mod encoding_tables;
 pub mod error;
 pub mod events;
 pub mod format;

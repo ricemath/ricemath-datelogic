@@ -31,6 +31,8 @@ pub enum Read {
 
 /// One text session.
 pub struct TextSession {
+    /// The encoding for bytes: set by `Encoding`, taken away by every setting of `Language`.
+    bytes_encoding: Option<String>,
     config: Config,
     kept: Option<String>,
 }
@@ -135,6 +137,7 @@ impl TextSession {
     /// A session over the default configuration with no kept value.
     pub fn new() -> Self {
         Self {
+            bytes_encoding: None,
             config: Config::default(),
             kept: None,
         }
@@ -149,7 +152,14 @@ impl TextSession {
     ) -> bool {
         let mut report = Report::default();
         self.config.set(name, value, files, &mut report);
-        report.invalid_line.is_none() && report.diagnostics.is_empty()
+        let ok = report.invalid_line.is_none() && report.diagnostics.is_empty();
+        if ok && name.eq_ignore_ascii_case("language") {
+            self.bytes_encoding = None;
+        } else if ok && name.eq_ignore_ascii_case("encoding") {
+            let first = value.split(',').next().unwrap_or("").trim();
+            self.bytes_encoding = (!first.is_empty()).then(|| first.to_string());
+        }
+        ok
     }
 
     /// Apply the lines of a configuration file. `false` when a line gives a diagnostic.
@@ -181,11 +191,49 @@ impl TextSession {
         }
     }
 
+    /// Read date text given as raw bytes. The input encoding is the first part of the setting
+    /// `Encoding`. When it is empty, UTF-8 is tried and then the encodings of the language
+    /// (see `encoding::auto_candidates`). A setting of `Language` takes the named encoding away for bytes, though the setting still shows its name; the first reading that gives a date wins. An unknown
+    /// encoding or bytes that are not valid in it are refused as `unrecognized`.
+    pub fn read_bytes(&self, bytes: &[u8]) -> Read {
+        if let Some(named) = self.bytes_encoding.as_deref() {
+            return match crate::encoding::decode(named, bytes) {
+                Some(text) => self.read(&text, &[]),
+                None => Read::Refused("unrecognized"),
+            };
+        }
+        let language = match self.get("language") {
+            Value::Text(t) => t,
+            _ => String::new(),
+        };
+        let mut first = Read::Refused("unrecognized");
+        let tries = std::iter::once("utf-8")
+            .chain(crate::encoding::auto_candidates(&language).iter().copied());
+        for (i, name) in tries.enumerate() {
+            if let Some(text) = crate::encoding::decode(name, bytes) {
+                let r = self.read(&text, &[]);
+                if matches!(r, Read::Accepted { .. }) {
+                    return r;
+                }
+                if i == 0 {
+                    first = r;
+                }
+            }
+        }
+        first
+    }
+
     fn from_parsed(parsed: &Parsed) -> Read {
+<<<<<<< HEAD
         // A text that names a zone is shown in that zone; else in the zone of the clock.
         let moment = moment_in_text_zone(parsed).map_or_else(|| Moment::from_parsed(parsed), Ok);
         match moment {
             Ok(m) => accepted(&m),
+=======
+        match Moment::from_parsed(parsed) {
+            // A text that names a zone is shown in the wall time of that zone.
+            Ok(m) => accepted(&moment_in_text_zone(parsed).unwrap_or(m)),
+>>>>>>> 1350e37060fe51efc415affee18776327cd23585
             Err(error) => Read::Refused(reason(&error)),
         }
     }
@@ -325,6 +373,42 @@ impl TextSession {
         Schedule::new(seconds, days).unwrap_or_else(|_| Schedule::standard_week())
     }
 
+    /// List the dates of a repetition text from `start` to `end` (date texts of this session).
+    /// `None` when a limit or the repetition is not read. The words follow the language.
+    pub fn repeat(&self, text: &str, start: &str, end: &str) -> Option<Vec<String>> {
+        use crate::recurrence::{Env, Recurrence, shown as civil_shown};
+        let civil = |t: &str| -> Option<[i64; 6]> {
+            match self.read(t, &[]) {
+                Read::Accepted { value, .. } => {
+                    let nums: Vec<i64> = value
+                        .split(['-', ' ', ':'])
+                        .filter_map(|p| p.parse().ok())
+                        .collect();
+                    <[i64; 6]>::try_from(nums).ok()
+                }
+                Read::Refused(_) => None,
+            }
+        };
+        let (low, high) = (civil(start)?, civil(end)?);
+        let env = Env {
+            rules: crate::week::WeekRules::default(),
+            now: civil("now")?,
+            range: crate::settings::RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let mut recurrence = Recurrence::new();
+        let english = words_of(&self.config).to_english_phrase(text);
+        recurrence
+            .set_frequency_words(&english, &env, &WordTable::english())
+            .ok()?;
+        let dates = recurrence.dates(Some(low), Some(high), false, &env).ok()?;
+        Some(dates.iter().map(civil_shown).collect())
+    }
+
     /// Read a duration: its field text and kind name.
     pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
         let mut parse = ParseOptions::default();
@@ -335,8 +419,18 @@ impl TextSession {
                 parse.mode_word = Some((*name).to_owned());
             }
         }
-        let value = Interval::parse(text, &parse, &self.schedule()).ok()?;
-        Some((value.field_text(), value.kind().name()))
+        // The word `and` only joins the parts of a duration (`2 days and 3 hours`).
+        let joined: Vec<&str> = text
+            .split_whitespace()
+            .filter(|w| !w.eq_ignore_ascii_case("and"))
+            .collect();
+        let value = Interval::parse(
+            &words_of(&self.config).to_english_phrase(&joined.join(" ")),
+            &parse,
+            &self.schedule(),
+        )
+        .ok()?;
+        Some((value.field_text(), value.mode().name()))
     }
 
     /// Write a duration with each pattern; empty texts when the duration is not valid.
