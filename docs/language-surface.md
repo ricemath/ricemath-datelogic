@@ -3,6 +3,10 @@
 Each public function of the crate, with the C function that carries it to the other languages.
 `tools/check_language_surface.py` fails when a public function has no row. The C library is the
 crate `ricemath-datelogic-capi` (folder `capi/`, header `capi/include/ricemath_datelogic.h`).
+The JavaScript and TypeScript (WebAssembly) package `@ricemath/datelogic` (folder `wasm/`) carries each C
+function of this table under the camelCase name of the C name without `rm_datelogic_`, for example
+`rm_datelogic_calendar_days_in_month` is `calendarDaysInMonth`. A row without a C name has its reason in
+the last column or in the section `Rust only`; the package has no other function.
 
 The languages that use the C library are C (`capi/`) and Python (`python/`, the package `pyrmathdatelogic`, with the same names without the prefix `rm_datelogic_`; the tool `tools/gen_python.py` writes the Python functions from the header, and the test `python/tests/test_package.py` reads this page and fails when a function has no Python function or no reason on `python/README.md`).
 
