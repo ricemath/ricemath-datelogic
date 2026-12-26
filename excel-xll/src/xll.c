@@ -16,7 +16,7 @@ typedef int (XLL_CALL *excel12_proc)(int fn, int count, LPXLOPER12 *args, LPXLOP
 /* Excel gives its call-back in the program that loads the add-in. */
 static int excel12(int fn, LPXLOPER12 result, int count, LPXLOPER12 *args) {
     static excel12_proc proc;
-    if (!proc) proc = (excel12_proc)GetProcAddress(GetModuleHandleA(NULL), "MdCallBack12");
+    if (!proc) proc = (excel12_proc)(void *)GetProcAddress(GetModuleHandleA(NULL), "MdCallBack12");
     return proc ? proc(fn, count, args, result) : -1;
 }
 
