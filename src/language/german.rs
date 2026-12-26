@@ -5,16 +5,22 @@
 
 use super::{Extra, Names, OrdinalStyle, WordTable};
 
-const PHRASES: &[(&str, &str)] = &[
-    ("übermorgen", "overmorrow"),
-    ("uebermorgen", "overmorrow"),
+const WORDS: &[(&str, &str)] = &[
+    ("jetzt", "now"),
     ("letzten", "last"),
     ("letzte", "last"),
+    ("letzter", "last"),
     ("nächsten", "next"),
+    ("nächste", "next"),
+    ("nächstes", "next"),
     ("naechsten", "next"),
+    ("erster", "first"),
     ("zweite", "second"),
     ("dritte", "third"),
+    ("dritten", "third"),
     ("im", "of"),
+    ("vor", "ago"),
+    ("den", ""),
     ("tagen", "days"),
     ("tage", "days"),
     ("tag", "day"),
@@ -24,6 +30,7 @@ const PHRASES: &[(&str, &str)] = &[
     ("woche", "week"),
     ("monaten", "months"),
     ("monate", "months"),
+    ("monats", "month"),
     ("monat", "month"),
     ("jahren", "years"),
     ("jahre", "years"),
@@ -33,11 +40,11 @@ const PHRASES: &[(&str, &str)] = &[
     ("sekunden", "seconds"),
     ("sekunde", "second"),
     ("jeden", "every"),
-    ("um", "at"),
     ("mitternacht", "midnight"),
+    ("mittags", "noon"),
     ("mittag", "noon"),
-    ("nachm.", "pm"),
-    ("nachm", "pm"),
+    ("und", ""),
+    ("einem", "1"),
     ("ein", "1"),
     ("zwei", "2"),
     ("drei", "3"),
@@ -54,6 +61,19 @@ const PHRASES: &[(&str, &str)] = &[
     ("fünfzig", "50"),
 ];
 
+/// Words that only a date or a time reads. `Uhr` is read by the hour word of the table.
+const DATE_WORDS: &[(&str, &str)] = &[
+    ("um", "at"),
+    ("fm", "am"),
+    ("em", "pm"),
+    ("morgens", "am"),
+    ("vormittags", "am"),
+    ("nachmittags", "pm"),
+    ("abends", "pm"),
+    ("nachm.", "pm"),
+    ("nachm", "pm"),
+];
+
 /// The German table.
 pub(super) fn table() -> WordTable {
     let n = |full: &str, short: &[&str]| Names::new(full, short);
@@ -64,8 +84,8 @@ pub(super) fn table() -> WordTable {
             n("März", &["Mär", "März", "Maerz"]),
             n("April", &["Apr"]),
             n("Mai", &["Mai"]),
-            n("Juni", &["Juni", "Jun"]),
-            n("Juli", &["Juli", "Jul"]),
+            n("Juni", &["Jun", "Juni"]),
+            n("Juli", &["Jul", "Juli"]),
             n("August", &["Aug"]),
             n("September", &["Sep", "Sept"]),
             n("Oktober", &["Okt"]),
@@ -93,8 +113,10 @@ pub(super) fn table() -> WordTable {
             letters: ["M", "Di", "Mi", "Do", "Fr", "Sa", "So"],
             ordinal: OrdinalStyle::Period,
             ordinal_dot: true,
-            phrases: PHRASES,
-            ago_before: "vor",
+            words: WORDS,
+            date_words: DATE_WORDS,
+            hour_word: "uhr",
+            refuse_english_ampm: true,
             ..Extra::default()
         },
     }
