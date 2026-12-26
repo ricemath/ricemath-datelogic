@@ -519,6 +519,16 @@ impl ZoneNames {
         })
     }
 
+    /// Whether a zone that shows `abbr` in some period also has a period with the offset
+    /// `offset` (in seconds), in standard or daylight time.
+    pub fn abbreviation_fits_offset(&self, abbr: &str, offset: i64) -> bool {
+        self.zones.iter().any(|z| {
+            !z.name.eq_ignore_ascii_case(abbr)
+                && type_sequence(z).any(|t| t.abbr == abbr)
+                && type_sequence(z).any(|t| i64::from(t.utoff) == offset)
+        })
+    }
+
     /// The zones that show `abbr` at the instant `utc`, in the default order. A zone that is
     /// only a backward link under the name of the abbreviation (`CET`) is not listed.
     pub fn zones_showing(&self, abbr: &str, utc: i64) -> Vec<String> {

@@ -554,23 +554,10 @@ impl State<'_> {
         for i in 1..chunks.len() {
             let chunk = chunks[i].clone();
             let upper = chunk.len() >= 2 && chunk.bytes().all(|b| b.is_ascii_uppercase());
-            if !upper || self.is_word(&chunk) || names.lookup_name(&chunk).is_some() {
+            if !upper || self.is_word(&chunk) || !names.uses_abbreviation(&chunk) {
                 continue;
             }
-            let known = matches!(
-                names.resolve_all(&[Arg::Text(chunk.clone())]),
-                crate::zone::names::Resolution::Zones(z) if !z.is_empty()
-            );
-            if !known {
-                continue;
-            }
-            let (sign, abs) = if offset < 0 { ('-', -offset) } else { ('+', offset) };
-            let text = format!("{sign}{:02}:{:02}:{:02}", abs / 3600, abs / 60 % 60, abs % 60);
-            let fits = matches!(
-                names.resolve_all(&[Arg::Text(chunk), Arg::Text(text)]),
-                crate::zone::names::Resolution::Zones(z) if !z.is_empty()
-            );
-            if !fits {
+            if !names.abbreviation_fits_offset(&chunk, offset) {
                 return Err(Error::ParseInvalidInZone);
             }
             chunks.remove(i);
