@@ -15,6 +15,7 @@ use crate::error::{Error, Result};
 use crate::language::WordTable;
 use crate::settings::RepeatRange;
 use crate::week::WeekRules;
+use crate::zone::period::{period_at_utc, period_at_wall};
 
 /// A date and time: year, month, day, hour, minute, second.
 pub type Civil = [i64; 6];
@@ -49,6 +50,33 @@ impl Env {
 
     /// For a local time that the zone skips: the seconds to add to reach the first valid
     /// time. `None` when there is no zone or the time exists.
+    /// The seconds of a local time on the clock of the zone, counted as elapsed time. Without
+    /// a zone, or for a time that the zone skips, the local reading serves.
+    fn elapsed_of(&self, c: &Civil) -> Option<i64> {
+        use crate::zone::period::period_at_wall;
+        let wall = seconds_of(c)?;
+        let Some(zone) = self.zone.as_deref() else {
+            return Some(wall);
+        };
+        let wall = wall + self.gap_shift(c).unwrap_or(0);
+        Some(match period_at_wall(zone, wall, true) {
+            Ok(Some(period)) => wall - i64::from(period.utoff),
+            _ => wall,
+        })
+    }
+
+    /// The local reading of elapsed seconds: the inverse of [`Env::elapsed_of`].
+    fn wall_of_elapsed(&self, elapsed: i64) -> Option<i64> {
+        use crate::zone::period::period_at_utc;
+        let Some(zone) = self.zone.as_deref() else {
+            return Some(elapsed);
+        };
+        Some(match period_at_utc(zone, elapsed) {
+            Ok(Some(period)) => elapsed + i64::from(period.utoff),
+            _ => elapsed,
+        })
+    }
+
     fn gap_shift(&self, c: &Civil) -> Option<i64> {
         use crate::zone::period::period_at_wall;
         let zone = self.zone.as_deref()?;
@@ -60,6 +88,17 @@ impl Env {
         let after = period_at_wall(zone, wall + 86_400, false).ok()??;
         Some(i64::from(after.utoff) - i64::from(before.utoff))
     }
+}
+
+/// What the limits of a listing bound.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Limits {
+    /// The events after the modifiers moved them.
+    Moved,
+    /// Whole periods, before the modifiers; no modifier is set.
+    Periods,
+    /// The events before the modifiers move them.
+    Events,
 }
 
 /// Which day wins when two working days are equally near.
@@ -178,6 +217,37 @@ impl Modifier {
             Self::PreviousWork => "pwd".to_owned(),
             Self::Easter => "easter".to_owned(),
         }
+    }
+
+    /// Whether a list of modifiers can never give an event: a move that always ends on one
+    /// weekday, followed by a filter that refuses that weekday.
+    fn contradict(list: &[Modifier]) -> bool {
+        let mut known: Option<i64> = None;
+        for m in list {
+            match *m {
+                Self::PreviousDay(d)
+                | Self::PreviousOrThis(d)
+                | Self::NextDay(d)
+                | Self::NextOrThis(d)
+                | Self::WeekDay(d) => known = Some(d),
+                Self::Easter => known = Some(7),
+                Self::Weekday(d) if known.is_some_and(|k| k != d) => return true,
+                Self::NotWeekday(d) if known == Some(d) => return true,
+                Self::Forward(n)
+                | Self::Backward(n)
+                | Self::ForwardWork(n)
+                | Self::BackwardWork(n)
+                    if n != 0 =>
+                {
+                    known = None
+                }
+                Self::Closest(_) | Self::NearestWork | Self::NextWork | Self::PreviousWork => {
+                    known = None;
+                }
+                _ => {}
+            }
+        }
+        false
     }
 
     /// An upper bound, in days, of how far this modifier moves an event.
@@ -333,6 +403,8 @@ fn modified(modifiers: &[Modifier], c: &Civil, env: &Env) -> Option<Civil> {
     modifiers
         .iter()
         .try_fold(*c, |event, m| m.apply(&event, env))
+        // A moved event on a time that the zone skips is no event.
+        .filter(|moved| moved == c || env.gap_shift(moved).is_none())
 }
 
 fn shifted(c: Civil, seconds: i64) -> Option<Civil> {
@@ -473,8 +545,8 @@ impl Sel {
             if !signed && (a < 0 || b < 0) {
                 return Err(bad);
             }
-            if slot == 0 && a == 0 && b > 0 {
-                // A year range that starts at zero: the listing reports it.
+            if slot == 0 && ((a == 0 && b > 0) || (b == 0 && a > 0)) {
+                // A year range that starts or ends at zero: the listing reports it.
                 items.push(Item::Span(a, b));
                 continue;
             }
@@ -502,7 +574,6 @@ impl Sel {
             }
         }
         items.sort_by_key(order_key);
-        items.dedup();
         Ok(Sel(items))
     }
 
@@ -589,8 +660,12 @@ impl Frequency {
                 interval[6] = 1;
             }
         } else if first_fixed > 0 {
-            let last = interval.iter().rposition(|v| *v != 0).ok_or(bad)?;
-            first_fixed = last + 1;
+            // An interval of zeros means one step of the unit before the star.
+            match interval.iter().rposition(|v| *v != 0) {
+                Some(last) => first_fixed = last + 1,
+                None if first_fixed > 1 => interval[first_fixed - 1] = 1,
+                None => return Err(bad),
+            }
         }
         let mut sel: [Sel; 7] = std::array::from_fn(|_| Sel::zero());
         for (i, slot) in slots.iter().enumerate().skip(first_fixed) {
@@ -626,7 +701,7 @@ impl Frequency {
         let in_month = f == 2 || (f <= 1 && !sel[1].is_zero());
         if f <= 2 {
             let max_week = if in_month { 5 } else { 53 };
-            if sel[2].has_span() || !sel[2].within(-max_week, max_week) {
+            if (sel[2].has_span() && !in_month) || !sel[2].within(-max_week, max_week) {
                 return Err(bad);
             }
             if sel[2].is_zero() {
@@ -711,8 +786,8 @@ impl Frequency {
             1 => c[0] * 12 + c[1] - 1,
             2 => week_start(day_of(c)?, env),
             3 => day_of(c)?,
-            4 => seconds_of(c)?.div_euclid(3600),
-            _ => seconds_of(c)?.div_euclid(60),
+            4 => env.elapsed_of(c)?.div_euclid(3600),
+            _ => env.elapsed_of(c)?.div_euclid(60),
         })
     }
 
@@ -765,6 +840,7 @@ impl Frequency {
         }
         let Some(start) = unit
             .checked_mul(if level == 4 { 3600 } else { 60 })
+            .and_then(|elapsed| env.wall_of_elapsed(elapsed))
             .and_then(civil_of_seconds)
         else {
             return out;
@@ -836,10 +912,25 @@ impl Frequency {
                 .collect();
         }
         let first_weekday = i64::from(env.rules.first_weekday());
-        for w in week.values() {
+        for item in &week.0 {
             for d in day.values() {
                 let wd = if d == 0 { first_weekday } else { d };
-                out.push(nth_in_range(first, first + length - 1, wd, w));
+                match *item {
+                    Item::Value(w) => out.push(nth_in_range(first, first + length - 1, wd, w)),
+                    Item::Span(a, b) if d != 0 => {
+                        // A span of positions counts from the start or the end of the month.
+                        let count = (first + length
+                            - 1
+                            - (first + (wd - weekday_of_day(first)).rem_euclid(7)))
+                        .div_euclid(7)
+                            + 1;
+                        let at = |v: i64| if v > 0 { v } else { count + v + 1 };
+                        for n in at(a).max(1)..=at(b).min(count) {
+                            out.push(nth_in_range(first, first + length - 1, wd, n));
+                        }
+                    }
+                    Item::Span(..) => {}
+                }
             }
         }
         out
@@ -862,6 +953,34 @@ impl Frequency {
             calendar::epoch_seconds(y, m, d, anchor[3], anchor[4], anchor[5]).map_err(|_| out)?;
         let days = 7 * self.interval[2] + self.interval[3];
         let secs = self.interval[4] * 3600 + self.interval[5] * 60 + self.interval[6];
+        if let (true, Some(zone)) = (secs != 0, env.zone.as_deref()) {
+            // Hours, minutes and seconds count elapsed time: a skipped hour has no event and
+            // a repeated hour has its events twice. The days and months count on the wall.
+            let wall_day = base
+                .checked_add(
+                    n.checked_mul(days)
+                        .ok_or(out)?
+                        .checked_mul(86_400)
+                        .ok_or(out)?,
+                )
+                .ok_or(out)?;
+            let civil = civil_of_seconds(wall_day).ok_or(out)?;
+            let wall = wall_day + env.gap_shift(&civil).unwrap_or(0);
+            let Ok(Some(start)) = period_at_wall(zone, wall, true) else {
+                return Err(out);
+            };
+            let universal = (wall - i64::from(start.utoff))
+                .checked_add(n.checked_mul(secs).ok_or(out)?)
+                .ok_or(out)?;
+            let Ok(Some(end)) = period_at_utc(zone, universal) else {
+                return Err(out);
+            };
+            let civil = civil_of_seconds(universal + i64::from(end.utoff)).ok_or(out)?;
+            if !(1..=9999).contains(&civil[0]) {
+                return Err(out);
+            }
+            return Ok(Some(civil));
+        }
         let delta = n
             .checked_mul(
                 days.checked_mul(86_400)
@@ -874,7 +993,13 @@ impl Frequency {
         if !(1..=9999).contains(&civil[0]) {
             return Err(out);
         }
-        let shift = env.gap_shift(&civil).unwrap_or(0);
+        let Some(shift) = env.gap_shift(&civil) else {
+            return Ok(Some(civil));
+        };
+        if n < 0 {
+            // Before the anchor a time that the zone skips has no event.
+            return Ok(None);
+        }
         Ok(Some(
             civil_of_seconds(seconds_of(&civil).ok_or(out)? + shift).ok_or(out)?,
         ))
@@ -1071,6 +1196,10 @@ impl Frequency {
             if hit.is_some() {
                 return Ok(hit);
             }
+            // Each unit without an answer is one failed attempt.
+            if k + 1 > env.search_limit {
+                return Err(Error::DatesSearchLimit);
+            }
         }
         Ok(None)
     }
@@ -1081,12 +1210,18 @@ impl Frequency {
         high: &Civil,
         anchor: &Civil,
         env: &Env,
-        before_modifiers: bool,
+        limits: Limits,
         pass: &dyn Fn(&Civil) -> Option<Civil>,
     ) -> Result<Vec<Civil>> {
+        let before_modifiers = limits != Limits::Moved;
         if self.impossible() {
+            // A listing of whole unmodified periods has nothing to list; it is no failure.
+            if before_modifiers && env.search_limit > 0 {
+                return Ok(Vec::new());
+            }
             return Err(Error::DatesSearchLimit);
         }
+        let event_bounds = limits == Limits::Events;
         let inside = |e: &Civil| e >= low && e <= high;
         let Some(level) = self.level() else {
             if self.is_fixed_date() {
@@ -1112,6 +1247,19 @@ impl Frequency {
         if last - first > ENUMERATE_LIMIT {
             return Err(Error::DatesOutOfRange);
         }
+        // A span of days that counts from both ends of the month has no answer when the
+        // period of the anchor has a day on a local time that the zone skips and the listing
+        // has an event.
+        let mixed_span = level == 1
+            && self.sel[3]
+                .0
+                .iter()
+                .any(|i| matches!(*i, Item::Span(a, b) if (a > 0) != (b > 0)))
+            && self
+                .events_of_unit_raw(level, base, env)
+                .iter()
+                .flatten()
+                .any(|c| env.gap_shift(c).is_some());
         let mut out = Vec::new();
         let mut empty_run = 0_i64;
         if env.search_limit < 0 {
@@ -1128,12 +1276,19 @@ impl Frequency {
                 }
             }
             if before_modifiers {
-                // The limits select whole periods: a period counts when it starts no later
-                // than the upper limit and its first event is not before the lower limit.
                 let mut events: Vec<Civil> = events.into_iter().flatten().collect();
                 events.sort_unstable();
-                if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
-                    out.extend(events.iter().filter_map(pass));
+                if !event_bounds || self.sel.iter().any(Sel::has_span) {
+                    // A range of positions, or no modifier: the limits select whole periods. A period counts
+                    // when it starts no later than the upper limit and its first event is not
+                    // before the lower limit.
+                    if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
+                        out.extend(events.iter().filter_map(pass));
+                    }
+                } else {
+                    // Single positions: the limits bound the events before the modifiers
+                    // move them.
+                    out.extend(events.iter().filter(|e| inside(e)).filter_map(pass));
                 }
             } else {
                 out.extend(
@@ -1144,6 +1299,9 @@ impl Frequency {
                         .filter_map(|e| pass(&e)),
                 );
             }
+        }
+        if mixed_span && !out.is_empty() {
+            return Err(Error::DatesSearchLimit);
         }
         Ok(out)
     }
@@ -2028,17 +2186,35 @@ impl Recurrence {
         if frequency.sel[0]
             .0
             .iter()
-            .any(|i| matches!(i, Item::Span(0, _)))
+            .any(|i| matches!(i, Item::Span(0, _) | Item::Span(_, 0)))
         {
             self.error = Some(Error::DatesOutOfRange);
             return Err(Error::DatesOutOfRange);
         }
         if frequency.sel[4..].iter().any(Sel::has_span) {
+            if frequency.first_fixed != 0 {
+                // A period search never finds a period with a reversed clock range.
+                self.error = Some(Error::DatesSearchLimit);
+                return Err(Error::DatesSearchLimit);
+            }
             self.error = Some(Error::DatesReversedRange);
             return Err(Error::DatesReversedRange);
         }
-        let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
-        let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
+        // A fixed date names its own years, so a missing limit does not bound it.
+        let open = frequency.is_fixed_date();
+        let low = low
+            .or(self.lower)
+            .or_else(|| open.then_some([1, 1, 1, 0, 0, 0]))
+            .ok_or(Error::DatesOutOfRange)?;
+        let high = high
+            .or(self.upper)
+            .or_else(|| open.then_some([9999, 12, 31, 23, 59, 59]))
+            .ok_or(Error::DatesOutOfRange)?;
+        if Modifier::contradict(&self.modifiers) {
+            // No event can pass: the rule is refused at once, not searched.
+            self.error = Some(Error::DatesSearchLimit);
+            return Err(Error::DatesSearchLimit);
+        }
         if low > high {
             return Ok(Vec::new());
         }
@@ -2071,14 +2247,20 @@ impl Recurrence {
                 &search_high,
                 &anchor,
                 env,
-                before_modifiers,
+                match (before_modifiers, modifiers.is_empty()) {
+                    (false, _) => Limits::Moved,
+                    (true, true) => Limits::Periods,
+                    (true, false) => Limits::Events,
+                },
                 &pass,
             )
             .map(|mut events| {
                 if !before_modifiers {
                     events.retain(|e| *e >= low && *e <= high);
                 }
-                if !modifiers.is_empty() {
+                // Listed positions can come out of order; a clock repeated by a zone change
+                // must keep its order, so only dates of whole days are sorted.
+                if !modifiers.is_empty() || frequency.first_fixed <= 4 {
                     events.sort();
                 }
                 events

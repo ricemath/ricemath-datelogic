@@ -64,12 +64,34 @@ def table_paths(doc):
     return paths
 
 
+def table_c_names(doc):
+    """The C names in the second column of the table rows."""
+    names = set()
+    for line in pathlib.Path(doc).read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("|") and len(cells) > 1 and re.fullmatch(r"`rm_datelogic_\w+`", cells[1]):
+            names.add(cells[1].strip("`"))
+    return names
+
+
+def open_names(doc):
+    """The C names on the not-built list (lines `- `name`` after its heading)."""
+    names, inside = set(), False
+    for line in pathlib.Path(doc).read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            inside = "not built" in line
+        elif inside and (m := re.match(r"- `(rm_datelogic_\w+)`$", line)):
+            names.add(m.group(1))
+    return names
+
+
 def main():
     here = pathlib.Path(__file__).resolve().parent.parent
     ap = argparse.ArgumentParser()
     ap.add_argument("--doc", default=str(here / "docs" / "language-surface.md"))
     ap.add_argument("--root", default=str(here))
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--header", default=str(here / "capi" / "include" / "ricemath_datelogic.h"))
     args = ap.parse_args()
     funcs = public_functions(pathlib.Path(args.root) / "src")
     if args.list:
@@ -80,7 +102,12 @@ def main():
     missing = [name for name, _ in funcs if name not in have]
     for name in missing:
         print(f"missing in the table: {name}")
-    if missing:
+    header = pathlib.Path(args.header)
+    in_header = set(re.findall(r"\b(rm_datelogic_\w+)\(", header.read_text(encoding="utf-8"))) if header.is_file() else set()
+    absent = sorted(table_c_names(args.doc) - in_header - open_names(args.doc))
+    for name in absent:
+        print(f"missing in the header and not on the not-built list: {name}")
+    if missing or absent:
         return 1
     print(f"language surface: {len(funcs)} public functions, all in the table")
     return 0

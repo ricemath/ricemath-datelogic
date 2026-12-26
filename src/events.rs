@@ -264,6 +264,11 @@ fn instance(start: Point, end: &End, year: i64) -> Option<(i64, i64)> {
 impl EventSet {
     /// Reads the definitions; a definition that no form reads is skipped. `env` gives the
     /// settings of the recurrences.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/events.md#eventset-new` (definition).
+    /// - Sources: none needed; see the method section.
     #[must_use]
     pub fn new(events: &[(String, String)], ctx: &Context, words: &WordTable, env: Env) -> Self {
         let items = events
@@ -276,12 +281,22 @@ impl EventSet {
     }
 
     /// The number of usable definitions.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/events.md#eventset-len` (definition).
+    /// - Sources: none needed; see the method section.
     #[must_use]
     pub fn len(&self) -> usize {
         self.items.len()
     }
 
     /// Whether no definition is usable.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/events.md#eventset-is_empty` (definition).
+    /// - Sources: none needed; see the method section.
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.items.is_empty()
@@ -293,6 +308,12 @@ impl EventSet {
     /// # Errors
     /// [`Error::DatesOutOfRange`] for a span of more than 200 years, a span outside the years
     /// 1 to 9999, or more events than the limit.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/events.md#eventset-events` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn events(&self, from: i64, to: i64) -> Result<Vec<Event>> {
         let (from, to) = if from <= to { (from, to) } else { (to, from) };
         let (low, high) = (
@@ -384,6 +405,11 @@ impl EventSet {
     ///
     /// # Errors
     /// As [`EventSet::events`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/events.md#eventset-at_instant` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn at_instant(&self, at: i64) -> Result<Vec<Event>> {
         self.events(at, at)
     }
@@ -393,6 +419,12 @@ impl EventSet {
     ///
     /// # Errors
     /// As [`EventSet::events`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/events.md#eventset-states` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn states(&self, from: i64, to: i64) -> Result<Vec<State>> {
         let (from, to) = if from <= to { (from, to) } else { (to, from) };
         let events = self.events(from, to)?;
@@ -441,6 +473,12 @@ impl EventSet {
     ///
     /// # Errors
     /// As [`EventSet::events`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/events.md#eventset-totals` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn totals(&self, from: i64, to: i64, combined: bool) -> Result<BTreeMap<String, i64>> {
         let (from, to) = if from <= to { (from, to) } else { (to, from) };
         let states = self.states(from, to)?;

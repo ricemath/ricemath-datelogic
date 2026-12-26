@@ -788,8 +788,8 @@ zone name or a bare abbreviation takes the standard reading.
   shown ones: Portuguese `T`, `Sx`, `Sa` (Tuesday, Friday, Saturday); Romanian `Ma`, `J`, `V`, `S`;
   Spanish `Ma`, `V`, `S`.
 - A phrase is translated word by word into English words; a word that is not in the table of the
-  language rejects the phrase (so `cada día` in Spanish and `último domingo de março` in
-  Portuguese are rejected, as the scenarios say). Numbers up to ten are known as words.
+  language rejects the phrase. Numbers up to ten are known as words. Spanish `cada día` and
+  Portuguese `último domingo de março` are accepted (decision of 2026-12-26, as in DL-54).
 - Portuguese `a` means `in` in a date phrase (`a 3 dias`) and `ago` before a number in a duration
   (`a 5 dias`); `à` means `ago` in both.
 - Romanian `luni` is the unit months after a number and Monday elsewhere.
@@ -1091,6 +1091,22 @@ Scenarios that read `Then the request is "refused"` (for example `CAL-SET-001` t
 reply `{"value": "refused"}`, but `Then the request is refused` in other scenarios needs
 `{"rejected": ...}` for the same kind of action. One reply cannot do both. The 17 scenarios are open.
 
+### DL-55 change of two Catalan rows
+
+`tools/spec-changes/DL-55.patch` changes two rows of `spec/features/languages/phrases.feature`.
+By rule 2 (a word with its accents left out reads like the word), `d'aqui a 2 mesos` is accepted and
+gives `2040-04-28 10:20:30`, the same as `d'aquí a 2 mesos`. By rule 8 (listed unit forms joined with
+"and"), `1 any 6 mesos` has the value `1:6:0:0:0:0:0`. There is no exact-accent flag.
+
+### DL-60 decisions
+
+- Interval text shows a sign on a field only when the field before (the last one not zero) has the other sign.
+- A colon text with seven fields needs all seven written; an empty field needs a shorter form (`::::::1` is refused).
+- A lone number word (`one`) counts seconds, like a lone digit text.
+- A repeated wall-clock reading reached by adding days is the earlier instant, also in a zone with a negative saving.
+- Finding the start for an interval takes back weeks, then years and months, then days that were added; days that were taken away go back before the months.
+- A semi or approx difference over a skipped reading is counted again without the clock change, so that adding it leads to the second date.
+
 ### DL-59: edge cases of zones
 
 - A rule change that falls on the first instant of a zone line is made. Its clock reading uses the
@@ -1108,3 +1124,14 @@ reply `{"value": "refused"}`, but `Then the request is refused` in other scenari
 - With `%H` and `%p`, an hour above 12 with PM is refused; an AM mark with such an hour is accepted and ignored.
 - Text of more than 1000 words, or with a run of more than 1000 blanks inside it, is refused. Pattern text may have 100000 characters.
 - `-0`, `+0` and `-1` (one digit with a sign) are seconds from the clock. Longer signed numbers keep their date meaning.
+## DL-63 decisions
+
+- The scenario DG2-PAR-004 (`spec/features/reading-more/parsing.feature`) is @undecided by the owner (section 3). `tools/spec_enabled.sh` deselects it for DL-63 and expects 59 scenarios. Input: parse `2041-01-01 -0400 EST`. Answer of the scenario: `2041-01-01 10:04:00`. Answer of the library: `2041-01-01 04:00:00` (the offset alone decides the instant). No rule gives 10:04:00, so the library has no code for it.
+- A label after an offset that a zone shows as an abbreviation, but with a different offset (`+0900 EST`), is `parse/invalid-in-zone`. A bare zone name there (`+0900 MET`) is not recognized (`value/no-value`).
+
+## DL-62 part 3: decisions of the recurrence session
+
+- A rule of an `edge.session` recurrence is in the numeric form; a phrase is refused there (REC-LIM-027, -030, -031).
+- With the range setting `none`, no stored limit and no temporary limit, a rule that is not a fixed date lists nothing (REC-LIM-065).
+- The attempts limit counts each period without an answer in a search for the next event (REC-LIM-049 to -053).
+- A day range that counts from both ends of the month is refused when the period of the anchor has a day on a skipped local time and the list has an event; a list with no event stays empty (REC-LIM-074, -075, SCR-RFL-008).

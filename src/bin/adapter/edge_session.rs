@@ -6,13 +6,17 @@ use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
 use ricemath_datelogic::arithmetic::{CalcMode, difference, wall_of};
+use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::config::{Config, Report};
 use ricemath_datelogic::date_set::{Current, DateValue, SetArg, replace};
 use ricemath_datelogic::edge_calendar as edge;
 use ricemath_datelogic::interval::{Interval, Schedule};
+use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::navigation::{ClockTarget, Direction, navigate};
 use ricemath_datelogic::parse_text::{Options, parse_instant};
+use ricemath_datelogic::recurrence::{Civil, Env, Field, Recurrence, shown as civil_shown};
 use ricemath_datelogic::settings::Context;
+use ricemath_datelogic::settings::RepeatRange;
 use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use ricemath_datelogic::zone::context::ZoneContext;
@@ -20,6 +24,7 @@ use ricemath_datelogic::zone::convert::{Failure, convert_zones};
 use ricemath_datelogic::zone::names::Arg;
 use ricemath_datelogic::zone::period::{self, period_at_utc};
 use std::collections::HashMap;
+use std::rc::Rc;
 
 /// The operations of the edge families.
 pub const OPERATIONS: Operations = &[("edge.session", session as Handler)];
@@ -152,6 +157,11 @@ fn clock_target(list: &[Json]) -> Result<ClockTarget, Error> {
 struct State {
     config: Config,
     values: HashMap<String, Option<DateValue>>,
+    recurrences: HashMap<String, Recurrence>,
+    holidays: Vec<(String, String)>,
+    /// The setting `prefer later day`; a tie between two workdays goes to the earlier day
+    /// until a session asks for the later one.
+    prefer_later: bool,
 }
 
 impl State {
@@ -351,6 +361,171 @@ impl State {
         ))))
     }
 
+    /// The environment that the recurrences of the session read.
+    fn env(&self) -> Env {
+        let context = self.config.context();
+        let now = self
+            .config
+            .get_text("fixedclock")
+            .ok()
+            .and_then(|t| read_now(&t))
+            .unwrap_or([2040, 2, 28, 10, 20, 30]);
+        let (first, last) = context.business_week();
+        let mut work_week = [false; 7];
+        let mut day = i64::from(first.clamp(1, 7));
+        for _ in 0..7 {
+            work_week[(day - 1) as usize] = true;
+            if day == i64::from(last) {
+                break;
+            }
+            day = day % 7 + 1;
+        }
+        let range = match self.config.get_text("repeatrange").as_deref() {
+            Ok("year") => RepeatRange::Year,
+            Ok("month") => RepeatRange::Month,
+            Ok("week") => RepeatRange::Week,
+            Ok("day") => RepeatRange::Day,
+            Ok("all") => RepeatRange::All,
+            _ => RepeatRange::None,
+        };
+        let mut env = Env {
+            rules: rules_of(&self.config),
+            now,
+            range,
+            zone: Some(self.zone()),
+            work_week,
+            tomorrow_first: self.prefer_later,
+            holidays: None,
+            search_limit: self.config.search_limit(),
+        };
+        if !self.holidays.is_empty() {
+            let calendar =
+                Calendar::new(&self.holidays, context, &WordTable::english(), env.clone());
+            env.holidays = Some(Rc::new(calendar));
+        }
+        env
+    }
+
+    fn read_civil(&self, text: &str) -> Result<Civil, Error> {
+        let words = words_of(&self.config);
+        let parsed = parse_instant(text, self.config.context(), &words, &Options::default())?;
+        Ok(DateValue::from_parsed(&parsed)?.fields())
+    }
+
+    fn recurrence_action(&mut self, what: &str, action: &Json) -> Json {
+        let env = self.env();
+        let name = str_of(action, "name").unwrap_or("recurrence").to_owned();
+        let optional = |key: &str| action.get(key).and_then(Json::as_text);
+        let early = matches!(action.get("early"), Some(Json::Int(1)));
+        let mut recurrence = self.recurrences.remove(&name).unwrap_or_default();
+        let reader = |t: &str| self.read_civil(t);
+        let answer = (|| -> Result<Json, Error> {
+            match what {
+                "recurrence" => {
+                    recurrence = Recurrence::new();
+                    let rule = str_of(action, "rule")?;
+                    // A refusal is kept in the recurrence and shows when it is used.
+                    // The rules of a session are in the numeric form; a phrase is refused.
+                    let refusal = if rule.contains(':') || rule.starts_with('*') {
+                        recurrence.set_frequency(rule, &env).err()
+                    } else {
+                        let _ = recurrence.set_frequency("", &env);
+                        Some(Error::ParseInvalidFrequency)
+                    };
+                    if let Some(adjust) = optional("adjust") {
+                        let _ = recurrence.set_modifiers(&[adjust.to_owned()]);
+                    }
+                    let fields = [
+                        ("anchor", Field::Anchor),
+                        ("from", Field::Lower),
+                        ("to", Field::Upper),
+                    ];
+                    for (key, field) in fields {
+                        if let Some(t) = optional(key) {
+                            let date = reader(t);
+                            let _ = if early && field != Field::Anchor {
+                                recurrence.set_limit_before_modifiers(field, date)
+                            } else {
+                                recurrence.set_field(field, date)
+                            };
+                        }
+                    }
+                    match refusal {
+                        Some(e) => Err(e),
+                        None => Ok(value(text(&recurrence.frequency_text()))),
+                    }
+                }
+                "change recurrence" => {
+                    let new = str_of(action, "value")?;
+                    let status = match str_of(action, "part")? {
+                        "rule" => recurrence.set_frequency(new, &env),
+                        "adjust" => recurrence.set_modifiers(&[new.to_owned()]),
+                        "from" => recurrence.set_field(Field::Lower, reader(new)),
+                        "to" => recurrence.set_field(Field::Upper, reader(new)),
+                        "anchor" => recurrence.set_field(Field::Anchor, reader(new)),
+                        _ => return Err(Error::SetInvalidArguments),
+                    };
+                    Ok(value(text(if status.is_ok() { "yes" } else { "no" })))
+                }
+                "occurrences" => {
+                    let limit = |key: &str| optional(key).map(reader).transpose();
+                    let early = early || matches!(action.get("early"), Some(Json::Int(1)));
+                    let (from, to) = (limit("from")?, limit("to")?);
+                    // With the range setting "none" a recurrence without limits has no period
+                    // to list: the list is empty.
+                    let unbounded = from.is_none()
+                        && to.is_none()
+                        && recurrence.field(Field::Lower).is_none()
+                        && recurrence.field(Field::Upper).is_none()
+                        && !recurrence.frequency_text().starts_with('*');
+                    if unbounded && env.range == RepeatRange::None {
+                        return Ok(value(Json::List(Vec::new())));
+                    }
+                    let events = recurrence.dates(from, to, early, &env)?;
+                    Ok(value(Json::List(
+                        events.iter().map(|e| text(&civil_shown(e))).collect(),
+                    )))
+                }
+                "occurrence" => {
+                    let n = int(action.get("number"))?;
+                    Ok(value(
+                        recurrence
+                            .nth(n, &env)?
+                            .map_or(Json::Null, |e| text(&civil_shown(&e))),
+                    ))
+                }
+                _ => Ok(value(
+                    recurrence
+                        .step(what == "following", &env)?
+                        .map_or(Json::Null, |e| text(&civil_shown(&e))),
+                )),
+            }
+        })();
+        self.recurrences.insert(name, recurrence);
+        answer.unwrap_or_else(code)
+    }
+
+    /// A change of settings between two answers; the next answer reads the new values.
+    fn configure(&mut self, action: &Json) -> Json {
+        let Some(pairs) = action.get("settings").and_then(Json::as_list) else {
+            return rejected("value/invalid-request");
+        };
+        for pair in pairs {
+            let Some([Json::Text(name), Json::Text(v)]) = pair.as_list() else {
+                return rejected("value/invalid-request");
+            };
+            if !apply_setting(&mut self.config, name, v) {
+                return rejected("value/invalid-request");
+            }
+            match name.as_str() {
+                "prefer later day" => self.prefer_later = v == "yes",
+                "forget holidays" if v == "yes" => self.holidays.clear(),
+                _ => {}
+            }
+        }
+        value(text("yes"))
+    }
+
     fn act(&mut self, action: &Json) -> Json {
         let Ok(what) = str_of(action, "do") else {
             return rejected("do");
@@ -360,7 +535,10 @@ impl State {
             "update" => return self.update(action),
             "seek" => return self.seek(action),
             "change zone" => return self.change_zone(action),
+            "configure" => return self.configure(action),
             "from epoch" => return self.read_epoch(action),
+            "recurrence" | "change recurrence" | "occurrences" | "occurrence" | "following"
+            | "preceding" => return self.recurrence_action(what, action),
             _ => {}
         }
         match self.question(what, action) {
@@ -606,6 +784,36 @@ fn changes(action: &Json) -> Result<Json, Error> {
     )))
 }
 
+fn pairs_of(rows: Option<&Json>) -> Vec<(String, String)> {
+    rows.and_then(Json::as_list)
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|row| match row.as_list()? {
+            [Json::Text(a), Json::Text(b)] => Some((a.clone(), b.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Reads a clock text such as `2040-02-28 10:20:30 Etc/UTC`.
+fn read_now(value: &str) -> Option<Civil> {
+    let mut parts = value.split_whitespace();
+    let date: Vec<i64> = parts
+        .next()?
+        .split('-')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
+    let clock: Vec<i64> = parts
+        .next()?
+        .split(':')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
+    (date.len() == 3 && clock.len() == 3)
+        .then(|| [date[0], date[1], date[2], clock[0], clock[1], clock[2]])
+}
+
 fn session(request: &Json) -> Outcome {
     let Some(actions) = request.get("actions").and_then(Json::as_list) else {
         return Outcome::Rejected("value/invalid-request".to_owned());
@@ -613,6 +821,9 @@ fn session(request: &Json) -> Outcome {
     let mut state = State {
         config: Config::new(Context::fixed()),
         values: HashMap::new(),
+        recurrences: HashMap::new(),
+        holidays: pairs_of(request.get("holidays")),
+        prefer_later: false,
     };
     for pair in request
         .get("settings")
@@ -622,6 +833,9 @@ fn session(request: &Json) -> Outcome {
         if let Some([Json::Text(name), Json::Text(v)]) = pair.as_list() {
             if !apply_setting(&mut state.config, name, v) {
                 return Outcome::Rejected("value/invalid-request".to_owned());
+            }
+            if name == "prefer later day" {
+                state.prefer_later = v == "yes";
             }
         }
     }

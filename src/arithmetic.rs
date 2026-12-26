@@ -16,6 +16,11 @@ use crate::zone::period::{period_at_utc, period_at_wall};
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for a business interval;
 /// [`Error::SetInvalidArguments`] when the result is outside the years 1 to 9999.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#add_interval` (definition).
+/// - Sources: none needed; see the method section.
 pub fn add_interval(instant: Instant, interval: &Interval, subtract: bool) -> Result<Instant> {
     if interval.mode() != Mode::Standard {
         return Err(Error::CalculateUnusableOperand);
@@ -33,6 +38,12 @@ pub fn add_interval(instant: Instant, interval: &Interval, subtract: bool) -> Re
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for a standard interval or a day start that leaves the
 /// day; [`Error::SetInvalidArguments`] when the result is outside the years 1 to 9999.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#add_business` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn add_business(
     instant: Instant,
     interval: &Interval,
@@ -89,6 +100,11 @@ pub enum CalcMode {
 
 impl CalcMode {
     /// The mode of a lower case name: `exact`, `semi`, `approx`, `business`, `bsemi`, `bapprox`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/arithmetic.md#calcmode-from_name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
             "exact" => Some(Self::Exact),
@@ -123,6 +139,12 @@ fn to_fields(values: [i128; 7]) -> Result<[i64; 7]> {
 /// # Errors
 /// [`Error::SetInvalidArguments`] when a part is too large or the calendar part leaves the
 /// years 1 to 9999.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#difference` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn difference(
     from: Instant,
     to: Instant,
@@ -213,6 +235,11 @@ pub const DATE_LIMITS: [i64; 7] = [
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] when a field is larger than [`DATE_LIMITS`].
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#check_size` (definition).
+/// - Sources: none needed; see the method section.
 pub fn check_size(interval: &Interval) -> Result<()> {
     for (field, limit) in interval.fields().iter().zip(DATE_LIMITS) {
         if field.unsigned_abs() > limit.unsigned_abs() {
@@ -226,6 +253,12 @@ pub fn check_size(interval: &Interval) -> Result<()> {
 /// rejection. The calculation of the scenarios stops without an answer when a year, month or
 /// week field leaves the range, or a day field leaves it at the end; a clock part or a day
 /// field at the start gives a normal rejection.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#range_interrupts` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: rule set by the scenarios; no published source
 pub fn range_interrupts(interval: &Interval, subtract: bool) -> bool {
     let f = interval.fields();
     let weights: [i128; 7] = [31_556_952, 2_629_746, 604_800, 86_400, 3_600, 60, 1];
@@ -245,6 +278,12 @@ pub fn range_interrupts(interval: &Interval, subtract: bool) -> bool {
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for a business interval, or when no date gives `date`;
 /// [`Error::SetInvalidArguments`] when the result is outside the years 1 to 9999.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#invert_interval` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn invert_interval(date: Instant, interval: &Interval) -> Result<Instant> {
     if interval.mode() != Mode::Standard {
         return Err(Error::CalculateUnusableOperand);
@@ -268,6 +307,12 @@ pub fn invert_interval(date: Instant, interval: &Interval) -> Result<Instant> {
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for a standard interval, a bad day start, or when no date
 /// gives `date`; [`Error::SetInvalidArguments`] when a result is outside the years 1 to 9999.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#invert_business` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn invert_business(
     date: Instant,
     interval: &Interval,
@@ -316,6 +361,11 @@ pub fn invert_business(
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] when the result is outside the years 1 to 9999.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#add_fields` (definition).
+/// - Sources: none needed; see the method section.
 pub fn add_fields(instant: Instant, fields: [i64; 7], subtract: bool) -> Result<Instant> {
     let sign: i128 = if subtract { -1 } else { 1 };
     let f = fields.map(|v| i128::from(v) * sign);
@@ -414,6 +464,11 @@ fn clock_seconds(text: &str) -> Result<i128> {
 /// # Errors
 /// [`Error::SetInvalidArguments`] for an unknown function, a text of a wrong form, or a result
 /// outside the range.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#civil` (definition).
+/// - Sources: none needed; see the method section.
 pub fn civil(function: &str, left: &str, right: &str, subtract: bool) -> Result<String> {
     match function {
         "add days" => {
@@ -650,6 +705,11 @@ mod mode_tests {
 ///
 /// # Errors
 /// [`Error::ParseUnknownZone`] for an unknown zone; [`Error::DatesOutOfRange`] outside the data.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#wall_of` (definition).
+/// - Sources: none needed; see the method section.
 pub fn wall_of(zone: &str, instant: Instant) -> Result<Instant> {
     let period = period_at_utc(zone, instant.epoch_seconds())?.ok_or(Error::DatesOutOfRange)?;
     Instant::from_epoch_seconds(instant.epoch_seconds() + i64::from(period.utoff))
@@ -661,9 +721,35 @@ pub fn wall_of(zone: &str, instant: Instant) -> Result<Instant> {
 ///
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for a skipped time with `strict`; zone errors.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#instant_of_wall` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: gap rule for skipped times set by the scenarios; no published source
 pub fn instant_of_wall(zone: &str, wall: Instant, later: bool, strict: bool) -> Result<Instant> {
+    instant_of_wall_preferring(zone, wall, later, strict, false)
+}
+
+/// As [`instant_of_wall`], but a time that the zone shows twice is the daylight one when
+/// `prefer_dst` is true (the earlier of the two in the usual change at the end of summer time).
+///
+/// # Errors
+/// As [`instant_of_wall`].
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#instant_of_wall_preferring` (definition).
+/// - Sources: none needed; see the method section.
+pub fn instant_of_wall_preferring(
+    zone: &str,
+    wall: Instant,
+    later: bool,
+    strict: bool,
+    prefer_dst: bool,
+) -> Result<Instant> {
     let seconds = wall.epoch_seconds();
-    let utc = if let Some(period) = period_at_wall(zone, seconds, false)? {
+    let utc = if let Some(period) = period_at_wall(zone, seconds, prefer_dst)? {
         seconds - i64::from(period.utoff)
     } else if strict {
         return Err(Error::CalculateUnusableOperand);
@@ -702,11 +788,37 @@ fn shift_utc(instant: Instant, seconds: i64, subtract: bool) -> Result<Instant> 
 ///
 /// # Errors
 /// As [`add_interval`]; zone errors.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#add_interval_in_zone` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn add_interval_in_zone(
     zone: &str,
     instant: Instant,
     interval: &Interval,
     subtract: bool,
+) -> Result<Instant> {
+    add_interval_in_zone_preferring(zone, instant, interval, subtract, false)
+}
+
+/// As [`add_interval_in_zone`]; a result wall-clock time that the zone shows twice is the
+/// daylight one when `prefer_dst` is true.
+///
+/// # Errors
+/// As [`add_interval_in_zone`].
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#add_interval_in_zone_preferring` (definition).
+/// - Sources: none needed; see the method section.
+pub fn add_interval_in_zone_preferring(
+    zone: &str,
+    instant: Instant,
+    interval: &Interval,
+    subtract: bool,
+    prefer_dst: bool,
 ) -> Result<Instant> {
     if interval.mode() != Mode::Standard {
         return Err(Error::CalculateUnusableOperand);
@@ -718,12 +830,23 @@ pub fn add_interval_in_zone(
         let start = wall_of(zone, instant)?;
         let wall = add_fields(start, [f[0], f[1], f[2], f[3], 0, 0, 0], subtract)?;
         // A skipped time moves in the direction of the movement.
-        instant_of_wall(
-            zone,
-            wall,
-            wall.epoch_seconds() >= start.epoch_seconds(),
-            false,
-        )?
+        // A repeated time is the first one reached from the start: the daylight reading when
+        // moving forward, the standard reading when moving back.
+        let forward = wall.epoch_seconds() >= start.epoch_seconds();
+        let by_flag =
+            instant_of_wall_preferring(zone, wall, forward, false, prefer_dst && forward)?;
+        if prefer_dst && forward {
+            // The first reading reached is the earlier instant; a zone with a negative saving
+            // (the clock goes back to the "daylight" reading) shows it with the standard flag.
+            let other = instant_of_wall_preferring(zone, wall, forward, false, false)?;
+            if other.epoch_seconds() < by_flag.epoch_seconds() {
+                other
+            } else {
+                by_flag
+            }
+        } else {
+            by_flag
+        }
     };
     shift_utc(moved, elapsed_seconds(f)?, subtract)
 }
@@ -733,18 +856,34 @@ pub fn add_interval_in_zone(
 ///
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] when no instant gives `date`; zone errors.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#invert_interval_in_zone` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn invert_interval_in_zone(zone: &str, date: Instant, interval: &Interval) -> Result<Instant> {
     if interval.mode() != Mode::Standard {
         return Err(Error::CalculateUnusableOperand);
     }
     let f = interval.fields();
+    if f[..2].iter().any(|v| *v != 0) {
+        // A calendar step of the operand that leaves the range makes the operand unusable,
+        // even when the elapsed part would bring the result back.
+        add_fields(wall_of(zone, date)?, [f[0], f[1], 0, 0, 0, 0, 0], true)
+            .map_err(|_| Error::CalculateUnusableOperand)?;
+    }
     let early = shift_utc(date, elapsed_seconds(f)?, true)?;
     let found = if f[..4].iter().all(|v| *v == 0) {
         early
     } else {
         let wall = wall_of(zone, early)?;
-        let wall = add_fields(wall, [0, 0, f[2], f[3], 0, 0, 0], true)?;
+        // Back in the order weeks, years and months, days; days that were taken away go back
+        // before the months, days that were added after them.
+        let late_days = if f[3] > 0 { f[3] } else { 0 };
+        let wall = add_fields(wall, [0, 0, f[2], f[3] - late_days, 0, 0, 0], true)?;
         let wall = add_fields(wall, [f[0], f[1], 0, 0, 0, 0, 0], true)?;
+        let wall = add_fields(wall, [0, 0, 0, late_days, 0, 0, 0], true)?;
         instant_of_wall(zone, wall, false, true)?
     };
     if add_interval_in_zone(zone, found, interval, false)? == date {

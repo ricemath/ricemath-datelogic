@@ -32,6 +32,11 @@ pub enum Calc {
 
 impl Calc {
     /// The calculation of a name: `exact`, `semi` or `approx`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#calc-from_name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
             "exact" => Some(Self::Exact),
@@ -53,6 +58,11 @@ pub enum Mode {
 
 impl Mode {
     /// The name of the mode: `standard` or `business`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#mode-name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn name(self) -> &'static str {
         match self {
             Mode::Standard => "standard",
@@ -76,6 +86,11 @@ pub enum Kind {
 
 impl Kind {
     /// The name of the type.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#kind-name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn name(self) -> &'static str {
         match self {
             Kind::Exact => "exact",
@@ -86,6 +101,11 @@ impl Kind {
     }
 
     /// The type of a name, ignoring letter case.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#kind-from_name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_name(name: &str) -> Option<Kind> {
         match name.to_ascii_lowercase().as_str() {
             "exact" => Some(Kind::Exact),
@@ -110,6 +130,11 @@ impl Schedule {
     /// # Errors
     /// [`Error::SetInvalidArguments`] when the day is not 1 to 86 400 seconds or the week has not
     /// 1 to 7 working days.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#schedule-new` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn new(day_seconds: i64, week_days: i64) -> Result<Self> {
         if !(1..=86_400).contains(&day_seconds) || !(1..=7).contains(&week_days) {
             return Err(Error::SetInvalidArguments);
@@ -121,6 +146,11 @@ impl Schedule {
     }
 
     /// Monday to Friday, 09:00 to 17:00.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#schedule-standard_week` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn standard_week() -> Self {
         Self {
             day_seconds: 28_800,
@@ -129,11 +159,21 @@ impl Schedule {
     }
 
     /// The seconds of one business day.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#schedule-day_seconds` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn day_seconds(self) -> i64 {
         self.day_seconds
     }
 
     /// The number of work days of a business week.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#schedule-week_days` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn week_days(self) -> i64 {
         self.week_days
     }
@@ -390,6 +430,11 @@ fn read_number(token: &str) -> Option<Number> {
 
 impl Interval {
     /// The interval of zero length: standard mode, exact.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-zero` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn zero() -> Self {
         Self {
             fields: [0; 7],
@@ -403,6 +448,11 @@ impl Interval {
     /// # Errors
     /// [`Error::SetInvalidArguments`] when a field is too large, or when the type is exact or semi
     /// and a year or month is not zero.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-new` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn new(fields: [i64; 7], mode: Mode, kind: Kind) -> Result<Self> {
         within(&fields)?;
         if matches!(kind, Kind::Exact | Kind::Semi) && (fields[0] != 0 || fields[1] != 0) {
@@ -412,21 +462,41 @@ impl Interval {
     }
 
     /// The fields: year, month, week, day, hour, minute, second.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-fields` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn fields(&self) -> [i64; 7] {
         self.fields
     }
 
     /// The mode.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-mode` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn mode(&self) -> Mode {
         self.mode
     }
 
     /// The type.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-kind` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn kind(&self) -> Kind {
         self.kind
     }
 
     /// The fields as text `y:M:w:d:h:m:s`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-field_text` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn field_text(&self) -> String {
         let f = self.fields;
         format!(
@@ -437,20 +507,31 @@ impl Interval {
 
     /// The fields as text, as `set` and the readers show them: the sign of the first field that
     /// is not zero stands on that field only, and a later field with the same sign has no sign.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-text` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn text(&self) -> String {
-        let first = self.fields.iter().find(|f| **f != 0).copied().unwrap_or(0);
         let mut shown = Vec::with_capacity(7);
-        let mut seen = false;
+        let mut previous: Option<bool> = None;
         for f in self.fields {
-            let same = f != 0 && (f < 0) == (first < 0);
-            shown.push(if seen && same { f.abs() } else { f }.to_string());
-            seen |= f != 0;
+            let same = f != 0 && previous == Some(f < 0);
+            shown.push(if same { f.abs() } else { f }.to_string());
+            if f != 0 {
+                previous = Some(f < 0);
+            }
         }
         shown.join(":")
     }
 
     /// The fields as text of a calculation: a sign stands on a field when it differs from the
     /// sign of the field before (zero fields keep the sign), and a change to plus is shown.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-text_carry` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn text_carry(&self) -> String {
         let mut negative = false;
         let mut shown = Vec::with_capacity(7);
@@ -483,6 +564,11 @@ impl Interval {
     /// # Errors
     /// [`Error::ParseEmptyDuration`] for a text with no content, [`Error::ParseInvalidDuration`]
     /// for all other text that is not an interval.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-parse` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn parse(text: &str, options: &ParseOptions, schedule: &Schedule) -> Result<Self> {
         Self::parse_words(
             text,
@@ -496,6 +582,12 @@ impl Interval {
     ///
     /// # Errors
     /// The errors of [`Interval::parse`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-parse_words` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn parse_words(
         text: &str,
         options: &ParseOptions,
@@ -569,8 +661,22 @@ impl Interval {
                 return Err(bad);
             }
             Self::read_colons(tokens[0], &mut whole, &mut frac)?;
-        } else if tokens.len() == 1 && read_number(tokens[0]).is_some_and(|n| n.frac == 0.0) {
-            Self::read_colons(tokens[0], &mut whole, &mut frac)?;
+        } else if tokens.len() == 1
+            && read_number(tokens[0]).is_some_and(|n| n.frac == 0.0)
+            && !(ORDINAL_WORDS.contains(&tokens[0]))
+        {
+            if tokens[0].chars().any(|c| c.is_ascii_digit()) {
+                Self::read_colons(tokens[0], &mut whole, &mut frac)?;
+            } else if let Some(n) =
+                read_number(tokens[0]).filter(|_| !ORDINAL_WORDS.contains(&tokens[0]))
+            {
+                // A lone number word counts seconds.
+                whole[6] = if n.sign == Some(true) {
+                    -n.whole
+                } else {
+                    n.whole
+                };
+            }
         } else {
             Self::read_words(&tokens, &mut whole, &mut frac)?;
         }
@@ -610,7 +716,8 @@ impl Interval {
 
     fn read_colons(token: &str, whole: &mut [i64; 7], frac: &mut [f64; 7]) -> Result<()> {
         let parts: Vec<&str> = token.split(':').collect();
-        if parts.len() > 7 {
+        // Decision: seven fields must all be written; an empty field needs a shorter form.
+        if parts.len() > 7 || (parts.len() == 7 && parts.iter().any(|p| p.is_empty())) {
             return Err(Error::ParseInvalidDuration);
         }
         let mut negative = false;
@@ -666,7 +773,7 @@ impl Interval {
             }
             let negative = match number.sign {
                 Some(sign) => sign,
-                None => previous_negative && seen.is_some_and(|s| s + 1 == index),
+                None => previous_negative && seen.is_some(),
             };
             let (w, f) = if negative {
                 (-number.whole, -number.frac)
@@ -699,6 +806,7 @@ impl Interval {
         };
         let ratio = [12.0, month_days, week_days, day_hours, 60.0, 60.0, 1.0];
         let target = [1, 3, 3, 4, 5, 6, 6];
+        let written_seconds = frac[6];
         for i in 0..7 {
             let f = frac[i];
             if f == 0.0 {
@@ -707,7 +815,13 @@ impl Interval {
             // Rounding to nine places keeps `0.29 hours` at 17 minutes 24 seconds.
             let moved = (f * ratio[i] * 1e9).round() / 1e9;
             if i == 6 {
-                whole[6] += moved.trunc() as i64;
+                // A fraction written on the seconds is cut; a fraction that spilled over from a
+                // larger unit is rounded.
+                whole[6] += if (f - written_seconds).abs() < 1e-12 {
+                    moved.trunc()
+                } else {
+                    moved.round()
+                } as i64;
                 continue;
             }
             let t = target[i];
@@ -725,6 +839,12 @@ impl Interval {
     ///
     /// # Errors
     /// [`Error::SetInvalidArguments`] when a field becomes too large.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-normalized` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn normalized(&self, schedule: &Schedule) -> Result<Self> {
         let mut f = self.fields.map(i128::from);
         let months = f[0] * 12 + f[1];
@@ -766,6 +886,11 @@ impl Interval {
 
     /// The length in seconds, truncated toward zero. A business interval counts in working
     /// seconds of the schedule.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-length_seconds` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn length_seconds(&self, schedule: &Schedule) -> i128 {
         self.total_seconds(schedule)
     }
@@ -783,12 +908,22 @@ impl Interval {
     }
 
     /// The type that the fields have without a choice.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-with_default_kind` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn with_default_kind(mut self) -> Self {
         self.kind = default_kind(&self.fields, self.mode);
         self
     }
 
     /// This interval with other fields, a new default type.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-with_fields` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn with_fields(&self, fields: [i64; 7]) -> Result<Self> {
         within(&fields)?;
         Ok(Self {
@@ -812,6 +947,12 @@ impl Interval {
     /// mode or type; [`Error::SetNonNumericField`] for a field that is not a number or a list
     /// with an item that is not a number; [`Error::SetNonNumericOption`] for `nonorm` that is not
     /// a number.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-change` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn change(
         &self,
         entries: &[(String, Entry)],
@@ -960,6 +1101,12 @@ impl Interval {
     /// gives weeks, days and the clock; the average year and month lengths are used. Approximate
     /// and estimated keep the fields; the estimated type re-reads them through floating point
     /// lengths.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-convert` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn convert(&self, kind: Kind, schedule: &Schedule) -> Self {
         let total = self.total_seconds(schedule);
         let (day, week_days) = match self.mode {
@@ -1070,6 +1217,11 @@ impl Interval {
     /// # Errors
     /// [`Error::CalculateUnusableOperand`] when the modes differ;
     /// [`Error::SetInvalidArguments`] when a field becomes too large.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-combine` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn combine(
         &self,
         other: &Self,
@@ -1104,6 +1256,11 @@ impl Interval {
     ///
     /// # Errors
     /// [`Error::CalculateUnusableOperand`] when the modes differ.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-compare` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn compare(&self, other: &Self, schedule: &Schedule) -> Result<i32> {
         if self.mode != other.mode {
             return Err(Error::CalculateUnusableOperand);
@@ -1121,6 +1278,12 @@ impl Interval {
     /// length of the fields of the range in the unit; `%Dt` and `%D` range give the fields as a
     /// list with colons; `%%` is a percent sign. Flags: `+`, `<`, `>`, `0`, a width and
     /// `.` precision. Text that is not a directive is kept.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-render` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn render(&self, pattern: &str, schedule: &Schedule) -> String {
         self.render_inner(pattern, schedule, None)
     }
@@ -1130,6 +1293,12 @@ impl Interval {
     /// fields), `h` (the higher fields and the field) or `t` (all fields) in the unit of the
     /// first letter. Which fields count together depends on `calc`. `decimals` is the number of
     /// decimals of the forms `d`, `h` and `t`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/interval.md#interval-render_with` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn render_with(
         &self,
         pattern: &str,
@@ -1440,7 +1609,7 @@ mod tests {
         assert_eq!(parse("2 days ago").unwrap().field_text(), "0:0:0:-2:0:0:0");
         assert_eq!(
             parse("-1 year 2 days").unwrap().field_text(),
-            "-1:0:0:2:0:0:0"
+            "-1:0:0:-2:0:0:0"
         );
         assert_eq!(parse("1.5 days").unwrap().field_text(), "0:0:0:1:12:0:0");
     }
