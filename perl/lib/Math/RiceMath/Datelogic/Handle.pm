@@ -12,8 +12,8 @@ my %FREE = (
 );
 
 sub from_pointer {
-    my ( $class, $kind, $pointer ) = @_;
-    return bless { kind => $kind, pointer => $pointer }, $class;
+    my ($class, $kind, $pointer) = @_;
+    return bless {kind => $kind, pointer => $pointer}, $class;
 }
 
 sub kind    { return $_[0]{kind} }
@@ -22,14 +22,14 @@ sub pointer { return $_[0]{pointer} }
 sub close {    ## no critic (ProhibitBuiltinHomonyms)
     my ($self) = @_;
     return if !defined $self->{pointer};
-    Math::RiceMath::Datelogic::_call( $FREE{ $self->{kind} }, [$self], 1 );
+    Math::RiceMath::Datelogic::_call($FREE{$self->{kind}}, [$self], 1);
     $self->{pointer} = undef;
     return;
 }
 
 sub DESTROY {
     my ($self) = @_;
-    local ( $@, $! );
+    local ($@, $!);
     eval { $self->close; 1 };
     return;
 }

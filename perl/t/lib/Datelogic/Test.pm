@@ -8,7 +8,7 @@ use FindBin;
 
 our @EXPORT_OK = qw(repo_root slurp scenario_texts first_date);
 
-sub repo_root { return File::Spec->rel2abs( File::Spec->catdir( $FindBin::Bin, File::Spec->updir, File::Spec->updir ) ) }
+sub repo_root { return File::Spec->rel2abs(File::Spec->catdir($FindBin::Bin, File::Spec->updir, File::Spec->updir)) }
 
 sub slurp {
     my ($path) = @_;
@@ -22,21 +22,21 @@ sub slurp {
 # One text for each plain scenario and one for each examples row (the rule of capi/tests/scenarios.rs).
 sub scenario_texts {
     my ($text) = @_;
-    my ( @out, $plain, $examples, $header );
-    for my $line ( split /\n/, $text ) {
-        ( my $t = $line ) =~ s/\A\s+|\s+\z//g;
+    my (@out, $plain, $examples, $header);
+    for my $line (split /\n/, $text) {
+        (my $t = $line) =~ s/\A\s+|\s+\z//g;
         my $starts = $t =~ /\A(?:Scenario Outline|Scenario Template|Background|Feature)/;
-        if ( $starts || $t =~ /\A(?:Scenario|Examples)/ ) {
+        if ($starts || $t =~ /\A(?:Scenario|Examples)/) {
             push @out, $plain if defined $plain;
-            $plain    = ( $t =~ /\AScenario/ && !$starts ) ? q{} : undef;
+            $plain    = ($t =~ /\AScenario/ && !$starts) ? q{} : undef;
             $examples = $t =~ /\AExamples/;
             $header   = 0;
         }
-        elsif ( $examples && $t =~ /\A\|/ ) {
+        elsif ($examples && $t =~ /\A\|/) {
             push @out, $t if $header;
             $header = 1;
         }
-        elsif ( defined $plain ) {
+        elsif (defined $plain) {
             $plain .= "$t\n";
         }
     }
@@ -48,7 +48,7 @@ sub scenario_texts {
 sub first_date {
     my ($text) = @_;
     my @part = $text =~ /(?<!\d)(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d):(\d\d))?/a or return;
-    return [ map { $_ // 0 } @part ];
+    return [map { $_ // 0 } @part];
 }
 
 1;

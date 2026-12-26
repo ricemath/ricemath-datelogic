@@ -7,7 +7,7 @@ use overload '""' => \&to_string, fallback => 1;
 our $VERSION = '0.1.0';
 
 sub new {
-    my ( $class, %field ) = @_;
+    my ($class, %field) = @_;
     return bless {
         kind     => $field{kind},
         argument => $field{argument},
@@ -16,7 +16,7 @@ sub new {
 }
 
 sub throw {
-    my ( $class, %field ) = @_;
+    my ($class, %field) = @_;
     die $class->new(%field);
 }
 

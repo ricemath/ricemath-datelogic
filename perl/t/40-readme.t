@@ -16,11 +16,11 @@ sub block {
     return $1;
 }
 
-my ( $fh, $name ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
+my ($fh, $name) = tempfile(SUFFIX => '.pl', UNLINK => 1);
 print {$fh} block('Example');
 close $fh or die "cannot close $name: $!";
 my $output = qx{"$^X" "-I$root/perl/lib" "$name" 2>&1};
-is( $? >> 8, 0, 'the example ran' );
-is( $output, block('Output'), 'the output is the output of the page' );
-unlike( $readme, qr/registry|CPAN|PAUSE/i, 'the page does not name a registry' );
+is($? >> 8, 0,               'the example ran');
+is($output, block('Output'), 'the output is the output of the page');
+unlike($readme, qr/registry|CPAN|PAUSE/i, 'the page does not name a registry');
 done_testing;

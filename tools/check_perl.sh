@@ -25,7 +25,9 @@ esac
 export RM_DATELOGIC_LIBRARY="$root/target/debug/$lib"
 
 # The table written by tools/gen_perl.py is not formatted by hand, so perltidy skips it.
-perlcritic --profile perl/.perlcriticrc perl/lib perl/t perl/Makefile.PL
+perlcritic --profile perl/.perlcriticrc perl/lib perl/t/lib perl/Makefile.PL
+# A test script is not a module: it has no package and no final 1.
+perlcritic --profile perl/.perlcriticrc --exclude RequireExplicitPackage --exclude RequireEndWithOne perl/t/*.t
 for file in perl/Makefile.PL perl/lib/Math/RiceMath/Datelogic.pm perl/lib/Math/RiceMath/Datelogic/Error.pm \
   perl/lib/Math/RiceMath/Datelogic/DateTime.pm perl/lib/Math/RiceMath/Datelogic/Handle.pm \
   perl/lib/Math/RiceMath/Datelogic/Settings.pm perl/t/*.t perl/t/lib/Datelogic/Test.pm; do
