@@ -29,12 +29,12 @@
   lens <- vapply(seq_along(args), function(i) if (fixed[[i]] || .rm_scalar(args[[i]])) 1L else length(args[[i]]), 1L)
   n <- if (length(lens)) max(lens) else 1L
   if (any(lens == 0L)) return(NULL)
+  if (any(lens != 1L & lens != n)) {
+    stop(.rm_condition(structure(list(kind = "invalid-argument", argument = NA_character_,
+      reason = "lengths-not-equal"), class = "rm_status")))
+  }
   one <- function(i) {
-    a <- lapply(seq_along(args), function(k) if (lens[[k]] == 1L) args[[k]] else args[[k]][[i]])
-    # `[[` drops the class of a POSIXct or Date: take them back
-    a <- lapply(seq_along(args), function(k) {
-      if (lens[[k]] == 1L && !(n > 1L && FALSE)) args[[k]] else args[[k]][i]
-    })
+    a <- lapply(seq_along(args), function(k) if (lens[[k]] == 1L) args[[k]] else args[[k]][i])
     .rm_check(do.call(.Call, c(list(fn), a)))
   }
   res <- lapply(seq_len(n), one)
@@ -50,7 +50,7 @@
   res
 }
 
-#' A date-time that POSIXct cannot hold (year 0, an offset, second 60), or for exact fields.
+# A date-time that POSIXct cannot hold (year 0, an offset, second 60), or for exact fields.
 datetime <- function(year, month = 1L, day = 1L, hour = 0L, minute = 0L, second = 0L,
                      offset_seconds = 0L, zone_index = 0L) {
   structure(list(year = year, month = month, day = day, hour = hour, minute = minute, second = second,
