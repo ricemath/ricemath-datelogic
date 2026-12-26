@@ -51,44 +51,51 @@ def out_name(name):
     return camel_arg(name)
 
 
+def _out_pointer(c_name, params, i):
+    const, base, depth, name = params[i]
+    nxt = params[i + 1] if i + 1 < len(params) else None
+    if base == "datetime" and nxt and nxt[3] == "capacity":
+        return {"name": "dates", "kind": "o:datetimes"}, 3
+    kind = {"int64_t": "i64", "int32_t": "i32", "uint32_t": "u32",
+            "datetime": "datetime", "difference": "difference"}[base]
+    if c_name == "rm_datelogic_calendar_days_in_all_months":
+        kind = "u32x12"
+    return {"name": out_name(name), "kind": "o:" + kind}, 1
+
+
+def _pointer(c_name, params, i):
+    const, base, depth, name = params[i]
+    if base in HANDLES:
+        return {"name": camel_arg(name), "kind": "handle", "handle": base}, 1
+    if base in ("datetime", "difference") and const:
+        return {"name": camel_arg(name), "kind": base}, 1
+    return _out_pointer(c_name, params, i)
+
+
+def _param(c_name, params, i):
+    """Return (item, number of C parameters used)."""
+    const, base, depth, name = params[i]
+    if base == "uint8_t":  # text in (pointer, length) or buffer out (buffer, capacity, needed)
+        if const:
+            return {"name": camel_arg(name), "kind": "text"}, 2
+        return {"name": "text", "kind": "o:text"}, 3
+    if depth == 2:
+        return {"name": "handle", "kind": "o:handle", "handle": base}, 1
+    if depth == 0 and base in SCALARS:
+        return {"name": camel_arg(name), "kind": SCALARS[base]}, 1
+    if depth == 1 and base == "int64_t" and const:
+        return {"name": camel_arg(name), "kind": "i64s"}, 2
+    if depth == 1:
+        return _pointer(c_name, params, i)
+    raise SystemExit(f"{c_name}: cannot read parameter {params[i]}")
+
+
 def signature(c_name, params):
     items, i = [], 0
     while i < len(params):
-        const, base, depth, name = params[i]
-        nxt = params[i + 1] if i + 1 < len(params) else None
-        if base == "uint8_t" and const:
-            items.append({"name": camel_arg(name), "kind": "text"})
-            i += 2
-        elif base == "uint8_t":  # buffer, capacity, needed
-            items.append({"name": "text", "kind": "o:text"})
-            i += 3
-        elif base == "int64_t" and const and depth == 1:
-            items.append({"name": camel_arg(name), "kind": "i64s"})
-            i += 2
-        elif depth == 2:
-            items.append({"name": "handle", "kind": "o:handle", "handle": base})
-            i += 1
-        elif depth == 0 and base in SCALARS:
-            items.append({"name": camel_arg(name), "kind": SCALARS[base]})
-            i += 1
-        elif depth == 1 and base in HANDLES:
-            items.append({"name": camel_arg(name), "kind": "handle", "handle": base})
-            i += 1
-        elif depth == 1 and base in ("datetime", "difference") and const:
-            items.append({"name": camel_arg(name), "kind": base})
-            i += 1
-        elif depth == 1 and base == "datetime" and nxt and nxt[3] == "capacity":
-            items.append({"name": "dates", "kind": "o:datetimes"})
-            i += 3
-        elif depth == 1:
-            kind = {"int64_t": "i64", "int32_t": "i32", "uint32_t": "u32",
-                    "datetime": "datetime", "difference": "difference"}[base]
-            if c_name == "rm_datelogic_calendar_days_in_all_months":
-                kind = "u32x12"
-            items.append({"name": out_name(name), "kind": "o:" + kind})
-            i += 1
-        else:
-            raise SystemExit(f"{c_name}: cannot read parameter {params[i]}")
+        item, used = _param(c_name, params, i)
+        items.append(item)
+        i += used
     return items
 
 
