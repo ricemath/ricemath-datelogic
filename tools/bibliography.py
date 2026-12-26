@@ -76,6 +76,8 @@ def public_functions(root):
         for idx, _indent, name in scan(path.read_text()):
             result[f"{module}::{name}"] = (path, idx)
     for path, module in EXTRA_FILES:
+        if not (root / path).exists():
+            continue
         for idx, _indent, name in scan((root / path).read_text()):
             result[f"{module}::{name}"] = (root / path, idx)
     return result
@@ -411,6 +413,8 @@ def generate(root, public, entries, works, gaps):
     for path in sorted((root / "src").glob("*.rs")):
         out[str(path.relative_to(root))] = update_rust(path, path.stem, entries, works, gaps)
     for rel, module in EXTRA_FILES:
+        if not (root / rel).exists():
+            continue
         out[rel] = update_rust(root / rel, module, entries, works, gaps)
     readme = root / "README.md"
     if readme.exists():
