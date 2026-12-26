@@ -500,10 +500,20 @@ impl TextSession {
         } else {
             phrase_of(&self.config, &own, text, PhraseKind::Date)?
         };
-        let day = |t: &str| parse_instant(t, ctx, &own, &Options::default()).ok();
-        eprintln!("{:?} {:?} {:?}", day(start).map(|x| x.fields), day(end).map(|x| x.fields), Recurrence::new().set_frequency_words(&english, &self.env(), &words));
-        let low = day(start)?.fields;
-        let high = day(end)?.fields;
+        let day = |t: &str| -> Option<[i64; 6]> {
+            if let Ok(p) = parse_instant(t, ctx, &own, &Options::default()) {
+                return Some(p.fields);
+            }
+            // A plain `yyyy-mm-dd` limit is the start of that day.
+            let parts: Vec<i64> = t
+                .split('-')
+                .map(|p| p.parse().ok())
+                .collect::<Option<_>>()?;
+            let [y, m, d] = <[i64; 3]>::try_from(parts).ok()?;
+            Some([y, m, d, 0, 0, 0])
+        };
+        let low = day(start)?;
+        let high = day(end)?;
         let _ = base;
         let env = self.env();
         let mut recurrence = Recurrence::new();
