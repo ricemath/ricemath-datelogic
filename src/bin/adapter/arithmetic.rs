@@ -271,10 +271,12 @@ impl Session {
                 &Options::default(),
             )
             .ok()?;
+            let first = Instant::from_epoch_seconds(parsed.utc).ok()?;
+            let wanted = wall_of(&zone, first).ok()?.utc_fields();
             [0, 3600, -3600, 1800, -1800].into_iter().find_map(|delta| {
                 let value = Instant::from_epoch_seconds(parsed.utc + delta).ok()?;
                 let period = period_at_utc(&zone, value.epoch_seconds()).ok()??;
-                let same_wall = wall_of(&zone, value).ok()?.utc_fields() == parsed.fields;
+                let same_wall = wall_of(&zone, value).ok()?.utc_fields() == wanted;
                 (same_wall && period.abbreviation.eq_ignore_ascii_case(abbr)).then(|| DateSlot {
                     value: Some(value),
                     error: None,
