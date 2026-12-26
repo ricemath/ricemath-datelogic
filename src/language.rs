@@ -585,7 +585,10 @@ impl WordTable {
                 {
                     out.push("of".to_owned());
                 }
-                out.push(english.to_owned());
+                // An empty English text drops the word (`den`, `for`).
+                if !english.is_empty() {
+                    out.push(english.to_owned());
+                }
                 continue;
             }
             let word = &tokens[i];
