@@ -12,14 +12,14 @@ type ShortYearKind uint8
 
 // The kinds of short-year rule.
 const (
-	// ShortYearWindow: a window that starts N years before this year (0 to 99).
-	ShortYearWindow ShortYearKind = iota
-	// ShortYearPresentCentury: the present century (setting text "C").
-	ShortYearPresentCentury
-	// ShortYearCentury: the century with N hundreds (setting text "Cnn").
-	ShortYearCentury
-	// ShortYearStartYear: the hundred years that start in year N (setting text "Cnnnn").
-	ShortYearStartYear
+	// ShortYearRuleWindow: a window that starts N years before this year (0 to 99).
+	ShortYearRuleWindow ShortYearKind = iota
+	// ShortYearRulePresentCentury: the present century (setting text "C").
+	ShortYearRulePresentCentury
+	// ShortYearRuleCentury: the century with N hundreds (setting text "Cnn").
+	ShortYearRuleCentury
+	// ShortYearRuleStartYear: the hundred years that start in year N (setting text "Cnnnn").
+	ShortYearRuleStartYear
 )
 
 // ShortYearRule is the rule for a two-digit year.
@@ -245,21 +245,21 @@ func shortYearSetting(v string) (ShortYearRule, error) {
 		rest := v[1:]
 		switch len(rest) {
 		case 0:
-			return ShortYearRule{Kind: ShortYearPresentCentury}, nil
+			return ShortYearRule{Kind: ShortYearRulePresentCentury}, nil
 		case 2, 4:
 			n, ok := settingDigits(rest)
 			if !ok {
 				return ShortYearRule{}, badValue()
 			}
 			if len(rest) == 2 {
-				return ShortYearRule{Kind: ShortYearCentury, N: uint16(n)}, nil
+				return ShortYearRule{Kind: ShortYearRuleCentury, N: uint16(n)}, nil
 			}
-			return ShortYearRule{Kind: ShortYearStartYear, N: uint16(n)}, nil
+			return ShortYearRule{Kind: ShortYearRuleStartYear, N: uint16(n)}, nil
 		}
 		return ShortYearRule{}, badValue()
 	}
 	if n, ok := settingDigits(v); ok && n <= 99 && len(v) <= 2 {
-		return ShortYearRule{Kind: ShortYearWindow, N: uint16(n)}, nil
+		return ShortYearRule{Kind: ShortYearRuleWindow, N: uint16(n)}, nil
 	}
 	return ShortYearRule{}, badValue()
 }
@@ -408,7 +408,7 @@ func runningClockText(v string) (Clock, error) {
 func NewContext() *Context {
 	return &Context{
 		language: "English", usOrder: true, monthYear: -1,
-		shortYear: ShortYearRule{Kind: ShortYearWindow, N: 89}, firstWeekday: 1,
+		shortYear: ShortYearRule{Kind: ShortYearRuleWindow, N: 89}, firstWeekday: 1,
 		weekOne: WeekOneRule{Kind: WeekOneJanuary, N: 4}, businessWeek: [2]uint8{1, 5},
 		businessDay:  [2]TimeOfDay{{8, 0, 0}, {17, 0, 0}},
 		nearestLater: true, searchLimit: 100,
@@ -611,11 +611,11 @@ func (c *Context) Get(name string) (string, error) {
 		return [...]string{"last", "first", ""}[map[int8]int{0: 0, 1: 1, -1: 2}[c.monthYear]], nil
 	case "shortyearrule":
 		switch c.shortYear.Kind {
-		case ShortYearWindow:
+		case ShortYearRuleWindow:
 			return strconv.Itoa(int(c.shortYear.N)), nil
-		case ShortYearPresentCentury:
+		case ShortYearRulePresentCentury:
 			return "C", nil
-		case ShortYearCentury:
+		case ShortYearRuleCentury:
 			return fmt.Sprintf("C%02d", c.shortYear.N), nil
 		}
 		return fmt.Sprintf("C%04d", c.shortYear.N), nil
