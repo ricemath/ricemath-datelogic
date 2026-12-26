@@ -127,7 +127,7 @@ fn move_working(
     schedule: &Schedule,
 ) -> Result<Instant> {
     let length = Interval::new(rest, Mode::Business, Kind::Exact)?;
-    if cal.is_empty() {
+    if cal.is_empty() && cal.is_standard_week() {
         return add_business(date, &length, subtract, day_start, schedule);
     }
     let seconds = length.length_seconds(schedule);

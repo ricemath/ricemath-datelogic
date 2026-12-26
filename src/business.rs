@@ -227,6 +227,11 @@ impl Calendar {
         self.items.len()
     }
 
+    /// Whether the work week is Monday to Friday.
+    pub fn is_standard_week(&self) -> bool {
+        self.env.work_week == Env::MONDAY_TO_FRIDAY
+    }
+
     /// Whether the calendar has no usable definition.
     pub fn is_empty(&self) -> bool {
         self.items.is_empty()
