@@ -24,30 +24,28 @@ PER_FILE = 12
 
 def scenario_texts(text):
     """One text for each plain scenario and one for each examples row (the rule of capi/tests/scenarios.rs)."""
-    out, plain, in_examples, header = [], None, False, False
+    out, state = [], {"plain": None, "examples": False, "header": False}
     for line in text.splitlines():
-        t = line.strip()
-        if t.startswith(("Scenario Outline", "Scenario Template", "Background", "Feature")):
-            if plain is not None:
-                out.append(plain)
-            plain, in_examples = None, False
-        elif t.startswith("Scenario"):
-            if plain is not None:
-                out.append(plain)
-            plain, in_examples = "", False
-        elif t.startswith("Examples"):
-            if plain is not None:
-                out.append(plain)
-            plain, in_examples, header = None, True, False
-        elif in_examples and t.startswith("|"):
-            if header:
-                out.append(t)
-            header = True
-        elif plain is not None:
-            plain += t + "\n"
-    if plain is not None:
-        out.append(plain)
+        scenario_line(line.strip(), out, state)
+    if state["plain"] is not None:
+        out.append(state["plain"])
     return out
+
+
+def scenario_line(t, out, state):
+    """Take one trimmed line of a feature file; the state keeps the open scenario and examples table."""
+    starts = t.startswith(("Scenario Outline", "Scenario Template", "Background", "Feature"))
+    if starts or t.startswith(("Scenario", "Examples")):
+        if state["plain"] is not None:
+            out.append(state["plain"])
+        is_plain = t.startswith("Scenario") and not starts
+        state.update(plain="" if is_plain else None, examples=t.startswith("Examples"), header=False)
+    elif state["examples"] and t.startswith("|"):
+        if state["header"]:
+            out.append(t)
+        state["header"] = True
+    elif state["plain"] is not None:
+        state["plain"] += t + "\n"
 
 
 def first_date(text):
@@ -59,7 +57,9 @@ def first_date(text):
 def adapter(requests):
     body = json.dumps({"family": "calendar", "requests": requests})
     env = {"PATH": os.environ.get("PATH", ""), "TZ": "Etc/UTC", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
-    done = subprocess.run([str(ADAPTER)], input=body, capture_output=True, text=True, env=env, timeout=50)
+    done = subprocess.run(
+        [str(ADAPTER)], input=body, capture_output=True, text=True, env=env, timeout=50, check=False
+    )
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)["results"]
 
@@ -260,10 +260,16 @@ class Pages(unittest.TestCase):
 
     def test_example_output_is_the_output_on_the_page(self):
         def block(title):
-            return re.search(rf"## {title}\n\n```[a-z]*\n(.*?)```", README, re.S).group(1)
+            found = re.search(rf"## {title}\n\n```[a-z]*\n(.*?)```", README, re.DOTALL)
+            assert found is not None
+            return found.group(1)
 
         done = subprocess.run(
-            [sys.executable, "-I", "-c", block("Example")], capture_output=True, text=True, timeout=50
+            [sys.executable, "-I", "-c", block("Example")],
+            capture_output=True,
+            text=True,
+            timeout=50,
+            check=False,
         )
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout, block("Output"))

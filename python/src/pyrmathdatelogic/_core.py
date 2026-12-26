@@ -223,9 +223,7 @@ def _cell_out(kind: str) -> Any:
     return _CTYPES[kind.split(":")[1]]() if kind.startswith("num_out") else ctypes.c_int32()
 
 
-def _arg_out(
-    kind: str, arg_name: str, size: int, needed: Any, outs: list[tuple[str, Any]]
-) -> list[Any]:
+def _arg_out(kind: str, arg_name: str, size: int, needed: Any, outs: list[tuple[str, Any]]) -> list[Any]:
     if kind == "text_out":
         buffer = ctypes.create_string_buffer(size)
         outs.append((kind, buffer))

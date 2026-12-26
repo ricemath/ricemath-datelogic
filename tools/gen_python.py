@@ -16,6 +16,7 @@ HEADER = ROOT / "capi" / "include" / "ricemath_datelogic.h"
 SURFACE = ROOT / "docs" / "language-surface.md"
 ERRORS = ROOT / "src" / "error.rs"
 OUT = ROOT / "python" / "src" / "pyrmathdatelogic" / "_functions.py"
+INIT = OUT.parent / "__init__.py"
 README = ROOT / "python" / "README.md"
 HANDLES = {
     "settings": "Settings",
@@ -269,15 +270,45 @@ def splice(text, marks, lines):
     return head + a + "\n" + "\n".join(lines) + "\n" + b + tail
 
 
+def init_code(funcs):
+    """The text of __init__.py: the explicit names of the package, sorted."""
+    names = sorted(f[0] for f in funcs)
+    fixed = [
+        "BusinessCalendar",
+        "DatelogicError",
+        "DateTime",
+        "DateValue",
+        "Difference",
+        "Recurrence",
+        "Settings",
+    ]
+    lines = [
+        '"""pyrmathdatelogic: date logic over the C library of ricemath-datelogic. See the README of the package."""',
+        "",
+        "from ._core import DatelogicError, DateTime, Difference",
+        "from ._functions import (",
+        *[f"    {n}," for n in names],
+        ")",
+        "from ._handles import BusinessCalendar, DateValue, Recurrence, Settings",
+        "",
+        "__all__ = [",
+        *[f'    "{n}",' for n in sorted(fixed + names)],
+        "]",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def main():
     check = "--check" in sys.argv
     code, funcs = generate()
+    init = init_code(funcs)
     readme = README.read_text(encoding="utf-8") if README.exists() else ""
     new_readme = readme
     if MARK[0] in readme:
         new_readme = splice(splice(readme, MARK, readme_functions(funcs)), MARK2, readme_unavailable())
     if check:
         bad = (not OUT.exists() or OUT.read_text(encoding="utf-8") != code) or new_readme != readme
+        bad = bad or not INIT.exists() or INIT.read_text(encoding="utf-8") != init
         if bad:
             print("gen_python: python/ is not equal to the generated text; run tools/gen_python.py")
             return 1
@@ -285,6 +316,7 @@ def main():
         return 0
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(code, encoding="utf-8")
+    INIT.write_text(init, encoding="utf-8")
     if new_readme != readme:
         README.write_text(new_readme, encoding="utf-8")
     print(f"gen_python: {len(funcs)} functions")
