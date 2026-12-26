@@ -326,11 +326,32 @@ fn ordinal_suffix(w: &str) -> Option<i64> {
 /// English ordinal words of the days 1 to 31 (`ninth`, `twenty-first`), in lower case.
 fn day_ordinal_word(w: &str) -> Option<i64> {
     const UNITS: [&str; 19] = [
-        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
-        "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth",
-        "seventeenth", "eighteenth", "nineteenth",
+        "first",
+        "second",
+        "third",
+        "fourth",
+        "fifth",
+        "sixth",
+        "seventh",
+        "eighth",
+        "ninth",
+        "tenth",
+        "eleventh",
+        "twelfth",
+        "thirteenth",
+        "fourteenth",
+        "fifteenth",
+        "sixteenth",
+        "seventeenth",
+        "eighteenth",
+        "nineteenth",
     ];
-    let unit = |u: &str| UNITS.iter().position(|n| *n == u).and_then(|i| i64::try_from(i + 1).ok());
+    let unit = |u: &str| {
+        UNITS
+            .iter()
+            .position(|n| *n == u)
+            .and_then(|i| i64::try_from(i + 1).ok())
+    };
     match w {
         "twentieth" => Some(20),
         "thirtieth" => Some(30),
@@ -359,13 +380,21 @@ fn written_words(original: &[String]) -> Vec<String> {
         }
         if lower == "day"
             && day_before
-            && original.get(i + 1).is_some_and(|n| n.eq_ignore_ascii_case("of"))
+            && original
+                .get(i + 1)
+                .is_some_and(|n| n.eq_ignore_ascii_case("of"))
         {
             continue;
         }
-        if let Some(n) = ordinal_suffix(w).or_else(|| day_ordinal_word(&lower)).or_else(|| (lower == "one").then_some(1)) {
+        if let Some(n) = ordinal_suffix(w)
+            .or_else(|| day_ordinal_word(&lower))
+            .or_else(|| (lower == "one").then_some(1))
+        {
             out.push(n.to_string());
-        } else if w.contains('.') && w.bytes().any(|b| b.is_ascii_digit()) && w.bytes().any(|b| b.is_ascii_alphabetic()) {
+        } else if w.contains('.')
+            && w.bytes().any(|b| b.is_ascii_digit())
+            && w.bytes().any(|b| b.is_ascii_alphabetic())
+        {
             out.push(w.replace('.', " "));
         } else {
             out.push(w.clone());
@@ -615,8 +644,7 @@ impl State<'_> {
             }
             if let Some(word) = chunk.strip_suffix('.') {
                 if word.chars().all(char::is_alphabetic)
-                    && (self.words.month_of(word).is_some()
-                        || self.weekday_word(word).is_some())
+                    && (self.words.month_of(word).is_some() || self.weekday_word(word).is_some())
                 {
                     *chunk = word.to_owned();
                 } else if self.words.extra.ordinal_dot
@@ -898,7 +926,11 @@ impl State<'_> {
         if chunk.is_ascii() && digits(chunk) && matches!(chunk.len(), 10 | 12 | 14) {
             return (chunk[..8].to_owned(), clock_of(&chunk[8..], false));
         }
-        if chunk.len() == 16 && chunk.is_ascii() && digits(&chunk[..10]) && chunk[10..].starts_with(':') {
+        if chunk.len() == 16
+            && chunk.is_ascii()
+            && digits(&chunk[..10])
+            && chunk[10..].starts_with(':')
+        {
             if let Some(t) = clock_of(&chunk[8..], false) {
                 return (chunk[..8].to_owned(), Some(t));
             }
