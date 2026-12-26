@@ -508,14 +508,14 @@ fn local_of(zone: &str, utc: i64) -> Result<[i64; 6]> {
     Ok(fields_of(utc + i64::from(period.utoff)))
 }
 
+const MAX_WORDS: usize = 1000;
+const MAX_BLANK_RUN: usize = 1000;
+
 /// Reads complete text as a date and time in the local zone of `ctx`.
 ///
 /// # Errors
 /// [`Error::ParseEmpty`] for an empty text (also the text `0`), and the other `parse` errors of
 /// `spec/PROTOCOL.md`, section 1.6, for text that no form reads.
-const MAX_WORDS: usize = 1000;
-const MAX_BLANK_RUN: usize = 1000;
-
 pub fn parse_instant(
     text: &str,
     ctx: &Context,
