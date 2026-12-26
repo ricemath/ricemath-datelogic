@@ -6,6 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD"
+# User-level installs (pip --user) are in this folder; it is not always in PATH.
+PATH="$PATH:$HOME/.local/bin"
 for tool in python3 ruff mypy; do
   command -v "$tool" >/dev/null || { echo "check_python: missing tool: $tool" >&2; exit 1; }
 done
