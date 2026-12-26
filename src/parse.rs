@@ -77,6 +77,11 @@ fn read_template(template: &str, text: &str) -> Option<Parts> {
 }
 
 /// The year of a two-digit text under a short-year rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/parse.md#short_year` (definition).
+/// - Sources: none needed; see the method section.
 pub fn short_year(two: i64, rule: ShortYearRule, current_year: i64) -> i64 {
     let window = |start: i64| start + (two - start).rem_euclid(100);
     match rule {
@@ -100,6 +105,11 @@ pub fn short_year(two: i64, rule: ShortYearRule, current_year: i64) -> i64 {
 /// # Errors
 /// [`Error::ParseEmpty`] for an empty text, [`Error::ParseUnrecognized`] for a text that fits no
 /// form, [`Error::ParseInvalidDate`] for a date that does not exist or is outside the calendar.
+///
+/// # References
+///
+/// - Method: `docs/methods/parse.md#parse_iso_date` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_iso_date(text: &str, today: [i64; 3], rule: ShortYearRule) -> Result<[i64; 3]> {
     match WeekRules::new(1, WeekOneRule::January(4)) {
         Ok(iso) => parse_iso_date_with(text, today, rule, &iso),
@@ -112,6 +122,11 @@ pub fn parse_iso_date(text: &str, today: [i64; 3], rule: ShortYearRule) -> Resul
 ///
 /// # Errors
 /// As [`parse_iso_date`].
+///
+/// # References
+///
+/// - Method: `docs/methods/parse.md#parse_iso_date_with` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_iso_date_with(
     text: &str,
     today: [i64; 3],
@@ -358,6 +373,11 @@ fn small_of(digits: &str) -> Result<i64> {
 /// # Errors
 /// [`Error::ParseEmpty`] for an empty text, [`Error::ParseUnrecognized`] for a text that fits no
 /// form, [`Error::ParseInvalidDate`] for a date that does not exist.
+///
+/// # References
+///
+/// - Method: `docs/methods/parse.md#parse_date_text` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_date_text(
     text: &str,
     today: [i64; 3],
@@ -371,6 +391,11 @@ pub fn parse_date_text(
 ///
 /// # Errors
 /// The errors of [`parse_date_text`].
+///
+/// # References
+///
+/// - Method: `docs/methods/parse.md#parse_date_text_with` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_date_text_with(
     text: &str,
     today: [i64; 3],

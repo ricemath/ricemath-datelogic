@@ -41,12 +41,22 @@ pub struct OffsetParsed {
 
 impl OffsetParsed {
     /// The offset as `+HH:MM:SS`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/offset_text.md#offsetparsed-offset_text` (definition).
+    /// - Sources: none needed; see the method section.
     #[must_use]
     pub fn offset_text(&self) -> String {
         offset_text(self.offset)
     }
 
     /// The civil fields as `YYYY-MM-DD HH:MM:SS`, the numeric offset and the label.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/offset_text.md#offsetparsed-formatted` (definition).
+    /// - Sources: none needed; see the method section.
     #[must_use]
     pub fn formatted(&self) -> String {
         let [y, m, d, h, mi, s] = self.fields;
@@ -208,6 +218,11 @@ fn in_zone(zone: &str, fields: [i64; 6], wall: i64, abbr: Option<&str>) -> Resul
 /// date or time that does not exist, [`Error::ParseUnknownZone`] for an offset, a name or an
 /// abbreviation that no zone supports, and [`Error::ParseInvalidInZone`] for a local time that
 /// the zone skips.
+///
+/// # References
+///
+/// - Method: `docs/methods/offset_text.md#parse_offset_datetime` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_offset_datetime(text: &str, names: &ZoneNames) -> Result<OffsetParsed> {
     let tokens: Vec<&str> = text.split_whitespace().collect();
     if tokens.len() < 3 || tokens.len() > 4 {

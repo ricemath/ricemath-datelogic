@@ -620,3 +620,93 @@ refs = []
 kind = "algorithm"
 method = "docs/methods/language.md#wordtable-translate"
 refs = []
+
+["one_call::read_interval"]
+kind = "definition"
+method = "docs/methods/one_call.md#read_interval"
+refs = []
+
+["one_call::convert_named"]
+kind = "definition"
+method = "docs/methods/one_call.md#convert_named"
+refs = []
+
+["one_call::read_interval_words"]
+kind = "definition"
+method = "docs/methods/one_call.md#read_interval_words"
+refs = []
+
+["one_call::date_mode"]
+kind = "definition"
+method = "docs/methods/one_call.md#date_mode"
+refs = []
+
+["one_call::check_interval_mode"]
+kind = "definition"
+method = "docs/methods/one_call.md#check_interval_mode"
+refs = []
+
+["one_call::check_operand"]
+kind = "definition"
+method = "docs/methods/one_call.md#check_operand"
+refs = []
+
+["navigation::navigate"]
+kind = "definition"
+method = "docs/methods/navigation.md#navigate"
+refs = []
+
+["navigation::read_source"]
+kind = "definition"
+method = "docs/methods/navigation.md#read_source"
+refs = []
+
+["navigation::utc_seconds"]
+kind = "definition"
+method = "docs/methods/navigation.md#utc_seconds"
+refs = []
+
+["navigation::weekday_from_text"]
+kind = "definition"
+method = "docs/methods/navigation.md#weekday_from_text"
+refs = []
+
+["offset_text::OffsetParsed::offset_text"]
+kind = "definition"
+method = "docs/methods/offset_text.md#offsetparsed-offset_text"
+refs = []
+
+["offset_text::OffsetParsed::formatted"]
+kind = "definition"
+method = "docs/methods/offset_text.md#offsetparsed-formatted"
+refs = []
+
+["offset_text::parse_offset_datetime"]
+kind = "definition"
+method = "docs/methods/offset_text.md#parse_offset_datetime"
+refs = []
+
+["parse::short_year"]
+kind = "definition"
+method = "docs/methods/parse.md#short_year"
+refs = []
+
+["parse::parse_iso_date"]
+kind = "definition"
+method = "docs/methods/parse.md#parse_iso_date"
+refs = []
+
+["parse::parse_iso_date_with"]
+kind = "definition"
+method = "docs/methods/parse.md#parse_iso_date_with"
+refs = []
+
+["parse::parse_date_text"]
+kind = "definition"
+method = "docs/methods/parse.md#parse_date_text"
+refs = []
+
+["parse::parse_date_text_with"]
+kind = "definition"
+method = "docs/methods/parse.md#parse_date_text_with"
+refs = []
