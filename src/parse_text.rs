@@ -1271,7 +1271,10 @@ impl State<'_> {
             .is_some_and(|(at, _)| *at > 0 && lower[*at - 1] == "on");
         if let Some(wd) = wd {
             // A weekday with `next`, `last` or a week count is a form of the group `other`.
-            if self.opts.other && !low_ref.is_empty() && low_ref.iter().all(|w| !digits(w) || w.len() < 4) {
+            if self.opts.other
+                && !low_ref.is_empty()
+                && low_ref.iter().all(|w| !digits(w) || w.len() < 4)
+            {
                 if matches!(low_ref.first(), Some(&("next" | "last" | "week")))
                     || low_ref.contains(&"week")
                 {

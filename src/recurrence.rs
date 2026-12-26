@@ -1353,13 +1353,22 @@ pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)
                 year,
             )
         }
-        ["every" | "each", wd, "in" | "of", "every" | "each", "month", rest @ ..]
+        [
+            "every" | "each",
+            wd,
+            "in" | "of",
+            "every" | "each",
+            "month",
+            rest @ ..,
+        ]
         | [wd, "in" | "of", "every" | "each", "month", rest @ ..]
             if weekday(wd).is_some() =>
-        (
-            format!("0:1*1,2,3,4,5:{}:0:0:0", weekday(wd).ok_or(bad)?),
-            year_tail(rest, now_year)?,
-        ),
+        {
+            (
+                format!("0:1*1,2,3,4,5:{}:0:0:0", weekday(wd).ok_or(bad)?),
+                year_tail(rest, now_year)?,
+            )
+        }
         [ord, wd, "in" | "of", mo, rest @ ..] if weekday(wd).is_some() && month(mo).is_some() => {
             let year = match rest {
                 [] => None,

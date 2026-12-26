@@ -438,18 +438,17 @@ impl TextSession {
                     && w.trim_start_matches(['+', '-'])
                         .bytes()
                         .all(|b| b.is_ascii_digit() || b == b'.');
-                if number { w.replace('.', "_") } else { (*w).to_owned() }
+                if number {
+                    w.replace('.', "_")
+                } else {
+                    (*w).to_owned()
+                }
             })
             .collect();
         let english = words_of(&self.config)
             .to_english_phrase(&hidden.join(" "))
             .replace('_', ".");
-        let value = Interval::parse(
-            &english,
-            &parse,
-            &self.schedule(),
-        )
-        .ok()?;
+        let value = Interval::parse(&english, &parse, &self.schedule()).ok()?;
         Some((value.text(), value.mode().name()))
     }
 

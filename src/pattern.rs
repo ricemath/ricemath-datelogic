@@ -532,7 +532,10 @@ impl Matcher<'_> {
                         .collect::<String>()
                         .to_lowercase();
                     for cut in (1..=word.len()).rev() {
-                        if let Some(n) = word.get(..cut).and_then(crate::parse_text::day_ordinal_word) {
+                        if let Some(n) = word
+                            .get(..cut)
+                            .and_then(crate::parse_text::day_ordinal_word)
+                        {
                             out.push((pos + cut, cap(letter, n, false)));
                         }
                     }

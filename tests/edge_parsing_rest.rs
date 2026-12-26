@@ -86,7 +86,12 @@ fn counted_weekdays_read_with_every_or_each_and_a_plain_day_is_daily() {
     ] {
         assert!(parse_words(text, 2040).is_ok(), "{text}");
     }
-    for text in ["every", "daily", "every Tuesday", "6th Tuesday of every month x"] {
+    for text in [
+        "every",
+        "daily",
+        "every Tuesday",
+        "6th Tuesday of every month x",
+    ] {
         assert!(parse_words(text, 2040).is_err(), "{text}");
     }
 }

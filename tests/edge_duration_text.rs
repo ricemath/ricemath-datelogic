@@ -15,7 +15,10 @@ fn short_units_are_read() {
 
 #[test]
 fn a_sign_apart_from_its_number_is_read() {
-    assert_eq!(read("+ 4 hours 3 minutes").as_deref(), Some("0:0:0:0:4:3:0"));
+    assert_eq!(
+        read("+ 4 hours 3 minutes").as_deref(),
+        Some("0:0:0:0:4:3:0")
+    );
     assert_eq!(read("4 - hours"), None);
 }
 
@@ -30,8 +33,7 @@ fn a_direction_is_said_once() {
 fn fractions_are_read_by_the_interval_reader() {
     use ricemath_datelogic::interval::{Interval, ParseOptions, Schedule};
     let read = |t: &str| {
-        Interval::parse(t, &ParseOptions::default(), &Schedule::standard_week())
-            .map(|v| v.text())
+        Interval::parse(t, &ParseOptions::default(), &Schedule::standard_week()).map(|v| v.text())
     };
     assert_eq!(read("5. hours"), Ok("0:0:0:0:5:0:0".to_owned()));
     assert_eq!(read("1.25 years"), Ok("1:3:0:0:0:0:0".to_owned()));
@@ -48,7 +50,15 @@ fn fractions_spread_without_float_loss() {
 
 #[test]
 fn bad_text_is_none_and_never_panics() {
-    for text in ["", ".", "+", "-", "- -", "1e999 years", "99999999999999999999 days"] {
+    for text in [
+        "",
+        ".",
+        "+",
+        "-",
+        "- -",
+        "1e999 years",
+        "99999999999999999999 days",
+    ] {
         let _ = read(text);
     }
 }

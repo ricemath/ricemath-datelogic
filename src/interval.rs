@@ -365,7 +365,11 @@ fn read_number(token: &str) -> Option<Number> {
         if rest == "." || whole.len() > 12 || !whole.chars().all(|c| c.is_ascii_digit()) {
             return None;
         }
-        let whole: i64 = if whole.is_empty() { 0 } else { whole.parse().ok()? };
+        let whole: i64 = if whole.is_empty() {
+            0
+        } else {
+            whole.parse().ok()?
+        };
         let frac = match frac {
             None | Some("") => 0.0,
             Some(f) => {
