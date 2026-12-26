@@ -26,6 +26,9 @@ use ricemath_datelogic::zone::period::{self, period_at_utc};
 use std::collections::HashMap;
 use std::rc::Rc;
 
+#[path = "edge_business.rs"]
+mod edge_business;
+
 /// The operations of the edge families.
 pub const OPERATIONS: Operations = &[("edge.session", session as Handler)];
 
@@ -76,8 +79,10 @@ fn apply_setting(config: &mut Config, name: &str, v: &str) -> bool {
         let Some((a, b)) = v.split_once('-') else {
             return false;
         };
-        config.set("businessweekstart", a, &no_files, &mut report);
-        config.set("businessweekend", b, &no_files, &mut report);
+        let number =
+            |w: &str| edge::weekday_number(w).map_or_else(|_| w.to_owned(), |n| n.to_string());
+        config.set("businessweekstart", &number(a), &no_files, &mut report);
+        config.set("businessweekend", &number(b), &no_files, &mut report);
     } else if name == "work hours" {
         let Some((a, b)) = v.split_once('-') else {
             return false;
@@ -157,6 +162,7 @@ fn clock_target(list: &[Json]) -> Result<ClockTarget, Error> {
 struct State {
     config: Config,
     values: HashMap<String, Option<DateValue>>,
+    intervals: HashMap<String, Result<ricemath_datelogic::interval::Interval, Error>>,
     recurrences: HashMap<String, Recurrence>,
     holidays: Vec<(String, String)>,
     /// The setting `prefer later day`; a tie between two workdays goes to the earlier day
@@ -541,6 +547,9 @@ impl State {
             | "preceding" => return self.recurrence_action(what, action),
             _ => {}
         }
+        if let Some(json) = self.business_action(what, action) {
+            return json;
+        }
         match self.question(what, action) {
             Ok(json) => json,
             Err(e) => code(e),
@@ -821,10 +830,22 @@ fn session(request: &Json) -> Outcome {
     let mut state = State {
         config: Config::new(Context::fixed()),
         values: HashMap::new(),
+        intervals: HashMap::new(),
         recurrences: HashMap::new(),
         holidays: pairs_of(request.get("holidays")),
         prefer_later: false,
     };
+    for part in ["holidays", "events"] {
+        for pair in request.get(part).and_then(Json::as_list).unwrap_or(&[]) {
+            if let Some([Json::Text(d), Json::Text(n)]) = pair.as_list() {
+                if part == "holidays" {
+                    state.config.context_mut().add_holiday(d, n);
+                } else {
+                    state.config.context_mut().add_event(d, n);
+                }
+            }
+        }
+    }
     for pair in request
         .get("settings")
         .and_then(Json::as_list)

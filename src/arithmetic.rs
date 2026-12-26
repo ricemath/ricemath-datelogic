@@ -152,6 +152,29 @@ pub fn difference(
     schedule: &Schedule,
     day_start: i64,
 ) -> Result<Interval> {
+    difference_with(from, to, mode, schedule, day_start, None)
+}
+
+/// A count of working seconds between two instants, for a calendar with holidays.
+pub type WorkCounter<'a> = &'a dyn Fn(Instant, Instant) -> Result<i128>;
+
+/// Like [`difference`]; a business mode counts with `counter` when it is given.
+///
+/// # Errors
+/// The errors of [`difference`] and those of `counter`.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#difference_with` (definition).
+/// - Sources: none needed; see the method section.
+pub fn difference_with(
+    from: Instant,
+    to: Instant,
+    mode: CalcMode,
+    schedule: &Schedule,
+    day_start: i64,
+    counter: Option<WorkCounter<'_>>,
+) -> Result<Interval> {
     let business = matches!(
         mode,
         CalcMode::Business | CalcMode::BusinessSemi | CalcMode::BusinessApprox
@@ -173,7 +196,9 @@ pub fn difference(
     } else {
         (from, 0)
     };
-    let seconds = if business {
+    let seconds = if let (true, Some(count)) = (business, counter) {
+        count(start, to)?
+    } else if business {
         let len = day;
         business_position(to, per_week, len, day_start)
             - business_position(start, per_week, len, day_start)
