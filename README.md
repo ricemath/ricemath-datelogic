@@ -65,5 +65,5 @@ You can use this library under the MIT licence ([LICENSE-MIT](LICENSE-MIT)) or t
 ([LICENSE-APACHE](LICENSE-APACHE)). You choose.
 
 <!-- bibliography:start -->
-Sources and methods: 62 of 309 public functions are complete in the register; 247 are in the gap list. See [docs/pages/bibliography.md](docs/pages/bibliography.md).
+Sources and methods: 65 of 312 public functions are complete in the register; 247 are in the gap list. See [docs/pages/bibliography.md](docs/pages/bibliography.md).
 <!-- bibliography:end -->

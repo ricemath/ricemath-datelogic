@@ -45,6 +45,11 @@ kind = "algorithm"
 method = "docs/methods/arithmetic.md#difference"
 refs = []
 
+["arithmetic::difference_with"]
+kind = "definition"
+method = "docs/methods/arithmetic.md#difference_with"
+refs = []
+
 ["arithmetic::instant_of_wall"]
 kind = "algorithm"
 method = "docs/methods/arithmetic.md#instant_of_wall"
@@ -138,6 +143,11 @@ refs = []
 ["business_arith::add_business_in"]
 kind = "algorithm"
 method = "docs/methods/business_arith.md#add_business_in"
+refs = []
+
+["business_arith::working_seconds"]
+kind = "definition"
+method = "docs/methods/business_arith.md#working_seconds"
 refs = []
 
 ["business_arith::invert_business_in"]
@@ -409,4 +419,9 @@ refs = []
 ["lifecycle::ValueItem::parse_date_only"]
 kind = "definition"
 method = "docs/methods/lifecycle.md#parse_date_only"
+refs = []
+
+["events::EventSet::with_clock_lengths"]
+kind = "definition"
+method = "docs/methods/events.md#eventset-with_clock_lengths"
 refs = []

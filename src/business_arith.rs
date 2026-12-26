@@ -257,6 +257,11 @@ pub fn invert_business_in(
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] when the two instants are too far apart.
+///
+/// # References
+///
+/// - Method: `docs/methods/business_arith.md#working_seconds` (definition).
+/// - Sources: none needed; see the method section.
 pub fn working_seconds(cal: &Calendar, from: Instant, to: Instant) -> Result<i128> {
     if from.epoch_seconds() > to.epoch_seconds() {
         return Ok(-working_seconds(cal, to, from)?);

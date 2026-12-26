@@ -292,6 +292,11 @@ impl EventSet {
     /// Like [`EventSet::new`]; a start with a length `H:M:S` (`2040-06-01 10:00:00 ; 2:00:00`)
     /// is also read. The scenarios of `zones-business` skip such a definition, those of
     /// `edge-business` read it (see `docs/DIFFERENCES.md`, DL-61).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/events.md#eventset-with_clock_lengths` (definition).
+    /// - Sources: none needed; see the method section.
     #[must_use]
     pub fn with_clock_lengths(
         events: &[(String, String)],

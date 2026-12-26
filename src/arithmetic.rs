@@ -162,6 +162,11 @@ pub type WorkCounter<'a> = &'a dyn Fn(Instant, Instant) -> Result<i128>;
 ///
 /// # Errors
 /// The errors of [`difference`] and those of `counter`.
+///
+/// # References
+///
+/// - Method: `docs/methods/arithmetic.md#difference_with` (definition).
+/// - Sources: none needed; see the method section.
 pub fn difference_with(
     from: Instant,
     to: Instant,
