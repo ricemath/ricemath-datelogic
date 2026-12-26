@@ -1710,6 +1710,7 @@ impl State<'_> {
     /// today without a year in the text), so a rule such as `last Monday in May` or a
     /// recurrence of the holiday list gives the date of the named year.
     fn holiday(&self, text: &str) -> Result<Option<Part>> {
+        eprintln!("HOLIDAY {text:?}");
         let env = crate::recurrence::Env {
             rules: crate::week::WeekRules::default(),
             now: self.now_local,
@@ -1758,15 +1759,44 @@ impl State<'_> {
                 .list(year.unwrap_or(self.now_local[0]))
                 .unwrap_or_default();
             // A holiday that the year does not have, such as a day of another year, is not found.
-            let Some(day) = list
+            if let Some(day) = list
                 .iter()
                 .find(|d| d.labels.iter().any(|l| l.trim() == name))
-            else {
-                continue;
-            };
-            return Ok(Some(Part::Date(day.date, false)));
+            {
+                return Ok(Some(Part::Date(day.date, false)));
+            }
+            // A written rule such as `last Monday in May` has its own date in each year.
+            let wanted = year.unwrap_or(self.now_local[0]);
+            if let Some(date) = self.written_rule_day(name, wanted) {
+                return Ok(Some(Part::Date(date, false)));
+            }
         }
         Ok(None)
+    }
+
+    /// The day of the year `year` of a holiday that a written date without a year defines and
+    /// whose month and day change from year to year (`4th Thursday in November`).
+    fn written_rule_day(&self, name: &str, year: i64) -> Option<[i64; 3]> {
+        let at = |definition: &str, y: i64| {
+            parse_date_text_with(definition, [y, 1, 1], self.ctx, self.words, true)
+                .ok()
+                .map(|found| found.date)
+        };
+        for (definition, label) in self.ctx.holidays() {
+            let definition = definition.trim();
+            if label.trim() != name || definition.contains('*') {
+                continue;
+            }
+            let (first, second) = (at(definition, 2000)?, at(definition, 2004)?);
+            let year_free = first[0] == 2000 && second[0] == 2004;
+            if year_free && (first[1], first[2]) != (second[1], second[2]) {
+                let day = at(definition, year)?;
+                if day[0] == year {
+                    return Some(day);
+                }
+            }
+        }
+        None
     }
 
     fn duration(&self, low: &[&str]) -> Result<Part> {
