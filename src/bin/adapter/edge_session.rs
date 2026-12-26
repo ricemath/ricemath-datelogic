@@ -303,9 +303,11 @@ impl State {
         };
         let instant = |v: &DateValue| Instant::from_epoch_seconds(v.epoch_seconds());
         let (mut from, mut to) = (instant(a)?, instant(b)?);
-        if a.zone() == b.zone() && mode != CalcMode::Exact {
+        if mode != CalcMode::Exact {
+            // Both ends are read on the clock of the first zone; two readings of one repeated
+            // hour then have no difference on that clock.
             from = wall_of(a.zone(), from)?;
-            to = wall_of(b.zone(), to)?;
+            to = wall_of(a.zone(), to)?;
         }
         let schedule = Schedule::standard_week();
         let found = difference(from, to, mode, &schedule, 0)?;
