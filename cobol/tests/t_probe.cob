@@ -17,5 +17,6 @@
            CALL "rm_datelogic_calendar_days_in_month" USING
                BY VALUE 2040 BY VALUE 13 BY REFERENCE RM-RESULT
                BY REFERENCE WS-DET RETURNING RM-STATUS
-           DISPLAY RM-STATUS " " WS-DET-KIND " " WS-DET-ARG " " WS-DET-REASON
+           DISPLAY RM-STATUS " " WS-DET-KIND " " WS-DET-ARG
+               " " WS-DET-REASON
            STOP RUN.
