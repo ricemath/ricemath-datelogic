@@ -25,6 +25,7 @@ fi
 declare -A undecided=(
   [DL-19]='test_arithmetic.py::test_convert_every_field_of_text_to_kind[estimated-1:2:3:4:5:6:7 business-1:2:3:4:5:6:6-business]'
   [DL-39]='test_scripted_cases.py::test_scrari007_business_month_and_week_found_after_several_steps'
+  [DL-63]='test_reading_more.py::test_dg2par004_reading_20410101_0400_est'
 )
 
 log="$(mktemp)"
