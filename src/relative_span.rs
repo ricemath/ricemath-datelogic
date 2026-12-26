@@ -142,7 +142,7 @@ pub(crate) fn read_span(words: &[&str]) -> Option<Span> {
         items.remove(0);
     }
     let mut direction = 0;
-    let mut set = |d: i64, current: &mut i64| {
+    let set = |d: i64, current: &mut i64| {
         if *current != 0 {
             return false;
         }
