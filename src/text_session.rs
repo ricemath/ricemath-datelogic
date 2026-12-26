@@ -331,7 +331,7 @@ impl TextSession {
             (words.to_english(text, false).ok()?, words)
         };
         let value = Interval::parse_words(&english, &parse, &self.schedule(), &table).ok()?;
-        Some((value.field_text(), value.kind().name()))
+        Some((value.field_text(), value.mode().name()))
     }
 
     /// Write a duration with each pattern; empty texts when the duration is not valid.
