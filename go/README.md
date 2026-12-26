@@ -5,16 +5,20 @@ Pure Go port of the Rust crate `ricemath-datelogic`. Module
 Settings use functional options (`NewSettings(WithLanguage(...), WithNow(...))`). The present time
 is an argument; without `WithNow` the system clock is used.
 
-## Ported modules
+## Modules that are there
 
-- `encoding` (all functions), `compare::compare_fields`, `calendar` (all functions), `week` and `edge_calendar` (all functions), `compare::compare_fields`, `error::Error::from_code`, the instant type, settings, zone names and language tables.
+- `encoding`, `calendar`, `week`, `edge_calendar` and `error` (all functions).
+- Finished functions of `compare` (`compare_fields`), `arithmetic` (`CalcMode::from_name`) and
+  `settings` (the instant type, settings options, zone names and language tables).
 
-## Not ported
+## Modules that are open
 
-The rest of the functions of `docs/language-surface.md` are not ported in this change. They have no
-reason that allows leaving them out, so `TestLanguageSurfaceCoverage` fails and lists their count
-until each module is ported or a line of the form "- `rust::path` — reason" is added here.
-Open modules (encoding done): arithmetic (only `CalcMode::from_name` is done), business, business_arith, compare, date_set, and the modules that follow
-them in the page.
+`arithmetic` (rest), `business`, `business_arith`, `compare` (rest), `config`, `date_set`, `events`,
+`format`, `interval`, `language`, `lifecycle`, `navigation`, `offset_text`, `one_call`, `parse`,
+`parse_text`, `partial`, `pattern`, `recurrence`, `serialized`, `settings` (rest), `supplied`,
+`text_session`, `value`, `working` and `zone_events`. The rows DATELOGIC-GO-PORT-R01 to R10 port them.
+`openModules` in `coverage_test.go` has the same list.
+
+## Reasons
 
 - `week::WeekRules::new` — the Go constructor is `NewWeekRules`; Go names a constructor with the prefix New
