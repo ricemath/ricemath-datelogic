@@ -455,10 +455,8 @@ impl TextSession {
             .collect();
         let own = words_of(&self.config);
         let (text, words) = if own.extra.vocab.is_none() {
-            (
-                own.to_english_phrase(&joined.join(" ")),
-                WordTable::english(),
-            )
+            // The word table of the language reads its own durations.
+            (joined.join(" "), own.clone())
         } else {
             phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?
         };
