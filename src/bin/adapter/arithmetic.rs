@@ -962,6 +962,33 @@ impl Session {
         self.store_interval(name, slot)
     }
 
+    /// A wall-clock difference that does not lead back to the second date, because the zone
+    /// skipped a reading between them, is counted again with the clock change taken out of the
+    /// second date. A result that does lead back is kept.
+    fn mend_over_change(
+        &self,
+        zone: &str,
+        dates: (Instant, Instant),
+        walls: (Instant, Instant),
+        mode: CalcMode,
+        value: Interval,
+    ) -> Result<Interval, Error> {
+        let leads_back = |i: &Interval| {
+            add_interval_in_zone_preferring(zone, dates.0, i, false, false) == Ok(dates.1)
+        };
+        if value.mode() != ricemath_datelogic::interval::Mode::Standard || leads_back(&value) {
+            return Ok(value);
+        }
+        let offset = |at: Instant| {
+            ricemath_datelogic::zone::period::period_at_utc(zone, at.epoch_seconds())
+                .map(|p| p.map_or(0, |p| i64::from(p.utoff)))
+        };
+        let change = offset(dates.1)? - offset(dates.0)?;
+        let moved = Instant::from_epoch_seconds(walls.1.epoch_seconds() - change)?;
+        let mended = difference(walls.0, moved, mode, &self.schedule, self.day_start)?;
+        Ok(if leads_back(&mended) { mended } else { value })
+    }
+
     /// The interval from one date to another. The options are an optional direction (0 add, 1
     /// subtract, 2 inverse) and an optional mode name; the inverse needs a mode.
     fn date_difference(
@@ -1002,7 +1029,10 @@ impl Session {
         } else {
             (wall_of(zones.0, from)?, wall_of(zones.0, to)?)
         };
-        let value = difference(from, to, mode, &self.schedule, self.day_start)?;
+        let mut value = difference(from, to, mode, &self.schedule, self.day_start)?;
+        if direction == 0 && mode != CalcMode::Exact && zones.0 == zones.1 {
+            value = self.mend_over_change(zones.0, (a, b), (from, to), mode, value)?;
+        }
         if direction == 1 {
             let mut fields = value.fields();
             for f in &mut fields {
