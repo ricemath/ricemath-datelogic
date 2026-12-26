@@ -28,11 +28,21 @@ pub const MAX_EPOCH_SECONDS: i64 = 253_402_300_799;
 
 /// Whether `year` is a leap year in the proleptic Gregorian calendar. Year 0 and negative
 /// years follow the same rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#is_leap_year` (definition).
+/// - Sources: none needed; see the method section.
 pub fn is_leap_year(year: i64) -> bool {
     year.rem_euclid(4) == 0 && (year.rem_euclid(100) != 0 || year.rem_euclid(400) == 0)
 }
 
 /// Number of days in `year`: 365 or 366.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#days_in_year` (definition).
+/// - Sources: none needed; see the method section.
 pub fn days_in_year(year: i64) -> u32 {
     if is_leap_year(year) { 366 } else { 365 }
 }
@@ -41,6 +51,11 @@ pub fn days_in_year(year: i64) -> u32 {
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] when the month is not 1 to 12.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#days_in_month` (definition).
+/// - Sources: none needed; see the method section.
 pub fn days_in_month(year: i64, month: i64) -> Result<u32> {
     match month {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => Ok(31),
@@ -51,6 +66,11 @@ pub fn days_in_month(year: i64, month: i64) -> Result<u32> {
 }
 
 /// The lengths of the twelve months of `year`, January first.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#days_in_all_months` (definition).
+/// - Sources: none needed; see the method section.
 pub fn days_in_all_months(year: i64) -> [u32; 12] {
     let mut lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     if is_leap_year(year) {
@@ -64,6 +84,11 @@ pub fn days_in_all_months(year: i64) -> [u32; 12] {
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] when `two_digits` is not 0 to 99.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#expand_short_year` (definition).
+/// - Sources: none needed; see the method section.
 pub fn expand_short_year(two_digits: i64, current_year: i64) -> Result<i64> {
     if !(0..=99).contains(&two_digits) || current_year.unsigned_abs() > YEAR_LIMIT as u64 {
         return Err(Error::SetInvalidArguments);
@@ -87,6 +112,12 @@ fn check_date(year: i64, month: i64, day: i64) -> Result<()> {
 ///
 /// # Errors
 /// [`Error::SetInvalidDate`] for a date that does not exist.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#day_number` (derived).
+/// - Source: Hinnant, Howard (2013), chrono-Compatible Low-Level Date Algorithms (days_from_civil and civil_from_days); see-also; locator missing; not read.
+/// - Note: The era method is also published in Hinnant's description; that page was not read for this entry, so the derivation in the method section stands alone.
 pub fn day_number(year: i64, month: i64, day: i64) -> Result<i64> {
     check_date(year, month, day)?;
     let y = if month <= 2 { year - 1 } else { year };
@@ -103,6 +134,12 @@ pub fn day_number(year: i64, month: i64, day: i64) -> Result<i64> {
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] when the day number is outside the range of the arithmetic.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#date_of_day_number` (algorithm).
+/// - Source: Hinnant, Howard (2013), chrono-Compatible Low-Level Date Algorithms (days_from_civil and civil_from_days); see-also; locator missing; not read.
+/// - Gap: inverse of day_number; the derivation of the leap-day inversion is not written yet
 pub fn date_of_day_number(number: i64) -> Result<(i64, i64, i64)> {
     if number.unsigned_abs() > (YEAR_LIMIT * 366) as u64 {
         return Err(Error::SetInvalidArguments);
@@ -133,6 +170,12 @@ pub fn date_of_day_number(number: i64) -> Result<(i64, i64, i64)> {
 ///
 /// # Errors
 /// [`Error::SetInvalidDate`] for a date that does not exist.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#weekday` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: the shift for years before 1 is set by the scenarios and is not derived
 pub fn weekday(year: i64, month: i64, day: i64) -> Result<u32> {
     let number = day_number(year, month, day)?;
     let shift = if year < 1 {
@@ -153,6 +196,11 @@ pub fn weekday(year: i64, month: i64, day: i64) -> Result<u32> {
 /// # Errors
 /// [`Error::SetInvalidDate`] for a date or a year that is not supported, and
 /// [`Error::SetInvalidTimeArgument`] for a time that does not exist.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#epoch_seconds` (derived).
+/// - Sources: none needed; see the method section.
 pub fn epoch_seconds(
     year: i64,
     month: i64,
@@ -182,6 +230,11 @@ pub fn epoch_seconds(
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] when the instant is before year 1 or after year 9999.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#civil_from_epoch` (derived).
+/// - Sources: none needed; see the method section.
 pub fn civil_from_epoch(seconds: i64) -> Result<[i64; 6]> {
     if !(MIN_EPOCH_SECONDS..=MAX_EPOCH_SECONDS).contains(&seconds) {
         return Err(Error::SetInvalidArguments);
@@ -194,6 +247,11 @@ pub fn civil_from_epoch(seconds: i64) -> Result<[i64; 6]> {
 
 /// Whether the fields are a valid civil date and time of the supported years 1 to 9999. Hour 24
 /// is valid with minute and second 0. No time zone is used.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#is_valid_date_time` (definition).
+/// - Sources: none needed; see the method section.
 pub fn is_valid_date_time(
     year: i64,
     month: i64,
@@ -208,6 +266,11 @@ pub fn is_valid_date_time(
 }
 
 /// Whether the fields are a valid time of day. `24:00:00` is valid.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#is_valid_clock` (definition).
+/// - Sources: none needed; see the method section.
 pub fn is_valid_clock(hour: i64, minute: i64, second: i64) -> bool {
     ((0..24).contains(&hour) && (0..60).contains(&minute) && (0..60).contains(&second))
         || (hour == 24 && minute == 0 && second == 0)
@@ -217,6 +280,11 @@ pub fn is_valid_clock(hour: i64, minute: i64, second: i64) -> bool {
 ///
 /// # Errors
 /// [`Error::SetInvalidDate`] for a date that does not exist.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#day_of_year` (derived).
+/// - Sources: none needed; see the method section.
 pub fn day_of_year(year: i64, month: i64, day: i64) -> Result<u32> {
     let number = day_number(year, month, day)? - day_number(year, 1, 1)? + 1;
     u32::try_from(number).map_err(|_| Error::SetInvalidDate)
@@ -227,6 +295,11 @@ pub fn day_of_year(year: i64, month: i64, day: i64) -> Result<u32> {
 /// # Errors
 /// [`Error::SetInvalidArguments`] when the ordinal is less than 1 or more than the days of the
 /// year, or the year is out of range.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#date_of_ordinal` (derived).
+/// - Sources: none needed; see the method section.
 pub fn date_of_ordinal(year: i64, ordinal: i64) -> Result<(i64, i64)> {
     if year.unsigned_abs() > YEAR_LIMIT as u64
         || ordinal < 1
@@ -251,6 +324,11 @@ pub fn date_of_ordinal(year: i64, ordinal: i64) -> Result<(i64, i64)> {
 /// # Errors
 /// [`Error::SetInvalidArguments`] for `n` 0, a weekday outside 1 to 7, a month outside 1 to 12
 /// or a year outside 1 to 9999.
+///
+/// # References
+///
+/// - Method: `docs/methods/calendar.md#nth_weekday` (derived).
+/// - Sources: none needed; see the method section.
 pub fn nth_weekday(
     year: i64,
     n: i64,

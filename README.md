@@ -63,3 +63,7 @@ The examples fail until the functions are available.
 
 You can use this library under the MIT licence ([LICENSE-MIT](LICENSE-MIT)) or the Apache License 2.0
 ([LICENSE-APACHE](LICENSE-APACHE)). You choose.
+
+<!-- bibliography:start -->
+Sources and methods: 62 of 309 public functions are complete in the register; 247 are in the gap list. See [docs/pages/bibliography.md](docs/pages/bibliography.md).
+<!-- bibliography:end -->
