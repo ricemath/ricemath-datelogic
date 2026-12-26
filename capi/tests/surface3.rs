@@ -697,23 +697,24 @@ fn interval_functions_equal_rust() {
             rm_datelogic_working_nearest(null(), &sat, 1, &mut w, &mut d),
             1
         );
+        let mon = dt(2024, 3, 4, 9, 0, 0);
         let bd = diff([0, 0, 0, 2, 0, 0, 0]);
         assert_eq!(
             rm_datelogic_business_arith_add_business_in(
-                h, &sat, &bd, 1, 0, 32400, ds, wd, &mut w, &mut d
+                h, &mon, &bd, 1, 0, 32400, ds, wd, &mut w, &mut d
             ),
             0
         );
         assert_eq!(
             rm_datelogic_business_arith_invert_business_in(
-                h, &sat, &bd, 1, 32400, ds, wd, &mut w, &mut d
+                h, &mon, &bd, 1, 32400, ds, wd, &mut w, &mut d
             ),
             0
         );
         assert_eq!(
             rm_datelogic_business_arith_add_business_in(
                 null(),
-                &sat,
+                &mon,
                 &bd,
                 1,
                 0,
@@ -728,7 +729,7 @@ fn interval_functions_equal_rust() {
         assert_eq!(
             rm_datelogic_business_arith_invert_business_in(
                 h,
-                &sat,
+                &mon,
                 &bd,
                 1,
                 32400,
