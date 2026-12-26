@@ -116,6 +116,7 @@ pub(super) fn table() -> WordTable {
             words: WORDS,
             date_words: DATE_WORDS,
             hour_word: "uhr",
+            refuse_english_ampm: true,
             ..Extra::default()
         },
     }
