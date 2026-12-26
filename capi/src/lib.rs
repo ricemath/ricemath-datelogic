@@ -23,8 +23,14 @@ use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+mod dates;
 mod handles;
+mod parsing;
+mod surface;
+pub use dates::*;
 pub use handles::*;
+pub use parsing::*;
+pub use surface::*;
 
 /// The call worked.
 pub const RM_DATELOGIC_OK: i32 = 0;

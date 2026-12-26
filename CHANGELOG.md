@@ -10,6 +10,7 @@ API.
 ### Changed
 
 - Settings edge cases: `now ZONE` shows the zone of the text, `FixedClock` accepts 24:00:00, `T05.5` follows the period time separator, and working hours replace the 24-hour day.
+- Written and ISO date edge cases: `2040w093` and `W09` are read, a week form without a year can pass the end of the year, `52nd Friday in 2041` and `last Monday March 2041` are read, `Sunday week 22` and `Sunday 22nd week in 2041` are read, a weekday name alone is the last such day, a weekday beside an ISO date and clock or in parentheses is refused, and a multibyte dash no longer panics.
 - Zones (DL-59): a rule change on the first instant of a zone line counts as made; zone names rank zones that use an offset or label today first, and `std` or `dst` only orders; an offset with a label that contradicts it is rejected; two readings of a repeated hour compare equal on the clock of the first zone.
 - Mixed scripts: `next week Sunday` gives a date, `-9-W02-3` is rejected, and `following` and `preceding` after an empty listing and a second listing after new modifiers give correct results.
 - Language phrases: `avui` is the start of the day, `sidste mandag`, `siste mandag` and `lundi dernier` are the weekday before today, and Russian `3 дня позже` keeps the time of day.

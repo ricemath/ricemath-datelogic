@@ -5,7 +5,8 @@
 //! an abbreviation) and a clock chunk are taken out, then the rest is read as one date
 //! expression. The civil calendar functions are the known proleptic Gregorian algorithms.
 //!
-//! Decisions where the scenarios are silent: a weekday name alone is that day in the current week; a number alone that is no ISO date is a count of seconds after the clock; `now` and
+//! Decisions where the scenarios are silent: a weekday name alone, with or without `on`, is that
+//! day of the current week; a number alone that is no ISO date is a count of seconds after the clock; `now` and
 //! `epoch N` are instants that ignore a zone suffix; every other form reads its wall time in the
 //! zone of the suffix, or in the local zone; a repeated local time is read as daylight time first;
 //! a text that no form reads is [`Error::ParseUnrecognized`].
@@ -152,6 +153,17 @@ fn is_iso_calendar_date(text: &str) -> bool {
     matches!(parts.as_slice(), [y, m, d] if digits(y) && y.len() == 4 && digits(m) && m.len() == 2 && digits(d) && d.len() == 2)
 }
 
+/// True for `YYYY-MM`, `YYYY-Www` and `YYYYWww`: a date that has no day cannot take a time.
+fn is_partial_iso_head(head: &str) -> bool {
+    let b = head.as_bytes();
+    let year = b.len() >= 4 && b[..4].iter().all(u8::is_ascii_digit);
+    let rest = head.get(4..).unwrap_or("");
+    let rest = rest.strip_prefix('-').unwrap_or(rest);
+    year && (matches!(rest.len(), 2) && digits(rest)
+        || rest.len() == 3 && rest.starts_with(['W', 'w']) && digits(&rest[1..]))
+        && head.len() <= 8
+}
+
 fn normalize(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
@@ -167,14 +179,41 @@ fn normalize(text: &str) -> String {
     out
 }
 
-/// Reads `H`, `HH`, `HH:MM`, `HH:MM:SS` (a fraction of the last field is dropped), and the
-/// compact `HHMM` and `HHMMSS`. With `period` a period can separate the fields.
+/// Applies the fraction of the last clock field. The fraction is cut, not rounded, and a
+/// fraction of the seconds is dropped. `unit` is the length of the last field in seconds.
+/// A clock of hour 24 with a fraction is refused.
+fn with_fraction(t: (i64, i64, i64), frac: &str, unit: i64) -> Option<(i64, i64, i64)> {
+    if frac.is_empty() {
+        return Some(t);
+    }
+    if !digits(frac) || t.0 >= 24 {
+        return None;
+    }
+    if unit == 1 {
+        return Some(t);
+    }
+    let cut = frac.get(..frac.len().min(9)).unwrap_or("");
+    let scale = 10_i64.pow(u32::try_from(cut.len()).ok()?);
+    let extra = number(cut) * unit / scale;
+    Some(if unit == 3600 {
+        (t.0, extra / 60, extra % 60)
+    } else {
+        (t.0, t.1, extra)
+    })
+}
+
+/// Reads `H`, `HH`, `HH:MM`, `HH:MM:SS`, and the compact `HHMM` and `HHMMSS`. A fraction
+/// (a period or a comma, already a period here) belongs to the last field; it is cut, not
+/// rounded. With `period` a period can separate the fields.
 fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
     let main = s.split('.').next().unwrap_or("");
     let has_fraction = s.contains('.');
+    if s.matches('.').count() > 1 && (s.contains(':') || !period) {
+        return None;
+    }
+    let frac = s.split_once('.').map_or("", |(_, f)| f);
     if s.contains(':') {
-        let body = if has_fraction { main } else { s };
-        let parts: Vec<&str> = body.split(':').collect();
+        let parts: Vec<&str> = main.split(':').collect();
         if !(2..=3).contains(&parts.len()) {
             return None;
         }
@@ -201,7 +240,9 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
             return None;
         }
         let p: Vec<i64> = parts.iter().map(|p| number(p)).collect();
-        return Some((p[0], p[1], p.get(2).copied().unwrap_or(0)));
+        let t = (p[0], p[1], p.get(2).copied().unwrap_or(0));
+        let unit = if parts.len() == 2 { 60 } else { 1 };
+        return with_fraction(t, frac, unit);
     }
     if period && s.contains('.') {
         // Decision: with a period between hours and minutes, `hh.mm`, `hh.mm.ss` and
@@ -244,13 +285,16 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
         return None;
     }
     if digits(main) && matches!(main.len(), 2 | 4 | 6) {
-        let fraction_ok =
-            !has_fraction || (main.len() == 6 && s.split('.').nth(1).is_some_and(digits));
-        if !fraction_ok || s.matches('.').count() > 1 {
+        if has_fraction && main.len() == 2 && !digits(frac) {
             return None;
         }
         let p = |a: usize, b: usize| main.get(a..b).map_or(0, number);
-        return Some((p(0, 2), p(2, 4), p(4, 6)));
+        let unit = match main.len() {
+            2 => 3600,
+            4 => 60,
+            _ => 1,
+        };
+        return with_fraction((p(0, 2), p(2, 4), p(4, 6)), frac, unit);
     }
     None
 }
@@ -258,7 +302,7 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
 /// A decimal number of hours (`16.05`) as hours, minutes and seconds.
 fn decimal_hours(s: &str) -> Option<(i64, i64, i64)> {
     let (h, f) = s.split_once('.')?;
-    if !(digits(h) && h.len() <= 2 && digits(f) && f.len() <= 6) {
+    if !(digits(h) && h.len() <= 2 && digits(f) && f.len() <= 3) {
         return None;
     }
     let scale = 10_i64.pow(u32::try_from(f.len()).ok()?);
@@ -311,7 +355,101 @@ fn ordinal_suffix(w: &str) -> Option<i64> {
     let lower = w.to_lowercase();
     let at = lower.find(|c: char| !c.is_ascii_digit())?;
     let (n, suffix) = lower.split_at(at);
-    (at > 0 && at <= 2 && matches!(suffix, "st" | "nd" | "rd" | "th")).then(|| number(n))
+    let value = number(n);
+    // English: 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th, 21st.
+    let right = match (value % 10, value % 100) {
+        (_, 11..=13) => "th",
+        (1, _) => "st",
+        (2, _) => "nd",
+        (3, _) => "rd",
+        _ => "th",
+    };
+    (at > 0 && at <= 2 && suffix == right).then_some(value)
+}
+
+/// English ordinal words of the days 1 to 31 (`ninth`, `twenty-first`), in lower case.
+fn day_ordinal_word(w: &str) -> Option<i64> {
+    const UNITS: [&str; 19] = [
+        "first",
+        "second",
+        "third",
+        "fourth",
+        "fifth",
+        "sixth",
+        "seventh",
+        "eighth",
+        "ninth",
+        "tenth",
+        "eleventh",
+        "twelfth",
+        "thirteenth",
+        "fourteenth",
+        "fifteenth",
+        "sixteenth",
+        "seventeenth",
+        "eighteenth",
+        "nineteenth",
+    ];
+    let unit = |u: &str| {
+        UNITS
+            .iter()
+            .position(|n| *n == u)
+            .and_then(|i| i64::try_from(i + 1).ok())
+    };
+    match w {
+        "twentieth" => Some(20),
+        "thirtieth" => Some(30),
+        _ => {
+            if let Some(rest) = w.strip_prefix("twenty-") {
+                return unit(rest).filter(|n| *n <= 9).map(|n| n + 20);
+            }
+            if let Some(rest) = w.strip_prefix("thirty-") {
+                return unit(rest).filter(|n| *n == 1).map(|n| n + 30);
+            }
+            unit(w)
+        }
+    }
+}
+
+/// The words of a written date with the English forms of the day made plain: ordinal words and
+/// the word `one` become digits, `of` and `day of` after a day are dropped, and a period
+/// (a comma between digits) becomes a blank.
+fn written_words(original: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (i, w) in original.iter().enumerate() {
+        let lower = w.to_lowercase();
+        let day_before = out.last().is_some_and(|p| digits(p));
+        if matches!(lower.as_str(), "of" | "in") && day_before && i + 1 < original.len() {
+            continue;
+        }
+        if lower == "day"
+            && day_before
+            && original
+                .get(i + 1)
+                .is_some_and(|n| n.eq_ignore_ascii_case("of"))
+        {
+            continue;
+        }
+        if let Some(n) = ordinal_suffix(w)
+            .or_else(|| day_ordinal_word(&lower))
+            .or_else(|| (lower == "one").then_some(1))
+        {
+            out.push(n.to_string());
+        } else if w.contains('.')
+            && w.bytes().any(|b| b.is_ascii_digit())
+            && w.bytes().any(|b| b.is_ascii_alphabetic())
+        {
+            out.push(w.replace('.', " "));
+        } else {
+            out.push(w.clone());
+        }
+    }
+    out
+}
+
+/// The week number of an ordinal word or of an ordinal with a suffix (`22nd`, `twenty-second`).
+fn week_ordinal(w: &str) -> Option<i64> {
+    ordinal_suffix(w).or_else(|| day_ordinal_word(w))
 }
 
 fn ordinal_word(w: &str) -> Option<i64> {
@@ -489,7 +627,7 @@ impl State<'_> {
 
     fn is_word(&self, w: &str) -> bool {
         self.words.month_of(w).is_some()
-            || self.words.weekday_of(w).is_some()
+            || self.weekday_word(w).is_some()
             || matches!(
                 w.to_lowercase().as_str(),
                 "am" | "pm" | "at" | "in" | "ago" | "now" | "from"
@@ -507,10 +645,11 @@ impl State<'_> {
             return Err(Error::ParseUnrecognized);
         }
         // A weekday word in parentheses, as in `(среда)`, is the weekday word.
-        for chunk in &mut chunks {
+        let english_table = self.words == &WordTable::english();
+        for chunk in chunks.iter_mut().filter(|_| !english_table) {
             let inner = chunk.strip_prefix('(').and_then(|c| c.strip_suffix(')'));
             if let Some(word) = inner {
-                if self.words.weekday_of(word).is_some() {
+                if self.weekday_word(word).is_some() {
                     *chunk = word.to_owned();
                 }
             }
@@ -549,8 +688,7 @@ impl State<'_> {
             }
             if let Some(word) = chunk.strip_suffix('.') {
                 if word.chars().all(char::is_alphabetic)
-                    && (self.words.month_of(word).is_some()
-                        || self.words.weekday_of(word).is_some())
+                    && (self.words.month_of(word).is_some() || self.weekday_word(word).is_some())
                 {
                     *chunk = word.to_owned();
                 } else if self.words.extra.ordinal_dot
@@ -571,6 +709,17 @@ impl State<'_> {
             self.drop_offset_abbreviation(&mut chunks, *o)?;
         }
         let before_time = chunks.join(" ");
+        // A weekday word beside an ISO date with a clock (`...T13:14:15 Monday`) is refused.
+        if chunks.len() > 1
+            && chunks.iter().any(|c| {
+                let b = c.as_bytes();
+                b.windows(3)
+                    .any(|w| w[0].is_ascii_digit() && w[1] == b'T' && w[2].is_ascii_digit())
+            })
+            && chunks.iter().any(|c| self.weekday_word(c).is_some())
+        {
+            return Err(Error::ParseWeekdayNotAllowed);
+        }
         let (rest, time) = self.extract_time(chunks)?;
         let part = self.date_part(&rest)?;
         let iso = matches!(part, Part::Iso(_));
@@ -584,6 +733,23 @@ impl State<'_> {
             (None, iso) => [!iso; 3],
         };
         self.compose(part, time, &zone, [month, day, hour, minute, second])
+    }
+
+    /// The weekday number of a word. English also takes the forms `Tues`, `Thur`, `Thurs` and
+    /// the letters `M` and `W` (the letters of the CLDR narrow names that no other day has).
+    fn weekday_word(&self, w: &str) -> Option<i64> {
+        self.words.weekday_of(w).or_else(|| {
+            if self.words != &WordTable::english() {
+                return None;
+            }
+            match w.to_lowercase().as_str() {
+                "m" => Some(1),
+                "tues" => Some(2),
+                "w" => Some(3),
+                "thur" | "thurs" => Some(4),
+                _ => None,
+            }
+        })
     }
 
     /// An abbreviation next to an offset (`-0400 EST`) must be one that some zone shows with that
@@ -647,7 +813,11 @@ impl State<'_> {
                 }
                 continue;
             }
-            if chunk.contains(':') || chunk.contains('T') {
+            let dash_clock = chunk.len() > 11
+                && chunk.get(..10).is_some_and(is_iso_calendar_date)
+                && chunk.as_bytes()[10] == b'-'
+                && chunk.get(11..).is_some_and(|t| t.matches(':').count() == 2);
+            if (chunk.contains(':') || chunk.contains('T')) && !dash_clock {
                 if let Some(at) = chunk.rfind(['+', '-']) {
                     let (head, tail) = chunk.split_at(at);
                     if at > 0 && head.ends_with(|c: char| c.is_ascii_digit()) && signed(tail) {
@@ -753,8 +923,15 @@ impl State<'_> {
         }
         let chunks = joined;
         let mut list: Vec<Tok> = Vec::new();
+        let mut previous = String::new();
         for chunk in chunks {
-            let (date, time) = self.split_compound(&chunk);
+            // The count after `epoch` is a number, not a compact date and time.
+            let (date, time) = if previous.eq_ignore_ascii_case("epoch") {
+                (chunk.clone(), None)
+            } else {
+                self.split_compound(&chunk)
+            };
+            previous.clone_from(&chunk);
             match time {
                 Some(t) => {
                     list.push(Tok::W(date));
@@ -820,10 +997,21 @@ impl State<'_> {
                     {
                         // `2040-02-29 16`: a bare hour after a full ISO calendar date.
                         time = Some(valid_time((number(w), 0, 0))?);
+                    } else if list.len() == 1
+                        && w.len() == 5
+                        && w.starts_with('-')
+                        && digits(&w[1..])
+                        && parse_iso_date(w, self.today(), self.ctx.short_year_rule()).is_err()
+                    {
+                        // `-MMSS`: the hour stays the hour of the clock.
+                        let t = (self.now_local[3], number(&w[1..3]), number(&w[3..5]));
+                        time = Some(valid_time(t)?);
                     } else if digits(w)
                         && w.len() == 6
-                        && list.len() == 1
+                        && (list.len() == 1
+                            || out.last().is_some_and(|d| digits(d) && d.len() == 8))
                         && (self.opts.iso
+                            || list.len() > 1
                             || parse_iso_date(w, self.today(), self.ctx.short_year_rule()).is_err())
                     {
                         if let Some(t) = clock_of(w, false).filter(|t| valid_time(*t).is_ok()) {
@@ -853,17 +1041,34 @@ impl State<'_> {
     /// Splits `DATE T TIME`, a compact `YYYYMMDDHHMMSS` and a log-format `DATE:TIME`.
     fn split_compound(&self, chunk: &str) -> (String, Option<(i64, i64, i64)>) {
         let bytes = chunk.as_bytes();
-        if let Some(at) = chunk.find('T') {
-            if at > 0
+        if let Some(at) = chunk.find(['T', 't']) {
+            let head = &chunk[..at];
+            let head_ok = !is_partial_iso_head(head);
+            // The hour after the letter has two digits.
+            let two = bytes.get(at + 2).is_some_and(u8::is_ascii_digit);
+            if head_ok
+                && at > 0
                 && bytes[at - 1].is_ascii_digit()
                 && bytes.get(at + 1).is_some_and(u8::is_ascii_digit)
+                && two
             {
                 if let Some(t) = clock_of(&chunk[at + 1..], self.period_sep) {
                     return (chunk[..at].to_owned(), Some(t));
                 }
             }
         }
-        if digits(chunk) && chunk.len() == 14 {
+        if chunk.len() > 11
+            && chunk.get(..10).is_some_and(is_iso_calendar_date)
+            && chunk.as_bytes()[10] == b'-'
+        {
+            let tail = &chunk[11..];
+            if tail.matches(':').count() == 2 {
+                if let Some(t) = clock_of(tail, false) {
+                    return (chunk[..10].to_owned(), Some(t));
+                }
+            }
+        }
+        if chunk.is_ascii() && digits(chunk) && matches!(chunk.len(), 10 | 12 | 14) {
             return (chunk[..8].to_owned(), clock_of(&chunk[8..], false));
         }
         if chunk.len() == 16
@@ -938,25 +1143,37 @@ impl State<'_> {
         let today = self.today();
         let year = today[0];
         // `last day of Month Year`, `Nth Weekday in|of Month Year`.
-        let ordinal_form = ordinal_word(&lower[0]).is_some() || lower[0] == "last";
+        let nth = ordinal_word(&lower[0])
+            .or_else(|| ordinal_suffix(&lower[0]))
+            .or_else(|| day_ordinal_word(&lower[0]));
+        let ordinal_form = nth.is_some() || lower[0] == "last";
         if ordinal_form && lower.len() >= 3 {
             let first =
                 lower[0] == "last" && lower[1] == "day" || lower[0] == "first" && lower[1] == "day";
-            let weekday = self.words.weekday_of(&lower[1]);
-            if (first || weekday.is_some()) && matches!(lower[2].as_str(), "of" | "in") {
+            let weekday = self.weekday_word(&lower[1]);
+            // `last Monday March 2041` has no joining word; no other count can drop it.
+            let joined = matches!(lower[2].as_str(), "of" | "in");
+            let bare_last = lower[0] == "last" && weekday.is_some() && !joined;
+            if (first || weekday.is_some()) && (joined || bare_last) {
                 if self.opts.other {
                     return Err(Error::ParseUnrecognized);
                 }
+                let tail = if joined { &lower[3..] } else { &lower[2..] };
                 let (mut month, mut y) = (None, year);
-                match &lower[3..] {
+                let short = self.ctx.short_year_rule();
+                match tail {
                     [a] => match self.words.month_of(a) {
                         Some(m) => month = Some(m),
                         None if digits(a) && a.len() == 4 => y = number(a),
                         None => return Err(Error::ParseUnrecognized),
                     },
-                    [a, b] if digits(b) && b.len() == 4 => {
+                    [a, b] if digits(b) && matches!(b.len(), 2 | 4) => {
                         month = Some(self.words.month_of(a).ok_or(Error::ParseUnrecognized)?);
-                        y = number(b);
+                        y = if b.len() == 4 {
+                            number(b)
+                        } else {
+                            crate::parse::short_year(number(b), short, year)
+                        };
                     }
                     _ => return Err(Error::ParseUnrecognized),
                 }
@@ -965,7 +1182,7 @@ impl State<'_> {
                 }
                 let last = lower[0] == "last";
                 if let Some(wd) = weekday {
-                    let n = ordinal_word(&lower[0]).unwrap_or(0);
+                    let n = nth.unwrap_or(0);
                     return Ok(Part::Date(self.nth_weekday(y, month, wd, n, last)?, false));
                 }
                 let m = month.ok_or(Error::ParseUnrecognized)?;
@@ -981,7 +1198,7 @@ impl State<'_> {
         let weekdays: Vec<(usize, i64)> = lower
             .iter()
             .enumerate()
-            .filter_map(|(i, w)| self.words.weekday_of(w).map(|d| (i, d)))
+            .filter_map(|(i, w)| self.weekday_word(w).map(|d| (i, d)))
             .collect();
         if weekdays.len() > 1 {
             return Err(Error::ParseUnrecognized);
@@ -1005,16 +1222,16 @@ impl State<'_> {
         let low_ref: Vec<&str> = low.iter().map(String::as_str).collect();
         if let Some(wd) = wd {
             match low_ref.as_slice() {
+                ["next"] => {
+                    return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
+                }
                 [] => {
-                    // A weekday name alone is that day in the current week (the week starts
-                    // on the setting `firstweekday`); today stays today.
+                    // A bare weekday, with or without `on`, is that weekday of the current
+                    // week (the week starts on the first weekday of the week rules).
                     let first = i64::from(self.week_rules().first_weekday());
                     let back = (weekday_of(today)? - first).rem_euclid(7);
                     let forward = (wd - first).rem_euclid(7);
                     return Ok(Part::Date(self.shift_days(today, forward - back)?, false));
-                }
-                ["next"] => {
-                    return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
                 ["last"] => return Ok(Part::Date(self.weekday_from(today, wd, false)?, false)),
                 ["week"] => {
@@ -1023,6 +1240,15 @@ impl State<'_> {
                 }
                 ["week", n, y] | ["week", n, "in", y] if digits(n) && digits(y) && y.len() == 4 => {
                     return self.week_date(number(n), number(y), wd);
+                }
+                ["week", n] if digits(n) => return self.week_date(number(n), year, wd),
+                [o, "week", y] | [o, "week", "in", y]
+                    if digits(y) && y.len() == 4 && week_ordinal(o).is_some() =>
+                {
+                    return self.week_date(week_ordinal(o).unwrap_or(0), number(y), wd);
+                }
+                [o, "week"] if week_ordinal(o).is_some() => {
+                    return self.week_date(week_ordinal(o).unwrap_or(0), year, wd);
                 }
                 [o] if ordinal_suffix(o).is_some() => {
                     let n = ordinal_suffix(o).unwrap_or(0);
@@ -1300,6 +1526,10 @@ impl State<'_> {
                     return Err(e);
                 }
             }
+            // Decision: a count of zero seconds, or six digits that are no date, are refused.
+            if number(&original[0]) == 0 || original[0].len() == 6 {
+                return Err(first_error.unwrap_or(Error::ParseUnrecognized));
+            }
             if original[0].len() <= 10 {
                 limit(self.opts.special && false)?;
                 let wall =
@@ -1308,21 +1538,36 @@ impl State<'_> {
             }
             return Err(Error::ParseUnrecognized);
         }
+        // Decision: `H:M:S` that is no clock time (a field with more than two digits, or one
+        // digit) is a length of time after the clock.
+        if original.len() == 1 {
+            let parts: Vec<&str> = original[0].split(':').collect();
+            if parts.len() == 3
+                && parts.iter().all(|p| digits(p) && p.len() <= 6)
+                && parts[0].len() != 4
+            {
+                let secs = number(parts[0]) * 3600 + number(parts[1]) * 60 + number(parts[2]);
+                let wall = epoch_from_fields(&self.now_local).map_err(invalid)? + secs;
+                return Ok(Part::Full(fields_of(wall)));
+            }
+        }
         if !self.opts.common {
             let mut candidates = vec![joined.clone()];
             let swapped: String = joined
                 .chars()
                 .map(|c| if matches!(c, '.' | '-') { '/' } else { c })
                 .collect();
-            candidates.push(swapped);
+            // Decision: two kinds of separator in one date are refused.
+            let mixed = joined.contains('/') && joined.contains(['-', '.']);
+            if !mixed {
+                candidates.push(swapped);
+            }
             if original.iter().all(|w| digits(w)) {
                 candidates.push(original.join("/"));
             }
-            let stripped: Vec<String> = original
-                .iter()
-                .map(|w| ordinal_suffix(w).map_or_else(|| w.clone(), |n| n.to_string()))
-                .collect();
+            let stripped = written_words(original);
             candidates.push(stripped.join(" "));
+            candidates.push(stripped.join(" ").replace(['.', ','], " "));
             for text in candidates {
                 match parse_date_text_with(&text, today, self.ctx, self.words, false) {
                     Ok(found) => return Ok(Part::Date(found.date, found.end_of_day)),
