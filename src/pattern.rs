@@ -48,6 +48,7 @@ pub struct PatternValue {
 }
 
 const MAX_LENGTH: usize = 2000;
+const MAX_TEXT: usize = 100_000;
 const STEP_LIMIT: usize = 400_000;
 
 const YEAR: usize = 0;
@@ -397,6 +398,12 @@ fn check(letters: &[char]) -> Result<(), Error> {
     if has("LU") && !(has("L") && has("U")) {
         return Err(Error::PatternErrorSundayWeekIncomplete);
     }
+    if letters.is_empty() || !has("YymfbhBjdeEHkiIMSpsoGWLU") {
+        return Err(Error::PatternErrorDateIncomplete);
+    }
+    if has("j") && has("mfbhBdeE") {
+        return Err(Error::PatternErrorDayTwice);
+    }
     let month = has("mfbhB");
     let day = has("deE");
     if !has("j") && (month != day) {
@@ -503,14 +510,14 @@ impl Matcher<'_> {
         match letter {
             'Y' | 'G' | 'L' => plain(self.digits(pos, 4, 4), false),
             'y' => plain(self.digits(pos, 2, 2), true),
-            'm' | 'd' | 'H' | 'M' | 'S' | 'W' | 'U' => plain(self.digits(pos, 1, 2), false),
+            'm' | 'd' | 'H' | 'M' | 'S' | 'W' | 'U' => plain(self.digits(pos, 2, 2), false),
             'I' => plain(self.digits(pos, 1, 2), true),
             'f' | 'e' | 'k' => plain(self.digits(padded(pos), 1, 2), false),
             'i' => plain(self.digits(padded(pos), 1, 2), true),
             'j' => plain(self.digits(pos, 3, 3), false),
             'w' => plain(self.digits(pos, 1, 1), false)
                 .into_iter()
-                .filter(|(_, c)| c.n <= 7)
+                .filter(|(_, c)| (1..=7).contains(&c.n))
                 .map(|(end, mut c)| {
                     c.n = 1 << if c.n == 0 { 7 } else { c.n };
                     (end, c)
@@ -518,12 +525,31 @@ impl Matcher<'_> {
                 .collect(),
             'E' => {
                 let mut out = Vec::new();
+                if self.english {
+                    let word: String = self.text[pos..]
+                        .iter()
+                        .take_while(|c| c.is_ascii_alphabetic() || **c == '-')
+                        .collect::<String>()
+                        .to_lowercase();
+                    for cut in (1..=word.len()).rev() {
+                        if let Some(n) = word.get(..cut).and_then(crate::parse_text::day_ordinal_word) {
+                            out.push((pos + cut, cap(letter, n, false)));
+                        }
+                    }
+                }
                 for (end, n) in self.digits(pos, 1, 2) {
                     let tail: String = self.text[end..self.text.len().min(end + 2)]
                         .iter()
                         .collect::<String>()
                         .to_lowercase();
-                    if ["st", "nd", "rd", "th"].contains(&tail.as_str()) {
+                    let right = match (n % 10, n % 100) {
+                        (_, 11..=13) => "th",
+                        (1, _) => "st",
+                        (2, _) => "nd",
+                        (3, _) => "rd",
+                        _ => "th",
+                    };
+                    if tail == right {
                         out.push((end + 2, cap(letter, n, false)));
                     } else if self.text.get(end) == Some(&'.') {
                         out.push((end + 1, cap(letter, n, false)));
@@ -616,6 +642,9 @@ impl Matcher<'_> {
             }
             'z' | 'N' => {
                 let mut out = Vec::new();
+                if letter == 'z' && self.text.get(pos) == Some(&'Z') {
+                    out.push((pos + 1, cap(letter, 0, true)));
+                }
                 for length in [9, 7, 6, 5, 3] {
                     if pos + length <= self.text.len() {
                         let slice: String = self.text[pos..pos + length].iter().collect();
@@ -634,11 +663,23 @@ impl Matcher<'_> {
                 };
                 plain(self.digits(start, 1, 15), letter == 'o')
                     .into_iter()
-                    .map(|(end, mut c)| {
+                    .flat_map(|(end, mut c)| {
                         if negative {
                             c.n = -c.n;
                         }
-                        (end, c)
+                        // A fraction of a second is read and cut off.
+                        let mut fraction = end;
+                        if self.text.get(end) == Some(&'.') {
+                            fraction = end + 1;
+                            while self.text.get(fraction).is_some_and(char::is_ascii_digit) {
+                                fraction += 1;
+                            }
+                        }
+                        if fraction > end + 1 {
+                            vec![(fraction, c.clone()), (end, c)]
+                        } else {
+                            vec![(end, c)]
+                        }
                     })
                     .collect()
             }
@@ -902,6 +943,10 @@ fn evaluate(caps: &Caps, ctx: &Context) -> Result<PatternValue, Error> {
             hour = hour % 12 + 12 * caps[MERIDIEM].n;
         }
     }
+    // Hours of a 24-hour clock past noon cannot be after midday.
+    if !caps[HOUR].flag && caps[MERIDIEM].set && caps[MERIDIEM].n == 1 && hour > 12 {
+        return Err(Error::PatternInvalidDate);
+    }
     let midnight_end = hour == 24 && minute == 0 && second == 0;
     if !(0..=23).contains(&hour) && !midnight_end || minute > 59 || second > 59 {
         return Err(Error::PatternInvalidDate);
@@ -920,6 +965,9 @@ fn zone_offset(zone: &str, utc: i64) -> Result<i64, Error> {
 }
 
 fn week_date(rules: &WeekRules, year: i64, week: i64) -> Result<(i64, i64, i64), Error> {
+    if week < 1 || week > rules.weeks_in_year(year).map_err(invalid_date)? {
+        return Err(Error::PatternInvalidDate);
+    }
     rules.week_start(year, week).map_err(invalid_date)
 }
 
@@ -939,7 +987,7 @@ pub fn parse_with_pattern(
     ctx: &Context,
     words: &WordTable,
 ) -> Result<PatternValue, Failure> {
-    if pattern.chars().count() > MAX_LENGTH || text.chars().count() > MAX_LENGTH {
+    if pattern.chars().count() > MAX_LENGTH || text.chars().count() > MAX_TEXT {
         return Err(Failure::Error(Error::PatternUnrecognized));
     }
     let compiled = compile(pattern, ctx.us_order())?;

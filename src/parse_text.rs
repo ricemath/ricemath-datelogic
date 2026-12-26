@@ -327,7 +327,7 @@ fn ordinal_suffix(w: &str) -> Option<i64> {
 }
 
 /// English ordinal words of the days 1 to 31 (`ninth`, `twenty-first`), in lower case.
-fn day_ordinal_word(w: &str) -> Option<i64> {
+pub(crate) fn day_ordinal_word(w: &str) -> Option<i64> {
     const UNITS: [&str; 19] = [
         "first",
         "second",
