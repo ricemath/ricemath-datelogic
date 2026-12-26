@@ -1128,13 +1128,10 @@ impl Frequency {
                 }
             }
             if before_modifiers {
-                // The limits select whole periods: a period counts when it starts no later
-                // than the upper limit and its first event is not before the lower limit.
+                // The limits bound the events before the modifiers move them.
                 let mut events: Vec<Civil> = events.into_iter().flatten().collect();
                 events.sort_unstable();
-                if base + p * step <= to && events.first().is_some_and(|e| e >= low) {
-                    out.extend(events.iter().filter_map(pass));
-                }
+                out.extend(events.iter().filter(|e| inside(e)).filter_map(pass));
             } else {
                 out.extend(
                     events
