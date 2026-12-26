@@ -2201,9 +2201,7 @@ impl Recurrence {
                 if !before_modifiers {
                     events.retain(|e| *e >= low && *e <= high);
                 }
-                if !modifiers.is_empty() {
-                    events.sort();
-                }
+                events.sort();
                 events
             });
         match &result {
