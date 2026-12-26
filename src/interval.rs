@@ -518,7 +518,11 @@ impl Interval {
                 Self::read_colons(tokens[0], &mut whole, &mut frac)?;
             } else if let Some(n) = read_number(tokens[0]) {
                 // A lone number word counts seconds.
-                whole[6] = if n.sign == Some(true) { -n.whole } else { n.whole };
+                whole[6] = if n.sign == Some(true) {
+                    -n.whole
+                } else {
+                    n.whole
+                };
             }
         } else {
             Self::read_words(&tokens, &mut whole, &mut frac)?;

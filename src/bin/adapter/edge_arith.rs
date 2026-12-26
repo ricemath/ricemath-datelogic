@@ -22,7 +22,12 @@ fn rejected(reason: &str) -> Json {
 }
 
 fn object(members: Vec<(&str, Json)>) -> Json {
-    Json::Object(members.into_iter().map(|(k, v)| (k.to_owned(), v)).collect())
+    Json::Object(
+        members
+            .into_iter()
+            .map(|(k, v)| (k.to_owned(), v))
+            .collect(),
+    )
 }
 
 fn s<'a>(action: &'a Json, name: &str) -> &'a str {
@@ -38,7 +43,10 @@ fn answer(record: Option<Json>, member: &str) -> Json {
         return rejected("range");
     }
     if record.get("ok") == Some(&Json::Bool(false)) || record.get("kind") == Some(&text("none")) {
-        let code = record.get("error").and_then(Json::as_text).unwrap_or("none");
+        let code = record
+            .get("error")
+            .and_then(Json::as_text)
+            .unwrap_or("none");
         return rejected(code);
     }
     match record.get(member) {
@@ -145,7 +153,11 @@ fn act(state: &mut Session, action: &Json) -> Json {
                 _ => 0,
             };
             let (into, other, args) = if s(action, "do") == "move" {
-                (s(action, "into"), s(action, "interval"), vec![Json::Int(how)])
+                (
+                    s(action, "into"),
+                    s(action, "interval"),
+                    vec![Json::Int(how)],
+                )
             } else {
                 let into = match s(action, "into") {
                     "" => "difference-result",

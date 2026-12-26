@@ -31,3 +31,23 @@ fn a_text_that_is_no_interval_gives_a_typed_error_and_no_panic() {
     assert!(read("").is_err());
     assert!(read("- - -").is_err());
 }
+
+#[test]
+fn seven_colon_fields_must_all_be_written() {
+    assert!(read("::::::1").is_err());
+    assert!(read(":::::::").is_err());
+    assert!(read("::1").is_ok());
+    assert!(read("1:2:3:4:5:6:7").is_ok());
+}
+
+#[test]
+fn a_lone_number_word_counts_seconds() {
+    let value = read("one").expect("a valid interval");
+    assert_eq!(value.fields(), [0, 0, 0, 0, 0, 0, 1]);
+}
+
+#[test]
+fn a_sign_shows_when_it_differs_from_the_field_before() {
+    let value = read("1 month -31 days").expect("a valid interval");
+    assert_eq!(value.text(), "0:1:-4:3:0:0:0");
+}

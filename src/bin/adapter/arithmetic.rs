@@ -24,9 +24,9 @@ use ricemath_datelogic::recurrence::Env;
 use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::settings::RepeatRange;
 use ricemath_datelogic::value::Instant;
+use ricemath_datelogic::week::WeekRules;
 use ricemath_datelogic::zone::names::{Arg, Resolution, WELL_KNOWN, ZoneNames};
 use ricemath_datelogic::zone::period::period_at_utc;
-use ricemath_datelogic::week::WeekRules;
 use std::collections::HashMap;
 
 /// The operations of this family.
