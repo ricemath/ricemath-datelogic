@@ -550,6 +550,7 @@ impl WordTable {
             let ordinal_suffix = match self.extra.ordinal {
                 OrdinalStyle::Dot => ".",
                 OrdinalStyle::SwedishColon => ":e",
+                OrdinalStyle::NorwegianWords => ".",
                 _ => "\u{0}",
             };
             if after_every
@@ -565,6 +566,11 @@ impl WordTable {
                     .all(|(k, c)| k == 2 || c.is_ascii_digit())
             {
                 out.push(word.replace('.', ":"));
+            } else if after_clock
+                && (1..=2).contains(&word.len())
+                && word.bytes().all(|b| b.is_ascii_digit())
+            {
+                out.push(format!("{word}:00"));
             } else if original.bytes().any(|b| b.is_ascii_uppercase())
                 && (original.bytes().any(|b| b.is_ascii_digit())
                     || original.bytes().all(|b| b.is_ascii_uppercase()))
