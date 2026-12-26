@@ -9,7 +9,15 @@ fn zero_interval_before_the_star_means_one_step_of_that_unit() {
 
 #[test]
 fn bad_rules_give_a_typed_error_and_no_panic() {
-    for text in ["", "*", "**", "0:0:0:0*12:0", "*10000:1:0:1:0:0:0", "1*13:0:1:0:0:0", "a*b:c"] {
+    for text in [
+        "",
+        "*",
+        "**",
+        "0:0:0:0*12:0",
+        "*10000:1:0:1:0:0:0",
+        "1*13:0:1:0:0:0",
+        "a*b:c",
+    ] {
         assert!(Frequency::parse(text).is_err(), "{text}");
     }
 }
