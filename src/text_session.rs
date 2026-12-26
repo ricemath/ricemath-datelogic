@@ -316,14 +316,17 @@ impl TextSession {
                 parse.mode_word = Some((*name).to_owned());
             }
         }
-        let value = Interval::parse(text, &parse, &self.schedule()).ok()?;
+        let words = words_of(&self.config);
+        let value = Interval::parse_words(text, &parse, &self.schedule(), &words).ok()?;
         Some((value.field_text(), value.kind().name()))
     }
 
     /// Write a duration with each pattern; empty texts when the duration is not valid.
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
         let schedule = self.schedule();
-        let value = Interval::parse(text, &ParseOptions::default(), &schedule).ok();
+        let words = words_of(&self.config);
+        let value =
+            Interval::parse_words(text, &ParseOptions::default(), &schedule, &words).ok();
         patterns
             .iter()
             .map(|p| {
