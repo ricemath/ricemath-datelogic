@@ -153,6 +153,17 @@ fn is_iso_calendar_date(text: &str) -> bool {
     matches!(parts.as_slice(), [y, m, d] if digits(y) && y.len() == 4 && digits(m) && m.len() == 2 && digits(d) && d.len() == 2)
 }
 
+/// True for `YYYY-MM`, `YYYY-Www` and `YYYYWww`: a date that has no day cannot take a time.
+fn is_partial_iso_head(head: &str) -> bool {
+    let b = head.as_bytes();
+    let year = b.len() >= 4 && b[..4].iter().all(u8::is_ascii_digit);
+    let rest = head.get(4..).unwrap_or("");
+    let rest = rest.strip_prefix('-').unwrap_or(rest);
+    year && (matches!(rest.len(), 2) && digits(rest)
+        || rest.len() == 3 && rest.starts_with(['W', 'w']) && digits(&rest[1..]))
+        && head.len() <= 8
+}
+
 fn normalize(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
@@ -717,7 +728,8 @@ impl State<'_> {
                         time = Some(valid_time((number(w), 0, 0))?);
                     } else if digits(w)
                         && w.len() == 6
-                        && list.len() == 1
+                        && (list.len() == 1
+                            || out.last().is_some_and(|d| digits(d) && d.len() == 8))
                         && (self.opts.iso
                             || parse_iso_date(w, self.today(), self.ctx.short_year_rule()).is_err())
                     {
@@ -748,17 +760,31 @@ impl State<'_> {
     /// Splits `DATE T TIME`, a compact `YYYYMMDDHHMMSS` and a log-format `DATE:TIME`.
     fn split_compound(&self, chunk: &str) -> (String, Option<(i64, i64, i64)>) {
         let bytes = chunk.as_bytes();
-        if let Some(at) = chunk.find('T') {
-            if at > 0
+        if let Some(at) = chunk.find(['T', 't']) {
+            let head = &chunk[..at];
+            let head_ok = !is_partial_iso_head(head);
+            // The hour after the letter has two digits.
+            let two = bytes.get(at + 2).is_some_and(u8::is_ascii_digit);
+            if head_ok
+                && at > 0
                 && bytes[at - 1].is_ascii_digit()
                 && bytes.get(at + 1).is_some_and(u8::is_ascii_digit)
+                && two
             {
                 if let Some(t) = clock_of(&chunk[at + 1..], false) {
-                    return (chunk[..at].to_owned(), Some(t));
+                    return (head.to_owned(), Some(t));
                 }
             }
         }
-        if digits(chunk) && chunk.len() == 14 {
+        if chunk.len() > 11 && is_iso_calendar_date(&chunk[..10]) && chunk.as_bytes()[10] == b'-' {
+            let tail = &chunk[11..];
+            if tail.matches(':').count() == 2 {
+                if let Some(t) = clock_of(tail, false) {
+                    return (chunk[..10].to_owned(), Some(t));
+                }
+            }
+        }
+        if digits(chunk) && matches!(chunk.len(), 10 | 12 | 14) {
             return (chunk[..8].to_owned(), clock_of(&chunk[8..], false));
         }
         if chunk.len() == 16 && digits(&chunk[..10]) && chunk[10..].starts_with(':') {
