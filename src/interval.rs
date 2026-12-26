@@ -290,15 +290,52 @@ fn word_number(word: &str) -> Option<i64> {
 
 fn unit_of_word(word: &str) -> Option<usize> {
     Some(match word {
-        "year" | "years" | "yr" | "yrs" => 0,
-        "month" | "months" => 1,
-        "week" | "weeks" | "wk" | "wks" => 2,
-        "day" | "days" => 3,
-        "hour" | "hours" | "hr" | "hrs" => 4,
-        "minute" | "minutes" | "min" | "mins" => 5,
-        "second" | "seconds" | "sec" | "secs" => 6,
+        "year" | "years" | "yr" | "yrs" | "y" => 0,
+        "month" | "months" | "mon" | "m" => 1,
+        "week" | "weeks" | "wk" | "wks" | "w" => 2,
+        "day" | "days" | "d" => 3,
+        "hour" | "hours" | "hr" | "hrs" | "h" => 4,
+        "minute" | "minutes" | "min" | "mins" | "mn" => 5,
+        "second" | "seconds" | "sec" | "secs" | "s" => 6,
         _ => return None,
     })
+}
+
+/// The words of a duration text: a sign alone joins the number after it (`+ 4 hours`), and a
+/// number written with a short unit (`2m`, `4h`) is two words. `1year2months` stays one word.
+fn split_unit_tokens(text: &str) -> Vec<String> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let mut out: Vec<String> = Vec::with_capacity(words.len());
+    let mut at = 0;
+    while at < words.len() {
+        let word = words[at];
+        let next_is_number = words
+            .get(at + 1)
+            .is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit() || c == '.'));
+        if (word == "+" || word == "-") && next_is_number {
+            out.push(format!("{word}{}", words[at + 1]));
+            at += 2;
+            continue;
+        }
+        let digits = word
+            .trim_start_matches(['+', '-'])
+            .find(|c: char| !(c.is_ascii_digit() || c == '.'));
+        let sign = word.len() - word.trim_start_matches(['+', '-']).len();
+        match digits {
+            Some(i) if i > 0 && sign <= 1 => {
+                let (number, unit) = word.split_at(sign + i);
+                if matches!(unit, "y" | "m" | "w" | "d" | "h" | "s" | "mn" | "mon") {
+                    out.push(number.to_owned());
+                    out.push(unit.to_owned());
+                } else {
+                    out.push(word.to_owned());
+                }
+            }
+            _ => out.push(word.to_owned()),
+        }
+        at += 1;
+    }
+    out
 }
 
 /// A number of a text: the explicit sign, the whole part and the fraction.
@@ -471,22 +508,36 @@ impl Interval {
         };
         let lower = text.to_lowercase();
         let spaced = lower.replace(',', " ");
-        let mut tokens: Vec<&str> = spaced.split_whitespace().collect();
+        let split = split_unit_tokens(&spaced);
+        let mut tokens: Vec<&str> = split.iter().map(String::as_str).collect();
         if tokens.is_empty() {
             return Err(Error::ParseEmptyDuration);
         }
         let bad = Error::ParseInvalidDuration;
         let mut negate = false;
+        let mut direction = false;
         if tokens.len() >= 2 && tokens[tokens.len() - 2..] == ["from", "now"] {
             tokens.truncate(tokens.len() - 2);
-        } else if tokens.len() >= 2 && tokens.last() == Some(&"later") {
+            direction = true;
+        } else if tokens.len() >= 2 && matches!(tokens.last(), Some(&("later" | "hence"))) {
             tokens.pop();
+            direction = true;
+        } else if tokens.len() >= 2 && matches!(tokens.last(), Some(&("earlier" | "past"))) {
+            negate = true;
+            tokens.pop();
+            direction = true;
         } else if tokens.last() == Some(&"ago") {
             negate = true;
             tokens.pop();
+            direction = true;
         }
         if tokens.first() == Some(&"in") {
+            // `in` and a word after the span say the direction twice.
+            if direction {
+                return Err(bad);
+            }
             tokens.remove(0);
+            direction = true;
         }
         let mut qualified = false;
         if matches!(tokens.first(), Some(&"exactly" | &"approximately")) {
@@ -508,7 +559,7 @@ impl Interval {
         let mut whole = [0_i64; 7];
         let mut frac = [0.0_f64; 7];
         if tokens.iter().any(|t| t.contains(':')) {
-            if tokens.len() != 1 {
+            if tokens.len() != 1 || direction {
                 return Err(bad);
             }
             Self::read_colons(tokens[0], &mut whole, &mut frac)?;
