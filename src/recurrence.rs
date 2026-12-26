@@ -335,6 +335,15 @@ impl Modifier {
     }
 }
 
+/// Applies one named modifier (`nwd`, `pwd`, `easter`, `fdN`, `pdN` and the others of the
+/// recurrence notation) to an event. The outer `None` means that the name is no modifier; the
+/// inner `None` means that the modifier refuses the event.
+#[must_use]
+pub(crate) fn apply_modifier(name: &str, event: &Civil, env: &Env) -> Option<Option<Civil>> {
+    let modifier = Modifier::parse(name).ok()?;
+    Some(modifier.apply(event, env))
+}
+
 /// Whether a day number is a working day: a day of the work week that is no holiday.
 fn working(day: i64, env: &Env) -> bool {
     let works = usize::try_from(weekday_of_day(day) - 1)

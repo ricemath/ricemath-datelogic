@@ -29,7 +29,7 @@ use crate::error::{Error, Result};
 use crate::language::WordTable;
 use crate::parse::parse_date_text_with;
 use crate::parse_text::parse_instant;
-use crate::recurrence::{Civil, Env, Recurrence};
+use crate::recurrence::{Civil, Env, Recurrence, apply_modifier};
 use crate::settings::Context;
 
 /// One holiday definition.
@@ -105,7 +105,7 @@ fn is_modifier(name: &str) -> bool {
     matches!(
         name,
         "ibd" | "nbd" | "dwd" | "iw1" | "iw2" | "iw3" | "iw4" | "iw5" | "iw6" | "iw7"
-    )
+    ) || apply_modifier(name, &[2000, 1, 1, 0, 0, 0], &probe_env()).is_some()
 }
 
 fn read_recurrence(text: &str, ctx: &Context, words: &WordTable) -> Option<Kind> {
@@ -281,12 +281,9 @@ impl Calendar {
     /// Whether the working days of the week are the first days of the week, Monday first, with
     /// no gap: the week that the closed form of `add_business` counts.
     pub(crate) fn week_is_leading(&self) -> bool {
-        let days = self.env.work_week.iter().filter(|d| **d).count();
-        self.env
-            .work_week
-            .iter()
-            .enumerate()
-            .all(|(i, d)| *d == (i < days))
+        let week = &self.env.work_week;
+        let days = week.iter().take_while(|d| **d).count();
+        days > 0 && week.iter().skip(days).all(|d| !*d)
     }
 
     fn weekday_working(&self, date: [i64; 3]) -> bool {
@@ -361,8 +358,9 @@ impl Calendar {
     }
 
     /// Applies the modifiers to one event. `None` when a filter refuses it.
-    fn moved(&self, modifiers: &[String], event: Civil) -> Option<[i64; 3]> {
+    fn moved(&self, modifiers: &[String], event: Civil, index: usize) -> Option<[i64; 3]> {
         let mut date = [event[0], event[1], event[2]];
+        let mut earlier_env: Option<Env> = None;
         for modifier in modifiers {
             match modifier.as_str() {
                 "ibd" if !self.base_working(date) => return None,
@@ -375,7 +373,24 @@ impl Calendar {
                         return None;
                     }
                 }
-                _ => {}
+                other => {
+                    // The other modifiers count the definitions before this one as closed days.
+                    let env = earlier_env.get_or_insert_with(|| {
+                        let mut env = self.env.clone();
+                        env.tomorrow_first = self.nearest_later;
+                        env.holidays = Some(std::rc::Rc::new(Self {
+                            items: self.items[..index].to_vec(),
+                            env: self.env.clone(),
+                            cache: std::cell::RefCell::new(Vec::new()),
+                            hours: self.hours,
+                            nearest_later: self.nearest_later,
+                        }));
+                        env
+                    });
+                    let civil = [date[0], date[1], date[2], 0, 0, 0];
+                    let moved = apply_modifier(other, &civil, env)??;
+                    date = [moved[0], moved[1], moved[2]];
+                }
             }
         }
         Some(date)
@@ -457,7 +472,7 @@ impl Calendar {
                     }
                     for around in year - 1..=last.min(9999) {
                         for event in self.events(item, around, bounds.is_some()) {
-                            if let Some(date) = self.moved(modifiers, event) {
+                            if let Some(date) = self.moved(modifiers, event, index) {
                                 if date[0] == year {
                                     found.push((date, true, index, item.name.clone()));
                                 }
