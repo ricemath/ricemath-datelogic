@@ -488,6 +488,13 @@ fn is_business(date: [i64; 3]) -> Result<bool> {
 }
 
 /// An offset that is not a multiple of 15 minutes must be the offset of a type of some zone.
+/// Whether some zone shows `abbr` with exactly the offset `offset` (seconds).
+fn abbreviation_has_offset(abbr: &str, offset: i32) -> bool {
+    crate::zone::data::all_zones()
+        .iter()
+        .any(|z| z.types.iter().any(|t| t.abbr == abbr && t.utoff == offset))
+}
+
 fn offset_exists(offset: i32) -> Result<()> {
     if offset % 900 == 0
         || crate::zone::data::all_zones()
@@ -819,8 +826,7 @@ impl State<'_> {
                         // not recognized with an offset.
                         let used = ZoneNames::new().uses_abbreviation(&label);
                         let asked = [Arg::Text(label.clone()), Arg::Text(chunk.clone())];
-                        if (used
-                            && !ZoneNames::new().abbreviation_fits_offset(&label, i64::from(o)))
+                        if (used && !abbreviation_has_offset(&label, o))
                             || matches!(
                                 ZoneNames::new().resolve_all(&asked),
                                 crate::zone::names::Resolution::Zones(found) if found.is_empty()
