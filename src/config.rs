@@ -61,6 +61,7 @@ pub struct Config {
     ctx: Context,
     order_text: String,
     language_text: String,
+    language_named: bool,
     encoding_text: String,
     limit_text: String,
     range_text: String,
@@ -123,6 +124,7 @@ impl Config {
         Config {
             order_text: get("numericdateorder"),
             language_text: get("language"),
+            language_named: false,
             encoding_text: get("encoding"),
             limit_text: get("repeatsearchlimit"),
             range_text: get("repeatrange"),
@@ -242,6 +244,7 @@ impl Config {
                 let v = value.trim();
                 if language_known(v) && self.ctx.set("language", v).is_ok() {
                     self.language_text = v.to_string();
+                    self.language_named = true;
                 } else {
                     report.diagnostics.push("invalid-language");
                 }
@@ -429,6 +432,11 @@ impl Config {
     /// The attempt limit: the stored text as a number; 100 when it is no number.
     pub fn search_limit(&self) -> i64 {
         self.limit_text.trim().parse().unwrap_or(100)
+    }
+
+    /// `true` when a setting of `Language` named the language.
+    pub(crate) fn language_named(&self) -> bool {
+        self.language_named
     }
 
     /// A setting as text, as the interfaces show it. Names that only act read as an empty text.
