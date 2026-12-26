@@ -23,6 +23,9 @@ use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+mod handles;
+pub use handles::*;
+
 /// The call worked.
 pub const RM_DATELOGIC_OK: i32 = 0;
 /// A pointer argument was null.
@@ -241,6 +244,83 @@ pub unsafe extern "C" fn rm_datelogic_calendar_date_of_day_number(
         let out = output(out, 1)?;
         let (y, m, d) = calendar::date_of_day_number(number).map_err(typed)?;
         *out = from_fields([y, m, d, 0, 0, 0]);
+        Ok(())
+    })
+}
+
+/// `calendar::days_in_all_months`: writes 12 lengths to `out` (an array of 12 `uint32_t`).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_datelogic_calendar_days_in_all_months(
+    year: i64,
+    out: *mut u32,
+    detail: *mut rm_datelogic_detail,
+) -> i32 {
+    run(detail, || {
+        if out.is_null() {
+            return Err(Fail(RM_DATELOGIC_NULL_POINTER, 1, 0));
+        }
+        let lengths = calendar::days_in_all_months(year);
+        // SAFETY: the caller gives an array of 12 `uint32_t` (see the header).
+        unsafe { std::ptr::copy_nonoverlapping(lengths.as_ptr(), out, 12) };
+        Ok(())
+    })
+}
+
+/// `calendar::expand_short_year`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_datelogic_calendar_expand_short_year(
+    two_digits: i64,
+    current_year: i64,
+    out: *mut i64,
+    detail: *mut rm_datelogic_detail,
+) -> i32 {
+    run(detail, || {
+        let out = output(out, 2)?;
+        *out = calendar::expand_short_year(two_digits, current_year).map_err(typed)?;
+        Ok(())
+    })
+}
+
+/// `calendar::date_of_ordinal`: writes month and day.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_datelogic_calendar_date_of_ordinal(
+    year: i64,
+    ordinal: i64,
+    out_month: *mut i64,
+    out_day: *mut i64,
+    detail: *mut rm_datelogic_detail,
+) -> i32 {
+    run(detail, || {
+        let m = output(out_month, 2)?;
+        let d = output(out_day, 3)?;
+        (*m, *d) = calendar::date_of_ordinal(year, ordinal).map_err(typed)?;
+        Ok(())
+    })
+}
+
+/// `calendar::nth_weekday`: `month` 0 means no month (the whole year). Writes `out_found` 1 and
+/// the date, or `out_found` 0 when the weekday does not exist.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_datelogic_calendar_nth_weekday(
+    year: i64,
+    n: i64,
+    weekday_number: i64,
+    month: i64,
+    out_found: *mut i32,
+    out: *mut rm_datelogic_datetime,
+    detail: *mut rm_datelogic_detail,
+) -> i32 {
+    run(detail, || {
+        let found = output(out_found, 4)?;
+        let out = output(out, 5)?;
+        let month = if month == 0 { None } else { Some(month) };
+        match calendar::nth_weekday(year, n, weekday_number, month).map_err(typed)? {
+            Some((y, m, d)) => {
+                *found = 1;
+                *out = from_fields([y, m, d, 0, 0, 0]);
+            }
+            None => *found = 0,
+        }
         Ok(())
     })
 }
