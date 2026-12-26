@@ -284,4 +284,43 @@ mod tests {
             Some("last monday")
         );
     }
+
+    #[test]
+    fn romanian_hour_word_makes_a_period_a_colon_and_every_loses_its_preposition() {
+        let table = WordTable::selected("Romanian");
+        let date = |p| table.translate(p, PhraseKind::Date);
+        assert_eq!(date("ora 17.06").as_deref(), Some("17:06"));
+        assert_eq!(date("la fiecare 3 zile").as_deref(), Some("every 3 days"));
+        assert_eq!(date("acum").as_deref(), Some("now"));
+        assert_eq!(date("acum 5 ore").as_deref(), Some("5 hours ago"));
+        assert_eq!(date("luni viitoare").as_deref(), Some("next monday"));
+    }
+
+    #[test]
+    fn a_duration_drops_and_and_a_combining_mark_joins_its_letter() {
+        let ro = WordTable::selected("Romanian");
+        assert_eq!(
+            ro.translate("2 zile și 3 ore", PhraseKind::Duration)
+                .as_deref(),
+            Some("2 days 3 hours")
+        );
+        let pt = WordTable::selected("Portuguese");
+        assert_eq!(
+            pt.translate("31 marc\u{327}o 2041", PhraseKind::Date)
+                .as_deref(),
+            Some("31 march 2041")
+        );
+        assert_eq!(
+            pt.translate("17h", PhraseKind::Date).as_deref(),
+            Some("17:00")
+        );
+    }
+
+    #[test]
+    fn unknown_words_and_odd_input_give_none_and_no_panic() {
+        let pt = WordTable::selected("Portuguese");
+        assert_eq!(pt.translate("xyzzy \u{327}", PhraseKind::Date), None);
+        assert_eq!(pt.translate("\u{327}", PhraseKind::Duration), None);
+        assert_eq!(pt.translate("h", PhraseKind::Date), None);
+    }
 }
