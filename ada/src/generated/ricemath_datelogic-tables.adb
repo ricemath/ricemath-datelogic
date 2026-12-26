@@ -2,10 +2,9 @@
 package body Ricemath_Datelogic.Tables is
 
    type String_Ptr is access constant String;
-   type Names is array (Positive range <>) of access constant Wide_Wide_String;
 
    Languages : constant array (1 .. 16) of String_Ptr :=
-     (new String'("english"),
+     [new String'("english"),
       new String'("catalan"),
       new String'("danish"),
       new String'("dutch"),
@@ -20,10 +19,10 @@ package body Ricemath_Datelogic.Tables is
       new String'("russian"),
       new String'("spanish"),
       new String'("swedish"),
-      new String'("turkish"));
+      new String'("turkish")];
 
    M_1 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("January"),
+     [new Wide_Wide_String'("January"),
       new Wide_Wide_String'("February"),
       new Wide_Wide_String'("March"),
       new Wide_Wide_String'("April"),
@@ -34,19 +33,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("September"),
       new Wide_Wide_String'("October"),
       new Wide_Wide_String'("November"),
-      new Wide_Wide_String'("December"));
+      new Wide_Wide_String'("December")];
 
    D_1 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("Monday"),
+     [new Wide_Wide_String'("Monday"),
       new Wide_Wide_String'("Tuesday"),
       new Wide_Wide_String'("Wednesday"),
       new Wide_Wide_String'("Thursday"),
       new Wide_Wide_String'("Friday"),
       new Wide_Wide_String'("Saturday"),
-      new Wide_Wide_String'("Sunday"));
+      new Wide_Wide_String'("Sunday")];
 
    M_2 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("Gener"),
+     [new Wide_Wide_String'("Gener"),
       new Wide_Wide_String'("Febrer"),
       new Wide_Wide_String'("Mar" & Wide_Wide_Character'Val (231) & ""),
       new Wide_Wide_String'("Abril"),
@@ -57,19 +56,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("Setembre"),
       new Wide_Wide_String'("Octubre"),
       new Wide_Wide_String'("Novembre"),
-      new Wide_Wide_String'("Desembre"));
+      new Wide_Wide_String'("Desembre")];
 
    D_2 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("Dilluns"),
+     [new Wide_Wide_String'("Dilluns"),
       new Wide_Wide_String'("Dimarts"),
       new Wide_Wide_String'("Dimecres"),
       new Wide_Wide_String'("Dijous"),
       new Wide_Wide_String'("Divendres"),
       new Wide_Wide_String'("Dissabte"),
-      new Wide_Wide_String'("Diumenge"));
+      new Wide_Wide_String'("Diumenge")];
 
    M_3 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("januar"),
+     [new Wide_Wide_String'("januar"),
       new Wide_Wide_String'("februar"),
       new Wide_Wide_String'("marts"),
       new Wide_Wide_String'("april"),
@@ -80,19 +79,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("september"),
       new Wide_Wide_String'("oktober"),
       new Wide_Wide_String'("november"),
-      new Wide_Wide_String'("december"));
+      new Wide_Wide_String'("december")];
 
    D_3 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("mandag"),
+     [new Wide_Wide_String'("mandag"),
       new Wide_Wide_String'("tirsdag"),
       new Wide_Wide_String'("onsdag"),
       new Wide_Wide_String'("torsdag"),
       new Wide_Wide_String'("fredag"),
       new Wide_Wide_String'("l" & Wide_Wide_Character'Val (248) & "rdag"),
-      new Wide_Wide_String'("s" & Wide_Wide_Character'Val (248) & "ndag"));
+      new Wide_Wide_String'("s" & Wide_Wide_Character'Val (248) & "ndag")];
 
    M_4 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("januari"),
+     [new Wide_Wide_String'("januari"),
       new Wide_Wide_String'("februari"),
       new Wide_Wide_String'("maart"),
       new Wide_Wide_String'("april"),
@@ -103,19 +102,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("september"),
       new Wide_Wide_String'("oktober"),
       new Wide_Wide_String'("november"),
-      new Wide_Wide_String'("december"));
+      new Wide_Wide_String'("december")];
 
    D_4 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("maandag"),
+     [new Wide_Wide_String'("maandag"),
       new Wide_Wide_String'("dinsdag"),
       new Wide_Wide_String'("woensdag"),
       new Wide_Wide_String'("donderdag"),
       new Wide_Wide_String'("vrijdag"),
       new Wide_Wide_String'("zaterdag"),
-      new Wide_Wide_String'("zondag"));
+      new Wide_Wide_String'("zondag")];
 
    M_5 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("tammikuu"),
+     [new Wide_Wide_String'("tammikuu"),
       new Wide_Wide_String'("helmikuu"),
       new Wide_Wide_String'("maaliskuu"),
       new Wide_Wide_String'("huhtikuu"),
@@ -126,19 +125,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("syyskuu"),
       new Wide_Wide_String'("lokakuu"),
       new Wide_Wide_String'("marraskuu"),
-      new Wide_Wide_String'("joulukuu"));
+      new Wide_Wide_String'("joulukuu")];
 
    D_5 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("maanantai"),
+     [new Wide_Wide_String'("maanantai"),
       new Wide_Wide_String'("tiistai"),
       new Wide_Wide_String'("keskiviikko"),
       new Wide_Wide_String'("torstai"),
       new Wide_Wide_String'("perjantai"),
       new Wide_Wide_String'("lauantai"),
-      new Wide_Wide_String'("sunnuntai"));
+      new Wide_Wide_String'("sunnuntai")];
 
    M_6 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("janvier"),
+     [new Wide_Wide_String'("janvier"),
       new Wide_Wide_String'("f" & Wide_Wide_Character'Val (233) & "vrier"),
       new Wide_Wide_String'("mars"),
       new Wide_Wide_String'("avril"),
@@ -149,19 +148,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("septembre"),
       new Wide_Wide_String'("octobre"),
       new Wide_Wide_String'("novembre"),
-      new Wide_Wide_String'("d" & Wide_Wide_Character'Val (233) & "cembre"));
+      new Wide_Wide_String'("d" & Wide_Wide_Character'Val (233) & "cembre")];
 
    D_6 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("lundi"),
+     [new Wide_Wide_String'("lundi"),
       new Wide_Wide_String'("mardi"),
       new Wide_Wide_String'("mercredi"),
       new Wide_Wide_String'("jeudi"),
       new Wide_Wide_String'("vendredi"),
       new Wide_Wide_String'("samedi"),
-      new Wide_Wide_String'("dimanche"));
+      new Wide_Wide_String'("dimanche")];
 
    M_7 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("Januar"),
+     [new Wide_Wide_String'("Januar"),
       new Wide_Wide_String'("Februar"),
       new Wide_Wide_String'("M" & Wide_Wide_Character'Val (228) & "rz"),
       new Wide_Wide_String'("April"),
@@ -172,19 +171,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("September"),
       new Wide_Wide_String'("Oktober"),
       new Wide_Wide_String'("November"),
-      new Wide_Wide_String'("Dezember"));
+      new Wide_Wide_String'("Dezember")];
 
    D_7 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("Montag"),
+     [new Wide_Wide_String'("Montag"),
       new Wide_Wide_String'("Dienstag"),
       new Wide_Wide_String'("Mittwoch"),
       new Wide_Wide_String'("Donnerstag"),
       new Wide_Wide_String'("Freitag"),
       new Wide_Wide_String'("Samstag"),
-      new Wide_Wide_String'("Sonntag"));
+      new Wide_Wide_String'("Sonntag")];
 
    M_8 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("Gennaio"),
+     [new Wide_Wide_String'("Gennaio"),
       new Wide_Wide_String'("Febbraio"),
       new Wide_Wide_String'("Marzo"),
       new Wide_Wide_String'("Aprile"),
@@ -195,19 +194,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("Settembre"),
       new Wide_Wide_String'("Ottobre"),
       new Wide_Wide_String'("Novembre"),
-      new Wide_Wide_String'("Dicembre"));
+      new Wide_Wide_String'("Dicembre")];
 
    D_8 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("Luned" & Wide_Wide_Character'Val (236) & ""),
+     [new Wide_Wide_String'("Luned" & Wide_Wide_Character'Val (236) & ""),
       new Wide_Wide_String'("Marted" & Wide_Wide_Character'Val (236) & ""),
       new Wide_Wide_String'("Mercoled" & Wide_Wide_Character'Val (236) & ""),
       new Wide_Wide_String'("Gioved" & Wide_Wide_Character'Val (236) & ""),
       new Wide_Wide_String'("Venerd" & Wide_Wide_Character'Val (236) & ""),
       new Wide_Wide_String'("Sabato"),
-      new Wide_Wide_String'("Domenica"));
+      new Wide_Wide_String'("Domenica")];
 
    M_9 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("januar"),
+     [new Wide_Wide_String'("januar"),
       new Wide_Wide_String'("februar"),
       new Wide_Wide_String'("mars"),
       new Wide_Wide_String'("april"),
@@ -218,19 +217,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("september"),
       new Wide_Wide_String'("oktober"),
       new Wide_Wide_String'("november"),
-      new Wide_Wide_String'("desember"));
+      new Wide_Wide_String'("desember")];
 
    D_9 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("mandag"),
+     [new Wide_Wide_String'("mandag"),
       new Wide_Wide_String'("tirsdag"),
       new Wide_Wide_String'("onsdag"),
       new Wide_Wide_String'("torsdag"),
       new Wide_Wide_String'("fredag"),
       new Wide_Wide_String'("l" & Wide_Wide_Character'Val (248) & "rdag"),
-      new Wide_Wide_String'("s" & Wide_Wide_Character'Val (248) & "ndag"));
+      new Wide_Wide_String'("s" & Wide_Wide_Character'Val (248) & "ndag")];
 
    M_10 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("stycznia"),
+     [new Wide_Wide_String'("stycznia"),
       new Wide_Wide_String'("luty"),
       new Wide_Wide_String'("marca"),
       new Wide_Wide_String'("kwietnia"),
@@ -241,19 +240,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("wrze" & Wide_Wide_Character'Val (347) & "nia"),
       new Wide_Wide_String'("pa" & Wide_Wide_Character'Val (378) & "dziernika"),
       new Wide_Wide_String'("listopada"),
-      new Wide_Wide_String'("grudnia"));
+      new Wide_Wide_String'("grudnia")];
 
    D_10 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("poniedzia" & Wide_Wide_Character'Val (322) & "ek"),
+     [new Wide_Wide_String'("poniedzia" & Wide_Wide_Character'Val (322) & "ek"),
       new Wide_Wide_String'("wtorek"),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (347) & "roda"),
       new Wide_Wide_String'("czwartek"),
       new Wide_Wide_String'("pi" & Wide_Wide_Character'Val (261) & "tek"),
       new Wide_Wide_String'("sobota"),
-      new Wide_Wide_String'("niedziela"));
+      new Wide_Wide_String'("niedziela")];
 
    M_11 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("Janeiro"),
+     [new Wide_Wide_String'("Janeiro"),
       new Wide_Wide_String'("Fevereiro"),
       new Wide_Wide_String'("Mar" & Wide_Wide_Character'Val (231) & "o"),
       new Wide_Wide_String'("Abril"),
@@ -264,19 +263,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("Setembro"),
       new Wide_Wide_String'("Outubro"),
       new Wide_Wide_String'("Novembro"),
-      new Wide_Wide_String'("Dezembro"));
+      new Wide_Wide_String'("Dezembro")];
 
    D_11 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("segunda"),
+     [new Wide_Wide_String'("segunda"),
       new Wide_Wide_String'("ter" & Wide_Wide_Character'Val (231) & "a"),
       new Wide_Wide_String'("quarta"),
       new Wide_Wide_String'("quinta"),
       new Wide_Wide_String'("sexta"),
       new Wide_Wide_String'("s" & Wide_Wide_Character'Val (225) & "bado"),
-      new Wide_Wide_String'("domingo"));
+      new Wide_Wide_String'("domingo")];
 
    M_12 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("ianuarie"),
+     [new Wide_Wide_String'("ianuarie"),
       new Wide_Wide_String'("februarie"),
       new Wide_Wide_String'("martie"),
       new Wide_Wide_String'("aprilie"),
@@ -287,19 +286,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("septembrie"),
       new Wide_Wide_String'("octombrie"),
       new Wide_Wide_String'("noiembrie"),
-      new Wide_Wide_String'("decembrie"));
+      new Wide_Wide_String'("decembrie")];
 
    D_12 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("luni"),
+     [new Wide_Wide_String'("luni"),
       new Wide_Wide_String'("mar" & Wide_Wide_Character'Val (539) & "i"),
       new Wide_Wide_String'("miercuri"),
       new Wide_Wide_String'("joi"),
       new Wide_Wide_String'("vineri"),
       new Wide_Wide_String'("s" & Wide_Wide_Character'Val (226) & "mb" & Wide_Wide_Character'Val (259) & "t" & Wide_Wide_Character'Val (259) & ""),
-      new Wide_Wide_String'("duminic" & Wide_Wide_Character'Val (259) & ""));
+      new Wide_Wide_String'("duminic" & Wide_Wide_Character'Val (259) & "")];
 
    M_13 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("" & Wide_Wide_Character'Val (1103) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1074) & "" & Wide_Wide_Character'Val (1072) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1103) & ""),
+     [new Wide_Wide_String'("" & Wide_Wide_Character'Val (1103) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1074) & "" & Wide_Wide_Character'Val (1072) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1103) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1092) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1074) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1072) & "" & Wide_Wide_Character'Val (1083) & "" & Wide_Wide_Character'Val (1103) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1084) & "" & Wide_Wide_Character'Val (1072) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1090) & "" & Wide_Wide_Character'Val (1072) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1072) & "" & Wide_Wide_Character'Val (1087) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1083) & "" & Wide_Wide_Character'Val (1103) & ""),
@@ -310,19 +309,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1089) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1090) & "" & Wide_Wide_Character'Val (1103) & "" & Wide_Wide_Character'Val (1073) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1103) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1086) & "" & Wide_Wide_Character'Val (1082) & "" & Wide_Wide_Character'Val (1090) & "" & Wide_Wide_Character'Val (1103) & "" & Wide_Wide_Character'Val (1073) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1103) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1086) & "" & Wide_Wide_Character'Val (1103) & "" & Wide_Wide_Character'Val (1073) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1103) & ""),
-      new Wide_Wide_String'("" & Wide_Wide_Character'Val (1076) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1082) & "" & Wide_Wide_Character'Val (1072) & "" & Wide_Wide_Character'Val (1073) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1103) & ""));
+      new Wide_Wide_String'("" & Wide_Wide_Character'Val (1076) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1082) & "" & Wide_Wide_Character'Val (1072) & "" & Wide_Wide_Character'Val (1073) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1103) & "")];
 
    D_13 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("" & Wide_Wide_Character'Val (1087) & "" & Wide_Wide_Character'Val (1086) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1076) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1083) & "" & Wide_Wide_Character'Val (1100) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1080) & "" & Wide_Wide_Character'Val (1082) & ""),
+     [new Wide_Wide_String'("" & Wide_Wide_Character'Val (1087) & "" & Wide_Wide_Character'Val (1086) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1076) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1083) & "" & Wide_Wide_Character'Val (1100) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1080) & "" & Wide_Wide_Character'Val (1082) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1074) & "" & Wide_Wide_Character'Val (1090) & "" & Wide_Wide_Character'Val (1086) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1080) & "" & Wide_Wide_Character'Val (1082) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1089) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1076) & "" & Wide_Wide_Character'Val (1072) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1095) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1090) & "" & Wide_Wide_Character'Val (1074) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1075) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1087) & "" & Wide_Wide_Character'Val (1103) & "" & Wide_Wide_Character'Val (1090) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1080) & "" & Wide_Wide_Character'Val (1094) & "" & Wide_Wide_Character'Val (1072) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (1089) & "" & Wide_Wide_Character'Val (1091) & "" & Wide_Wide_Character'Val (1073) & "" & Wide_Wide_Character'Val (1073) & "" & Wide_Wide_Character'Val (1086) & "" & Wide_Wide_Character'Val (1090) & "" & Wide_Wide_Character'Val (1072) & ""),
-      new Wide_Wide_String'("" & Wide_Wide_Character'Val (1074) & "" & Wide_Wide_Character'Val (1086) & "" & Wide_Wide_Character'Val (1089) & "" & Wide_Wide_Character'Val (1082) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1089) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1100) & "" & Wide_Wide_Character'Val (1077) & ""));
+      new Wide_Wide_String'("" & Wide_Wide_Character'Val (1074) & "" & Wide_Wide_Character'Val (1086) & "" & Wide_Wide_Character'Val (1089) & "" & Wide_Wide_Character'Val (1082) & "" & Wide_Wide_Character'Val (1088) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1089) & "" & Wide_Wide_Character'Val (1077) & "" & Wide_Wide_Character'Val (1085) & "" & Wide_Wide_Character'Val (1100) & "" & Wide_Wide_Character'Val (1077) & "")];
 
    M_14 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("Enero"),
+     [new Wide_Wide_String'("Enero"),
       new Wide_Wide_String'("Febrero"),
       new Wide_Wide_String'("Marzo"),
       new Wide_Wide_String'("Abril"),
@@ -333,19 +332,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("Septiembre"),
       new Wide_Wide_String'("Octubre"),
       new Wide_Wide_String'("Noviembre"),
-      new Wide_Wide_String'("Diciembre"));
+      new Wide_Wide_String'("Diciembre")];
 
    D_14 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("Lunes"),
+     [new Wide_Wide_String'("Lunes"),
       new Wide_Wide_String'("Martes"),
       new Wide_Wide_String'("Mi" & Wide_Wide_Character'Val (233) & "rcoles"),
       new Wide_Wide_String'("Jueves"),
       new Wide_Wide_String'("Viernes"),
       new Wide_Wide_String'("S" & Wide_Wide_Character'Val (225) & "bado"),
-      new Wide_Wide_String'("Domingo"));
+      new Wide_Wide_String'("Domingo")];
 
    M_15 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("januari"),
+     [new Wide_Wide_String'("januari"),
       new Wide_Wide_String'("februari"),
       new Wide_Wide_String'("mars"),
       new Wide_Wide_String'("april"),
@@ -356,19 +355,19 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("september"),
       new Wide_Wide_String'("oktober"),
       new Wide_Wide_String'("november"),
-      new Wide_Wide_String'("december"));
+      new Wide_Wide_String'("december")];
 
    D_15 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("m" & Wide_Wide_Character'Val (229) & "ndag"),
+     [new Wide_Wide_String'("m" & Wide_Wide_Character'Val (229) & "ndag"),
       new Wide_Wide_String'("tisdag"),
       new Wide_Wide_String'("onsdag"),
       new Wide_Wide_String'("torsdag"),
       new Wide_Wide_String'("fredag"),
       new Wide_Wide_String'("l" & Wide_Wide_Character'Val (246) & "rdag"),
-      new Wide_Wide_String'("s" & Wide_Wide_Character'Val (246) & "ndag"));
+      new Wide_Wide_String'("s" & Wide_Wide_Character'Val (246) & "ndag")];
 
    M_16 : constant array (1 .. 12) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("ocak"),
+     [new Wide_Wide_String'("ocak"),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (351) & "ubat"),
       new Wide_Wide_String'("mart"),
       new Wide_Wide_String'("nisan"),
@@ -379,16 +378,16 @@ package body Ricemath_Datelogic.Tables is
       new Wide_Wide_String'("eyl" & Wide_Wide_Character'Val (252) & "l"),
       new Wide_Wide_String'("ekim"),
       new Wide_Wide_String'("kas" & Wide_Wide_Character'Val (305) & "m"),
-      new Wide_Wide_String'("aral" & Wide_Wide_Character'Val (305) & "k"));
+      new Wide_Wide_String'("aral" & Wide_Wide_Character'Val (305) & "k")];
 
    D_16 : constant array (1 .. 7) of access constant Wide_Wide_String :=
-     (new Wide_Wide_String'("pazartesi"),
+     [new Wide_Wide_String'("pazartesi"),
       new Wide_Wide_String'("sal" & Wide_Wide_Character'Val (305) & ""),
       new Wide_Wide_String'("" & Wide_Wide_Character'Val (231) & "ar" & Wide_Wide_Character'Val (351) & "amba"),
       new Wide_Wide_String'("per" & Wide_Wide_Character'Val (351) & "embe"),
       new Wide_Wide_String'("cuma"),
       new Wide_Wide_String'("cumartesi"),
-      new Wide_Wide_String'("pazar"));
+      new Wide_Wide_String'("pazar")];
 
    function Language_Name (Index : Positive) return String is (Languages (Index).all);
    function Month_Name (Index : Positive; Month : Positive) return Wide_Wide_String is
@@ -437,7 +436,7 @@ package body Ricemath_Datelogic.Tables is
    end Weekday_Name;
 
    Zone_Table : constant array (1 .. 340) of String_Ptr :=
-     (new String'("Africa/Abidjan"),
+     [new String'("Africa/Abidjan"),
       new String'("Africa/Algiers"),
       new String'("Africa/Bissau"),
       new String'("Africa/Cairo"),
@@ -776,9 +775,9 @@ package body Ricemath_Datelogic.Tables is
       new String'("Pacific/Rarotonga"),
       new String'("Pacific/Tahiti"),
       new String'("Pacific/Tarawa"),
-      new String'("Pacific/Tongatapu"));
+      new String'("Pacific/Tongatapu")];
    Alias_Table : constant array (1 .. 257) of String_Ptr :=
-     (new String'("Africa/Accra"),
+     [new String'("Africa/Accra"),
       new String'("Africa/Addis_Ababa"),
       new String'("Africa/Asmara"),
       new String'("Africa/Asmera"),
@@ -1034,9 +1033,9 @@ package body Ricemath_Datelogic.Tables is
       new String'("Universal"),
       new String'("W-SU"),
       new String'("WET"),
-      new String'("Zulu"));
+      new String'("Zulu")];
    Target_Table : constant array (1 .. 257) of String_Ptr :=
-     (new String'("Africa/Abidjan"),
+     [new String'("Africa/Abidjan"),
       new String'("Africa/Nairobi"),
       new String'("Africa/Nairobi"),
       new String'("Africa/Nairobi"),
@@ -1292,7 +1291,7 @@ package body Ricemath_Datelogic.Tables is
       new String'("Etc/UTC"),
       new String'("Europe/Moscow"),
       new String'("Europe/Lisbon"),
-      new String'("Etc/UTC"));
+      new String'("Etc/UTC")];
 
    function Zone_Name (Index : Positive) return String is (Zone_Table (Index).all);
    function Link_Alias (Index : Positive) return String is (Alias_Table (Index).all);

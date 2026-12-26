@@ -38,4 +38,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
 step "scenarios of the finished tasks"
 tools/spec_enabled.sh
 
+step "Ada crate: tables, warnings as errors, AUnit tests"
+bash ada/gate.sh
+
 printf '\nGATE GREEN\n'

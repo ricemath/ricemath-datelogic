@@ -58,6 +58,7 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
 | `tools/gate.sh` | Format, lints, tests, documentation and the scenarios of all finished tasks. It must be green before you finish. |
 | `tools/check_c_api.sh` | Gate step of the C library: it compiles `capi/tests/example.c` with `-Wall -Wextra -Werror`, runs it, and compares the code, the output and the function names with `docs/c-api.md`. |
 | `tools/spec_enabled.sh DL-24` | The scenarios of one task, finished or not |
+| `ada/gate.sh` | Ada crate: tables current, build with all warnings as errors, AUnit tests. Missing alr, gnat, gprbuild or AUnit is an error. |
 | `cargo build && spec/run.sh` | All scenarios with the adapter of this repository |
 | `spec/run.sh test_calendar.py` | One family |
 | `spec/run.sh --only 'parsing/edges.feature' -k holiday` | One feature file, and a part of it |

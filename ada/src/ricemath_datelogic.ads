@@ -11,9 +11,9 @@ package Ricemath_Datelogic is
    --  The common result of a function: a status, the argument and the reason.
    type Result is record
       State    : Status := Ok;
-      Argument : String (1 .. Max_Text) := (others => ' ');
+      Argument : String (1 .. Max_Text) := [others => ' '];
       Arg_Len  : Natural := 0;
-      Reason   : String (1 .. Max_Text) := (others => ' ');
+      Reason   : String (1 .. Max_Text) := [others => ' '];
       Why_Len  : Natural := 0;
    end record;
 
@@ -44,7 +44,7 @@ package Ricemath_Datelogic is
    type Settings is record
       Language    : String (1 .. 16) := "english         ";
       Order       : Date_Order := Year_Month_Day;
-      Working_Day : Weekday_Set := (1 .. 5 => True, others => False);
+      Working_Day : Weekday_Set := [1 .. 5 => True, others => False];
       --  Holidays: the number of days in the list is Holiday_Count.
       Holiday_Count : Natural := 0;
    end record;

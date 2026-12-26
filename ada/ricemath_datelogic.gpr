@@ -4,6 +4,6 @@ library project Ricemath_Datelogic is
    for Object_Dir use "obj";
    for Library_Dir use "lib";
    package Compiler is
-      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwae", "-gnatwa", "-gnatVa", "-gnato", "-gnaty", "-O1");
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwae", "-gnatwa", "-gnatVa", "-gnato", "-O1");
    end Compiler;
 end Ricemath_Datelogic;

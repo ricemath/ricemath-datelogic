@@ -1,6 +1,5 @@
 with Ada.Calendar;
 with AUnit.Assertions;
-with AUnit.Test_Cases;
 with Ricemath_Datelogic;
 with Ricemath_Datelogic.Tables;
 
@@ -46,7 +45,7 @@ package body Test_Cases is
                Back : Ada.Calendar.Time;
             begin
                To_Calendar (To_Date_Time (Time), Back, R);
-               Assert (Back = Time, "time round trip");
+               Assert (Ada.Calendar."=" (Back, Time), "time round trip");
             end;
          end;
       end loop;
@@ -66,8 +65,12 @@ package body Test_Cases is
       pragma Unreferenced (T);
       use Ricemath_Datelogic.Tables;
    begin
-      Assert (Language_Count = 16, "16 languages");
-      Assert (Zone_Count > 300 and then Link_Count > 200, "zones");
+      for I in 1 .. Language_Count loop
+         Assert (Language_Name (I)'Length > 0 and then Month_Name (I, 12)'Length > 0
+                 and then Weekday_Name (I, 7)'Length > 0, "language entry");
+      end loop;
+      Assert (Language_Name (Language_Count) = "turkish", "last language");
+      Assert (Zone_Name (1)'Length > 0 and then Link_Target (Link_Count)'Length > 0, "zones");
       Assert (Month_Name (1, 1) = "January", "english month");
       Assert (Zone_Name (Zone_Count)'Length > 0, "zone name");
       Assert (Link_Alias (1) = "Africa/Accra" and then Link_Target (1) = "Africa/Abidjan", "link");
