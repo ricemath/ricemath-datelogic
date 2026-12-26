@@ -7,6 +7,9 @@ The present time is an argument; when it is left out the system clock is used.
 
 - module `calendar`: all 15 functions, in `src/ricemath_datelogic-calendar.ads`.
 - module `week`: all 11 entries of the surface page, in `src/ricemath_datelogic-week.ads` (`Parse_Rule` is `WeekOneRule::parse`, `Make_Rules` is `WeekRules::new`). The scenarios of `week-year-starts` and `week-counts` are replayed.
+- module `supplied`: `date_text_flags` and `time_text_flags` are in `src/ricemath_datelogic-supplied.ads`. No scenario of `spec/features/` reaches them alone (they run inside the full parser), so 0 scenarios are replayed for this module. `parse_pattern` is not ported: it takes the Rust `Options` and the `Parsed` result, which the crate does not have yet.
+- module `offset_text`: no function of it is on the surface page as a call. `parse_offset_datetime`, `offset_text` and `formatted` take `ZoneNames` or return `OffsetParsed` (inner Rust values), and need zone data that the crate does not have; the zone offset text is covered by the date_set and zone functions.
+- module `relative_span`: has no public function on the surface page, so there is nothing to port.
 
 ## Tests
 
@@ -32,7 +35,6 @@ Each module below needs Ada types (Context, WordTable, Schedule, Interval, Env, 
 - module `language`: open, needs the Ada types named above
 - module `lifecycle`: open, needs the Ada types named above
 - module `navigation`: open, needs the Ada types named above
-- module `offset_text`: open, needs the Ada types named above
 - module `one_call`: open, needs the Ada types named above
 - module `parse`: open, needs the Ada types named above
 - module `parse_text`: open, needs the Ada types named above
@@ -41,7 +43,6 @@ Each module below needs Ada types (Context, WordTable, Schedule, Interval, Env, 
 - module `recurrence`: open, needs the Ada types named above
 - module `serialized`: open, needs the Ada types named above
 - module `settings`: open, needs the Ada types named above
-- module `supplied`: open, needs the Ada types named above
 - module `text_session`: open, needs the Ada types named above
 - module `value`: open, needs the Ada types named above
 - module `working`: open, needs the Ada types named above

@@ -751,6 +751,7 @@ package body Test_Calendar is
       Readme  : constant String := Lower (Slurp ("ada/README.md"));
       Source  : constant String := Lower (Slurp ("ada/src/ricemath_datelogic-calendar.ads"));
       Week_Source : constant String := Lower (Slurp ("ada/src/ricemath_datelogic-week.ads"));
+      Supplied_Source : constant String := Lower (Slurp ("ada/src/ricemath_datelogic-supplied.ads"));
       Arith_Source : constant String := Lower (Slurp ("ada/src/ricemath_datelogic-arithmetic.ads"));
       Seen    : Natural := 0;
       LF      : constant Character := Ada.Characters.Latin_1.LF;
@@ -770,7 +771,6 @@ package body Test_Calendar is
         "language" & LF &
         "lifecycle" & LF &
         "navigation" & LF &
-        "offset_text" & LF &
         "one_call" & LF &
         "parse" & LF &
         "parse_text" & LF &
@@ -779,7 +779,6 @@ package body Test_Calendar is
         "recurrence" & LF &
         "serialized" & LF &
         "settings" & LF &
-        "supplied" & LF &
         "text_session" & LF &
         "value" & LF &
         "working" & LF &
@@ -822,6 +821,10 @@ package body Test_Calendar is
                  (Name = "from_name" or else Name = "check_size" or else Name = "range_interrupts" or else Name = "add_fields")
                then
                   Assert (Has (Arith_Source, " " & Lower (Name)), "arithmetic function missing: " & Path);
+               elsif Modul = "supplied" and then Name /= "parse_pattern" then
+                  Assert (Has (Supplied_Source, " " & Lower (Name) & " "), "supplied function missing: " & Path);
+               elsif Modul = "supplied" or else Modul = "offset_text" or else Modul = "relative_span" then
+                  Assert (Has (Readme, "`" & Lower (Name) & "`"), "README gives no reason for " & Path);
                elsif Modul = "arithmetic" then
                   Assert (Has (Readme, "`" & Lower (Name) & "`"), "README gives no reason for " & Path);
                else
