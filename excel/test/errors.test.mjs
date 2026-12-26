@@ -72,8 +72,8 @@ test('a range gives an array', () => {
 });
 
 test('settings are given as text, and the present time can be left out', () => {
-  const now = invoke('WORKING_IS_WORKING_TIME', ['2040-02-29T10:00:00', 'workday=09:00-17:00']);
+  const now = invoke('WORKING_IS_WORKING_TIME', [45351.4, 'workday=09:00-17:00']);
   assert.ok(now !== undefined);
-  const bad = invoke('WORKING_IS_WORKING_TIME', ['2040-02-29T10:00:00', 'bogus=1']);
+  const bad = invoke('WORKING_IS_WORKING_TIME', [45351.4, 'bogus=1']);
   assert.ok(bad instanceof ExcelError && bad.message.includes('settings'));
 });

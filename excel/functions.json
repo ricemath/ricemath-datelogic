@@ -505,17 +505,17 @@
       "description": "Calls parse::parse_date_text of the library. A date is an Excel date number.",
       "parameters": [
         {
-          "name": "handle",
-          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
-          "type": "string",
-          "dimensionality": "scalar",
-          "optional": true
-        },
-        {
           "name": "text",
           "description": "text (needed)",
           "type": "string",
           "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
         },
         {
           "name": "today",
@@ -535,13 +535,6 @@
       "description": "Calls format::render of the library. A date is an Excel date number.",
       "parameters": [
         {
-          "name": "handle",
-          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
-          "type": "string",
-          "dimensionality": "scalar",
-          "optional": true
-        },
-        {
           "name": "value",
           "description": "datetime (needed)",
           "type": "number",
@@ -552,6 +545,13 @@
           "description": "text (needed)",
           "type": "string",
           "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
         }
       ],
       "result": {
@@ -563,13 +563,6 @@
       "name": "WORKING_STEP",
       "description": "Calls working::step of the library. A date is an Excel date number.",
       "parameters": [
-        {
-          "name": "handle",
-          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
-          "type": "string",
-          "dimensionality": "scalar",
-          "optional": true
-        },
         {
           "name": "value",
           "description": "datetime (needed)",
@@ -587,6 +580,13 @@
           "description": "number (needed)",
           "type": "number",
           "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
         }
       ],
       "result": {
@@ -599,17 +599,17 @@
       "description": "Calls working::is_working_time of the library. A date is an Excel date number.",
       "parameters": [
         {
-          "name": "handle",
-          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
-          "type": "string",
-          "dimensionality": "scalar",
-          "optional": true
-        },
-        {
           "name": "value",
           "description": "datetime (needed)",
           "type": "number",
           "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
         }
       ],
       "result": {
@@ -622,13 +622,6 @@
       "description": "Calls working::nearest of the library. A date is an Excel date number.",
       "parameters": [
         {
-          "name": "handle",
-          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
-          "type": "string",
-          "dimensionality": "scalar",
-          "optional": true
-        },
-        {
           "name": "value",
           "description": "datetime (needed)",
           "type": "number",
@@ -639,6 +632,13 @@
           "description": "number (needed)",
           "type": "number",
           "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
         }
       ],
       "result": {
@@ -1420,13 +1420,6 @@
           "dimensionality": "matrix"
         },
         {
-          "name": "today",
-          "description": "datetime (can be left out)",
-          "type": "number",
-          "dimensionality": "matrix",
-          "optional": true
-        },
-        {
           "name": "ruleKind",
           "description": "number (needed)",
           "type": "number",
@@ -1437,6 +1430,13 @@
           "description": "number (needed)",
           "type": "number",
           "dimensionality": "matrix"
+        },
+        {
+          "name": "today",
+          "description": "datetime (can be left out)",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
         }
       ],
       "result": {
@@ -1465,13 +1465,6 @@
       "description": "Calls pattern::parse_with_pattern of the library. A date is an Excel date number.",
       "parameters": [
         {
-          "name": "handle",
-          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
-          "type": "string",
-          "dimensionality": "scalar",
-          "optional": true
-        },
-        {
           "name": "pattern",
           "description": "text (needed)",
           "type": "string",
@@ -1482,6 +1475,13 @@
           "description": "text (needed)",
           "type": "string",
           "dimensionality": "scalar"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
         }
       ],
       "result": {
@@ -1542,17 +1542,17 @@
       "description": "Calls settings::Context::get of the library. A date is an Excel date number.",
       "parameters": [
         {
-          "name": "handle",
-          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
-          "type": "string",
-          "dimensionality": "scalar",
-          "optional": true
-        },
-        {
           "name": "name",
           "description": "text (needed)",
           "type": "string",
           "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
         }
       ],
       "result": {
@@ -1565,7 +1565,7 @@
       "description": "Calls settings::Context::first_weekday of the library. A date is an Excel date number.",
       "parameters": [
         {
-          "name": "handle",
+          "name": "settings",
           "description": "Settings text, for example language=de;order=day-first. Can be left out.",
           "type": "string",
           "dimensionality": "scalar",
@@ -1582,7 +1582,7 @@
       "description": "Calls settings::Context::us_order of the library. A date is an Excel date number.",
       "parameters": [
         {
-          "name": "handle",
+          "name": "settings",
           "description": "Settings text, for example language=de;order=day-first. Can be left out.",
           "type": "string",
           "dimensionality": "scalar",
@@ -1599,7 +1599,7 @@
       "description": "Calls settings::Context::all_hours of the library. A date is an Excel date number.",
       "parameters": [
         {
-          "name": "handle",
+          "name": "settings",
           "description": "Settings text, for example language=de;order=day-first. Can be left out.",
           "type": "string",
           "dimensionality": "scalar",
@@ -1616,7 +1616,7 @@
       "description": "Calls settings::Context::nearest_prefers_later of the library. A date is an Excel date number.",
       "parameters": [
         {
-          "name": "handle",
+          "name": "settings",
           "description": "Settings text, for example language=de;order=day-first. Can be left out.",
           "type": "string",
           "dimensionality": "scalar",

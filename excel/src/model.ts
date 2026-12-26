@@ -7,6 +7,8 @@ export interface ParamSpec {
   readonly name: string;
   readonly kind: ParamKind;
   readonly optional: boolean;
+  /** The place of the input in the call of the package (Excel puts inputs that can be left out last). */
+  readonly at: number;
 }
 
 export interface OutSpec {

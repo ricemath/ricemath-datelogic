@@ -29,15 +29,17 @@ function classify(sig) {
       outs.push({ name: p.name, kind: OUT[p.kind] });
     } else if (p.kind === 'handle') {
       if (p.handle !== 'settings') return { reason: HANDLE };
-      params.push({ name: p.name, kind: 'settings', optional: true });
+      params.push({ name: 'settings', kind: 'settings', optional: true, at: params.length });
     } else if (p.kind === 'difference') {
       return { reason: DIFFERENCE };
     } else {
       const optional = (p.name === 'now' || p.name === 'today') && p.kind === 'datetime';
-      params.push({ name: p.name, kind: IN[p.kind], optional });
+      params.push({ name: p.name, kind: IN[p.kind], optional, at: params.length });
     }
   }
   if (outs.length === 0) return { reason: NO_VALUE };
+  // Excel wants the inputs that can be left out at the end; `at` is the place in the call of the package.
+  params.sort((a, b) => Number(a.optional) - Number(b.optional));
   return { spec: { id: sig.c.replace('rm_datelogic_', '').toUpperCase(), export: sig.name, c: sig.c, params, outs } };
 }
 

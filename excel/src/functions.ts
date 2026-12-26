@@ -141,15 +141,12 @@ function toError(spec: FunctionSpec, error: unknown): ExcelError {
 function callOne(spec: FunctionSpec, args: readonly Cell[]): Value {
   const handles: dl.Handle[] = [];
   try {
-    const converted = spec.params.map((p, i) => {
+    const converted: unknown[] = [];
+    spec.params.forEach((p, i) => {
       const made = convertParam(p, args[i]);
       if (made.free) handles.push(made.free);
-      return made.value;
+      converted[p.at] = made.value; // a present time that is left out is undefined: the package takes the clock
     });
-    // The present time is left out: the package takes the clock of the system.
-    while (converted.length > 0 && converted[converted.length - 1] === undefined && spec.params[converted.length - 1]?.optional) {
-      converted.pop();
-    }
     return resultOf(spec, library[spec.export]?.(...converted));
   } catch (error) {
     return toError(spec, error);
