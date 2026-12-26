@@ -7,6 +7,7 @@ function of the same name and converts the result. --check fails when a file is 
 """
 
 import pathlib
+from itertools import starmap
 import re
 import sys
 
@@ -598,7 +599,7 @@ def readme_lines(fns):
 
 
 def build():
-    return [Fn(name, raw, spec, params) for name, raw, spec, params in gp.build()]
+    return list(starmap(Fn, gp.build()))
 
 
 def main():
