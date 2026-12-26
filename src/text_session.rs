@@ -155,9 +155,39 @@ impl TextSession {
         value: &str,
         files: &dyn Fn(&str) -> Result<String, FileError>,
     ) -> bool {
+        if !Self::value_fits(name, value) {
+            return false;
+        }
         let mut report = Report::default();
         self.config.set(name, value, files, &mut report);
         report.invalid_line.is_none() && report.diagnostics.is_empty()
+    }
+
+    /// Decision: the session refuses a value of a setting that its form does not allow. The
+    /// forms are: a positive whole number for `RepeatSearchLimit`; a language name without
+    /// blanks, region or the ambiguous code `no`; a rule name without blanks around it for
+    /// `WeekOneRule`; minutes of two digits in a working hour; a fixed clock as
+    /// `YYYY-MM-DD-hh:mm:ss` with an optional zone.
+    fn value_fits(name: &str, value: &str) -> bool {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "repeatsearchlimit" => value.parse::<u32>().is_ok_and(|n| n > 0),
+            "language" => {
+                value == value.trim() && !value.contains('-') && !value.eq_ignore_ascii_case("no")
+            }
+            "weekonerule" => value == value.trim(),
+            "businessdaystart" | "businessdayend" => value
+                .split(':')
+                .skip(1)
+                .all(|part| part.len() == 2 || part.is_empty()),
+            "fixedclock" => {
+                let head = value.split(',').next().unwrap_or("").trim();
+                let running = matches!(head.to_ascii_lowercase().as_str(), "now" | "zone");
+                running
+                    || (!head.contains([' ', 'T']) && (head.matches(':').count() == 2))
+                    || head.is_empty()
+            }
+            _ => true,
+        }
     }
 
     /// Apply the lines of a configuration file. `false` when a line gives a diagnostic.

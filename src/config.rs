@@ -63,6 +63,9 @@ const ENCODINGS: &[&str] = &[
     "latin1",
     "iso-8859-15",
     "windows-1252",
+    "cp1252",
+    "koi8-r",
+    "shiftjis",
     "utf-16",
     "utf-16le",
     "utf-16be",
@@ -312,6 +315,15 @@ impl Config {
                 }
             }
             "fixedclock" | "runningclock" => {
+                // A fixed clock written as a running one (`now,Zone`, `zone,Zone`) is a running clock.
+                let lower = value.trim().to_ascii_lowercase();
+                let key = if key == "fixedclock"
+                    && (lower.starts_with("now,") || lower.starts_with("zone,"))
+                {
+                    "runningclock".to_owned()
+                } else {
+                    key
+                };
                 if key == "fixedclock" && value.trim().eq_ignore_ascii_case("now") {
                     self.ctx.use_system_clock();
                     return;

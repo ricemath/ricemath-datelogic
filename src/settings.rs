@@ -258,7 +258,7 @@ fn short_year(v: &str) -> Result<ShortYearRule> {
         };
     }
     match digits(v) {
-        Some(n @ 0..=99) if v.len() <= 2 => Ok(ShortYearRule::Window(n as u8)),
+        Some(n @ 0..=100) if v.len() <= 3 => Ok(ShortYearRule::Window(n as u8)),
         _ => Err(bad()),
     }
 }
