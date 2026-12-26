@@ -21,6 +21,8 @@ package body Ricemath_Datelogic.Week is
 
    function Floor_Div (A, B : Int) return Int is ((A - Modulo (A, B)) / B);
 
+   subtype Int is Calendar.Int;
+
    function Bad_Int (Argument, Reason : String) return Int_Result is
      (Status => Failure (Argument, Reason), Value => 0);
 
@@ -46,13 +48,13 @@ package body Ricemath_Datelogic.Week is
       elsif Digit_After ("dow") > 0 then
          return (Value => (Weekday_Of_January, Digit_After ("dow")), others => <>);
       end if;
-      return (Status => Failure ("rule", "unknown week-one rule"), Value => <>);
+      return (Status => Failure ("rule", "SetUnknownOption"), Value => <>);
    end Parse_Rule;
 
    function Make_Rules (First_Weekday : Int; Rule : Week_One_Rule) return Rules_Result is
    begin
       if First_Weekday not in 1 .. 7 then
-         return (Status => Failure ("first_weekday", "not 1 to 7"), Value => <>);
+         return (Status => Failure ("first_weekday", "SetUnknownOption"), Value => <>);
       end if;
       return (Value => (First_Weekday, Rule), others => <>);
    end Make_Rules;
@@ -92,7 +94,7 @@ package body Ricemath_Datelogic.Week is
    function Weeks_In_Year (Rules : Week_Rules; Year : Int) return Int_Result is
    begin
       if Year = Int'Last then
-         return Bad_Int ("year", "outside the range of the calendar");
+         return Bad_Int ("year", "SetInvalidDate");
       end if;
       declare
          Next  : constant Int_Result := Week_Year_Start_Number (Rules, Year + 1);
@@ -165,7 +167,7 @@ package body Ricemath_Datelogic.Week is
    function Week_Start (Rules : Week_Rules; Week_Year, Week : Int) return Triple_Result is
    begin
       if Week not in 1 .. 53 then
-         return Bad_Triple ("week", "not 1 to 53");
+         return Bad_Triple ("week", "SetInvalidArguments");
       end if;
       declare
          Start : constant Int_Result := Week_Year_Start_Number (Rules, Week_Year);
