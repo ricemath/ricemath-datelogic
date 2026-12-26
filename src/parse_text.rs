@@ -549,7 +549,7 @@ impl State<'_> {
 
     fn is_word(&self, w: &str) -> bool {
         self.words.month_of(w).is_some()
-            || self.words.weekday_of(w).is_some()
+            || self.weekday_word(w).is_some()
             || matches!(
                 w.to_lowercase().as_str(),
                 "am" | "pm" | "at" | "in" | "ago" | "now" | "from"
@@ -570,7 +570,7 @@ impl State<'_> {
         for chunk in &mut chunks {
             let inner = chunk.strip_prefix('(').and_then(|c| c.strip_suffix(')'));
             if let Some(word) = inner {
-                if self.words.weekday_of(word).is_some() {
+                if self.weekday_word(word).is_some() {
                     *chunk = word.to_owned();
                 }
             }
@@ -610,7 +610,7 @@ impl State<'_> {
             if let Some(word) = chunk.strip_suffix('.') {
                 if word.chars().all(char::is_alphabetic)
                     && (self.words.month_of(word).is_some()
-                        || self.words.weekday_of(word).is_some())
+                        || self.weekday_word(word).is_some())
                 {
                     *chunk = word.to_owned();
                 } else if self.words.extra.ordinal_dot
@@ -641,6 +641,23 @@ impl State<'_> {
             (None, iso) => [!iso; 3],
         };
         self.compose(part, time, &zone, [month, day, hour, minute, second])
+    }
+
+    /// The weekday number of a word. English also takes the forms `Tues`, `Thur`, `Thurs` and
+    /// the letters `M` and `W` (the letters of the CLDR narrow names that no other day has).
+    fn weekday_word(&self, w: &str) -> Option<i64> {
+        self.words.weekday_of(w).or_else(|| {
+            if self.words != &WordTable::english() {
+                return None;
+            }
+            match w.to_lowercase().as_str() {
+                "m" => Some(1),
+                "tues" => Some(2),
+                "w" => Some(3),
+                "thur" | "thurs" => Some(4),
+                _ => None,
+            }
+        })
     }
 
     fn extract_zone(&self, chunks: &mut Vec<String>) -> Result<Option<Zone>> {
@@ -934,7 +951,7 @@ impl State<'_> {
         if ordinal_form && lower.len() >= 3 {
             let first =
                 lower[0] == "last" && lower[1] == "day" || lower[0] == "first" && lower[1] == "day";
-            let weekday = self.words.weekday_of(&lower[1]);
+            let weekday = self.weekday_word(&lower[1]);
             if (first || weekday.is_some()) && matches!(lower[2].as_str(), "of" | "in") {
                 if self.opts.other {
                     return Err(Error::ParseUnrecognized);
@@ -973,7 +990,7 @@ impl State<'_> {
         let weekdays: Vec<(usize, i64)> = lower
             .iter()
             .enumerate()
-            .filter_map(|(i, w)| self.words.weekday_of(w).map(|d| (i, d)))
+            .filter_map(|(i, w)| self.weekday_word(w).map(|d| (i, d)))
             .collect();
         if weekdays.len() > 1 {
             return Err(Error::ParseUnrecognized);
