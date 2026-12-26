@@ -5,7 +5,8 @@
 //! an abbreviation) and a clock chunk are taken out, then the rest is read as one date
 //! expression. The civil calendar functions are the known proleptic Gregorian algorithms.
 //!
-//! Decisions where the scenarios are silent: a weekday name alone is that day in the current week; a number alone that is no ISO date is a count of seconds after the clock; `now` and
+//! Decisions where the scenarios are silent: a weekday name alone, with or without `on`, is that
+//! day of the current week; a number alone that is no ISO date is a count of seconds after the clock; `now` and
 //! `epoch N` are instants that ignore a zone suffix; every other form reads its wall time in the
 //! zone of the suffix, or in the local zone; a repeated local time is read as daylight time first;
 //! a text that no form reads is [`Error::ParseUnrecognized`].
@@ -708,6 +709,9 @@ impl State<'_> {
             }
         }
         let zone = self.extract_zone(&mut chunks)?;
+        if let Some(Zone::Offset(o)) = &zone {
+            self.drop_offset_abbreviation(&mut chunks, *o)?;
+        }
         let before_time = chunks.join(" ");
         // A weekday word beside an ISO date with a clock (`...T13:14:15 Monday`) is refused.
         if chunks.len() > 1
@@ -752,6 +756,25 @@ impl State<'_> {
         })
     }
 
+    /// An abbreviation next to an offset (`-0400 EST`) must be one that some zone shows with that
+    /// offset; the offset alone decides the instant. Another pair is `parse/invalid-in-zone`.
+    fn drop_offset_abbreviation(&self, chunks: &mut Vec<String>, offset: i64) -> Result<()> {
+        let names = ZoneNames::new();
+        for i in 1..chunks.len() {
+            let chunk = chunks[i].clone();
+            let upper = chunk.len() >= 2 && chunk.bytes().all(|b| b.is_ascii_uppercase());
+            if !upper || self.is_word(&chunk) || !names.uses_abbreviation(&chunk) {
+                continue;
+            }
+            if !names.abbreviation_fits_offset(&chunk, offset) {
+                return Err(Error::ParseInvalidInZone);
+            }
+            chunks.remove(i);
+            return Ok(());
+        }
+        Ok(())
+    }
+
     fn extract_zone(&self, chunks: &mut Vec<String>) -> Result<Option<Zone>> {
         for i in 0..chunks.len() {
             let chunk = chunks[i].clone();
@@ -774,12 +797,19 @@ impl State<'_> {
                         });
                     if let Some(label) = label {
                         // A known label that no zone uses with this offset is a conflict.
+                        // An abbreviation that a zone shows is a wrong pair; a bare zone name is
+                        // not recognized with an offset.
+                        let used = ZoneNames::new().uses_abbreviation(&label);
                         let asked = [Arg::Text(label), Arg::Text(chunk.clone())];
                         if matches!(
                             ZoneNames::new().resolve_all(&asked),
                             crate::zone::names::Resolution::Zones(found) if found.is_empty()
                         ) {
-                            return Err(Error::ParseUnrecognized);
+                            return Err(if used {
+                                Error::ParseInvalidInZone
+                            } else {
+                                Error::ParseUnrecognized
+                            });
                         }
                         chunks.remove(i);
                     }
@@ -899,6 +929,25 @@ impl State<'_> {
                 continue;
             }
             let names = ZoneNames::new();
+            // A word that a zone shows as its abbreviation is an abbreviation, also when a
+            // backward link has the same name (`CET`, `WET`, `EST`); `MET` is only a name.
+            if upper && chunk.bytes().all(|b| b.is_ascii_uppercase()) {
+                let first = match names.resolve_all(&[Arg::Text(chunk.clone())]) {
+                    crate::zone::names::Resolution::Zones(z) => {
+                        z.into_iter().find(|n| !n.eq_ignore_ascii_case(&chunk))
+                    }
+                    crate::zone::names::Resolution::Unrecognized => None,
+                };
+                if let Some(name) = first {
+                    if names.uses_abbreviation(&chunk) && names.lookup_name(&chunk).is_some() {
+                        chunks.remove(i);
+                        return Ok(Some(Zone::Named {
+                            name,
+                            abbr: Some(chunk),
+                        }));
+                    }
+                }
+            }
             if let Some(name) = names.lookup_name(&chunk) {
                 chunks.remove(i);
                 if i > 0 && chunks[i - 1].eq_ignore_ascii_case("in") {
@@ -1250,17 +1299,14 @@ impl State<'_> {
             .collect();
         let low: Vec<String> = others.iter().map(|w| w.to_lowercase()).collect();
         let low_ref: Vec<&str> = low.iter().map(String::as_str).collect();
-        let has_on = weekdays
-            .first()
-            .is_some_and(|(at, _)| *at > 0 && lower[*at - 1] == "on");
         if let Some(wd) = wd {
             match low_ref.as_slice() {
                 ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
                 }
                 [] => {
-                    // A weekday alone, also after `on`, is that weekday of the current week.
-                    let _ = has_on;
+                    // A bare weekday, with or without `on`, is that weekday of the current
+                    // week (the week starts on the first weekday of the week rules).
                     let first = i64::from(self.week_rules().first_weekday());
                     let back = (weekday_of(today)? - first).rem_euclid(7);
                     let forward = (wd - first).rem_euclid(7);
@@ -1895,7 +1941,10 @@ impl State<'_> {
         let chosen = match abbr {
             Some(a) => found
                 .iter()
-                .find(|p| p.abbreviation.eq_ignore_ascii_case(a)),
+                .find(|p| p.abbreviation.eq_ignore_ascii_case(a))
+                // A standard-time abbreviation in summer reads as the daylight time of the zone;
+                // a daylight abbreviation in winter names no zone that is in use.
+                .or_else(|| found.iter().find(|p| p.is_dst)),
             // A repeated clock read in a named zone takes the standard reading; in the local
             // zone it takes the daylight reading first.
             None if matches!(source, Some(Zone::Named { .. })) => {
@@ -1931,22 +1980,49 @@ impl State<'_> {
             }
             Ok(wall)
         };
+        let mut resolved: Option<Zone> = None;
         let utc = match part {
             Part::Abs(utc) => {
                 if time.is_some() {
                     return Err(Error::ParseUnrecognized);
                 }
-                // An abbreviation that the zone does not use at that instant is refused.
+                // An abbreviation reads as the first zone that shows it at that instant; when no
+                // zone does, as the first zone that uses it, and the instant is then refused.
                 if let Some(Zone::Named {
                     name,
                     abbr: Some(abbr),
                 }) = &source
                 {
-                    let period = period_at_utc(name, utc)
-                        .map_err(|_| Error::ParseUnknownZone)?
-                        .ok_or(Error::ParseUnknownZone)?;
-                    if !period.abbreviation.eq_ignore_ascii_case(abbr) {
-                        return Err(Error::ParseUnrecognized);
+                    let names = ZoneNames::new();
+                    let zones = names.zones_showing(abbr, utc);
+                    let shows = |zone: &str| {
+                        period_at_utc(zone, utc)
+                            .ok()
+                            .flatten()
+                            .is_some_and(|p| p.abbreviation.eq_ignore_ascii_case(abbr))
+                    };
+                    let chosen = zones.iter().find(|z| shows(z)).cloned();
+                    match chosen {
+                        Some(zone) => {
+                            resolved = Some(Zone::Named {
+                                name: zone,
+                                abbr: Some(abbr.clone()),
+                            });
+                        }
+                        None if shows(name) => {}
+                        None => {
+                            // A standard abbreviation in summer is an invalid reading; a
+                            // daylight abbreviation in winter is not recognized.
+                            let summer = period_at_utc(name, utc)
+                                .ok()
+                                .flatten()
+                                .is_some_and(|p| p.is_dst);
+                            return Err(if summer {
+                                Error::ParseInvalidInZone
+                            } else {
+                                Error::ParseUnrecognized
+                            });
+                        }
                     }
                 }
                 utc
@@ -1974,6 +2050,7 @@ impl State<'_> {
                 self.wall_to_utc(at(date, time.unwrap_or(now_time))?, &mut source)?
             }
         };
+        let source = if resolved.is_some() { resolved } else { source };
         let source_zone = match &source {
             Some(Zone::Named { name, .. }) => Some(name.clone()),
             _ => None,
@@ -2195,6 +2272,14 @@ mod tests {
             &Options::default(),
         )
         .map(|p| p.fields)
+    }
+
+    #[test]
+    fn offset_with_a_mismatched_abbreviation_is_invalid_in_zone() {
+        assert_eq!(
+            read("Jan 5 2041 12:00 +0900 EST"),
+            Err(Error::ParseInvalidInZone)
+        );
     }
 
     #[test]

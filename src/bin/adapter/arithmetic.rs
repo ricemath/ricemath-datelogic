@@ -6,7 +6,7 @@ use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
 use ricemath_datelogic::arithmetic::{
-    CalcMode, add_interval_in_zone, check_size, civil, difference, instant_of_wall,
+    CalcMode, add_interval_in_zone_preferring, check_size, civil, difference, instant_of_wall,
     invert_interval_in_zone, range_interrupts, wall_of,
 };
 use ricemath_datelogic::business::Calendar;
@@ -25,6 +25,8 @@ use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::settings::RepeatRange;
 use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::week::WeekRules;
+use ricemath_datelogic::zone::names::{Arg, Resolution, WELL_KNOWN, ZoneNames};
+use ricemath_datelogic::zone::period::period_at_utc;
 use std::collections::HashMap;
 
 /// The operations of this family.
@@ -212,12 +214,14 @@ fn parse_options(args: &[Json]) -> Result<ParseOptions, Error> {
     Ok(options)
 }
 
-struct Session {
+pub(super) struct Session {
     schedule: Schedule,
     day_start: i64,
     slots: HashMap<String, Slot>,
     context: Context,
     holidays: Vec<(String, String)>,
+    /// Edge mode: a time shown twice keeps the daylight reading.
+    pub(super) edge: bool,
 }
 
 impl Session {
@@ -240,7 +244,54 @@ impl Session {
         }
     }
 
+    /// Edge mode: a trailing zone abbreviation names the zone that uses it and chooses the
+    /// reading of a repeated hour.
+    fn parse_abbreviated(&self, input: &str) -> Option<DateSlot> {
+        let (rest, abbr) = input.trim_end().rsplit_once(' ')?;
+        if abbr.len() < 2 || !abbr.bytes().all(|b| b.is_ascii_uppercase()) {
+            return None;
+        }
+        // The well-known zones come first, as the ranking of the zone names says.
+        let Resolution::Zones(candidates) =
+            ZoneNames::new().resolve_all(&[Arg::Text(abbr.to_owned())])
+        else {
+            return None;
+        };
+        let words = WordTable::english();
+        let zones = WELL_KNOWN
+            .iter()
+            .map(|z| (*z).to_owned())
+            .chain(candidates)
+            .collect::<Vec<_>>();
+        zones.into_iter().find_map(|zone| {
+            let parsed = parse_instant(
+                &format!("{rest} {zone}"),
+                &self.context,
+                &words,
+                &Options::default(),
+            )
+            .ok()?;
+            let first = Instant::from_epoch_seconds(parsed.utc).ok()?;
+            let wanted = wall_of(&zone, first).ok()?.utc_fields();
+            [0, 3600, -3600, 1800, -1800].into_iter().find_map(|delta| {
+                let value = Instant::from_epoch_seconds(parsed.utc + delta).ok()?;
+                let period = period_at_utc(&zone, value.epoch_seconds()).ok()??;
+                let same_wall = wall_of(&zone, value).ok()?.utc_fields() == wanted;
+                (same_wall && period.abbreviation.eq_ignore_ascii_case(abbr)).then(|| DateSlot {
+                    value: Some(value),
+                    error: None,
+                    zone: zone.clone(),
+                })
+            })
+        })
+    }
+
     fn parse_date(&self, input: &str) -> DateSlot {
+        if self.edge {
+            if let Some(slot) = self.parse_abbreviated(input) {
+                return slot;
+            }
+        }
         let words = WordTable::english();
         let with_clock = if input.contains(':') {
             parse_instant(input, &self.context, &words, &Options::default())
@@ -252,10 +303,18 @@ impl Session {
         if let Some(parsed) = with_clock {
             let zone = parsed.source_zone.clone().unwrap_or(parsed.zone.clone());
             // A wall-clock time that the zone shows twice is the later one.
-            let value = Instant::from_epoch_seconds(parsed.utc)
-                .ok()
-                .and_then(|v| wall_of(&zone, v).ok())
-                .and_then(|w| instant_of_wall(&zone, w, true, false).ok());
+            let value = Instant::from_epoch_seconds(parsed.utc).ok().and_then(|v| {
+                // In edge mode a written abbreviation chooses the reading of a repeated hour.
+                let abbreviated = input
+                    .split_whitespace()
+                    .last()
+                    .is_some_and(|w| w.len() <= 5 && w.chars().all(|c| c.is_ascii_alphabetic()));
+                if self.edge && abbreviated {
+                    return Some(v);
+                }
+                let w = wall_of(&zone, v).ok()?;
+                instant_of_wall(&zone, w, true, false).ok()
+            });
             // A wall-clock time that the zone skips is not a date.
             let shown = value.and_then(|v| wall_of(&zone, v).ok());
             let mut local = self.context.clone();
@@ -316,7 +375,49 @@ impl Session {
         record
     }
 
-    fn act(&mut self, action: &Json) -> Option<Json> {
+    /// A session with the standard work week and no holidays.
+    pub(super) fn standard() -> Option<Self> {
+        Some(Session {
+            schedule: schedule(None)?,
+            day_start: day_start(None),
+            slots: HashMap::new(),
+            context: business_context(None),
+            holidays: Vec::new(),
+            edge: true,
+        })
+    }
+
+    /// The value and the zone of a named date, to put back after a refused step.
+    pub(super) fn date_state(&self, name: &str) -> Option<(Option<Instant>, String)> {
+        match self.slots.get(name) {
+            Some(Slot::Date(slot)) => Some((slot.value, slot.zone.clone())),
+            _ => None,
+        }
+    }
+
+    /// Puts back a named date saved by `date_state`.
+    pub(super) fn restore_date(&mut self, name: &str, state: (Option<Instant>, String)) {
+        let slot = DateSlot {
+            value: state.0,
+            error: None,
+            zone: state.1,
+        };
+        self.slots.insert(name.to_owned(), Slot::Date(slot));
+    }
+
+    /// The instant and the zone of a named date.
+    pub(super) fn date_of(&self, name: &str) -> Option<(Instant, String)> {
+        let (value, zone) = self.date_state(name)?;
+        Some((value?, zone))
+    }
+
+    /// The wall-clock fields of a named date in its own zone.
+    pub(super) fn wall_fields(&self, name: &str) -> Option<[i64; 6]> {
+        let (instant, zone) = self.date_of(name)?;
+        Some(wall_of(&zone, instant).ok()?.utc_fields())
+    }
+
+    pub(super) fn act(&mut self, action: &Json) -> Option<Json> {
         let name = action.get("name").and_then(Json::as_text).unwrap_or("");
         let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
         match action.get("do").and_then(Json::as_text)? {
@@ -537,7 +638,7 @@ impl Session {
                 let moved = if i.mode() == Mode::Business {
                     self.calculate_business(&zone, date, &i, 0)
                 } else {
-                    add_interval_in_zone(&zone, date, &i, false)
+                    add_interval_in_zone_preferring(&zone, date, &i, false, false)
                 }
                 .map_err(zone_error)?;
                 let shown = wall_of(&zone, moved).map_err(zone_error)?;
@@ -784,7 +885,7 @@ impl Session {
                 } else if direction == 2 {
                     invert_interval_in_zone(&zone, date, &interval)
                 } else {
-                    add_interval_in_zone(&zone, date, &interval, subtract)
+                    add_interval_in_zone_preferring(&zone, date, &interval, subtract, self.edge)
                 };
                 if moved.is_err()
                     && direction != 2
@@ -793,6 +894,13 @@ impl Session {
                 {
                     return Some(Json::Object(vec![member("rejected", Json::Bool(true))]));
                 }
+                // No date can be undone out of the range: the operand cannot be used.
+                let moved = match moved {
+                    Err(Error::DatesOutOfRange) if direction == 2 => {
+                        Err(Error::CalculateUnusableOperand)
+                    }
+                    other => other,
+                };
                 self.store_date(name, moved, zone)
             }
             _ => none_record(),
@@ -861,6 +969,39 @@ impl Session {
         self.store_interval(name, slot)
     }
 
+    /// A wall-clock difference that does not lead back to the second date, because the zone
+    /// skipped a reading between them, is counted again with the clock change taken out of the
+    /// second date. A result that does lead back is kept.
+    fn mend_over_change(
+        &self,
+        zone: &str,
+        dates: (Instant, Instant),
+        walls: (Instant, Instant),
+        mode: CalcMode,
+        value: Interval,
+    ) -> Result<Interval, Error> {
+        let leads_back = |i: &Interval| {
+            add_interval_in_zone_preferring(zone, dates.0, i, false, false) == Ok(dates.1)
+        };
+        if value.mode() != ricemath_datelogic::interval::Mode::Standard || leads_back(&value) {
+            return Ok(value);
+        }
+        let offset = |at: Instant| {
+            ricemath_datelogic::zone::period::period_at_utc(zone, at.epoch_seconds())
+                .map(|p| p.map_or(0, |p| i64::from(p.utoff)))
+        };
+        let change = offset(dates.1)? - offset(dates.0)?;
+        // Only a calendar part followed by a clock part that holds the skipped time is mended.
+        let f = value.fields();
+        let clock = f[4] * 3600 + f[5] * 60 + f[6];
+        if f[..4].iter().all(|v| *v == 0) || change <= 0 || clock < change {
+            return Ok(value);
+        }
+        let moved = Instant::from_epoch_seconds(walls.1.epoch_seconds() - change)?;
+        let mended = difference(walls.0, moved, mode, &self.schedule, self.day_start)?;
+        Ok(if leads_back(&mended) { mended } else { value })
+    }
+
     /// The interval from one date to another. The options are an optional direction (0 add, 1
     /// subtract, 2 inverse) and an optional mode name; the inverse needs a mode.
     fn date_difference(
@@ -901,7 +1042,10 @@ impl Session {
         } else {
             (wall_of(zones.0, from)?, wall_of(zones.0, to)?)
         };
-        let value = difference(from, to, mode, &self.schedule, self.day_start)?;
+        let mut value = difference(from, to, mode, &self.schedule, self.day_start)?;
+        if direction == 0 && mode != CalcMode::Exact && zones.0 == zones.1 {
+            value = self.mend_over_change(zones.0, (a, b), (from, to), mode, value)?;
+        }
         if direction == 1 {
             let mut fields = value.fields();
             for f in &mut fields {
@@ -969,6 +1113,7 @@ fn session(request: &Json) -> Outcome {
         slots: HashMap::new(),
         context: business_context(request.get("config")),
         holidays: pairs(request.get("holidays")),
+        edge: false,
     };
     for (date, label) in &session.holidays {
         session.context.add_holiday(date, label);
