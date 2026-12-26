@@ -79,9 +79,10 @@ def readme_list(funcs):
 def invalid_program(funcs):
     out = [
         "      * Written by tools/gen_cobol.py: do not edit.",
-        "      * Each C function is called once with null pointers. The status",
-        "      * must be 1 (null pointer), the kind must be the same, and the",
-        "      * argument must be a number of an argument of the function.",
+        "      * Each C function is called once with null pointers and zeros.",
+        "      * The status must be 1 (null pointer, then the argument is a",
+        "      * number of an argument of the function) or 4 (typed error),",
+        "      * and the kind must be the status.",
         "      * The program goes on after each call.",
         "       IDENTIFICATION DIVISION.",
         "       PROGRAM-ID. T-INVALID.",
@@ -93,6 +94,7 @@ def invalid_program(funcs):
         "       01  ZERO-32      BINARY-LONG SIGNED VALUE 0.",
         "       01  ZERO-SIZE    BINARY-C-LONG UNSIGNED VALUE 0.",
         "       01  ZERO-DBL     COMP-2 VALUE 0.",
+        "       01  NULL-PTR     USAGE POINTER VALUE NULL.",
         "       01  WS-STATUS    BINARY-LONG SIGNED VALUE 0.",
         "       01  WS-LIMIT     BINARY-LONG SIGNED VALUE 0.",
         "       01  WS-CALLS     PIC 9(4) VALUE 0.",
@@ -107,13 +109,16 @@ def invalid_program(funcs):
             if pname == "detail":
                 args.append("BY REFERENCE DET")
             elif ptr:
-                args.append("BY VALUE NULL")
+                args.append("BY VALUE NULL-PTR")
             else:
                 args.append(f"BY VALUE {ZERO[ctype]}")
         out.append(f"           MOVE -9 TO DET-ARG")
-        out.append(f'           MOVE "{name}" TO WS-NAME')
+        out.append(f'           MOVE "{name}"')
+        out.append("               TO WS-NAME")
         out.append(f"           MOVE {len(params)} TO WS-LIMIT")
-        out.append(f'           CALL "{name}" USING')
+        out.append("           CALL")
+        out.append(f'               "{name}"')
+        out.append("               USING")
         for a in args:
             out.append(f"               {a}")
         out.append("               RETURNING WS-STATUS")
@@ -127,9 +132,11 @@ def invalid_program(funcs):
         "           STOP RUN.",
         "       CHECK-ONE.",
         "           ADD 1 TO WS-CALLS",
-        "           IF WS-STATUS NOT = RM-NULL-POINTER",
-        "              OR DET-KIND NOT = RM-NULL-POINTER",
-        "              OR DET-ARG < 0 OR DET-ARG >= WS-LIMIT",
+        "           IF WS-STATUS = RM-OK OR DET-KIND NOT = WS-STATUS",
+        "              OR (WS-STATUS = RM-NULL-POINTER AND",
+        "                  (DET-ARG < 0 OR DET-ARG >= WS-LIMIT))",
+        "              OR (WS-STATUS NOT = RM-NULL-POINTER AND",
+        "                  WS-STATUS NOT = RM-ERROR)",
         "               ADD 1 TO WS-BAD",
         '               DISPLAY "wrong: " WS-NAME " status " WS-STATUS',
         '                   " argument " DET-ARG',
