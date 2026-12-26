@@ -381,12 +381,12 @@ impl State {
                     .and_then(Option::as_ref)
                     .ok_or(Error::ValueNoValue)?;
                 let b = second.epoch_seconds();
-                // Two readings in one zone are compared by the local clock, so the two readings of
-                // a repeated hour are equal; readings in two zones are compared by instant.
-                let order = if first.zone() == second.zone() {
-                    first.fields().cmp(&second.fields())
-                } else {
-                    a.cmp(&b)
+                // Both readings are compared by the local clock of the first zone, so the two
+                // readings of a repeated hour are equal. Outside such an hour this is the order
+                // of the instants.
+                let order = match second.fields_in(first.zone()) {
+                    Ok(seen) => first.fields().cmp(&seen),
+                    Err(_) => a.cmp(&b),
                 };
                 value(text(match order {
                     std::cmp::Ordering::Less => "earlier",

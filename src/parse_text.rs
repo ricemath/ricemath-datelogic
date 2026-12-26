@@ -557,10 +557,22 @@ impl State<'_> {
                     offset_exists(o)?;
                     chunks.remove(i);
                     // A label after the offset (`-0500 EST`, `-0500 (EST)`) only repeats it.
-                    if chunks.get(i).is_some_and(|c| {
-                        let inner = c.trim_matches(|ch| ch == '(' || ch == ')');
-                        (2..=5).contains(&inner.len()) && inner.bytes().all(|b| b.is_ascii_uppercase())
-                    }) {
+                    let label = chunks
+                        .get(i)
+                        .map(|c| c.trim_matches(|ch| ch == '(' || ch == ')').to_owned())
+                        .filter(|inner| {
+                            (2..=5).contains(&inner.len())
+                                && inner.bytes().all(|b| b.is_ascii_uppercase())
+                        });
+                    if let Some(label) = label {
+                        // A known label that no zone uses with this offset is a conflict.
+                        let asked = [Arg::Text(label), Arg::Text(chunk.clone())];
+                        if matches!(
+                            ZoneNames::new().resolve_all(&asked),
+                            crate::zone::names::Resolution::Zones(found) if found.is_empty()
+                        ) {
+                            return Err(Error::ParseUnrecognized);
+                        }
                         chunks.remove(i);
                     }
                     return Ok(Some(Zone::Offset(i64::from(o))));
