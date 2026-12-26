@@ -46,7 +46,7 @@ fn shown_texts_match_rust() {
 #[test]
 fn frequency_functions() {
     let mut d = rm_datelogic_detail::default();
-    let f = "every day";
+    let f = "0:0:0:1:0:0:0";
     let expect = ricemath_datelogic::recurrence::Frequency::parse(f).unwrap();
     let (s, t) = text(|b, c, n| unsafe {
         rm_datelogic_recurrence_frequency_text(f.as_ptr(), f.len(), b, c, n, &mut d)
@@ -82,7 +82,7 @@ fn recurrence_nth_describe_and_texts() {
         0
     );
     let now = dt(2040, 1, 1, 0);
-    let f = "every day";
+    let f = "0:0:0:1:0:0:0";
     assert_eq!(
         unsafe {
             rm_datelogic_recurrence_recurrence_set_frequency(
