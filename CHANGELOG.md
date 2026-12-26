@@ -38,6 +38,8 @@ API.
 
 ## Unreleased
 
+- DL-63: reading cases; a known abbreviation with a wrong offset is `parse/invalid-in-zone`.
+
 - C library, part 1: `capi/` crate with the shared base and the functions that need no handle,
   `docs/language-surface.md` and its check tool.
 - DL-58: `edge.session` adapter operation for the family `edge-calendar`; library module

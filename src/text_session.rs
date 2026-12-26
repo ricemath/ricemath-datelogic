@@ -12,7 +12,7 @@ use crate::error::Error;
 use crate::format::{Moment, render};
 use crate::interval::Mode;
 use crate::interval::{Interval, ParseOptions, Schedule};
-use crate::language::WordTable;
+use crate::language::{PhraseKind, WordTable};
 use crate::parse_text::{Options, Parsed, Zone, parse_instant};
 use crate::pattern::{Failure, parse_with_pattern};
 use crate::recurrence::{Env, Recurrence, shown as recurrence_shown};
@@ -135,6 +135,30 @@ fn moment_in_text_zone(parsed: &Parsed) -> Option<Moment> {
     })
 }
 
+/// The phrase as the parsers read it, and the word table to read it with. A language with a
+/// phrase vocabulary is translated into English words first; a word that the vocabulary does
+/// not know, or a letter outside ASCII under the encoding ASCII, gives `None`.
+fn phrase_of(
+    config: &Config,
+    words: &WordTable,
+    text: &str,
+    kind: PhraseKind,
+) -> Option<(String, WordTable)> {
+    if words.extra.vocab.is_none() {
+        return Some((text.to_owned(), words.clone()));
+    }
+    let ascii = config
+        .context()
+        .get("encoding")
+        .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"));
+    if ascii && !text.is_ascii() {
+        return None;
+    }
+    words
+        .translate(text, kind)
+        .map(|english| (english, WordTable::english()))
+}
+
 impl Default for TextSession {
     fn default() -> Self {
         Self::new()
@@ -223,7 +247,15 @@ impl TextSession {
             }
         }
         let ctx = self.config.context();
-        match parse_instant(text, ctx, &words_of(&self.config), &chosen) {
+        let Some((text, words)) = phrase_of(
+            &self.config,
+            &words_of(&self.config),
+            text,
+            PhraseKind::Date,
+        ) else {
+            return Read::Refused("unrecognized");
+        };
+        match parse_instant(&text, ctx, &words, &chosen) {
             Ok(parsed) => Self::from_parsed(&parsed),
             Err(error) => Read::Refused(reason(&error)),
         }
@@ -263,7 +295,7 @@ impl TextSession {
 
     fn from_parsed(parsed: &Parsed) -> Read {
         match Moment::from_parsed(parsed) {
-            // A text that names a zone is shown in the wall time of that zone.
+            // A text that names a zone is shown in that zone.
             Ok(m) => accepted(&moment_in_text_zone(parsed).unwrap_or(m)),
             Err(error) => Read::Refused(reason(&error)),
         }
@@ -296,12 +328,18 @@ impl TextSession {
     /// Read a text onto a base: only the time (`time` true) or only the date of the base changes.
     pub fn read_onto(&self, base: &str, text: &str, time: bool) -> Read {
         let ctx = self.config.context();
-        let words = words_of(&self.config);
+        let own = words_of(&self.config);
         let options = Options::default();
-        let Ok(b) = parse_instant(base, ctx, &words, &options) else {
+        let Some((base, words)) = phrase_of(&self.config, &own, base, PhraseKind::Date) else {
             return Read::Refused("failure");
         };
-        let t = match parse_instant(text, ctx, &words, &options) {
+        let Ok(b) = parse_instant(&base, ctx, &words, &options) else {
+            return Read::Refused("failure");
+        };
+        let Some((text, words)) = phrase_of(&self.config, &own, text, PhraseKind::Date) else {
+            return Read::Refused("unrecognized");
+        };
+        let t = match parse_instant(&text, ctx, &words, &options) {
             Ok(t) => t,
             Err(error) => return Read::Refused(reason(&error)),
         };
@@ -402,19 +440,31 @@ impl TextSession {
             .split_whitespace()
             .filter(|w| !w.eq_ignore_ascii_case("and"))
             .collect();
-        let value = Interval::parse(
-            &words_of(&self.config).to_english_phrase(&joined.join(" ")),
-            &parse,
-            &self.schedule(),
-        )
-        .ok()?;
+        let own = words_of(&self.config);
+        let (text, words) = if own.extra.vocab.is_none() {
+            (
+                own.to_english_phrase(&joined.join(" ")),
+                WordTable::english(),
+            )
+        } else {
+            phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?
+        };
+        let value = Interval::parse_words(&text, &parse, &self.schedule(), &words).ok()?;
         Some((value.field_text(), value.mode().name()))
     }
 
     /// Write a duration with each pattern; empty texts when the duration is not valid.
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
         let schedule = self.schedule();
-        let value = Interval::parse(text, &ParseOptions::default(), &schedule).ok();
+        let value = phrase_of(
+            &self.config,
+            &words_of(&self.config),
+            text,
+            PhraseKind::Duration,
+        )
+        .and_then(|(text, words)| {
+            Interval::parse_words(&text, &ParseOptions::default(), &schedule, &words).ok()
+        });
         patterns
             .iter()
             .map(|p| {
@@ -538,8 +588,14 @@ impl TextSession {
     pub fn repeat(&self, text: &str, anchor: &str, low: &str, high: &str) -> Option<Vec<String>> {
         let env = self.env();
         let reader = |value: &str| self.fields_of_text(value).ok_or(Error::ParseUnrecognized);
-        // The words of the repetition follow the language of the session.
-        let english = words_of(&self.config).to_english_phrase(text);
+        // The words of the repetition follow the language of the session: a language with a
+        // phrase vocabulary is translated first, any other by its word table.
+        let own = words_of(&self.config);
+        let english = if own.extra.vocab.is_none() {
+            own.to_english_phrase(text)
+        } else {
+            phrase_of(&self.config, &own, text, PhraseKind::Date)?.0
+        };
         let args: Vec<&str> = vec![&english, anchor, low, high];
         let listed = Recurrence::from_function_arguments(&args, &env, &reader)
             .and_then(|mut r| r.dates(None, None, false, &env));
