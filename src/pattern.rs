@@ -439,6 +439,8 @@ struct Cap {
     abbr: Option<String>,
     /// The zone text is a link name that is not an abbreviation (such as `Japan`).
     link: bool,
+    /// The zone is a letter of RFC 822 for an unknown word, which no zone of the data has.
+    letter: bool,
 }
 
 fn cap(_letter: char, n: i64, flag: bool) -> Cap {
@@ -613,7 +615,9 @@ impl Matcher<'_> {
                             b'Z' => 0,
                             _ => return Vec::new(),
                         };
-                        vec![(end, cap(letter, hours * 3600, true))]
+                        let mut c = cap(letter, hours * 3600, true);
+                        c.letter = true;
+                        vec![(end, c)]
                     }
                     _ => Vec::new(),
                 }
@@ -977,7 +981,7 @@ pub fn parse_with_pattern(
             // name, or an offset that a real zone can have (a multiple of 15 minutes), is known.
             if caps[EPOCH].set && !caps[EPOCH].flag && caps[ZONE].set {
                 let z = &caps[ZONE];
-                let known = if z.flag { z.n % 900 == 0 } else { z.link };
+                let known = if z.flag { z.n % 900 == 0 && !z.letter } else { z.link };
                 if !known && (compiled.letters.contains(&'Z') || z.flag) {
                     return Err(Failure::Error(Error::PatternErrorUnknownZone));
                 }
