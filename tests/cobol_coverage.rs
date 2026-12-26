@@ -14,7 +14,12 @@ fn surface_c_names() -> BTreeSet<String> {
     read("docs/language-surface.md")
         .lines()
         .filter(|l| l.starts_with('|'))
-        .filter_map(|l| l.trim_matches('|').split('|').nth(1).map(|c| c.trim().trim_matches('`').to_string()))
+        .filter_map(|l| {
+            l.trim_matches('|')
+                .split('|')
+                .nth(1)
+                .map(|c| c.trim().trim_matches('`').to_string())
+        })
         .filter(|c| c.starts_with("rm_datelogic_"))
         .collect()
 }
@@ -24,11 +29,18 @@ fn each_function_of_the_surface_page_is_in_cobol() {
     let readme = read("cobol/README.md");
     let invalid = read("cobol/tests/t_invalid.cob");
     let names = surface_c_names();
-    assert!(names.len() >= 100, "the surface page has {} C functions", names.len());
+    assert!(
+        names.len() >= 100,
+        "the surface page has {} C functions",
+        names.len()
+    );
     for name in &names {
         let listed = readme.contains(&format!("- `{name}`:"));
         let called = invalid.contains(&format!("\"{name}\""));
-        assert!(listed && called, "cobol/ has no {name} (page: {listed}, call: {called})");
+        assert!(
+            listed && called,
+            "cobol/ has no {name} (page: {listed}, call: {called})"
+        );
     }
 }
 
@@ -54,7 +66,13 @@ fn the_replay_needs_300_scenarios_and_each_header_function_has_a_rejected_input(
     let invalid = read("cobol/tests/t_invalid.cob");
     let replay = read("cobol/tests/t_replay.cob");
     assert!(replay.contains("WS-COUNT < 300"));
-    let in_header = header.lines().filter(|l| l.starts_with("int32_t rm_datelogic_")).count();
+    let in_header = header
+        .lines()
+        .filter(|l| l.starts_with("int32_t rm_datelogic_"))
+        .count();
     let calls = invalid.matches("USING").count();
-    assert_eq!(in_header, calls, "each function of the header has one rejected input");
+    assert_eq!(
+        in_header, calls,
+        "each function of the header has one rejected input"
+    );
 }

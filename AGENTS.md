@@ -58,6 +58,7 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
 | `tools/gate.sh` | Format, lints, tests, documentation and the scenarios of all finished tasks. It must be green before you finish. |
 | `tools/check_c_api.sh` | Gate step of the C library: it compiles `capi/tests/example.c` with `-Wall -Wextra -Werror`, runs it, and compares the code, the output and the function names with `docs/c-api.md`. |
 | `tools/check_wasm.sh` | Gate step of the JavaScript and TypeScript package in `wasm/`: it builds the module, checks the declarations with `tsc` (strict) and runs the Node tests. After a change of the C header, run `python3 tools/gen_wasm.py`. |
+| `tools/check_cobol.sh` | Gate step of the COBOL package in `cobol/`: it compiles the programs of `cobol/tests/` with `cobc -Wall -fstatic-call`, runs them (scenario replay, known values, one rejected input for each function) and compares the example with `cobol/README.md`. It needs `cobc`: a missing tool is an error. `tools/gen_cobol.py` writes `cobol/tests/t_invalid.cob` and the function list of `cobol/README.md`; do not edit them by hand. |
 | `tools/spec_enabled.sh DL-24` | The scenarios of one task, finished or not |
 | `cargo build && spec/run.sh` | All scenarios with the adapter of this repository |
 | `spec/run.sh test_calendar.py` | One family |
