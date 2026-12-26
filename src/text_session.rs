@@ -454,13 +454,22 @@ impl TextSession {
             .filter(|w| !w.eq_ignore_ascii_case("and"))
             .collect();
         let own = words_of(&self.config);
-        let (text, words) = if own.extra.vocab.is_none() {
-            // The word table of the language reads its own durations.
-            (joined.join(" "), own.clone())
+        let schedule = self.schedule();
+        let value = if own.extra.vocab.is_none() {
+            // The translated phrase first; else the word table of the language reads it itself.
+            Interval::parse_words(
+                &own.to_english_phrase(&joined.join(" ")),
+                &parse,
+                &schedule,
+                &WordTable::english(),
+            )
+            .or_else(|_| Interval::parse_words(&joined.join(" "), &parse, &schedule, &own))
+            .ok()?
         } else {
-            phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?
+            let (text, words) =
+                phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?;
+            Interval::parse_words(&text, &parse, &schedule, &words).ok()?
         };
-        let value = Interval::parse_words(&text, &parse, &self.schedule(), &words).ok()?;
         Some((value.field_text(), value.mode().name()))
     }
 
@@ -491,13 +500,32 @@ impl TextSession {
     ///
     /// Decision: the base of the repetition is the first limit.
     pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
+        let own = words_of(&self.config);
+        if own.extra.vocab.is_none() {
+            // The translated phrase first; else the word table of the language reads it itself.
+            let first = self.repeat_with(
+                &own.to_english_phrase(text),
+                &WordTable::english(),
+                base,
+                start,
+                end,
+            );
+            return first.or_else(|| self.repeat_with(text, &own, base, start, end));
+        }
+        let (english, words) = phrase_of(&self.config, &own, text, PhraseKind::Date)?;
+        self.repeat_with(&english, &words, base, start, end)
+    }
+
+    fn repeat_with(
+        &self,
+        english: &str,
+        words: &WordTable,
+        base: &str,
+        start: &str,
+        end: &str,
+    ) -> Option<Vec<String>> {
         let ctx = self.config.context();
         let own = words_of(&self.config);
-        let (english, words) = if own.extra.vocab.is_none() {
-            (text.to_owned(), own.clone())
-        } else {
-            phrase_of(&self.config, &own, text, PhraseKind::Date)?
-        };
         let day = |t: &str| -> Option<[i64; 6]> {
             if let Ok(p) = parse_instant(t, ctx, &own, &Options::default()) {
                 return Some(p.fields);
@@ -515,9 +543,7 @@ impl TextSession {
         let _ = base;
         let env = self.env();
         let mut recurrence = Recurrence::new();
-        recurrence
-            .set_frequency_words(&english, &env, &words)
-            .ok()?;
+        recurrence.set_frequency_words(english, &env, words).ok()?;
         let dates = recurrence
             .dates(
                 Some(low),
