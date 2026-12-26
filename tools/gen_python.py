@@ -44,8 +44,49 @@ NUMBER = {
 
 def prototypes():
     text = HEADER.read_text(encoding="utf-8")
-    for m in re.finditer(r"^int32_t (rm_datelogic_\w+)\((.*)\);$", text, re.M):
+    for m in re.finditer(r"^int32_t (rm_datelogic_\w+)\((.*)\);$", text, re.MULTILINE):
         yield m.group(1), [p.strip() for p in m.group(2).split(",")]
+
+
+PLAIN_PREFIXES = (
+    ("const rm_datelogic_datetime *", "dt_in"),
+    ("const rm_datelogic_difference *", "diff_in"),
+    ("rm_datelogic_datetime *", "dt_out"),
+    ("rm_datelogic_difference *", "diff_out"),
+)
+
+
+def classify_pair(p, name, nxt, nxt_name):
+    """The (kind, name, count) of a prototype argument that takes the next one too, or None."""
+    if p.startswith("const uint8_t *") and nxt.startswith("size_t") and nxt_name == name + "_length":
+        return ("text_in", name, 2)
+    if p.startswith("const int64_t *") and nxt.startswith("size_t"):
+        return ("ints_in", name, 2)
+    if p.startswith("uint8_t *buffer"):
+        return ("text_out", "text", 3)
+    if name == "out" and p.startswith("rm_datelogic_datetime *") and nxt.startswith("size_t capacity"):
+        return ("dt_list_out", "dates", 3)
+    return None
+
+
+def classify_single(fname, p, name):
+    """The (kind, name, count) of a prototype argument of one C argument; None for the detail."""
+    for prefix, kind in PLAIN_PREFIXES:
+        if p.startswith(prefix):
+            return (kind, name, 1)
+    if p.startswith("rm_datelogic_detail"):
+        return None
+    if "* *" in p:
+        return ("handle_out", re.match(r"rm_datelogic_(\w+) \* \*", p)[1], 1)
+    if re.match(r"(?:const )?rm_datelogic_(\w+) \*", p):
+        return ("handle_in", name, 1)
+    ctype = p.split(" ")[0]
+    if re.match(r"(int64_t|int32_t|uint32_t|size_t|double) \*", p):
+        is_bool = name in BOOL_NAMES or (
+            ctype == "int32_t" and name == "out" and any(w in fname for w in BOOL_FUNCTIONS)
+        )
+        return ("bool_out" if is_bool else "num_out:" + ctype, name, 1)
+    return ("num_in:" + ctype, name, 1)
 
 
 def classify(fname, params):
@@ -53,52 +94,12 @@ def classify(fname, params):
     raw = [p.rsplit(" ", 1)[1].lstrip("*") for p in params]
     out, i = [], 0
     while i < len(params):
-        p = params[i]
-        name = raw[i]
         nxt = params[i + 1] if i + 1 < len(params) else ""
-        if p.startswith("const uint8_t *") and nxt.startswith("size_t") and raw[i + 1] == name + "_length":
-            out.append(("text_in", name, 2))
-            i += 2
-        elif p.startswith("const int64_t *") and nxt.startswith("size_t"):
-            out.append(("ints_in", name, 2))
-            i += 2
-        elif p.startswith("uint8_t *buffer"):
-            out.append(("text_out", "text", 3))
-            i += 3
-        elif name == "out" and p.startswith("rm_datelogic_datetime *") and nxt.startswith("size_t capacity"):
-            out.append(("dt_list_out", "dates", 3))
-            i += 3
-        elif p.startswith("const rm_datelogic_datetime *"):
-            out.append(("dt_in", name, 1))
-            i += 1
-        elif p.startswith("const rm_datelogic_difference *"):
-            out.append(("diff_in", name, 1))
-            i += 1
-        elif p.startswith("rm_datelogic_datetime *"):
-            out.append(("dt_out", name, 1))
-            i += 1
-        elif p.startswith("rm_datelogic_difference *"):
-            out.append(("diff_out", name, 1))
-            i += 1
-        elif p.startswith("rm_datelogic_detail"):
-            i += 1
-        elif "* *" in p:
-            kind = re.match(r"rm_datelogic_(\w+) \* \*", p).group(1)
-            out.append(("handle_out", kind, 1))
-            i += 1
-        elif re.match(r"(?:const )?rm_datelogic_(\w+) \*", p):
-            out.append(("handle_in", name, 1))
-            i += 1
-        elif re.match(r"(int64_t|int32_t|uint32_t|size_t|double) \*", p):
-            ctype = p.split(" ")[0]
-            is_bool = name in BOOL_NAMES or (
-                ctype == "int32_t" and name == "out" and any(w in fname for w in BOOL_FUNCTIONS)
-            )
-            out.append(("bool_out" if is_bool else "num_out:" + ctype, name, 1))
-            i += 1
-        else:
-            out.append(("num_in:" + p.split(" ")[0], name, 1))
-            i += 1
+        nxt_name = raw[i + 1] if i + 1 < len(params) else ""
+        entry = classify_pair(params[i], raw[i], nxt, nxt_name) or classify_single(fname, params[i], raw[i])
+        if entry is not None:
+            out.append(entry)
+        i += entry[2] if entry is not None else 1
     return raw, out
 
 
@@ -129,57 +130,50 @@ def handle_class(fname, name, params):
     raise SystemExit(f"no handle type for {fname} {name}")
 
 
+OUT_TYPES = {
+    "bool_out": "bool",
+    "dt_out": "datetime.datetime | DateTime",
+    "diff_out": "datetime.timedelta | Difference",
+    "text_out": "str",
+    "dt_list_out": "list[datetime.datetime | DateTime]",
+}
+
+
+def out_type(kind, name):
+    if kind.startswith("num_out"):
+        return NUMBER[kind.split(":")[1]]
+    return HANDLES[name] if kind == "handle_out" else OUT_TYPES[kind]
+
+
+def in_argument(fname, kind, name, params):
+    """(is_keyword_only, signature text, call text) of one input argument."""
+    pname = {"from": "from_", "function": "function_name"}.get(name, name)
+    if kind.startswith("num_in"):
+        return False, f"{pname}: {NUMBER[kind.split(':')[1]]}", pname
+    if kind == "handle_in":
+        return False, f"{pname}: {handle_class(fname, name, params)}", pname
+    if kind == "dt_in" and name in ("now", "today"):
+        return True, f"{pname}: {DT} | None = None", f"_clock({pname})"
+    return False, f"{pname}: {in_type(kind, name, '')}", pname
+
+
 def emit_function(fname, raw, spec, params):
-    args, call_args, kinds, outs = [], [], [], []
-    keyword_only = []
+    args, call_args, keyword_only, outs = [], [], [], []
     for kind, name, _width in spec:
-        pname = {"from": "from_", "function": "function_name"}.get(name, name)
-        if kind.startswith("num_in"):
-            ctype = kind.split(":")[1]
-            args.append(f"{pname}: {NUMBER[ctype]}")
-            call_args.append(pname)
-        elif kind in ("text_in", "ints_in", "dt_in", "diff_in"):
-            if kind == "dt_in" and name in ("now", "today"):
-                keyword_only.append(f"{pname}: {DT} | None = None")
-                call_args.append(f"_clock({pname})")
-            else:
-                args.append(f"{pname}: {in_type(kind, name, '')}")
-                call_args.append(pname)
-        elif kind == "handle_in":
-            args.append(f"{pname}: {handle_class(fname, name, params)}")
-            call_args.append(pname)
-        elif kind.startswith("num_out") or kind in (
-            "bool_out",
-            "handle_out",
-            "dt_out",
-            "diff_out",
-            "text_out",
-            "dt_list_out",
-        ):
-            if kind == "bool_out":
-                outs.append("bool")
-            elif kind.startswith("num_out"):
-                outs.append(NUMBER[kind.split(":")[1]])
-            elif kind == "handle_out":
-                outs.append(HANDLES[name])
-            elif kind in ("dt_out",):
-                outs.append("datetime.datetime | DateTime")
-            elif kind == "diff_out":
-                outs.append("datetime.timedelta | Difference")
-            elif kind == "text_out":
-                outs.append("str")
-            else:
-                outs.append("list[datetime.datetime | DateTime]")
+        if kind.endswith("_in") or kind.startswith("num_in"):
+            keyword, sig_text, call_text = in_argument(fname, kind, name, params)
+            (keyword_only if keyword else args).append(sig_text)
+            call_args.append(call_text)
+        else:
+            outs.append(out_type(kind, name))
     kinds = [(k, n) for k, n, _ in spec]
     ret = "None" if not outs else outs[0] if len(outs) == 1 else "tuple[" + ", ".join(outs) + "]"
     sig = ", ".join(args + (["*"] + keyword_only if keyword_only else []))
     if fname.endswith("_free"):
         return (
-            (
-                f"def {fname}(handle: {handle_class(fname, 'handle', params)}) -> None:\n"
-                f'    """Free the handle of the C function `rm_datelogic_{fname}`."""\n'
-                f"    handle.close()\n"
-            ),
+            f"def {fname}(handle: {handle_class(fname, 'handle', params)}) -> None:\n"
+            f'    """Free the handle of the C function `rm_datelogic_{fname}`."""\n'
+            f"    handle.close()\n",
             kinds,
             raw,
         )
@@ -192,7 +186,7 @@ def emit_function(fname, raw, spec, params):
 def error_codes():
     text = ERRORS.read_text(encoding="utf-8")
     head = text.split("pub enum Error {")[1].split("\n}\n")[0]
-    variants = re.findall(r"^    ([A-Z]\w*),$", head, re.M)
+    variants = re.findall(r"^    ([A-Z]\w*),$", head, re.MULTILINE)
     arms = dict(re.findall(r"Error::(\w+) => \"([a-z/-]+)\"", text))
     return [arms[v] for v in variants]
 
@@ -221,7 +215,9 @@ def generate():
         "from collections.abc import Sequence",
         "from typing import cast",
         "",
-        "from ._core import DateTime, DateTimeLike, Difference, DifferenceLike, call as _call, clock as _clock",
+        "from ._core import DateTime, DateTimeLike, Difference, DifferenceLike",
+        "from ._core import call as _call",
+        "from ._core import clock as _clock",
         "from ._handles import BusinessCalendar, DateValue, Recurrence, Settings",
         "",
         "# The calls of the C library: (kind, name, number of C arguments) and the C argument names.",
@@ -229,7 +225,7 @@ def generate():
     ]
     texts = []
     for fname, raw, spec, params in funcs:
-        text, kinds, _ = emit_function(fname, raw, spec, params)
+        text, _, _ = emit_function(fname, raw, spec, params)
         texts.append(text)
         spec_text = ", ".join(repr(s) for s in spec)
         body.append(f"    {fname!r}: (({spec_text},), {tuple(raw)!r}),")
@@ -242,9 +238,9 @@ def generate():
     body.append("")
     body.append("\n\n".join(texts))
     body.append("")
-    names = [f[0] for f in funcs]
+    names = sorted(f[0] for f in funcs)
     body.append("__all__ = [")
-    body += [f"    {n!r}," for n in names]
+    body += [f'    "{n}",' for n in names]
     body.append("]")
     return "\n".join(body) + "\n", funcs
 
