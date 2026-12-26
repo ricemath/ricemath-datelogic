@@ -64,6 +64,12 @@ typedef struct rm_datelogic_settings rm_datelogic_settings;
 /* Opaque recurrence: a frequency, an anchor and bounds. */
 typedef struct rm_datelogic_recurrence rm_datelogic_recurrence;
 
+/* Opaque date value: a zone and an instant. */
+typedef struct rm_datelogic_datevalue rm_datelogic_datevalue;
+
+/* Opaque business calendar: the holidays and working week of the settings at a given time. */
+typedef struct rm_datelogic_business_calendar rm_datelogic_business_calendar;
+
 /* `calendar::is_leap_year`: writes 1 or 0. */
 int32_t rm_datelogic_calendar_is_leap_year(int64_t year, int32_t *out, rm_datelogic_detail *detail);
 
@@ -325,6 +331,84 @@ int32_t rm_datelogic_interval_interval_parse(const uint8_t *text, size_t text_le
 
 /* `Interval::parse_words`: like `parse`, with the words of the language of the settings. */
 int32_t rm_datelogic_interval_interval_parse_words(const uint8_t *text, size_t text_length, const uint8_t *mode_word, size_t mode_word_length, int32_t no_normalize, int32_t kind, int64_t day_seconds, int64_t week_days, const rm_datelogic_settings *settings, rm_datelogic_difference *out, int32_t *out_mode, int32_t *out_kind, rm_datelogic_detail *detail);
+
+/* `DateValue::from_civil`: makes a date value. `prefer_dst` not 0 takes the daylight-saving */
+/* occurrence of a repeated wall-clock time. Free it with `rm_datelogic_date_set_datevalue_free`. */
+int32_t rm_datelogic_date_set_datevalue_from_civil(const uint8_t *zone, size_t zone_length, const rm_datelogic_datetime *fields, int32_t prefer_dst, rm_datelogic_datevalue * *out, rm_datelogic_detail *detail);
+
+/* `DateValue::from_utc`: makes a date value from seconds since 1970-01-01 00:00:00 UTC. */
+int32_t rm_datelogic_date_set_datevalue_from_utc(const uint8_t *zone, size_t zone_length, int64_t utc, rm_datelogic_datevalue * *out, rm_datelogic_detail *detail);
+
+/* `DateValue::in_zone`: makes the same instant in another zone. */
+int32_t rm_datelogic_date_set_datevalue_in_zone(const rm_datelogic_datevalue *handle, const uint8_t *zone, size_t zone_length, rm_datelogic_datevalue * *out, rm_datelogic_detail *detail);
+
+/* `DateValue::with_field`: makes a copy with one field changed. `has_flag` 0 means no flag. */
+int32_t rm_datelogic_date_set_datevalue_with_field(const rm_datelogic_datevalue *handle, const uint8_t *field, size_t field_length, int64_t value, int32_t has_flag, int64_t flag, rm_datelogic_datevalue * *out, rm_datelogic_detail *detail);
+
+/* `DateValue::with_field_text`: like `rm_datelogic_date_set_datevalue_with_field`, with the */
+/* field read as text. */
+int32_t rm_datelogic_date_set_datevalue_with_field_text(const rm_datelogic_datevalue *handle, const uint8_t *field, size_t field_length, int64_t value, int32_t has_flag, int64_t flag, rm_datelogic_datevalue * *out, rm_datelogic_detail *detail);
+
+/* Frees a date value handle. */
+int32_t rm_datelogic_date_set_datevalue_free(rm_datelogic_datevalue *handle, rm_datelogic_detail *detail);
+
+/* `DateValue::zone`: writes the zone name. */
+int32_t rm_datelogic_date_set_datevalue_zone(const rm_datelogic_datevalue *handle, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `DateValue::compact`: writes the compact text. */
+int32_t rm_datelogic_date_set_datevalue_compact(const rm_datelogic_datevalue *handle, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `DateValue::fields`: writes the civil fields in the zone of the value. */
+int32_t rm_datelogic_date_set_datevalue_fields(const rm_datelogic_datevalue *handle, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `DateValue::utc_fields`: writes the civil fields in UTC. */
+int32_t rm_datelogic_date_set_datevalue_utc_fields(const rm_datelogic_datevalue *handle, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `DateValue::epoch_seconds`: writes seconds since 1970-01-01 00:00:00 UTC. */
+int32_t rm_datelogic_date_set_datevalue_epoch_seconds(const rm_datelogic_datevalue *handle, int64_t *out, rm_datelogic_detail *detail);
+
+/* `DateValue::fields_in`: writes the civil fields of the instant in another zone. */
+int32_t rm_datelogic_date_set_datevalue_fields_in(const rm_datelogic_datevalue *handle, const uint8_t *zone, size_t zone_length, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* Makes a calendar handle from a copy of the settings. `now` is the present time, an argument. */
+/* Free it with `rm_datelogic_business_calendar_free`. */
+int32_t rm_datelogic_business_calendar_new(const handles::rm_datelogic_settings *settings, const rm_datelogic_datetime *now, rm_datelogic_business_calendar * *out, rm_datelogic_detail *detail);
+
+/* Frees a calendar handle. */
+int32_t rm_datelogic_business_calendar_free(rm_datelogic_business_calendar *handle, rm_datelogic_detail *detail);
+
+/* `Calendar::hours`: writes the start and the end of the working day in seconds after midnight. */
+int32_t rm_datelogic_business_calendar_hours(const rm_datelogic_business_calendar *handle, int64_t *start, int64_t *end, rm_datelogic_detail *detail);
+
+/* `Calendar::len`: writes the number of usable holiday definitions. */
+int32_t rm_datelogic_business_calendar_len(const rm_datelogic_business_calendar *handle, int64_t *out, rm_datelogic_detail *detail);
+
+/* `Calendar::is_empty`: writes 1 or 0. */
+int32_t rm_datelogic_business_calendar_is_empty(const rm_datelogic_business_calendar *handle, int32_t *out, rm_datelogic_detail *detail);
+
+/* `Calendar::list`: writes the holidays of a year as text. One line per day: `YYYY-MM-DD`, then */
+/* a tab and the names of the holidays, each after a tab. Lines end with a line feed. */
+int32_t rm_datelogic_business_calendar_list(const rm_datelogic_business_calendar *handle, int64_t year, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Calendar::labels_on`: writes the holiday names of a day (the date part of `value`), each */
+/* followed by a line feed. */
+int32_t rm_datelogic_business_calendar_labels_on(const rm_datelogic_business_calendar *handle, const rm_datelogic_datetime *value, uint8_t *buffer, size_t capacity, size_t *needed, rm_datelogic_detail *detail);
+
+/* `Calendar::is_working_day`: writes 1 or 0 for the date part of `value`. */
+int32_t rm_datelogic_business_calendar_is_working_day(const rm_datelogic_business_calendar *handle, const rm_datelogic_datetime *value, int32_t *out, rm_datelogic_detail *detail);
+
+/* `Calendar::is_working_moment`: writes 1 or 0. `check_time` not 0 also checks the hours. */
+int32_t rm_datelogic_business_calendar_is_working_moment(const rm_datelogic_business_calendar *handle, const rm_datelogic_datetime *value, int32_t check_time, int32_t *out, rm_datelogic_detail *detail);
+
+/* `Calendar::next`: writes the working moment `offset` steps later. */
+int32_t rm_datelogic_business_calendar_next(const rm_datelogic_business_calendar *handle, const rm_datelogic_datetime *value, uint32_t offset, int32_t check_time, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `Calendar::previous`: writes the working moment `offset` steps earlier. */
+int32_t rm_datelogic_business_calendar_previous(const rm_datelogic_business_calendar *handle, const rm_datelogic_datetime *value, uint32_t offset, int32_t check_time, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
+/* `Calendar::nearest`: writes the nearest working moment. `later` is 1 for the later one, 0 for */
+/* the earlier one and -1 for the setting of the calendar. */
+int32_t rm_datelogic_business_calendar_nearest(const rm_datelogic_business_calendar *handle, const rm_datelogic_datetime *value, int32_t later, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
 
 #ifdef __cplusplus
 }
