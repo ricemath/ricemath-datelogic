@@ -101,7 +101,7 @@ pub const FAMILIES: &[(&str, Operations)] = &[
     ("date-set", date_set::OPERATIONS),
     ("day-ordinal", day_ordinal::OPERATIONS),
     ("edge-arithmetic", NOT_WRITTEN),
-    ("edge-business", NOT_WRITTEN),
+    ("edge-business", edge_session::OPERATIONS),
     ("edge-calendar", edge_session::OPERATIONS),
     ("edge-config", NOT_WRITTEN),
     ("edge-format", NOT_WRITTEN),
