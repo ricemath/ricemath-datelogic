@@ -1710,7 +1710,6 @@ impl State<'_> {
     /// today without a year in the text), so a rule such as `last Monday in May` or a
     /// recurrence of the holiday list gives the date of the named year.
     fn holiday(&self, text: &str) -> Result<Option<Part>> {
-        eprintln!("HOLIDAY {text:?}");
         let env = crate::recurrence::Env {
             rules: crate::week::WeekRules::default(),
             now: self.now_local,
@@ -1778,18 +1777,28 @@ impl State<'_> {
     /// whose month and day change from year to year (`4th Thursday in November`).
     fn written_rule_day(&self, name: &str, year: i64) -> Option<[i64; 3]> {
         let at = |definition: &str, y: i64| {
-            parse_date_text_with(definition, [y, 1, 1], self.ctx, self.words, true)
-                .ok()
-                .map(|found| found.date)
+            let text = format!("{definition} {y}");
+            let options = Options {
+                holidays: true,
+                ..Options::default()
+            };
+            let found = parse_instant(&text, self.ctx, self.words, &options).ok()?;
+            Some([found.fields[0], found.fields[1], found.fields[2]])
         };
         for (definition, label) in self.ctx.holidays() {
             let definition = definition.trim();
-            if label.trim() != name || definition.contains('*') {
+            let has_year = definition
+                .split(|c: char| !c.is_ascii_digit())
+                .any(|part| part.len() == 4);
+            if label.trim() != name || definition.contains('*') || has_year {
                 continue;
             }
-            let (first, second) = (at(definition, 2000)?, at(definition, 2004)?);
-            let year_free = first[0] == 2000 && second[0] == 2004;
-            if year_free && (first[1], first[2]) != (second[1], second[2]) {
+            let (Some(first), Some(second)) = (at(definition, 2000), at(definition, 2004)) else {
+                continue;
+            };
+            if (first[0], second[0]) == (2000, 2004)
+                && (first[1], first[2]) != (second[1], second[2])
+            {
                 let day = at(definition, year)?;
                 if day[0] == year {
                     return Some(day);
