@@ -1,2 +1,3 @@
 Plan: run cargo fmt, then gate, fix remaining.
 made read_clock_only pub(crate); rerun gate
+- 2026-12-26T01:31:31Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-7dac38dc55864320b5eaba89e6aad650.md, src/parse_text.rs, src/relative_span.rs.
