@@ -3,7 +3,7 @@ use ricemath_datelogic::text_session::TextSession;
 fn scratch() {
     for lang in ["English","Romanian","Spanish"] {
         let mut s = TextSession::new();
-        let f = |_: &str| Err(ricemath_datelogic::config::FileError::NotFound);
+        let f = |_: &str| Err(ricemath_datelogic::config::FileError::Missing);
         s.set("Language", lang, &f);
         s.set("NumericDateOrder", "non-US", &f);
         for t in ["17 October 2041 at 5:06 EST","17 octombrie 2041 la 5:06 EST","17 octombrie 2041 la 5:06"] {
