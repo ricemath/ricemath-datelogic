@@ -627,6 +627,14 @@ impl State<'_> {
         [self.now_local[0], self.now_local[1], self.now_local[2]]
     }
 
+    /// The table is the English one; the `native` flag (wording of text sessions) is not a
+    /// difference of language.
+    fn is_english(&self) -> bool {
+        let mut table = self.words.clone();
+        table.extra.native = false;
+        table == WordTable::english()
+    }
+
     fn is_word(&self, w: &str) -> bool {
         self.words.month_of(w).is_some()
             || self.weekday_word(w).is_some()
@@ -637,9 +645,10 @@ impl State<'_> {
     }
 
     fn parse(&self, text: &str) -> Result<Parsed> {
+        let composed = crate::language::compose_marks(text);
         let english = self
             .words
-            .phrases_to_english(text)
+            .phrases_to_english(&composed)
             .ok_or(Error::ParseUnrecognized)?;
         let text = english.as_str();
         let mut chunks: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
@@ -647,7 +656,7 @@ impl State<'_> {
             return Err(Error::ParseUnrecognized);
         }
         // A weekday word in parentheses, as in `(среда)`, is the weekday word.
-        let english_table = self.words == &WordTable::english();
+        let english_table = self.is_english();
         for chunk in chunks.iter_mut().filter(|_| !english_table) {
             let inner = chunk.strip_prefix('(').and_then(|c| c.strip_suffix(')'));
             if let Some(word) = inner {
@@ -708,7 +717,7 @@ impl State<'_> {
         let mut chunks = chunks;
         // `previous` and `following` are the words `last` and `next`, but only when no language
         // table already took them.
-        if self.words == &WordTable::english() && chunks.len() == 2 {
+        if self.is_english() && chunks.len() == 2 {
             if chunks[0].eq_ignore_ascii_case("previous") {
                 "last".clone_into(&mut chunks[0]);
             } else if chunks[0].eq_ignore_ascii_case("following") {
@@ -778,7 +787,7 @@ impl State<'_> {
     /// the letters `M` and `W` (the letters of the CLDR narrow names that no other day has).
     fn weekday_word(&self, w: &str) -> Option<i64> {
         self.words.weekday_of(w).or_else(|| {
-            if self.words != &WordTable::english() {
+            if !self.is_english() {
                 return None;
             }
             match w.to_lowercase().as_str() {

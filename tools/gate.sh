@@ -32,6 +32,9 @@ cargo test --offline $J --workspace
 step "C library: example program and page docs/c-api.md"
 bash tools/check_c_api.sh
 
+step "JavaScript and TypeScript package: module, declarations, scenario replay, user page example"
+bash tools/check_wasm.sh
+
 step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
 
