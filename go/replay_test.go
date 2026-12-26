@@ -43,6 +43,8 @@ func readRows(t *testing.T, rel string) []row {
 		switch {
 		case strings.HasPrefix(s, "Scenario"):
 			when, head, inExamples = "", nil, false
+		case strings.HasPrefix(s, "Given the interval ") && when == "":
+			when = s
 		case strings.HasPrefix(s, "When ") && when == "":
 			when = strings.TrimPrefix(s, "When ")
 		case strings.HasPrefix(s, "Examples:"):
@@ -100,6 +102,9 @@ func replay(t *testing.T, r row) int {
 		if got != want {
 			t.Errorf("%s: got %q, want %q", id, got, want)
 		}
+	}
+	if n := replayInterval(t, r); n > 0 {
+		return n
 	}
 	switch {
 	case r.when == "I ask whether year <year> is a leap year":
