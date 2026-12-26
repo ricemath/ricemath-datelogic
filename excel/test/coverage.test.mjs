@@ -17,7 +17,7 @@ test('the page has rows and the package has functions', () => {
 });
 
 test('each row has an Excel function, or a reason on the page', () => {
-  let carried = 0;
+  const carried = new Set();
   for (const cells of rows) {
     const c = /^`rm_datelogic_(\w+)`$/.exec(cells[1] ?? '');
     if (c === null) continue; // a Rust-only row: its reason is in the second column and the section Rust only
@@ -25,7 +25,7 @@ test('each row has an Excel function, or a reason on the page', () => {
     const excel = cells[4] ?? '';
     if (functionIds.includes(id)) {
       assert.equal(excel, 'yes', `${cells[0]}: the package has ${id}, the page says "${excel}"`);
-      carried += 1;
+      carried.add(id);
     } else {
       assert.ok(excel.startsWith('no: '), `${cells[0]}: no Excel function and no reason ("${excel}")`);
       const reason = excel.slice(4);
@@ -33,7 +33,7 @@ test('each row has an Excel function, or a reason on the page', () => {
       assert.ok(!/not written yet|todo|later/i.test(reason), `${cells[0]}: "${reason}" is not a reason`);
     }
   }
-  assert.equal(carried, functionIds.length, 'each Excel function is a row of the page');
+  assert.equal(carried.size, functionIds.length, 'each Excel function is a row of the page');
 });
 
 test('functions.json and the manifest name the same functions', () => {
