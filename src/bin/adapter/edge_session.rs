@@ -425,7 +425,13 @@ impl State {
                     recurrence = Recurrence::new();
                     let rule = str_of(action, "rule")?;
                     // A refusal is kept in the recurrence and shows when it is used.
-                    let refusal = recurrence.set_frequency(rule, &env).err();
+                    // The rules of a session are in the numeric form; a phrase is refused.
+                    let refusal = if rule.contains(':') || rule.starts_with('*') {
+                        recurrence.set_frequency(rule, &env).err()
+                    } else {
+                        let _ = recurrence.set_frequency("", &env);
+                        Some(Error::ParseInvalidFrequency)
+                    };
                     if let Some(adjust) = optional("adjust") {
                         let _ = recurrence.set_modifiers(&[adjust.to_owned()]);
                     }
