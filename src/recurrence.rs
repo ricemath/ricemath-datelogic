@@ -673,6 +673,21 @@ impl Frequency {
         }
     }
 
+    /// For a fixed date that names its years, the first and the last named year. A rule that
+    /// names years has bounds of its own when the recurrence has none.
+    fn named_years(&self) -> Option<(i64, i64)> {
+        if self.first_fixed != 0 {
+            return None;
+        }
+        let mut years = self.sel[0].0.iter().map(|item| match *item {
+            Item::Value(v) => (v, v),
+            Item::Span(a, b) => (a.min(b), a.max(b)),
+        });
+        let first = years.next()?;
+        let (low, high) = years.fold(first, |(l, h), (a, b)| (l.min(a), h.max(b)));
+        (low >= 1 && high <= 9999).then_some((low, high))
+    }
+
     /// Whether the frequency is a fixed date (no interval).
     pub fn is_fixed_date(&self) -> bool {
         self.first_fixed == 0
@@ -2011,8 +2026,15 @@ impl Recurrence {
             self.error = Some(Error::DatesReversedRange);
             return Err(Error::DatesReversedRange);
         }
-        let low = low.or(self.lower).ok_or(Error::DatesOutOfRange)?;
-        let high = high.or(self.upper).ok_or(Error::DatesOutOfRange)?;
+        let years = frequency.named_years();
+        let low = low
+            .or(self.lower)
+            .or_else(|| years.map(|(first, _)| [first, 1, 1, 0, 0, 0]))
+            .ok_or(Error::DatesOutOfRange)?;
+        let high = high
+            .or(self.upper)
+            .or_else(|| years.map(|(_, last)| [last, 12, 31, 23, 59, 59]))
+            .ok_or(Error::DatesOutOfRange)?;
         if low > high {
             return Ok(Vec::new());
         }
