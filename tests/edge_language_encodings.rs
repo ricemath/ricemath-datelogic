@@ -17,7 +17,10 @@ fn named_latin1_reads_a_french_month_and_utf8_bytes_are_refused() {
     assert!(s.set("Encoding", "iso-8859-1", &none));
     let ok = s.read_bytes(b"31 ao\xFBt 2041");
     assert!(matches!(ok, Read::Accepted { ref value, .. } if value == "2041-08-31 00:00:00"));
-    assert!(matches!(s.read_bytes("31 août 2041".as_bytes()), Read::Refused(_)));
+    assert!(matches!(
+        s.read_bytes("31 août 2041".as_bytes()),
+        Read::Refused(_)
+    ));
 }
 
 #[test]
@@ -26,7 +29,10 @@ fn a_new_language_takes_the_named_encoding_away() {
     let none = |_: &str| Err(ricemath_datelogic::config::FileError::Missing);
     assert!(s.set("Encoding", "iso-8859-1", &none));
     assert!(s.set("Language", "French", &none));
-    assert!(matches!(s.read_bytes("31 août 2041".as_bytes()), Read::Accepted { .. }));
+    assert!(matches!(
+        s.read_bytes("31 août 2041".as_bytes()),
+        Read::Accepted { .. }
+    ));
 }
 
 #[test]
