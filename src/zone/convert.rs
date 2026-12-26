@@ -31,6 +31,11 @@ pub enum Failure {
 
 impl Failure {
     /// The numeric code of the protocol: 2, 3 or 4.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_convert.md#failure-code` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn code(self) -> i64 {
         match self {
             Failure::UnknownSource => 2,
@@ -60,6 +65,12 @@ fn known(zone: &str) -> bool {
 /// Converts a wall time between two named zones.
 ///
 /// Equal texts give the time unchanged, with the period data of the zone when it is known.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_convert.md#convert_zones` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: conversion rule for repeated and skipped times set by the scenarios; no published source
 pub fn convert_zones(
     wall: i64,
     from: &str,
@@ -84,6 +95,12 @@ pub fn convert_zones(
 }
 
 /// Converts a wall time between two places.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_convert.md#convert_places` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: conversion rule for repeated and skipped times set by the scenarios; no published source
 pub fn convert_places(
     wall: i64,
     from: &Place,
@@ -136,6 +153,12 @@ pub fn convert_places(
 /// An abbreviation selects the first of its matching zones that uses the abbreviation at the
 /// wall time `wall` (for `CST` in July: a zone that has `CST` then). When no zone uses it then
 /// (for `EDT` in January), the first matching zone is used.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_convert.md#place_of` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: name and abbreviation choice set by the scenarios; no published source
 pub fn place_of(text: &str, names: &ZoneNames, local: &str, wall: i64) -> Option<Place> {
     if text.is_empty() {
         return Some(Place::Zone(local.to_owned()));
@@ -160,6 +183,11 @@ pub fn place_of(text: &str, names: &ZoneNames, local: &str, wall: i64) -> Option
 
 /// Converts a wall time between two place texts. `None` for an unknown place or a time that the
 /// source does not have.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_convert.md#convert_text` (definition).
+/// - Sources: none needed; see the method section.
 pub fn convert_text(
     wall: i64,
     from: &str,

@@ -43,11 +43,21 @@ pub struct Period {
 
 impl Period {
     /// The first local second of the period.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_period.md#period-wall_start` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn wall_start(&self) -> i64 {
         self.utc_start + i64::from(self.utoff)
     }
 
     /// The last local second of the period.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_period.md#period-wall_end` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn wall_end(&self) -> i64 {
         self.utc_end + i64::from(self.utoff)
     }
@@ -95,6 +105,12 @@ fn is_leap(year: i64) -> bool {
 /// A list with another length, a month outside 1 to 12, a day that the month does not have, or a
 /// clock outside `00:00:00` to `23:59:59` gives `Error::ParseInvalidDate`. The year must be
 /// between -100000 and 100000.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#epoch_from_fields` (algorithm).
+/// - Source: Hinnant, Howard (2013), chrono-Compatible Low-Level Date Algorithms (days_from_civil and civil_from_days); see-also; locator missing; not read.
+/// - Gap: uses the era method of days_from_civil; Hinnant's page was not read; no derivation written here
 pub fn epoch_from_fields(fields: &[i64]) -> Result<i64> {
     let [y, mo, d, h, mi, s] = *fields else {
         return Err(Error::ParseInvalidDate);
@@ -122,6 +138,12 @@ pub fn epoch_from_fields(fields: &[i64]) -> Result<i64> {
 ///
 /// Another form gives `Error::ParseUnrecognized`; a date or clock that does not exist, or a year
 /// before 0001 or after 9999, gives `Error::ParseInvalidDate`.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#parse_shown` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: text form set by the scenarios; no published source
 pub fn parse_shown(text: &str) -> Result<i64> {
     let (date, clock) = text.split_once(' ').ok_or(Error::ParseUnrecognized)?;
     let mut fields = Vec::with_capacity(6);
@@ -141,6 +163,12 @@ pub fn parse_shown(text: &str) -> Result<i64> {
 }
 
 /// The text `YYYY-MM-DD HH:MM:SS` of UTC seconds. The year has at least four digits.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#shown` (algorithm).
+/// - Source: Hinnant, Howard (2013), chrono-Compatible Low-Level Date Algorithms (days_from_civil and civil_from_days); see-also; locator missing; not read.
+/// - Gap: uses the era method of days_from_civil; Hinnant's page was not read; no derivation written here
 pub fn shown(seconds: i64) -> String {
     let days = floor_div(seconds, 86_400);
     let rest = seconds - days * 86_400;
@@ -154,6 +182,12 @@ pub fn shown(seconds: i64) -> String {
 }
 
 /// The numeric fields (year, month, day, hour, minute, second) of seconds.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#fields_of` (algorithm).
+/// - Source: Hinnant, Howard (2013), chrono-Compatible Low-Level Date Algorithms (days_from_civil and civil_from_days); see-also; locator missing; not read.
+/// - Gap: uses the era method of days_from_civil; Hinnant's page was not read; no derivation written here
 pub fn fields_of(seconds: i64) -> [i64; 6] {
     let days = floor_div(seconds, 86_400);
     let rest = seconds - days * 86_400;
@@ -162,6 +196,11 @@ pub fn fields_of(seconds: i64) -> [i64; 6] {
 }
 
 /// An offset as `+HH:MM:SS`.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#offset_text` (definition).
+/// - Sources: none needed; see the method section.
 pub fn offset_text(utoff: i32) -> String {
     let sign = if utoff < 0 { '-' } else { '+' };
     let a = utoff.unsigned_abs();
@@ -169,6 +208,11 @@ pub fn offset_text(utoff: i32) -> String {
 }
 
 /// An offset as `+HHMM`, or `+HHMMSS` when it has seconds (the form of `%z`).
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#offset_compact` (definition).
+/// - Sources: none needed; see the method section.
 pub fn offset_compact(utoff: i32) -> String {
     let sign = if utoff < 0 { '-' } else { '+' };
     let a = utoff.unsigned_abs();
@@ -484,6 +528,12 @@ fn year_start(year: i64) -> i64 {
 ///
 /// An instant before `0001-01-02 00:00:00` or after `9999-12-31 00:00:00` has no period
 /// (`Ok(None)`). An unknown zone gives `Error::ParseUnknownZone`.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#period_at_utc` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
 pub fn period_at_utc(zone: &str, utc: i64) -> Result<Option<Period>> {
     let data = load_zone(zone)?;
     if !(FIRST_START..=LAST_END).contains(&utc) {
@@ -497,6 +547,12 @@ pub fn period_at_utc(zone: &str, utc: i64) -> Result<Option<Period>> {
 /// A time that the zone skips has no period (`Ok(None)`). A time that the zone shows twice has
 /// two periods: the first one with a daylight flag equal to `prefer_dst` is returned, and when
 /// no period has that flag, the later one. An unknown zone gives `Error::ParseUnknownZone`.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#period_at_wall` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
 pub fn period_at_wall(zone: &str, wall: i64, prefer_dst: bool) -> Result<Option<Period>> {
     let data = load_zone(zone)?;
     let window = 2 * 86_400;
@@ -515,6 +571,12 @@ pub fn period_at_wall(zone: &str, wall: i64, prefer_dst: bool) -> Result<Option<
 /// list starts with the first period. A start year after the end year gives an empty list.
 ///
 /// A year outside `1..=MAX_YEAR` gives `Error::DatesOutOfRange`.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#periods_beginning` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
 pub fn periods_beginning(
     zone: &str,
     start_year: Option<i64>,
@@ -538,6 +600,12 @@ pub fn periods_beginning(
 /// The periods that overlap the UTC year, including the one that began before it.
 ///
 /// A year outside `1..=MAX_YEAR` gives `Error::DatesOutOfRange`.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#periods_intersecting` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
 pub fn periods_intersecting(zone: &str, year: i64) -> Result<Vec<Period>> {
     let data = load_zone(zone)?;
     year_check(year)?;
@@ -550,6 +618,12 @@ pub fn periods_intersecting(zone: &str, year: i64) -> Result<Vec<Period>> {
 
 /// The periods of a loaded zone that show one wall-clock time (local seconds counted as if they
 /// were UTC): none for a skipped time, two for a repeated time.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_period.md#periods_at_wall_in` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: period lookup rules (skipped and repeated times) set by the scenarios; the zone data come from IANA, whose documentation was not read for this entry
 pub fn periods_at_wall_in(data: &ZoneData, wall: i64) -> Vec<Period> {
     let window = 2 * 86_400;
     periods_overlapping(data, wall - window, wall + window)
