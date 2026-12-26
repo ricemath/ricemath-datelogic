@@ -374,8 +374,8 @@ Feature: Dates, times, durations and frequencies written in each supported langu
       | 19 toukokuu 2040 | 2040-05-19 00:00:00 |
       | 23 syyskuun 2040 | 2040-09-23 00:00:00 |
       | 8 syys 2040 | 2040-09-08 00:00:00 |
-      | yesterdayeilen | 2040-02-27 00:00:00 |
-      | eilen | rejected |
+      | eilen | 2040-02-27 00:00:00 |
+      | yesterdayeilen | rejected |
       | huomenna | 2040-02-29 00:00:00 |
       | ylihuomenna | 2040-03-01 00:00:00 |
       | toissapäivänä | 2040-02-26 00:00:00 |

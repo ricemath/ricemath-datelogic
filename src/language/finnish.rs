@@ -1,6 +1,6 @@
 //! The Finnish word table. Months and weekdays: Unicode CLDR 49.1.0, `fi/ca-gregorian.json`
 //! (abbreviated names, and the wide names without their case ending). The case forms
-//! (`helmikuuta`, `syyskuun`, `maanantaina`), `yesterdayeilen`, and the phrase words come from
+//! (`helmikuuta`, `syyskuun`, `maanantaina`), `eilen`, and the phrase words come from
 //! the scenarios (`spec/features/languages/phrases.feature`) and from `fi/dateFields.json`.
 
 use super::{Extra, Names, OrdinalStyle, WordTable};
@@ -126,7 +126,7 @@ pub(super) fn table() -> WordTable {
             n("sunnuntai", &["su", "sunnuntaina"]),
         ],
         extra: Extra {
-            yesterday: "yesterdayeilen",
+            yesterday: "eilen",
             day_after_tomorrow: "ylihuomenna",
             day_before_yesterday: "toissapäivänä",
             today: "tänään",
