@@ -27,3 +27,4 @@ removed EN day-after-tomorrow splice (spec refuses)
 - 2026-12-26T01:58:00Z launcher: no commit for 60 s; 1679 s elapsed. Files changed so far: docs/DIFFERENCES.md, docs/worker-notes/demand-7dac38dc55864320b5eaba89e6aad650.md, src/config.rs, src/language.rs, src/parse_text.rs, src/relative_span.rs, src/text_session.rs, tools/spec-enabled/DL-49.txt.
 - 2026-12-26T01:59:02Z launcher: no commit for 60 s; 1740 s elapsed. Files changed so far: docs/DIFFERENCES.md, docs/worker-notes/demand-7dac38dc55864320b5eaba89e6aad650.md, src/config.rs, src/language.rs, src/parse_text.rs, src/relative_span.rs, src/text_session.rs, tools/spec-enabled/DL-49.txt.
 - 2026-12-26T02:00:02Z launcher: no commit for 60 s; 1801 s elapsed. Files changed so far: docs/DIFFERENCES.md, docs/worker-notes/demand-7dac38dc55864320b5eaba89e6aad650.md, src/config.rs, src/language.rs, src/parse_text.rs, src/relative_span.rs, src/text_session.rs, tools/spec-enabled/DL-49.txt.
+gate green; DL-49 enabled
