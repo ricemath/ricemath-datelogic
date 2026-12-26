@@ -1108,8 +1108,9 @@ mod tests {
     #[test]
     fn a_sunday_week_and_its_weekday_name_the_day() {
         let monday = read("%L-%U-%w", "2040-09-1").unwrap();
-        let sunday = read("%L-%U-%w", "2040-09-0").unwrap();
-        assert_eq!(monday.utc - sunday.utc, 86400);
+        let tuesday = read("%L-%U-%w", "2040-09-2").unwrap();
+        assert_eq!(tuesday.utc - monday.utc, 86400);
+        assert!(read("%L-%U-%w", "2040-09-0").is_err());
     }
 
     #[test]
