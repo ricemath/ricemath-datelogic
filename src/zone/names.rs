@@ -578,7 +578,9 @@ impl ZoneNames {
                     .position(|w| *w == z.name)
                     .unwrap_or(WELL_KNOWN.len());
                 // A zone that still uses the type today comes before a zone that only did.
-                let today = type_sequence(z)
+                let seq: Vec<_> = type_sequence(z).collect();
+                let today = seq
+                    .iter()
                     .rev()
                     .take(2)
                     .any(|t| select(t.utoff, t.is_dst, &t.abbr));
