@@ -473,7 +473,8 @@ impl Calendar {
     /// - Method: `docs/methods/business.md#calendar-labels_on` (definition).
     /// - Sources: none needed; see the method section.
     pub fn labels_on(&self, date: [i64; 3]) -> Vec<String> {
-        self.with_labels(date, <[String]>::to_vec).unwrap_or_default()
+        self.with_labels(date, <[String]>::to_vec)
+            .unwrap_or_default()
     }
 
     /// Runs `f` on the labels of a day, read from the stored list of the year without a copy.

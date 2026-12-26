@@ -1,7 +1,7 @@
 //! A calendar with no working day is refused after a search of at most 30 years.
 
 use ricemath_datelogic::business::Calendar;
-use ricemath_datelogic::business_arith::{add_business_in, search_working, NO_WORKING_YEARS};
+use ricemath_datelogic::business_arith::{NO_WORKING_YEARS, add_business_in, search_working};
 use ricemath_datelogic::error::Error;
 use ricemath_datelogic::interval::{Interval, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
