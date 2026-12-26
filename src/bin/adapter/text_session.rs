@@ -117,7 +117,6 @@ fn act(state: &mut TextSession, items: &[Json]) -> Json {
             "accepted",
             Json::Bool(state.set(arg(1), arg(2), &nofiles)),
         )]),
-        },
         "load" => object(vec![("accepted", Json::Bool(state.load(arg(1), &nofiles)))]),
         "get" => object(vec![(
             "value",
