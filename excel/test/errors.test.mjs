@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ExcelError, functionSpecs, invoke } from '../dist/functions.js';
 
-const BAD = { number: 'abc', text: 12345, datetime: 'abc', numbers: ['abc'], settings: 5 };
+const BAD = { number: 'abc', text: 12345, datetime: 'abc', numbers: [['abc']], settings: 5 };
 
 test('every function rejects an invalid input with #VALUE! and the argument name', () => {
   for (const spec of functionSpecs) {
-    const index = spec.params.findIndex((p) => !p.optional || p.kind === 'settings');
+    const index = Math.max(0, spec.params.findIndex((p) => !p.optional));
     const target = spec.params[index];
-    const args = spec.params.map((p) => (p === target ? BAD[p.kind] : p.kind === 'text' ? 'x' : 1));
+    const args = spec.params.map((p) => (p === target ? BAD[p.kind] : p.kind === 'text' ? 'x' : p.kind === 'settings' ? '' : p.kind === 'numbers' ? [[1]] : 1));
     const result = invoke(spec.id, args);
     assert.ok(result instanceof ExcelError, `${spec.id} did not give an error`);
     assert.equal(result.code, '#VALUE!', spec.id);
@@ -74,6 +74,6 @@ test('a range gives an array', () => {
 test('settings are given as text, and the present time can be left out', () => {
   const now = invoke('WORKING_IS_WORKING_TIME', ['2040-02-29T10:00:00', 'workday=09:00-17:00']);
   assert.ok(now !== undefined);
-  const bad = invoke('WORKING_IS_WORKING_TIME', ['2040-02-29T10:00:00', 'language']);
+  const bad = invoke('WORKING_IS_WORKING_TIME', ['2040-02-29T10:00:00', 'bogus=1']);
   assert.ok(bad instanceof ExcelError && bad.message.includes('settings'));
 });
