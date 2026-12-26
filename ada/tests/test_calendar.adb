@@ -474,6 +474,96 @@ package body Test_Calendar is
       end loop;
    end Function_Rows;
 
+   --  Numbers that follow the key "value": in a JSON text, in order, starting at From.
+   function Json_Values (S : String; From : Positive) return Cells.Vector is
+      V   : Cells.Vector;
+      Key : constant String := """value"":";
+      I   : Natural := From;
+   begin
+      while I + Key'Length <= S'Last loop
+         if S (I .. I + Key'Length - 1) = Key then
+            declare
+               J : constant Positive := I + Key'Length;
+               K : Positive := J;
+            begin
+               while K <= S'Last and then (S (K) in '0' .. '9' or else S (K) = '-') loop
+                  K := K + 1;
+               end loop;
+               if K > J then
+                  V.Append (S (J .. K - 1));
+               end if;
+               I := K;
+            end;
+         else
+            I := I + 1;
+         end if;
+      end loop;
+      return V;
+   end Json_Values;
+
+   procedure Leap_And_Nth_Rows (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Leap_Count : Natural := 0;
+      Files : constant Cells.Vector := Split
+        ("leap-years/gregorian-cycle.feature,leap-years/short-years.feature,leap-years/invalid-and-outside.feature", ',');
+   begin
+      for Path of Files loop
+         for Line of Rows (Path) loop
+            declare
+               C : constant Cells.Vector := Row_Cells (Line);
+            begin
+               if not Is_Header (C) and then C.Last_Index = 4 and then Is_Int (C (3))
+                 and then (C (4) = "leap" or else C (4) = "common")
+               then
+                  Assert (Is_Leap_Year (To_Int (C (3))) = (C (4) = "leap"), C (1));
+                  Replayed := Replayed + 1;
+               end if;
+            end;
+         end loop;
+      end loop;
+      for Y in 2000 .. 2399 loop
+         if Is_Leap_Year (Int (Y)) then
+            Leap_Count := Leap_Count + 1;
+         end if;
+      end loop;
+      Assert (Leap_Count = 97, "97 leap years in 2000 .. 2399");
+      Replayed := Replayed + 1;
+      for Path of Split ("nth-weekdays/month-occurrences.feature,nth-weekdays/year-occurrences.feature,"
+                         & "nth-weekdays/edge-occurrences.feature,nth-weekdays/no-match-boundaries.feature", ',') loop
+         for Line of Rows (Path) loop
+            declare
+               C : constant Cells.Vector := Row_Cells (Line);
+            begin
+               if not Is_Header (C) and then C.Last_Index = 3
+                 and then Ada.Strings.Fixed.Index (C (3), """status"":""completed""") > 0
+                 and then Ada.Strings.Fixed.Index (C (3), "ordered-date-fields") > 0
+               then
+                  declare
+                     Text : constant String := C (2);
+                     Req : constant Cells.Vector := Json_Values (Text, Text'First);
+                     Pos : constant Natural := Ada.Strings.Fixed.Index (C (3), """fields"":[");
+                     Reply : constant String := C (3);
+                     Exp : constant Cells.Vector := Json_Values (Reply, Pos);
+                  begin
+                     if Req.Length in 3 .. 4 and then Exp.Length = 3 then
+                        declare
+                           R : constant Triple_Result :=
+                             (if Req.Length = 4
+                              then Nth_Weekday (To_Int (Req (1)), To_Int (Req (2)), To_Int (Req (3)), To_Int (Req (4)))
+                              else Nth_Weekday_In_Year (To_Int (Req (1)), To_Int (Req (2)), To_Int (Req (3))));
+                        begin
+                           Assert (R.Status.State = Ok and then R.Found and then R.A = To_Int (Exp (1))
+                                   and then R.B = To_Int (Exp (2)) and then R.C = To_Int (Exp (3)), C (1));
+                           Replayed := Replayed + 1;
+                        end;
+                     end if;
+                  end;
+               end if;
+            end;
+         end loop;
+      end loop;
+   end Leap_And_Nth_Rows;
+
    procedure Replay_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -555,6 +645,7 @@ package body Test_Calendar is
       Register_Routine (T, Unusual_Rows'Access, "scenarios: unusual arguments");
       Register_Routine (T, Epoch_Rows'Access, "scenarios: epoch");
       Register_Routine (T, Function_Rows'Access, "scenarios: function and validation tables");
+      Register_Routine (T, Leap_And_Nth_Rows'Access, "scenarios: leap years and nth weekdays");
       Register_Routine (T, Replay_Count'Access, "scenario count");
       Register_Routine (T, Edge_Cases'Access, "calendar edge cases");
       Register_Routine (T, Invalid_Inputs'Access, "calendar invalid inputs");
