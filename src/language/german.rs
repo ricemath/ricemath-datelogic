@@ -70,6 +70,8 @@ const DATE_WORDS: &[(&str, &str)] = &[
     ("vormittags", "am"),
     ("nachmittags", "pm"),
     ("abends", "pm"),
+    ("nachm.", "pm"),
+    ("nachm", "pm"),
 ];
 
 /// The German table.

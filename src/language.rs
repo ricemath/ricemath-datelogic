@@ -668,6 +668,11 @@ impl WordTable {
             }
             let token = &tokens[i];
             let bare = token.strip_suffix('.').filter(|d| is_number(d));
+            if let Some(day) = self.day_without_suffix(token) {
+                out.push(day);
+                i += 1;
+                continue;
+            }
             out.push(bare.unwrap_or(token).to_owned());
             i += 1;
         }
