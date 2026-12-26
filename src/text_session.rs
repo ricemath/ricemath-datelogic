@@ -612,6 +612,11 @@ impl TextSession {
         let ctx = self.config.context();
         let own = words_of(&self.config);
         let day = |t: &str| -> Option<[i64; 6]> {
+            if let Some((text, words)) = phrase_of(&self.config, &own, t, PhraseKind::Date) {
+                if let Ok(p) = parse_instant(&text, ctx, &words, &Options::default()) {
+                    return Some(p.fields);
+                }
+            }
             if let Ok(p) = parse_instant(t, ctx, &own, &Options::default()) {
                 return Some(p.fields);
             }

@@ -41,14 +41,41 @@ pub fn table() -> WordTable {
             phrases: PHRASES,
             rewrite: true,
             orders: ORDERS,
+            alone: &[("ora", "now")],
+            ordinal_marks: &["°", "º"],
             ..Extra::default()
         },
     }
 }
 
 const PHRASES: &[(&str, &str)] = &[
+    ("l' altro ieri", "ereyesterday"),
+    ("l' altroieri", "ereyesterday"),
+    ("alle ore", "at"),
+    ("ore $c", "at $1"),
+    ("di mattina", "am"),
+    ("del mattino", "am"),
+    ("di pomeriggio", "pm"),
+    ("del pomeriggio", "pm"),
+    ("di sera", "pm"),
+    ("lavorativi", "business"),
+    ("lavorativo", "business"),
+    ("adesso", "now"),
+    ("tra", "in"),
+    ("e", ""),
+    ("prossima", "next"),
+    ("scorsa", "last"),
+    ("l'", ""),
+    ("d'", "of"),
+    ("a", "at"),
+    ("il", ""),
+    ("la", ""),
+    ("lo", ""),
+    ("l' anno", "year"),
+    ("tre", "3"),
+    ("un", "1"),
+    ("una", "1"),
     ("dopodomani", "overmorrow"),
-    ("l'altroieri", "ereyesterday"),
     ("ieri", "yesterday"),
     ("domani", "tomorrow"),
     ("oggi", "today"),
@@ -84,4 +111,4 @@ const PHRASES: &[(&str, &str)] = &[
     ("quattro", "four"),
 ];
 
-const ORDERS: &[(&str, &str)] = &[];
+const ORDERS: &[(&str, &str)] = &[("$1 next", "next $1"), ("$1 last", "last $1")];

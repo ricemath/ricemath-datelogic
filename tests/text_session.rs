@@ -72,3 +72,14 @@ fn repeat_lists_the_dates_of_an_english_phrase() {
         ])
     );
 }
+
+#[test]
+fn repeat_gives_none_for_bad_text_and_never_panics() {
+    let session = TextSession::new();
+    assert!(session.repeat("", "", "x", "y").is_none());
+    assert!(
+        session
+            .repeat("tous les", "", "2041-10-30", "bad")
+            .is_none()
+    );
+}
