@@ -536,9 +536,6 @@ impl TextSession {
         let Ok(b) = parse_in(base, ctx, &words, &options) else {
             return Read::Refused("failure");
         };
-        let Ok(b) = parse_in(base, ctx, &words, &options) else {
-            return Read::Refused("failure");
-        };
         if time {
             let (clock_text, clock_words) = if words.extra.vocab.is_some() {
                 let Some(english) = english_of(ctx, &words, text, PhraseKind::Date, false) else {
@@ -737,53 +734,6 @@ impl TextSession {
             words
         };
         Interval::parse_words(&english, parse, schedule, &table).ok()
-    }
-
-    /// The dates of a repetition text from `start` to `end` (both days included). `None` when
-    /// the text, a limit or the search is refused.
-    ///
-    /// Decision: the base of the repetition is the first limit.
-    ///
-    /// # References
-    ///
-    /// - Method: `docs/methods/text_session.md#repeat` (definition).
-    /// - Sources: none needed; see the method section.
-    pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
-        let ctx = self.config.context();
-        let words = words_of(&self.config);
-        let english_table = WordTable::english();
-        let fields = |t: &str| {
-            parse_instant(t, ctx, &english_table, &Options::default())
-                .or_else(|_| parse_in(t, ctx, &words, &Options::default()))
-                .ok()
-                .map(|p| p.fields)
-        };
-        let now = fields("now")?;
-        let (low, high) = (fields(start)?, fields(end)?);
-        let _ = base;
-        let high = [high[0], high[1], high[2], 23, 59, 59];
-        let english = english_of(ctx, &words, text, PhraseKind::Date, true)?;
-        let words = if words.extra.vocab.is_some() {
-            WordTable::english()
-        } else {
-            words
-        };
-        let env = Env {
-            rules: WeekRules::default(),
-            now,
-            range: RepeatRange::None,
-            zone: None,
-            work_week: Env::MONDAY_TO_FRIDAY,
-            tomorrow_first: true,
-            holidays: None,
-            search_limit: 100,
-        };
-        let mut recurrence = Recurrence::new();
-        recurrence
-            .set_frequency_words(&english, &env, &words)
-            .ok()?;
-        let dates = recurrence.dates(Some(low), Some(high), false, &env).ok()?;
-        Some(dates.iter().map(shown_civil).collect())
     }
 
     /// Read a duration: its field text and kind name.
