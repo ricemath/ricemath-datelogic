@@ -131,7 +131,8 @@ function toError(spec: FunctionSpec, error: unknown): ExcelError {
   if (error instanceof Failure) return new ExcelError(error.code, `${spec.id}: argument ${error.argument} ${error.message}`);
   if (error instanceof dl.DatelogicError) {
     const wrongKind = ['invalid-type', 'invalid-arguments', 'invalid-date-text', 'invalid-date', 'freed-handle'].includes(error.kind);
-    const name = error.argument ?? 'unknown';
+    // The library does not name the argument of every rejection: then all inputs are named.
+    const name = error.argument ?? `one of ${spec.params.map((p) => p.name).join(', ')}`;
     return new ExcelError(wrongKind ? '#VALUE!' : '#NUM!', `${spec.id}: argument ${name}: ${error.message}`);
   }
   throw error;
