@@ -349,6 +349,43 @@ impl TextSession {
         Schedule::new(seconds, days).unwrap_or_else(|_| Schedule::standard_week())
     }
 
+    /// List the dates of a repetition text from `start` to `end` (date texts of this session).
+    /// `None` when a limit or the repetition is not read. The words follow the language.
+    pub fn repeat(&self, text: &str, start: &str, end: &str) -> Option<Vec<String>> {
+        use crate::recurrence::{Env, Recurrence, shown as civil_shown};
+        let civil = |t: &str| -> Option<[i64; 6]> {
+            match self.read(t, &[]) {
+                Read::Accepted { value, .. } => {
+                    let nums: Vec<i64> = value
+                        .split(['-', ' ', ':'])
+                        .filter_map(|p| p.parse().ok())
+                        .collect();
+                    <[i64; 6]>::try_from(nums).ok()
+                }
+                Read::Refused(_) => None,
+            }
+        };
+        let (low, high) = (civil(start)?, civil(end)?);
+        let env = Env {
+            rules: crate::week::WeekRules::default(),
+            now: civil("now")?,
+            range: crate::settings::RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let mut recurrence = Recurrence::new();
+        recurrence
+            .set_frequency_words(text, &env, &words_of(&self.config))
+            .ok()?;
+        let dates = recurrence
+            .dates(Some(low), Some(high), false, &env)
+            .ok()?;
+        Some(dates.iter().map(civil_shown).collect())
+    }
+
     /// Read a duration: its field text and kind name.
     pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
         let mut parse = ParseOptions::default();
