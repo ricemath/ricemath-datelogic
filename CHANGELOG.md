@@ -14,6 +14,8 @@ API.
 
 ### Added
 
+- Text sessions (`text_session`): read, write, duration and setting verbs over one configuration, and the format edge cases of zones, selectors and a lone `Z` zone.
+
 - The executable specification (`spec/`): 5496 scenarios and the adapter protocol.
 - The zone data (IANA release 2026c) and the language data (Unicode CLDR 49.1.0) in `data/`.
 - The structure of the crate and an adapter that answers `not-implemented` to each operation.
@@ -38,3 +40,5 @@ API.
   `docs/language-surface.md` and its check tool.
 - DL-58: `edge.session` adapter operation for the family `edge-calendar`; library module
   `edge_calendar`; a strict weekday seek never keeps the present day.
+
+- DL-52: bytes are read under named encodings and under the encodings a language tries by itself; a bare weekday is that day in the current week; text sessions list repetitions and give the duration mode; fixed a panic on a 16-byte chunk with multi-byte letters.
