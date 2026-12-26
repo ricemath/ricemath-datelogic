@@ -121,6 +121,11 @@ pub struct Extra {
     pub phrases: &'static [(&'static str, &'static str)],
     /// The own word before a number that makes a time in the past (German `vor`).
     pub ago_before: &'static str,
+    /// Words that mean `now` only when they are the whole text (Italian `ora`, which is also
+    /// the word for `hour`).
+    pub alone: &'static [(&'static str, &'static str)],
+    /// Marks that can follow a day number (`1°`, `1er`); the phrase reads the number alone.
+    pub ordinal_marks: &'static [&'static str],
 }
 
 /// The kind of phrase that [`WordTable::to_english`] reads.
@@ -566,11 +571,32 @@ impl WordTable {
         if !e.rewrite {
             return Some(text.to_owned());
         }
-        let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
+        let mut tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
+        if let [only] = tokens.as_slice() {
+            if let Some((_, english)) = e.alone.iter().find(|(own, _)| fold(own) == fold(only)) {
+                return Some((*english).to_owned());
+            }
+        }
+        for token in &mut tokens {
+            for mark in e.ordinal_marks {
+                if let Some(number) = token.strip_suffix(mark) {
+                    if !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()) {
+                        *token = number.to_owned();
+                        break;
+                    }
+                }
+            }
+        }
         let first = rewrite(&tokens, e.phrases);
-        for word in &tokens {
+        for (at, word) in tokens.iter().enumerate() {
             let folded = fold(word);
+            // `31 ago 2041`: a month name after a day number.
+            let month_after_number = at > 0
+                && !tokens[at - 1].is_empty()
+                && tokens[at - 1].bytes().all(|b| b.is_ascii_digit())
+                && self.month_of(word).is_some();
             if FOREIGN.contains(&folded.as_str())
+                && !month_after_number
                 && !e.phrases.iter().any(|(own, _)| fold(own) == folded)
             {
                 return None;
@@ -593,9 +619,28 @@ impl WordTable {
     /// The text with the month and weekday names of this language changed to English names.
     pub fn english_names(&self, text: &str) -> String {
         let english = Self::english();
-        text.split_whitespace()
-            .map(|word| {
-                if FOREIGN.contains(&fold(word).as_str()) {
+        let words: Vec<&str> = text.split_whitespace().collect();
+        words
+            .iter()
+            .enumerate()
+            .map(|(at, word)| {
+                let word = *word;
+                // A day number before the word makes it a month (`31 mar`, `31 ago`).
+                let after_number = at > 0
+                    && !words[at - 1].is_empty()
+                    && words[at - 1].bytes().all(|b| b.is_ascii_digit());
+                let month_first = after_number
+                    && self
+                        .month_of(word)
+                        .and_then(|n| usize::try_from(n - 1).ok())
+                        .is_some();
+                if month_first {
+                    let i = self
+                        .month_of(word)
+                        .and_then(|n| usize::try_from(n - 1).ok())
+                        .unwrap_or(0);
+                    english.months[i].full.clone()
+                } else if FOREIGN.contains(&fold(word).as_str()) {
                     word.to_owned()
                 } else if let Some(i) = self
                     .weekday_of(word)
@@ -979,6 +1024,16 @@ fn rewrite(tokens: &[String], rules: &[(&str, &str)]) -> Vec<String> {
                 match *part {
                     "$1" => captured[0] = token,
                     "$2" => captured[1] = token,
+                    "$c" => {
+                        // A clock reading such as `17:06`.
+                        let clock = token.contains(':')
+                            && token.bytes().next().is_some_and(|b| b.is_ascii_digit());
+                        if !clock {
+                            ok = false;
+                            break;
+                        }
+                        captured[0] = token;
+                    }
                     _ => {
                         if fold(part) != fold(token) {
                             ok = false;
@@ -988,7 +1043,7 @@ fn rewrite(tokens: &[String], rules: &[(&str, &str)]) -> Vec<String> {
                 }
             }
             if ok {
-                for word in to.split(' ') {
+                for word in to.split(' ').filter(|w| !w.is_empty()) {
                     out.push(match word {
                         "$1" => captured[0].to_owned(),
                         "$2" => captured[1].to_owned(),
