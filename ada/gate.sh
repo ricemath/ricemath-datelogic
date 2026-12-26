@@ -11,6 +11,10 @@ need gnat
 need gprbuild
 need python3
 gpr_path="${GPR_PROJECT_PATH:-}:/usr/share/gpr"
+# AUnit may sit in the Alire cache of the user (found by search, nothing stored in a file).
+for d in "$HOME"/.local/share/alire/builds/aunit_*/*/lib/gnat; do
+  [ -f "$d/aunit.gpr" ] && gpr_path="$gpr_path:$d"
+done
 if ! GPR_PROJECT_PATH="$gpr_path" gprls -P tests/tests.gpr >/dev/null 2>&1; then
   echo "ada/gate.sh: required library missing: AUnit (aunit.gpr)" >&2
   exit 1
