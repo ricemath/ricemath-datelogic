@@ -67,6 +67,7 @@ static VOCAB: Vocab = Vocab {
         ("miezul noptii", "midnight"),
     ],
     units: &[("luni", "months")],
+    after: &[],
     ago_prefix: &[],
     duration_ago_prefix: &[],
 };

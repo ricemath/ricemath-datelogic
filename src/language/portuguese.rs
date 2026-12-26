@@ -56,6 +56,7 @@ static VOCAB: Vocab = Vocab {
     ],
     phrases: &[],
     units: &[],
+    after: &[],
     ago_prefix: &["à"],
     duration_ago_prefix: &["a"],
 };

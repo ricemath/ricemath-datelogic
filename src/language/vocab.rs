@@ -27,6 +27,9 @@ pub struct Vocab {
     /// Words that only count directly after a number (a word that is also a weekday, for
     /// example Romanian `luni`: months after a number, Monday elsewhere).
     pub units: &'static [(&'static str, &'static str)],
+    /// Words that follow the word they belong to and are put before it in English
+    /// (`lunes pasado` is `last monday`).
+    pub after: &'static [(&'static str, &'static str)],
     /// Words that move to the end of a date phrase as `ago` (`hace 3 días`).
     pub ago_prefix: &'static [&'static str],
     /// The same for a duration, in addition to `ago_prefix`.
@@ -65,7 +68,7 @@ impl WordTable {
                 continue;
             }
             let token = tokens[i].as_str();
-            let bare = token.trim_end_matches('.');
+            let bare = token.trim_end_matches(['.', ',']);
             let after_number = out.last().is_some_and(|last| is_number(last));
             if vocab.ago_prefix.contains(&token)
                 || (kind == PhraseKind::Duration && vocab.duration_ago_prefix.contains(&token))
@@ -73,6 +76,9 @@ impl WordTable {
                 ago = true;
             } else if token.chars().any(|c| c.is_ascii_digit()) || token == "am" || token == "pm" {
                 out.push(originals[i].to_owned());
+            } else if let Some(word) = lookup(vocab.after, bare).filter(|_| !out.is_empty()) {
+                let at = out.len() - 1;
+                out.insert(at, word.to_owned());
             } else if let Some(word) = after_number.then(|| lookup(vocab.units, bare)).flatten() {
                 out.push(word.to_owned());
             } else if let Some(month) = after_number.then(|| self.month_of(bare)).flatten() {
@@ -89,7 +95,9 @@ impl WordTable {
                         continue;
                     }
                 }
-                out.push(word.to_owned());
+                if !word.is_empty() {
+                    out.push(word.to_owned());
+                }
             } else if let Some(day) = self.weekday_of(bare) {
                 out.push(name_of(&english, day, false)?);
             } else {
