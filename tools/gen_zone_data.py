@@ -204,11 +204,20 @@ def scan_line(ev, std, start, until, state):
     return pending, end
 
 
-def start_state(ev, std, start, state):
-    """Save and letter in force at the start of the line."""
+def start_state(ev, std, start, state, before=None):
+    """Save and letter in force at the start of the line.
+
+    A change that falls on the start itself counts as made. Its clock reading is taken in the
+    time of the line before (`before` = standard and total offset there), because that clock
+    is the one that was running when the line ended.
+    """
     s_save, s_letter = state
     for local, r in ev:
-        if to_utc(local, r.kind, std, s_save) <= start:
+        if before is None:
+            u = to_utc(local, r.kind, std, s_save)
+        else:
+            u = local - (0 if r.kind == "u" else before[0] if r.kind == "s" else before[1])
+        if u <= start:
             s_save, s_letter = r.save, r.letter
         else:
             break
@@ -238,14 +247,20 @@ def compile_zone(lines, rules):
     changes = []  # (utc, type)
     first = None
     start = -INF
+    prev_std = 0
     for f in lines:
         std = hms(f[0])
         until = until_local(f[3:])
         ev, save0, letter0 = line_rules(f, rules)
         pending, end = scan_line(ev, std, start, until, (save0, letter0))
-        s_save, s_letter = start_state(ev, std, start, (save0, letter0))
+        before = None
+        if changes or first is not None:
+            last = changes[-1][1] if changes else first
+            before = (prev_std, last[0])
+        s_save, s_letter = start_state(ev, std, start, (save0, letter0), before)
         steps = [(start, s_save, s_letter)] + pending
         first = add_steps(changes, first, steps, std, f[2])
+        prev_std = std
         if until is None:
             break
         start = end

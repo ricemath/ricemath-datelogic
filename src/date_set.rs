@@ -117,14 +117,60 @@ impl DateValue {
     /// # Errors
     /// [`Error::SetInvalidDate`] when the parsed fields give no instant.
     pub fn from_parsed(parsed: &Parsed) -> Result<Self> {
-        let wall = epoch_from_fields(&parsed.fields).map_err(|_| Error::SetInvalidDate)?;
-        let local = period_at_wall(&parsed.zone, wall, true)
-            .map_err(|_| Error::SetInvalidDate)?
-            .ok_or(Error::SetInvalidDate)?;
-        let utc = wall - i64::from(local.utoff);
+        if let Some(crate::parse_text::Zone::Offset(offset)) = &parsed.source {
+            return Self::from_offset(parsed.utc, *offset);
+        }
+        let utc = if parsed.source.is_some() {
+            // The text named its zone: the parser already chose the reading of a repeated clock.
+            parsed.utc
+        } else {
+            let wall = epoch_from_fields(&parsed.fields).map_err(|_| Error::SetInvalidDate)?;
+            let local = period_at_wall(&parsed.zone, wall, true)
+                .map_err(|_| Error::SetInvalidDate)?
+                .ok_or(Error::SetInvalidDate)?;
+            wall - i64::from(local.utoff)
+        };
         let zone = parsed.source_zone.clone().unwrap_or(parsed.zone.clone());
         let fields = fields_in(&zone, utc)?;
         Ok(Self { zone, fields, utc })
+    }
+
+    /// The value of the instant `utc` (seconds from 1970-01-01 UTC) seen in `zone`.
+    ///
+    /// # Errors
+    /// [`Error::SetInvalidDate`] for an unknown zone or an instant outside the supported range.
+    pub fn from_utc(zone: &str, utc: i64) -> Result<Self> {
+        let zone = find_zone(zone).ok_or(Error::SetInvalidDate)?;
+        let fields = fields_in(&zone, utc)?;
+        Ok(Self { zone, fields, utc })
+    }
+
+    /// The instant `utc` as read with a numeric offset in seconds east of UTC: the zone is the
+    /// one that the name service finds for that offset and the local reading of the instant.
+    ///
+    /// # Errors
+    /// [`Error::SetInvalidDate`] when no zone has used the offset at that local time.
+    fn from_offset(utc: i64, offset: i64) -> Result<Self> {
+        let offset = i32::try_from(offset).map_err(|_| Error::SetInvalidDate)?;
+        let local = fields_of(utc + i64::from(offset));
+        let names = crate::zone::names::ZoneNames::new();
+        let args = [
+            crate::zone::names::Arg::Text(crate::zone::period::offset_compact(offset)),
+            crate::zone::names::Arg::Numbers(local.to_vec()),
+        ];
+        let zone = names
+            .resolve_first(&args)
+            .map_err(|_| Error::SetInvalidDate)?
+            .ok_or(Error::SetInvalidDate)?;
+        Self::from_utc(&zone, utc)
+    }
+
+    /// The same instant seen in another zone.
+    ///
+    /// # Errors
+    /// [`Error::SetInvalidDate`] for an unknown zone or an instant outside the zone data.
+    pub fn in_zone(&self, zone: &str) -> Result<Self> {
+        Self::from_utc(zone, self.utc)
     }
 
     /// The zone name.
