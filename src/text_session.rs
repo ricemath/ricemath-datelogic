@@ -182,7 +182,9 @@ impl TextSession {
     }
 
     fn from_parsed(parsed: &Parsed) -> Read {
-        match Moment::from_parsed(parsed) {
+        let moment = moment_in_text_zone(parsed)
+            .map_or_else(|| Moment::from_parsed(parsed), Ok);
+        match moment {
             Ok(m) => accepted(&m),
             Err(error) => Read::Refused(reason(&error)),
         }
