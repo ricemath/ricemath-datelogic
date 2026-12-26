@@ -5,16 +5,25 @@
 
 use super::{Extra, Names, OrdinalStyle, WordTable};
 
-const PHRASES: &[(&str, &str)] = &[
+const WORDS: &[(&str, &str)] = &[
     ("übermorgen", "overmorrow"),
     ("uebermorgen", "overmorrow"),
+    ("vorgestern", "ereyesterday"),
+    ("jetzt", "now"),
     ("letzten", "last"),
     ("letzte", "last"),
+    ("letzter", "last"),
     ("nächsten", "next"),
+    ("nächste", "next"),
+    ("nächstes", "next"),
     ("naechsten", "next"),
+    ("erster", "first"),
     ("zweite", "second"),
     ("dritte", "third"),
+    ("dritten", "third"),
     ("im", "of"),
+    ("vor", "ago"),
+    ("den", ""),
     ("tagen", "days"),
     ("tage", "days"),
     ("tag", "day"),
@@ -24,6 +33,7 @@ const PHRASES: &[(&str, &str)] = &[
     ("woche", "week"),
     ("monaten", "months"),
     ("monate", "months"),
+    ("monats", "month"),
     ("monat", "month"),
     ("jahren", "years"),
     ("jahre", "years"),
@@ -33,11 +43,11 @@ const PHRASES: &[(&str, &str)] = &[
     ("sekunden", "seconds"),
     ("sekunde", "second"),
     ("jeden", "every"),
-    ("um", "at"),
     ("mitternacht", "midnight"),
+    ("mittags", "noon"),
     ("mittag", "noon"),
-    ("nachm.", "pm"),
-    ("nachm", "pm"),
+    ("und", "and"),
+    ("einem", "1"),
     ("ein", "1"),
     ("zwei", "2"),
     ("drei", "3"),
@@ -52,6 +62,17 @@ const PHRASES: &[(&str, &str)] = &[
     ("dreißig", "30"),
     ("vierzig", "40"),
     ("fünfzig", "50"),
+];
+
+/// Words that only a date or a time reads. `Uhr` is read by the hour word of the table.
+const DATE_WORDS: &[(&str, &str)] = &[
+    ("um", "at"),
+    ("fm", "am"),
+    ("em", "pm"),
+    ("morgens", "am"),
+    ("vormittags", "am"),
+    ("nachmittags", "pm"),
+    ("abends", "pm"),
 ];
 
 /// The German table.
@@ -91,8 +112,9 @@ pub(super) fn table() -> WordTable {
             letters: ["M", "Di", "Mi", "Do", "Fr", "Sa", "So"],
             ordinal: OrdinalStyle::Period,
             ordinal_dot: true,
-            phrases: PHRASES,
-            ago_before: "vor",
+            words: WORDS,
+            date_words: DATE_WORDS,
+            hour_word: "uhr",
             ..Extra::default()
         },
     }

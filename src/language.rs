@@ -119,6 +119,8 @@ pub struct Extra {
     pub orders: &'static [(&'static str, &'static str)],
     /// Word pairs (own word, English word) for phrases, see [`WordTable::to_english_phrase`].
     pub phrases: &'static [(&'static str, &'static str)],
+    /// The word after an hour (German `Uhr`): `17 Uhr 06` is 17:06, `5:06 Uhr` is 5:06.
+    pub hour_word: &'static str,
     /// The own word before a number that makes a time in the past (German `vor`).
     pub ago_before: &'static str,
 }
@@ -630,6 +632,11 @@ impl WordTable {
         } else {
             &[e.words]
         };
+        let mut tokens: Vec<String> = tokens.to_vec();
+        if phrase == Phrase::Date {
+            tokens = self.clock_words(tokens);
+        }
+        let tokens = tokens.as_slice();
         let folded: Vec<String> = tokens.iter().map(|t| fold(t)).collect();
         let mut out: Vec<String> = Vec::new();
         let mut afternoon: Option<String> = None;
@@ -719,6 +726,49 @@ impl WordTable {
         if let Some(hour) = afternoon {
             out.push(hour);
             out.push("pm".to_owned());
+        }
+        out
+    }
+
+    /// The clock words of a date phrase as clock texts: `17 Uhr 06` and `17.06 Uhr` are `17:06`,
+    /// `17 Uhr` is `17:00`, and the word is dropped after a clock text. The English words `am` and
+    /// `pm` are refused (as `?`) when the language has its own words for them.
+    fn clock_words(&self, tokens: Vec<String>) -> Vec<String> {
+        let e = &self.extra;
+        let own_day_parts = (!e.am.is_empty() && !e.am.eq_ignore_ascii_case("am"))
+            || (!e.pm.is_empty() && !e.pm.eq_ignore_ascii_case("pm"));
+        let digits = |t: &str| !t.is_empty() && t.len() <= 2 && t.bytes().all(|b| b.is_ascii_digit());
+        let mut out: Vec<String> = Vec::with_capacity(tokens.len());
+        let mut i = 0;
+        while i < tokens.len() {
+            let token = &tokens[i];
+            let lower = token.to_lowercase();
+            if own_day_parts && matches!(lower.as_str(), "am" | "pm") {
+                out.push("?".to_owned());
+            } else if !e.hour_word.is_empty() && lower == e.hour_word {
+                let clock = out.last().cloned();
+                match clock {
+                    Some(c) if c.contains(':') => {}
+                    Some(c) if c.split_once('.').is_some_and(|(h, m)| digits(h) && digits(m)) => {
+                        out.pop();
+                        out.push(c.replacen('.', ":", 1));
+                    }
+                    Some(c) if digits(&c) => {
+                        out.pop();
+                        match tokens.get(i + 1) {
+                            Some(m) if digits(m) && m.len() == 2 => {
+                                out.push(format!("{c}:{m}"));
+                                i += 1;
+                            }
+                            _ => out.push(format!("{c}:00")),
+                        }
+                    }
+                    _ => out.push("?".to_owned()),
+                }
+            } else {
+                out.push(token.clone());
+            }
+            i += 1;
         }
         out
     }
