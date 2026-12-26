@@ -95,6 +95,7 @@ const PHRASES: &[(&str, &str)] = &[
     ("seconde", "second"),
     ("prochaine", "next"),
     ("dernière", "last"),
+    ("tous les jours", "every day"),
     ("tous les", "every"),
     ("chaque", "every"),
     ("jours", "days"),
