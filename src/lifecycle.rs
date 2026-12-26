@@ -517,6 +517,14 @@ impl ValueItem {
         result
     }
 
+    /// A read of a date without a value stores `value/no-value`, but keeps the earlier refusal
+    /// `parse/invalid-in-zone` of the text that left the date without a value.
+    fn note_no_value(&mut self) {
+        if self.error != Some(Error::ParseInvalidInZone) {
+            self.error = Some(Error::ValueNoValue);
+        }
+    }
+
     fn clear_value(&mut self) {
         match &mut self.body {
             Body::Date(d) => d.readings = None,
@@ -711,7 +719,7 @@ impl ValueItem {
             Body::Date(d) => match d.readings {
                 Some(r) => date_text(r[slot(selector)], read_form(&self.config)),
                 None => {
-                    self.error = Some(Error::ValueNoValue);
+                    self.note_no_value();
                     String::new()
                 }
             },
@@ -727,7 +735,7 @@ impl ValueItem {
             Body::Date(d) => match d.readings {
                 Some(r) => r[slot(selector)].to_vec(),
                 None => {
-                    self.error = Some(Error::ValueNoValue);
+                    self.note_no_value();
                     Vec::new()
                 }
             },
