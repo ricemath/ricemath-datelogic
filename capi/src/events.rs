@@ -16,7 +16,12 @@ pub unsafe extern "C" fn rm_datelogic_recurrence_recurrence_frequency_text(
     detail: *mut rm_datelogic_detail,
 ) -> i32 {
     run(detail, || {
-        put_text(&input(handle, 0)?.rec.frequency_text(), buffer, capacity, needed)
+        put_text(
+            &input(handle, 0)?.rec.frequency_text(),
+            buffer,
+            capacity,
+            needed,
+        )
     })
 }
 
@@ -44,7 +49,12 @@ pub unsafe extern "C" fn rm_datelogic_recurrence_recurrence_modifier_text(
     detail: *mut rm_datelogic_detail,
 ) -> i32 {
     run(detail, || {
-        put_text(&input(handle, 0)?.rec.modifier_text(), buffer, capacity, needed)
+        put_text(
+            &input(handle, 0)?.rec.modifier_text(),
+            buffer,
+            capacity,
+            needed,
+        )
     })
 }
 
@@ -128,7 +138,12 @@ pub unsafe extern "C" fn rm_datelogic_recurrence_shown(
     detail: *mut rm_datelogic_detail,
 ) -> i32 {
     run(detail, || {
-        put_text(&shown(&civil_of(input(value, 0)?)?), buffer, capacity, needed)
+        put_text(
+            &shown(&civil_of(input(value, 0)?)?),
+            buffer,
+            capacity,
+            needed,
+        )
     })
 }
 

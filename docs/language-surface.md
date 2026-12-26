@@ -52,17 +52,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `compare::compare_texts` | `rm_datelogic_compare_compare_texts` | `left: &str, right: &str, context: &Context, words: &WordTable` | `Result<i32>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `compare::compare_fields` | `rm_datelogic_compare_compare_fields` | `left: &[i64], right: &[i64]` | `Result<i32>` | yes |
 | `compare::compare_durations` | `rm_datelogic_compare_compare_durations` | `left: &Interval, right: &Interval, schedule: &Schedule` | `Result<i32>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `config::read_from_disk` | `rm_datelogic_config_read_from_disk` | `path: &str` | `Result<String, FileError>` | yes |
-| `config::Config::new` | `rm_datelogic_config_config_new` | `ctx: Context` | `Config` | no: needs a handle or a table that a sheet cell cannot hold |
-| `config::Config::set_zone_service` | `rm_datelogic_config_config_set_zone_service` | `&mut self, available: bool` | `none` | yes |
-| `config::Config::names` | `rm_datelogic_config_config_names` | `none` | `Vec<&'static str>` | yes |
-| `config::Config::context` | `rm_datelogic_config_config_context` | `&self` | `&Context` | no: needs a handle or a table that a sheet cell cannot hold |
-| `config::Config::context_mut` | `rm_datelogic_config_config_context_mut` | `&mut self` | `&mut Context` | no: needs a handle or a table that a sheet cell cannot hold |
-| `config::Config::set` | `rm_datelogic_config_config_set` | `&mut self, name: &str, value: &str, reader: Reader<'_>, report: &mut Report` | `none` | yes |
-| `config::Config::load_text` | `rm_datelogic_config_config_load_text` | `&mut self, text: &str, reader: Reader<'_>, report: &mut Report` | `none` | yes |
-| `config::Config::search_limit` | `rm_datelogic_config_config_search_limit` | `&self` | `i64` | yes |
-| `config::Config::get_text` | `rm_datelogic_config_config_get_text` | `&self, name: &str` | `crate::Result<String>` | yes |
-| `config::Config::get_typed` | `rm_datelogic_config_config_get_typed` | `&self, name: &str` | `crate::Result<Value>` | yes |
 | `date_set::DateValue::from_civil` | `rm_datelogic_date_set_datevalue_from_civil` | `zone: &str, fields: [i64; 6], prefer_dst: bool` | `Result<Self>` | yes |
 | `date_set::DateValue::from_utc` | `rm_datelogic_date_set_datevalue_from_utc` | `zone: &str, utc: i64` | `Result<Self>` | yes |
 | `date_set::DateValue::in_zone` | `rm_datelogic_date_set_datevalue_in_zone` | `&self, zone: &str` | `Result<Self>` | yes |
@@ -75,13 +64,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `date_set::DateValue::with_field` | `rm_datelogic_date_set_datevalue_with_field` | `&self, field: &str, value: i64, flag: Option<i64>` | `Result<Self>` | yes |
 | `date_set::DateValue::with_field_text` | `rm_datelogic_date_set_datevalue_with_field_text` | `&self, field: &str, value: i64, flag: Option<i64>` | `Result<Self>` | yes |
 | `error::Error::from_code` | `rm_datelogic_error_error_from_code` | `code: &str` | `Option<Error>` | yes |
-| `events::EventSet::new` | `rm_datelogic_events_eventset_new` | `events: &[(String, String)], ctx: &Context, words: &WordTable, env: Env` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
-| `events::EventSet::len` | `rm_datelogic_events_eventset_len` | `&self` | `usize` | yes |
-| `events::EventSet::is_empty` | `rm_datelogic_events_eventset_is_empty` | `&self` | `bool` | yes |
-| `events::EventSet::events` | `rm_datelogic_events_eventset_events` | `&self, from: i64, to: i64` | `Result<Vec<Event>>` | yes |
-| `events::EventSet::at_instant` | `rm_datelogic_events_eventset_at_instant` | `&self, at: i64` | `Result<Vec<Event>>` | yes |
-| `events::EventSet::states` | `rm_datelogic_events_eventset_states` | `&self, from: i64, to: i64` | `Result<Vec<State>>` | yes |
-| `events::EventSet::totals` | `rm_datelogic_events_eventset_totals` | `&self, from: i64, to: i64, combined: bool` | `Result<BTreeMap<String, i64>>` | yes |
 | `format::render` | `rm_datelogic_format_render` | `pattern: &str, moment: &Moment, ctx: &Context, words: &WordTable` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
 | `interval::Calc::from_name` | `rm_datelogic_interval_calc_from_name` | `name: &str` | `Option<Self>` | yes |
 | `interval::Mode::name` | `rm_datelogic_interval_mode_name` | `self` | `&'static str` | yes |
@@ -103,44 +85,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `language::WordTable::ordinal` | `rm_datelogic_language_wordtable_ordinal` | `&self, n: i64` | `String` | yes |
 | `language::WordTable::month_of` | `rm_datelogic_language_wordtable_month_of` | `&self, word: &str` | `Option<i64>` | yes |
 | `language::WordTable::weekday_of` | `rm_datelogic_language_wordtable_weekday_of` | `&self, word: &str` | `Option<i64>` | yes |
-| `lifecycle::Kind::name` | `rm_datelogic_lifecycle_kind_name` | `self` | `&'static str` | yes |
-| `lifecycle::Kind::from_name` | `rm_datelogic_lifecycle_kind_from_name` | `name: &str` | `Option<Kind>` | yes |
-| `lifecycle::ItemKind::from_name` | `rm_datelogic_lifecycle_itemkind_from_name` | `name: &str` | `Option<ItemKind>` | yes |
-| `lifecycle::Via::from_name` | `rm_datelogic_lifecycle_via_from_name` | `name: &str` | `Option<Via>` | yes |
-| `lifecycle::Item::create` | `rm_datelogic_lifecycle_item_create` | `via: Via, kind: Option<ItemKind>, source: Option<&Item>, text: Option<&str>, settings: &[(String, String)]` | `Result<Item>` | yes |
-| `lifecycle::Item::item_kind` | `rm_datelogic_lifecycle_item_item_kind` | `&self` | `ItemKind` | yes |
-| `lifecycle::Item::as_value` | `rm_datelogic_lifecycle_item_as_value` | `&self` | `Option<&ValueItem>` | yes |
-| `lifecycle::Item::as_value_mut` | `rm_datelogic_lifecycle_item_as_value_mut` | `&mut self` | `Option<&mut ValueItem>` | yes |
-| `lifecycle::Item::services` | `rm_datelogic_lifecycle_item_services` | `&self` | `[bool; 2]` | yes |
-| `lifecycle::Item::add_holiday` | `rm_datelogic_lifecycle_item_add_holiday` | `&self, date: &str, name: &str` | `none` | yes |
-| `lifecycle::Item::configure` | `rm_datelogic_lifecycle_item_configure` | `&self, name: &str, value: &str` | `Result<()>` | yes |
-| `lifecycle::Item::setting` | `rm_datelogic_lifecycle_item_setting` | `&self, name: &str` | `Result<Setting>` | yes |
-| `lifecycle::Item::setting_names` | `rm_datelogic_lifecycle_item_setting_names` | `&self` | `Vec<&'static str>` | yes |
-| `lifecycle::ValueItem::kind` | `rm_datelogic_lifecycle_valueitem_kind` | `&self` | `Kind` | yes |
-| `lifecycle::ValueItem::predicates` | `rm_datelogic_lifecycle_valueitem_predicates` | `&self` | `[bool; 3]` | yes |
-| `lifecycle::ValueItem::input` | `rm_datelogic_lifecycle_valueitem_input` | `&self` | `&str` | yes |
-| `lifecycle::ValueItem::error` | `rm_datelogic_lifecycle_valueitem_error` | `&self` | `Option<Error>` | yes |
-| `lifecycle::ValueItem::take_error` | `rm_datelogic_lifecycle_valueitem_take_error` | `&mut self, clear: bool` | `Option<Error>` | yes |
-| `lifecycle::ValueItem::parse` | `rm_datelogic_lifecycle_valueitem_parse` | `&mut self, text: &str` | `Result<()>` | yes |
-| `lifecycle::ValueItem::set_field` | `rm_datelogic_lifecycle_valueitem_set_field` | `&mut self, name: &str, value: i64` | `Result<()>` | yes |
-| `lifecycle::ValueItem::set_date` | `rm_datelogic_lifecycle_valueitem_set_date` | `&mut self, fields: &[i64]` | `Result<()>` | yes |
-| `lifecycle::ValueItem::parse_time` | `rm_datelogic_lifecycle_valueitem_parse_time` | `&mut self, text: &str, keep_end_of_day: bool` | `Result<()>` | yes |
-| `lifecycle::ValueItem::serialized` | `rm_datelogic_lifecycle_valueitem_serialized` | `&mut self, selector: Option<&str>` | `String` | yes |
-| `lifecycle::ValueItem::fields` | `rm_datelogic_lifecycle_valueitem_fields` | `&mut self, selector: Option<&str>` | `Vec<i64>` | yes |
-| `lifecycle::ValueItem::configure` | `rm_datelogic_lifecycle_valueitem_configure` | `&self, name: &str, value: &str` | `Result<()>` | yes |
-| `lifecycle::ValueItem::set_frequency` | `rm_datelogic_lifecycle_valueitem_set_frequency` | `&mut self, text: &str` | `Result<()>` | yes |
-| `lifecycle::ValueItem::set_date_field` | `rm_datelogic_lifecycle_valueitem_set_date_field` | `&mut self, field: Field, text: &str` | `Result<()>` | yes |
-| `lifecycle::ValueItem::store_error_code` | `rm_datelogic_lifecycle_valueitem_store_error_code` | `&mut self, code: &str` | `none` | yes |
-| `lifecycle::ValueItem::parse_pattern` | `rm_datelogic_lifecycle_valueitem_parse_pattern` | `&mut self, pattern: &str, text: &str` | `PatternReply` | yes |
-| `lifecycle::ValueItem::set_date_value` | `rm_datelogic_lifecycle_valueitem_set_date_value` | `&mut self, field: Field, date: Result<Civil>` | `Result<()>` | yes |
-| `lifecycle::ValueItem::civil` | `rm_datelogic_lifecycle_valueitem_civil` | `&self` | `Result<Civil>` | yes |
-| `lifecycle::ValueItem::read_civil` | `rm_datelogic_lifecycle_valueitem_read_civil` | `&self, text: &str` | `Result<Civil>` | yes |
-| `lifecycle::ValueItem::occurrences` | `rm_datelogic_lifecycle_valueitem_occurrences` | `&mut self, low: Option<Civil>, high: Option<Civil>, before_modifiers: bool` | `Result<Vec<Civil>>` | yes |
-| `lifecycle::ValueItem::occurrence` | `rm_datelogic_lifecycle_valueitem_occurrence` | `&self, n: i64` | `Result<Option<Civil>>` | yes |
-| `lifecycle::ValueItem::occurrence_step` | `rm_datelogic_lifecycle_valueitem_occurrence_step` | `&mut self, forward: bool` | `Result<Option<Civil>>` | yes |
-| `lifecycle::ValueItem::set_modifiers` | `rm_datelogic_lifecycle_valueitem_set_modifiers` | `&mut self, values: &[String]` | `Result<()>` | yes |
-| `lifecycle::ValueItem::recurrence_date` | `rm_datelogic_lifecycle_valueitem_recurrence_date` | `&self, field: Field` | `Result<Option<String>>` | yes |
-| `lifecycle::ValueItem::modifier_list` | `rm_datelogic_lifecycle_valueitem_modifier_list` | `&self` | `Result<Vec<String>>` | yes |
 | `navigation::weekday_from_text` | `rm_datelogic_navigation_weekday_from_text` | `text: &str, words: &WordTable` | `Option<i64>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `navigation::utc_seconds` | `rm_datelogic_navigation_utc_seconds` | `zone: &str, fields: [i64; 6]` | `Result<i64>` | yes |
 | `parse::short_year` | `rm_datelogic_parse_short_year` | `two: i64, rule: ShortYearRule, current_year: i64` | `i64` | yes |
@@ -152,48 +96,20 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `recurrence::Frequency::parse` | `rm_datelogic_recurrence_frequency_parse` | `text: &str` | `Result<Frequency>` | yes |
 | `recurrence::Frequency::text` | `rm_datelogic_recurrence_frequency_text` | `&self` | `String` | yes |
 | `recurrence::Frequency::is_fixed_date` | `rm_datelogic_recurrence_frequency_is_fixed_date` | `&self` | `bool` | yes |
-| `recurrence::parse_words` | `rm_datelogic_recurrence_parse_words` | `text: &str, now_year: i64` | `Result<(Frequency, Option<i64>)>` | yes |
 | `recurrence::Recurrence::new` | `rm_datelogic_recurrence_recurrence_new` | `none` | `Self` | yes |
 | `recurrence::Recurrence::frequency_text` | `rm_datelogic_recurrence_recurrence_frequency_text` | `&self` | `String` | yes |
-| `recurrence::Recurrence::error` | `rm_datelogic_recurrence_recurrence_error` | `&self` | `Option<Error>` | yes |
-| `recurrence::Recurrence::clear_error` | `rm_datelogic_recurrence_recurrence_clear_error` | `&mut self` | `none` | yes |
-| `recurrence::Recurrence::field` | `rm_datelogic_recurrence_recurrence_field` | `&self, field: Field` | `Option<Civil>` | yes |
-| `recurrence::Recurrence::effective_anchor` | `rm_datelogic_recurrence_recurrence_effective_anchor` | `&self` | `Option<Civil>` | yes |
-| `recurrence::Recurrence::set_frequency_words` | `rm_datelogic_recurrence_recurrence_set_frequency_words` | `&mut self, text: &str, env: &Env, words: &crate::language::WordTable` | `Result<()>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `recurrence::Recurrence::set_frequency` | `rm_datelogic_recurrence_recurrence_set_frequency` | `&mut self, text: &str, env: &Env` | `Result<()>` | yes |
-| `recurrence::Recurrence::parse` | `rm_datelogic_recurrence_recurrence_parse` | `&mut self, text: &str, env: &Env` | `Result<()>` | yes |
-| `recurrence::Recurrence::parse_serialized` | `rm_datelogic_recurrence_recurrence_parse_serialized` | `&mut self, text: &str, env: &Env, read: Reader<'_>` | `Result<()>` | yes |
-| `recurrence::Recurrence::parse_arguments` | `rm_datelogic_recurrence_recurrence_parse_arguments` | `&mut self, text: &str, args: &[Arg], env: &Env, read: Reader<'_>` | `Result<()>` | yes |
 | `recurrence::Recurrence::describe` | `rm_datelogic_recurrence_recurrence_describe` | `&self` | `String` | yes |
-| `recurrence::Recurrence::from_function_arguments` | `rm_datelogic_recurrence_recurrence_from_function_arguments` | `args: &[&str], env: &Env, read: Reader<'_>` | `Result<Recurrence>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `recurrence::Recurrence::set_field` | `rm_datelogic_recurrence_recurrence_set_field` | `&mut self, field: Field, value: Result<Civil>` | `Result<()>` | yes |
-| `recurrence::Recurrence::set_limit_before_modifiers` | `rm_datelogic_recurrence_recurrence_set_limit_before_modifiers` | `&mut self, field: Field, value: Result<Civil>` | `Result<()>` | yes |
 | `recurrence::Recurrence::modifier_text` | `rm_datelogic_recurrence_recurrence_modifier_text` | `&self` | `String` | yes |
-| `recurrence::Recurrence::set_modifiers` | `rm_datelogic_recurrence_recurrence_set_modifiers` | `&mut self, values: &[String]` | `Result<()>` | yes |
 | `recurrence::Recurrence::nth` | `rm_datelogic_recurrence_recurrence_nth` | `&self, n: i64, env: &Env` | `Result<Option<Civil>>` | yes |
-| `recurrence::Recurrence::step` | `rm_datelogic_recurrence_recurrence_step` | `&mut self, forward: bool, env: &Env` | `Result<Option<Civil>>` | yes |
 | `recurrence::Recurrence::dates` | `rm_datelogic_recurrence_recurrence_dates` | `&mut self, low: Option<Civil>, high: Option<Civil>, before_modifiers: bool, env: &Env` | `Result<Vec<Civil>>` | yes |
 | `settings::Context::new` | `rm_datelogic_settings_context_new` | `none` | `Context` | no: needs a handle or a table that a sheet cell cannot hold |
-| `settings::Context::fixed` | `rm_datelogic_settings_context_fixed` | `none` | `Context` | no: needs a handle or a table that a sheet cell cannot hold |
-| `settings::Context::set` | `rm_datelogic_settings_context_set` | `&mut self, name: &str, value: &str` | `Result<Outcome>` | yes |
-| `settings::Context::keep_clock` | `rm_datelogic_settings_context_keep_clock` | `&mut self, clock: Clock` | `none` | yes |
-| `settings::Context::use_system_clock` | `rm_datelogic_settings_context_use_system_clock` | `&mut self` | `none` | yes |
 | `settings::Context::add_holiday` | `rm_datelogic_settings_context_add_holiday` | `&mut self, date: &str, name: &str` | `none` | yes |
-| `settings::Context::add_event` | `rm_datelogic_settings_context_add_event` | `&mut self, date: &str, name: &str` | `none` | yes |
-| `settings::Context::holidays` | `rm_datelogic_settings_context_holidays` | `&self` | `&[(String, String)]` | yes |
-| `settings::Context::events` | `rm_datelogic_settings_context_events` | `&self` | `&[(String, String)]` | yes |
 | `settings::Context::get` | `rm_datelogic_settings_context_get` | `&self, name: &str` | `Result<String>` | yes |
-| `settings::Context::clock` | `rm_datelogic_settings_context_clock` | `&self` | `&Clock` | yes |
-| `settings::Context::zone` | `rm_datelogic_settings_context_zone` | `&self` | `Option<&str>` | yes |
-| `settings::Context::business_week` | `rm_datelogic_settings_context_business_week` | `&self` | `(u8, u8)` | yes |
-| `settings::Context::business_day` | `rm_datelogic_settings_context_business_day` | `&self` | `(TimeOfDay, TimeOfDay)` | yes |
 | `settings::Context::all_hours` | `rm_datelogic_settings_context_all_hours` | `&self` | `bool` | yes |
 | `settings::Context::nearest_prefers_later` | `rm_datelogic_settings_context_nearest_prefers_later` | `&self` | `bool` | yes |
 | `settings::Context::first_weekday` | `rm_datelogic_settings_context_first_weekday` | `&self` | `u8` | yes |
-| `settings::Context::week_one_rule` | `rm_datelogic_settings_context_week_one_rule` | `&self` | `WeekOneRule` | yes |
 | `settings::Context::us_order` | `rm_datelogic_settings_context_us_order` | `&self` | `bool` | yes |
-| `settings::Context::month_year_order` | `rm_datelogic_settings_context_month_year_order` | `&self` | `Option<bool>` | yes |
-| `settings::Context::short_year_rule` | `rm_datelogic_settings_context_short_year_rule` | `&self` | `ShortYearRule` | yes |
 | `supplied::date_text_flags` | `rm_datelogic_supplied_date_text_flags` | `text: &str` | `[bool; 2]` | yes |
 | `supplied::time_text_flags` | `rm_datelogic_supplied_time_text_flags` | `text: &str` | `[bool; 3]` | yes |
 | `value::Instant::from_epoch_seconds` | `rm_datelogic_calendar_civil_from_epoch` | `seconds: i64` | `Result<Self>` | yes |
@@ -210,31 +126,12 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `working::is_working_time` | `rm_datelogic_working_is_working_time` | `calendar: &Calendar, hours: Hours, fields: [i64; 6]` | `bool` | yes |
 | `working::step` | `rm_datelogic_working_step` | `pub fn step( calendar: &Calendar, hours: Hours, fields: [i64; 6],` | `` | yes |
 | `working::nearest` | `rm_datelogic_working_nearest` | `calendar: &Calendar, fields: [i64; 6], later: bool` | `Result<[i64; 6]>` | yes |
-| `zone_events::load` | `rm_datelogic_zone_events_load` | `definitions: &[(String, String)], ctx: &Context, words: &WordTable` | `Vec<Event>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `zone_events::active_at` | `rm_datelogic_zone_events_active_at` | `events: &[Event], time: i64` | `Vec<&Event>` | yes |
-| `zone_events::changes` | `rm_datelogic_zone_events_changes` | `events: &[Event], from: i64, to: i64` | `Vec<(i64, Vec<String>)>` | yes |
 | `zone_events::seconds_of` | `rm_datelogic_zone_events_seconds_of` | `fields: [i64; 6]` | `Option<i64>` | yes |
 | `zone_events::fields_from` | `rm_datelogic_zone_events_fields_from` | `seconds: i64` | `[i64; 6]` | yes |
 | `text_session::shown` | `rm_datelogic_text_session_shown` | `v: [i64; 6]` | `String` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::new` | `rm_datelogic_text_session_textsession_new` | `none` | `Self` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::set` | `rm_datelogic_text_session_textsession_set` | `&mut self, name: &str, value: &str, files: &dyn Fn(&str) -> Result<String, FileError>` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::load` | `rm_datelogic_text_session_textsession_load` | `&mut self, text: &str, files: &dyn Fn(&str) -> Result<String, FileError>` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::get` | `rm_datelogic_text_session_textsession_get` | `&self, name: &str` | `Value` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::read` | `rm_datelogic_text_session_textsession_read` | `&self, text: &str, options: &[&str]` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::read_pattern` | `rm_datelogic_text_session_textsession_read_pattern` | `&self, pattern: &str, text: &str` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::read_onto` | `rm_datelogic_text_session_textsession_read_onto` | `&self, base: &str, text: &str, time: bool` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::kept_read` | `rm_datelogic_text_session_textsession_kept_read` | `&mut self, text: &str, options: &[&str]` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::kept_read_pattern` | `rm_datelogic_text_session_textsession_kept_read_pattern` | `&mut self, pattern: &str, text: &str` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::kept_read_onto` | `rm_datelogic_text_session_textsession_kept_read_onto` | `&mut self, text: &str, time: bool` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::kept_value` | `rm_datelogic_text_session_textsession_kept_value` | `&self` | `Option<&str>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::write` | `rm_datelogic_text_session_textsession_write` | `&self, date: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::duration` | `rm_datelogic_text_session_textsession_duration` | `&self, text: &str, options: &[&str]` | `Option<(String, &'static str)>` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::duration_write` | `rm_datelogic_text_session_textsession_duration_write` | `&self, text: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `encoding::is_known` | `rm_datelogic_encoding_is_known` | `name: &str` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
 | `encoding::decode` | `rm_datelogic_encoding_decode` | `name: &str, bytes: &[u8]` | `Option<String>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `encoding::auto_candidates` | `rm_datelogic_encoding_auto_candidates` | `language: &str` | `&'static [&'static str]` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::read_bytes` | `rm_datelogic_text_session_textsession_read_bytes` | `&self, bytes: &[u8]` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
-| `text_session::TextSession::repeat` | `rm_datelogic_text_session_textsession_repeat` | `&self, text: &str, start: &str, end: &str` | `Option<Vec<String>>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `edge_calendar::civil_fields` | `rm_datelogic_edge_calendar_civil_fields` | `text: &str` | `Result<[i64; 6]>` | yes |
 | `edge_calendar::weekday_name` | `rm_datelogic_edge_calendar_weekday_name` | `number: i64` | `Result<&'static str>` | yes |
 | `edge_calendar::weekday_number` | `rm_datelogic_edge_calendar_weekday_number` | `name: &str` | `Result<i64>` | yes |
@@ -244,130 +141,6 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `edge_calendar::numbered_weekday` | `rm_datelogic_edge_calendar_numbered_weekday` | `year: i64, month: i64, weekday: i64, occurrence: i64` | `Result<Option<[i64; 6]>>` | yes |
 | `edge_calendar::week_text` | `rm_datelogic_edge_calendar_week_text` | `rules: &WeekRules, fields: [i64; 6]` | `Result<String>` | yes |
 | `edge_calendar::week_start_fields` | `rm_datelogic_edge_calendar_week_start_fields` | `rules: &WeekRules, year: i64, week: i64` | `Result<[i64; 6]>` | yes |
-
-## C names that are not built yet
-
-Parts 3, 3b and 4 built the C functions of the modules interval, arithmetic, business_arith, business_calendar, date_set, compare, week, working and edge_calendar; the names of these modules left the list or moved to the table Rust only. No name of the modules interval, arithmetic, business_arith, business_calendar, date_set, compare, edge_calendar, week, working and working_hours is on this list. Part 4 built or moved the modules parse, parse_text, partial, pattern, offset_text, instant_format, format, language, encoding, navigation, one_call, supplied, serialized and error. The names below belong to other modules (word tables, event sets, items, configuration) and stay open.
-
-- `rm_datelogic_config_read_from_disk`
-- `rm_datelogic_config_config_new`
-- `rm_datelogic_config_config_set_zone_service`
-- `rm_datelogic_config_config_names`
-- `rm_datelogic_config_config_context`
-- `rm_datelogic_config_config_context_mut`
-- `rm_datelogic_config_config_set`
-- `rm_datelogic_config_config_load_text`
-- `rm_datelogic_config_config_search_limit`
-- `rm_datelogic_config_config_get_text`
-- `rm_datelogic_config_config_get_typed`
-- `rm_datelogic_events_eventset_new`
-- `rm_datelogic_events_eventset_len`
-- `rm_datelogic_events_eventset_is_empty`
-- `rm_datelogic_events_eventset_events`
-- `rm_datelogic_events_eventset_at_instant`
-- `rm_datelogic_events_eventset_states`
-- `rm_datelogic_events_eventset_totals`
-- `rm_datelogic_lifecycle_kind_name`
-- `rm_datelogic_lifecycle_kind_from_name`
-- `rm_datelogic_lifecycle_itemkind_from_name`
-- `rm_datelogic_lifecycle_via_from_name`
-- `rm_datelogic_lifecycle_item_create`
-- `rm_datelogic_lifecycle_item_item_kind`
-- `rm_datelogic_lifecycle_item_as_value`
-- `rm_datelogic_lifecycle_item_as_value_mut`
-- `rm_datelogic_lifecycle_item_services`
-- `rm_datelogic_lifecycle_item_add_holiday`
-- `rm_datelogic_lifecycle_item_configure`
-- `rm_datelogic_lifecycle_item_setting`
-- `rm_datelogic_lifecycle_item_setting_names`
-- `rm_datelogic_lifecycle_valueitem_kind`
-- `rm_datelogic_lifecycle_valueitem_predicates`
-- `rm_datelogic_lifecycle_valueitem_input`
-- `rm_datelogic_lifecycle_valueitem_error`
-- `rm_datelogic_lifecycle_valueitem_take_error`
-- `rm_datelogic_lifecycle_valueitem_parse`
-- `rm_datelogic_lifecycle_valueitem_set_field`
-- `rm_datelogic_lifecycle_valueitem_set_date`
-- `rm_datelogic_lifecycle_valueitem_parse_time`
-- `rm_datelogic_lifecycle_valueitem_serialized`
-- `rm_datelogic_lifecycle_valueitem_fields`
-- `rm_datelogic_lifecycle_valueitem_configure`
-- `rm_datelogic_lifecycle_valueitem_set_frequency`
-- `rm_datelogic_lifecycle_valueitem_set_date_field`
-- `rm_datelogic_lifecycle_valueitem_store_error_code`
-- `rm_datelogic_lifecycle_valueitem_parse_pattern`
-- `rm_datelogic_lifecycle_valueitem_set_date_value`
-- `rm_datelogic_lifecycle_valueitem_civil`
-- `rm_datelogic_lifecycle_valueitem_read_civil`
-- `rm_datelogic_lifecycle_valueitem_occurrences`
-- `rm_datelogic_lifecycle_valueitem_occurrence`
-- `rm_datelogic_lifecycle_valueitem_occurrence_step`
-- `rm_datelogic_lifecycle_valueitem_set_modifiers`
-- `rm_datelogic_lifecycle_valueitem_recurrence_date`
-- `rm_datelogic_lifecycle_valueitem_modifier_list`
-- `rm_datelogic_recurrence_shown`
-- `rm_datelogic_recurrence_frequency_parse`
-- `rm_datelogic_recurrence_frequency_text`
-- `rm_datelogic_recurrence_frequency_is_fixed_date`
-- `rm_datelogic_recurrence_parse_words`
-- `rm_datelogic_recurrence_recurrence_frequency_text`
-- `rm_datelogic_recurrence_recurrence_error`
-- `rm_datelogic_recurrence_recurrence_clear_error`
-- `rm_datelogic_recurrence_recurrence_field`
-- `rm_datelogic_recurrence_recurrence_effective_anchor`
-- `rm_datelogic_recurrence_recurrence_set_frequency_words`
-- `rm_datelogic_recurrence_recurrence_parse`
-- `rm_datelogic_recurrence_recurrence_parse_serialized`
-- `rm_datelogic_recurrence_recurrence_parse_arguments`
-- `rm_datelogic_recurrence_recurrence_describe`
-- `rm_datelogic_recurrence_recurrence_from_function_arguments`
-- `rm_datelogic_recurrence_recurrence_set_field`
-- `rm_datelogic_recurrence_recurrence_set_limit_before_modifiers`
-- `rm_datelogic_recurrence_recurrence_modifier_text`
-- `rm_datelogic_recurrence_recurrence_set_modifiers`
-- `rm_datelogic_recurrence_recurrence_nth`
-- `rm_datelogic_recurrence_recurrence_step`
-- `rm_datelogic_settings_context_fixed`
-- `rm_datelogic_settings_context_set`
-- `rm_datelogic_settings_context_keep_clock`
-- `rm_datelogic_settings_context_use_system_clock`
-- `rm_datelogic_settings_context_add_event`
-- `rm_datelogic_settings_context_holidays`
-- `rm_datelogic_settings_context_events`
-- `rm_datelogic_settings_context_get`
-- `rm_datelogic_settings_context_clock`
-- `rm_datelogic_settings_context_zone`
-- `rm_datelogic_settings_context_business_week`
-- `rm_datelogic_settings_context_business_day`
-- `rm_datelogic_settings_context_all_hours`
-- `rm_datelogic_settings_context_nearest_prefers_later`
-- `rm_datelogic_settings_context_first_weekday`
-- `rm_datelogic_settings_context_week_one_rule`
-- `rm_datelogic_settings_context_us_order`
-- `rm_datelogic_settings_context_month_year_order`
-- `rm_datelogic_settings_context_short_year_rule`
-- `rm_datelogic_zone_events_load`
-- `rm_datelogic_zone_events_active_at`
-- `rm_datelogic_zone_events_changes`
-- `rm_datelogic_zone_events_seconds_of`
-- `rm_datelogic_zone_events_fields_from`
-- `rm_datelogic_text_session_shown`
-- `rm_datelogic_text_session_textsession_new`
-- `rm_datelogic_text_session_textsession_set`
-- `rm_datelogic_text_session_textsession_read_bytes`
-- `rm_datelogic_text_session_textsession_repeat`
-- `rm_datelogic_text_session_textsession_load`
-- `rm_datelogic_text_session_textsession_get`
-- `rm_datelogic_text_session_textsession_read`
-- `rm_datelogic_text_session_textsession_read_pattern`
-- `rm_datelogic_text_session_textsession_read_onto`
-- `rm_datelogic_text_session_textsession_kept_read`
-- `rm_datelogic_text_session_textsession_kept_read_pattern`
-- `rm_datelogic_text_session_textsession_kept_read_onto`
-- `rm_datelogic_text_session_textsession_kept_value`
-- `rm_datelogic_text_session_textsession_write`
-- `rm_datelogic_text_session_textsession_duration`
-- `rm_datelogic_text_session_textsession_duration_write`
 
 ## Rust only
 
@@ -439,6 +212,109 @@ Names with no C function. Each has the reason in one line.
 | `serialized::read_date` | works on the `Context` settings, `SerializedForm` or the reading structs of the sheet add-in, which have no C form; `rm_datelogic_parse_parse_date_text` and the interval parse cover the text |
 | `serialized::read_duration` | works on the `Context` settings, `SerializedForm` or the reading structs of the sheet add-in, which have no C form; `rm_datelogic_parse_parse_date_text` and the interval parse cover the text |
 | `supplied::parse_pattern` | takes the Rust `Options` and the `Parsed` result; a C program calls `rm_datelogic_pattern_parse_with_pattern` |
+| `config::read_from_disk` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `config::Config::new` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `config::Config::set_zone_service` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `config::Config::names` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `config::Config::context` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `config::Config::context_mut` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `config::Config::set` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `config::Config::load_text` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `config::Config::search_limit` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `config::Config::get_text` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `config::Config::get_typed` | the configuration object takes a Rust `Reader`, `Report` or a borrowed `Context`; a C program uses the settings handle and its setters |
+| `events::EventSet::new` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
+| `events::EventSet::len` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
+| `events::EventSet::is_empty` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
+| `events::EventSet::events` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
+| `events::EventSet::at_instant` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
+| `events::EventSet::states` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
+| `events::EventSet::totals` | an event set takes the Rust `WordTable` and `Env` and returns Rust `Event` and `State` lists or a map; a C program uses the settings events with the recurrence functions |
+| `lifecycle::Kind::name` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Kind::from_name` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ItemKind::from_name` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Via::from_name` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Item::create` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Item::item_kind` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Item::as_value` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Item::as_value_mut` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Item::services` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Item::add_holiday` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Item::configure` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Item::setting` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::Item::setting_names` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::kind` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::predicates` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::input` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::error` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::take_error` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::parse` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::set_field` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::set_date` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::parse_time` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::serialized` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::fields` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::configure` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::set_frequency` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::set_date_field` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::store_error_code` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::parse_pattern` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::set_date_value` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::civil` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::read_civil` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::occurrences` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::occurrence` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::occurrence_step` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::set_modifiers` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::recurrence_date` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `lifecycle::ValueItem::modifier_list` | the item lifecycle works on Rust enums, `Item` and `ValueItem` objects with borrowed or mutable inner references; a C program uses the settings and recurrence handles and the date_set functions |
+| `recurrence::parse_words` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::error` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::clear_error` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::field` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::effective_anchor` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::set_frequency_words` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::parse` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::parse_serialized` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::parse_arguments` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::from_function_arguments` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::set_field` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::set_limit_before_modifiers` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::set_modifiers` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `recurrence::Recurrence::step` | takes a Rust `Env`, `WordTable`, `Reader`, `Arg` list or `Field` and `Result<Civil>` values, or returns a borrowed Rust value; `rm_datelogic_recurrence_set_anchor`, `_set_lower`, `_set_upper`, `_recurrence_set_frequency` and `_recurrence_dates` cover the use |
+| `settings::Context::fixed` | the settings handle is made by `rm_datelogic_settings_context_new`; the C handle has the fixed defaults |
+| `settings::Context::set` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::keep_clock` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::use_system_clock` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::add_event` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::holidays` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::events` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::clock` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::zone` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::business_week` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::business_day` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::week_one_rule` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::month_year_order` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `settings::Context::short_year_rule` | returns a borrowed or inner Rust value (`Clock`, slice, tuple or enum) or takes a Rust `Clock`; `rm_datelogic_settings_context_get` writes the setting as text and the setters take plain values |
+| `zone_events::load` | takes or returns Rust `Event` lists with the `Context` and `WordTable`; `rm_datelogic_zone_events_seconds_of` and `_fields_from` cover the plain conversions |
+| `zone_events::active_at` | takes or returns Rust `Event` lists with the `Context` and `WordTable`; `rm_datelogic_zone_events_seconds_of` and `_fields_from` cover the plain conversions |
+| `zone_events::changes` | takes or returns Rust `Event` lists with the `Context` and `WordTable`; `rm_datelogic_zone_events_seconds_of` and `_fields_from` cover the plain conversions |
+| `text_session::TextSession::new` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::set` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::load` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::get` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::read` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::read_pattern` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::read_onto` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::kept_read` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::kept_read_pattern` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::kept_read_onto` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::kept_value` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::write` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::duration` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::duration_write` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::read_bytes` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
+| `text_session::TextSession::repeat` | the text session takes a Rust closure for files or returns Rust `Read` and `Value` objects; the C parse, format and interval functions cover the text work |
 
 ## Helper of the C library without a Rust public function
 
