@@ -615,7 +615,7 @@ impl WordTable {
                     .filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
             };
             let ordinal_suffix = match self.extra.ordinal {
-                OrdinalStyle::Dot => ".",
+                OrdinalStyle::Dot | OrdinalStyle::NorwegianWords => ".",
                 OrdinalStyle::SwedishColon => ":e",
                 _ => "\u{0}",
             };
@@ -623,6 +623,11 @@ impl WordTable {
                 && let Some(n) = number_part(ordinal_suffix).and_then(|n| n.parse::<i64>().ok())
             {
                 out.push(OrdinalStyle::English.text(n));
+            } else if self.extra.ordinal == OrdinalStyle::SwedishColon
+                && let Some(n) = number_part(":a").or_else(|| number_part(":e"))
+            {
+                // `1:a`, `2:a`, `3:e`: the day number with the Swedish ordinal mark.
+                out.push(n.to_owned());
             } else if after_clock
                 && word.len() == 5
                 && word.as_bytes().get(2) == Some(&b'.')
@@ -1692,10 +1697,10 @@ pub(crate) fn fold(word: &str) -> String {
         // A separate combining mark reads like the composed letter (canonical equivalence).
         .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
         .map(|c| match c {
-            'à' | 'á' | 'â' | 'ä' | 'ą' => 'a',
+            'à' | 'á' | 'â' | 'ä' | 'ą' | 'å' => 'a',
             'è' | 'é' | 'ê' | 'ë' | 'ę' => 'e',
             'ì' | 'í' | 'î' | 'ï' | 'ı' => 'i',
-            'ò' | 'ó' | 'ô' | 'ö' => 'o',
+            'ò' | 'ó' | 'ô' | 'ö' | 'ø' => 'o',
             'ù' | 'ú' | 'û' | 'ü' => 'u',
             'ç' | 'ć' | 'č' => 'c',
             'ś' | 'ş' => 's',
