@@ -123,7 +123,7 @@ pub const FAMILIES: &[(&str, Operations)] = &[
     ("pattern-parsing", pattern_parsing::OPERATIONS),
     ("recurrence", recurrence::OPERATIONS),
     ("rendering", rendering::OPERATIONS),
-    ("reading-more", NOT_WRITTEN),
+    ("reading-more", scripted_cases::OPERATIONS),
     ("replace-time", replace_time::OPERATIONS),
     ("scripted-cases", scripted_cases::OPERATIONS),
     ("value-lifecycle", value_lifecycle::OPERATIONS),
