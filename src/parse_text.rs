@@ -5,8 +5,8 @@
 //! an abbreviation) and a clock chunk are taken out, then the rest is read as one date
 //! expression. The civil calendar functions are the known proleptic Gregorian algorithms.
 //!
-//! Decisions where the scenarios are silent: a weekday name alone is the first such day after
-//! today; a number alone that is no ISO date is a count of seconds after the clock; `now` and
+//! Decisions where the scenarios are silent: a weekday name alone is the last such day, today
+//! included; a number alone that is no ISO date is a count of seconds after the clock; `now` and
 //! `epoch N` are instants that ignore a zone suffix; every other form reads its wall time in the
 //! zone of the suffix, or in the local zone; a repeated local time is read as daylight time first;
 //! a text that no form reads is [`Error::ParseUnrecognized`].
@@ -372,6 +372,11 @@ fn written_words(original: &[String]) -> Vec<String> {
         }
     }
     out
+}
+
+/// The week number of an ordinal word or of an ordinal with a suffix (`22nd`, `twenty-second`).
+fn week_ordinal(w: &str) -> Option<i64> {
+    ordinal_suffix(w).or_else(|| day_ordinal_word(w))
 }
 
 fn ordinal_word(w: &str) -> Option<i64> {
@@ -962,25 +967,37 @@ impl State<'_> {
         let today = self.today();
         let year = today[0];
         // `last day of Month Year`, `Nth Weekday in|of Month Year`.
-        let ordinal_form = ordinal_word(&lower[0]).is_some() || lower[0] == "last";
+        let nth = ordinal_word(&lower[0])
+            .or_else(|| ordinal_suffix(&lower[0]))
+            .or_else(|| day_ordinal_word(&lower[0]));
+        let ordinal_form = nth.is_some() || lower[0] == "last";
         if ordinal_form && lower.len() >= 3 {
             let first =
                 lower[0] == "last" && lower[1] == "day" || lower[0] == "first" && lower[1] == "day";
             let weekday = self.weekday_word(&lower[1]);
-            if (first || weekday.is_some()) && matches!(lower[2].as_str(), "of" | "in") {
+            // `last Monday March 2041` has no joining word; no other count can drop it.
+            let joined = matches!(lower[2].as_str(), "of" | "in");
+            let bare_last = lower[0] == "last" && weekday.is_some() && !joined;
+            if (first || weekday.is_some()) && (joined || bare_last) {
                 if self.opts.other {
                     return Err(Error::ParseUnrecognized);
                 }
+                let tail = if joined { &lower[3..] } else { &lower[2..] };
                 let (mut month, mut y) = (None, year);
-                match &lower[3..] {
+                let short = self.ctx.short_year_rule();
+                match tail {
                     [a] => match self.words.month_of(a) {
                         Some(m) => month = Some(m),
                         None if digits(a) && a.len() == 4 => y = number(a),
                         None => return Err(Error::ParseUnrecognized),
                     },
-                    [a, b] if digits(b) && b.len() == 4 => {
+                    [a, b] if digits(b) && matches!(b.len(), 2 | 4) => {
                         month = Some(self.words.month_of(a).ok_or(Error::ParseUnrecognized)?);
-                        y = number(b);
+                        y = if b.len() == 4 {
+                            number(b)
+                        } else {
+                            crate::parse::short_year(number(b), short, year)
+                        };
                     }
                     _ => return Err(Error::ParseUnrecognized),
                 }
@@ -989,7 +1006,7 @@ impl State<'_> {
                 }
                 let last = lower[0] == "last";
                 if let Some(wd) = weekday {
-                    let n = ordinal_word(&lower[0]).unwrap_or(0);
+                    let n = nth.unwrap_or(0);
                     return Ok(Part::Date(self.nth_weekday(y, month, wd, n, last)?, false));
                 }
                 let m = month.ok_or(Error::ParseUnrecognized)?;
@@ -1029,8 +1046,13 @@ impl State<'_> {
         let low_ref: Vec<&str> = low.iter().map(String::as_str).collect();
         if let Some(wd) = wd {
             match low_ref.as_slice() {
-                [] | ["next"] => {
+                ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
+                }
+                [] => {
+                    // A weekday name alone is the last such day, today included.
+                    let back = (weekday_of(today)? - wd).rem_euclid(7);
+                    return Ok(Part::Date(self.shift_days(today, -back)?, false));
                 }
                 ["last"] => return Ok(Part::Date(self.weekday_from(today, wd, false)?, false)),
                 ["week"] => {
@@ -1039,6 +1061,15 @@ impl State<'_> {
                 }
                 ["week", n, y] | ["week", n, "in", y] if digits(n) && digits(y) && y.len() == 4 => {
                     return self.week_date(number(n), number(y), wd);
+                }
+                ["week", n] if digits(n) => return self.week_date(number(n), year, wd),
+                [o, "week", y] | [o, "week", "in", y]
+                    if digits(y) && y.len() == 4 && week_ordinal(o).is_some() =>
+                {
+                    return self.week_date(week_ordinal(o).unwrap_or(0), number(y), wd);
+                }
+                [o, "week"] if week_ordinal(o).is_some() => {
+                    return self.week_date(week_ordinal(o).unwrap_or(0), year, wd);
                 }
                 [o] if ordinal_suffix(o).is_some() => {
                     let n = ordinal_suffix(o).unwrap_or(0);
