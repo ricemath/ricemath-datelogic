@@ -45,3 +45,5 @@ is an argument; without `WithNow` the system clock is used.
 - `interval::Schedule::standard_week` — Go gives it as `StandardWeek`
 - `interval::Interval::new` — the Go constructor is `NewInterval`; Go names a constructor with the prefix New
 - `interval::Interval::parse_words` — it needs `WordTable::words_to_english` and the phrase lexicons of the 16 languages, which the Go tables do not hold; `IntervalParse` reads English text and a later row adds the other languages
+- `value::Instant::parse_shown_utc` — Go gives it as `ParseShownUTC`; Go writes the initialism UTC in capitals
+- `value::Instant::utc_fields` — Go gives it as the method `UTCFields`; Go writes the initialism UTC in capitals
