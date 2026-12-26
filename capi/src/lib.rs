@@ -23,6 +23,7 @@ use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+mod dates;
 mod handles;
 mod surface;
 pub use handles::*;

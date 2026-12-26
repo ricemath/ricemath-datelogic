@@ -71,6 +71,15 @@ fn env_of(ctx: &Context, now: Civil) -> Env {
     }
 }
 
+pub(crate) fn settings_ref<'a>(h: *const rm_datelogic_settings) -> Result<&'a Context, Fail> {
+    settings_in(h)
+}
+
+/// The Rust calendar of the settings at the time `now`.
+pub(crate) fn calendar_for(ctx: &Context, now: Civil) -> Calendar {
+    Calendar::new(ctx.holidays(), ctx, &words_of(ctx), env_of(ctx, now))
+}
+
 fn settings_in<'a>(h: *const rm_datelogic_settings) -> Result<&'a Context, Fail> {
     Ok(&input(h, 0)?.ctx)
 }
