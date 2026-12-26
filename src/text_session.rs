@@ -510,10 +510,7 @@ impl TextSession {
             // A language with a lexicon: its words become English words; the word that joins
             // the parts of a duration (`og`, `och`) is dropped after the translation.
             let english = own.to_english(text, true).ok()?;
-            let kept: Vec<&str> = english
-                .split_whitespace()
-                .filter(|w| *w != "and")
-                .collect();
+            let kept: Vec<&str> = english.split_whitespace().filter(|w| *w != "and").collect();
             let value =
                 Interval::parse_words(&kept.join(" "), &parse, &self.schedule(), &own).ok()?;
             return Some((value.field_text(), value.mode().name()));

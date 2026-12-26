@@ -756,6 +756,20 @@ zone name or a bare abbreviation takes the standard reading.
 * `%v` of these languages is the shortest start of the weekday name that no other weekday has
   (`O`, `To`), and `%p` is `FM` or `EM`.
 
+## DL-53 decisions
+
+* The text session reads a duration and a repetition of Danish, Norwegian and Swedish through
+  `WordTable::to_english`, as the phrase grammar does. The joining word (`og`, `och`) is dropped
+  after the translation. An English word in such a text is refused.
+* A letter outside ASCII of these languages (`å`, `ø`) reads as its plain letter in names and
+  words (`lordag`, `i gar`). The lexicon words are compared in this folded form.
+* Swedish reads a weekday with the ending `en` (`måndagen`) and a day number with `:a` or `:e`
+  before a month (`1:a oktober`). `var 3:e dag` and `var tredje dag` are refused.
+* `den` and `for`/`för` before a time word are dropped. `klokken 12` is 12:00. A period after the
+  clock word is a decimal hour in Norwegian (`kl. 17.06` is 17:03:36), a separator in Danish and
+  Swedish.
+* In a text session Norwegian `hver 3. dag` is read; the phrase grammar still refuses it.
+
 ## DL-31: conversions, working time and events
 
 - `offset-preference` of the session answers `[0]` for a stored preference (the scenario step

@@ -629,7 +629,9 @@ impl WordTable {
                 OrdinalStyle::NorwegianWords if session => ".",
                 _ => "\u{0}",
             };
-            let before_month = tokens.get(i).is_some_and(|next| self.month_of(next).is_some());
+            let before_month = tokens
+                .get(i)
+                .is_some_and(|next| self.month_of(next).is_some());
             let colon_number = word
                 .strip_suffix(":a")
                 .or_else(|| word.strip_suffix(":e"))
@@ -638,9 +640,9 @@ impl WordTable {
                 && let Some(n) = number_part(ordinal_suffix).and_then(|n| n.parse::<i64>().ok())
             {
                 out.push(OrdinalStyle::English.text(n));
-            } else if let Some(n) = colon_number
-                .filter(|_| before_month && matches!(self.extra.ordinal, OrdinalStyle::SwedishColon))
-            {
+            } else if let Some(n) = colon_number.filter(|_| {
+                before_month && matches!(self.extra.ordinal, OrdinalStyle::SwedishColon)
+            }) {
                 // Swedish `1:a oktober`: the day number with its ordinal ending.
                 out.push(n.to_owned());
             } else if after_clock
