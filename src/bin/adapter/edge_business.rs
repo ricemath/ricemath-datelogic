@@ -166,7 +166,12 @@ impl State {
                 value(text("ok"))
             }
             "move" => self.move_date(action),
-            "difference" => self.business_difference(action),
+            "difference"
+                if action.get("into").is_some()
+                    || matches!(str_of(action, "mode"), Ok("business" | "bsemi" | "bapprox")) =>
+            {
+                self.business_difference(action)
+            }
             "step workdays" => self.step(action),
             "nearest workday" => self.nearest(action),
             "working" => match self.working(action) {
