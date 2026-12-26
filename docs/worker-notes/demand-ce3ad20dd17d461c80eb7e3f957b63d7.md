@@ -1,1 +1,2 @@
 Start: read AGENTS.md, run tools/spec_enabled.sh DL-62, fix diffs.
+- 2026-12-26T01:11:56Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: CHANGELOG.md, docs/language-surface.md, docs/worker-notes/demand-ce3ad20dd17d461c80eb7e3f957b63d7.md, src/bin/adapter/text_session.rs, src/config.rs, src/encoding.rs, src/encoding_tables.rs, src/language/german.rs, src/lib.rs, src/parse_text.rs, src/recurrence.rs, src/text_session.rs.
