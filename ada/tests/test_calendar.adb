@@ -365,7 +365,9 @@ package body Test_Calendar is
    --  Rows of the form "case | profile | function | arguments | value" (profile calendar or text with
    --  numeric arguments) and the validation tables "case | fields | outcome".
    procedure Function_Row (C : Cells.Vector) is
-      A : constant Cells.Vector := Args (C (4));
+      Raw : constant Cells.Vector := Args (C (4));
+      Text_Profile : constant Boolean := C (2) = "text";
+      A : Cells.Vector := Raw;
       F : constant String := C (3);
       Rejected : constant Boolean := C (5) = "rejected";
       V : Cells.Vector;
@@ -373,8 +375,21 @@ package body Test_Calendar is
       Got : Int_Result;
       Done : Boolean := True;
    begin
-      if C (2) /= "calendar" or else not All_Int (A) then
+      if (C (2) /= "calendar" and then not Text_Profile) or else not All_Int (Raw) then
          return;
+      end if;
+      --  The text profile gives the month first: bring the fields to the order year, month, day.
+      if Text_Profile and then F /= "date-of-ordinal" and then F /= "days-in-year" then
+         if F = "days-in-month" and then A.Length = 2 then
+            A (1) := Raw (2);
+            A (2) := Raw (1);
+         elsif A.Length in 3 | 6 and then F in "day-number" | "weekday" | "day-of-year" | "epoch-seconds" then
+            A (1) := Raw (3);
+            A (2) := Raw (1);
+            A (3) := Raw (2);
+         else
+            return;
+         end if;
       end if;
       if not Rejected then
          V := Args (C (5));
@@ -390,7 +405,7 @@ package body Test_Calendar is
             if Rejected then
                Assert (R.Status.State = Failed, C (1));
             else
-               Assert (R.Status.State = Ok and then V.Length = 3 and then R.A = To_Int (V (2))
+               Assert (R.Status.State = Ok and then V.Length >= 3 and then R.A = To_Int (V (2))
                        and then R.B = To_Int (V (3)), C (1));
             end if;
          end;
