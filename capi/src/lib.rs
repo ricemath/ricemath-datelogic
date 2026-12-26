@@ -26,6 +26,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 mod dates;
 mod handles;
 mod surface;
+pub use dates::*;
 pub use handles::*;
 pub use surface::*;
 

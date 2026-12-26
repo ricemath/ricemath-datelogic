@@ -4,7 +4,7 @@ use ricemath_datelogic::{
     business::Calendar,
     date_set::DateValue,
     language::WordTable,
-    recurrence::{Env, Field},
+    recurrence::Env,
     settings::Context,
 };
 use ricemath_datelogic_capi::*;
@@ -96,7 +96,7 @@ fn date_value_equals_rust() {
             rust.in_zone("Asia/Tokyo").unwrap().compact()
         );
         assert_eq!(rm_datelogic_date_set_datevalue_free(h2, &mut d), 0);
-        let (fp, fnn) = t("month");
+        let (fp, fnn) = t("m");
         let mut h3: *mut rm_datelogic_datevalue = null_mut();
         assert_eq!(
             rm_datelogic_date_set_datevalue_with_field(h, fp, fnn, 5, 0, 0, &mut h3, &mut d),
@@ -104,7 +104,7 @@ fn date_value_equals_rust() {
         );
         assert_eq!(
             text(|b, c, n, d| rm_datelogic_date_set_datevalue_compact(h3, b, c, n, d)),
-            rust.with_field("month", 5, None).unwrap().compact()
+            rust.with_field("m", 5, None).unwrap().compact()
         );
         assert_eq!(rm_datelogic_date_set_datevalue_free(h3, &mut d), 0);
         let mut h4: *mut rm_datelogic_datevalue = null_mut();
@@ -114,9 +114,20 @@ fn date_value_equals_rust() {
         );
         assert_eq!(
             text(|b, c, n, d| rm_datelogic_date_set_datevalue_compact(h4, b, c, n, d)),
-            rust.with_field_text("month", 5, Some(1)).unwrap().compact()
+            rust.with_field_text("m", 5, Some(1)).unwrap().compact()
         );
         assert_eq!(rm_datelogic_date_set_datevalue_free(h4, &mut d), 0);
+        let (up, un) = t("century");
+        let mut h6: *mut rm_datelogic_datevalue = null_mut();
+        assert_eq!(
+            rm_datelogic_date_set_datevalue_with_field(h, up, un, 5, 0, 0, &mut h6, &mut d),
+            4
+        );
+        assert_eq!(
+            rm_datelogic_date_set_datevalue_with_field_text(h, up, un, 5, 0, 0, &mut h6, &mut d),
+            4
+        );
+        assert!(h6.is_null());
         // from_utc
         let mut h5: *mut rm_datelogic_datevalue = null_mut();
         assert_eq!(
@@ -216,22 +227,11 @@ fn settings() -> (*mut rm_datelogic_settings, Context) {
 }
 
 fn rust_calendar(c: &Context, now: [i64; 6]) -> Calendar {
-    let _ = Field::Year;
-    let env: Env = {
-        // the same env as the C library builds
-        let words = WordTable::selected(&c.get("language").unwrap_or_default());
-        let _ = words;
-        ricemath_datelogic_capi_env(c, now)
-    };
-    Calendar::new(
-        c.holidays(),
-        c,
-        &WordTable::selected(&c.get("language").unwrap_or_default()),
-        env,
-    )
+    let words = WordTable::selected(&c.get("language").unwrap_or_default());
+    Calendar::new(c.holidays(), c, &words, rust_env(c, now))
 }
 
-fn ricemath_datelogic_capi_env(c: &Context, now: [i64; 6]) -> Env {
+fn rust_env(c: &Context, now: [i64; 6]) -> Env {
     use ricemath_datelogic::settings::RepeatRange;
     use ricemath_datelogic::week::{WeekOneRule, WeekRules};
     let rule = WeekOneRule::parse(&c.get("weekonerule").unwrap_or_default())
