@@ -1,5 +1,6 @@
 with Ada.Characters.Latin_1;
 with Ada.Containers.Indefinite_Vectors;
+with Ada.Directories;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with AUnit.Assertions;
@@ -752,7 +753,50 @@ package body Test_Calendar is
       Week_Source : constant String := Lower (Slurp ("ada/src/ricemath_datelogic-week.ads"));
       Arith_Source : constant String := Lower (Slurp ("ada/src/ricemath_datelogic-arithmetic.ads"));
       Seen    : Natural := 0;
+      LF      : constant Character := Ada.Characters.Latin_1.LF;
+      --  The list of the open modules: one module on one line, in alphabetical order.
+      Open_Modules : constant String :=
+        "business" & LF &
+        "business_arith" & LF &
+        "compare" & LF &
+        "config" & LF &
+        "date_set" & LF &
+        "edge_calendar" & LF &
+        "encoding" & LF &
+        "error" & LF &
+        "events" & LF &
+        "format" & LF &
+        "interval" & LF &
+        "language" & LF &
+        "lifecycle" & LF &
+        "navigation" & LF &
+        "offset_text" & LF &
+        "one_call" & LF &
+        "parse" & LF &
+        "parse_text" & LF &
+        "partial" & LF &
+        "pattern" & LF &
+        "recurrence" & LF &
+        "serialized" & LF &
+        "settings" & LF &
+        "supplied" & LF &
+        "text_session" & LF &
+        "value" & LF &
+        "working" & LF &
+        "zone_events";
+      Open : constant Cells.Vector := Split (Open_Modules, LF);
+      function Is_Open (M : String) return Boolean is
+        (for some O of Open => O = M);
    begin
+      for I in Open.First_Index + 1 .. Open.Last_Index loop
+         Assert (Open (I - 1) < Open (I), "open list not in alphabetical order: " & Open (I));
+      end loop;
+      for O of Open loop
+         Assert (Has (Readme, "module `" & O & "`: open"), "README does not list open module " & O);
+         Assert (not Ada.Directories.Exists ("ada/src/ricemath_datelogic-" & O & ".ads")
+                 and then not Ada.Directories.Exists ("src/ricemath_datelogic-" & O & ".ads"),
+                 "module of the open list is complete: " & O);
+      end loop;
       Assert (not Has (Readme, "not written yet"), "README: 'not written yet' is no reason");
       for L of Surface loop
          if Starts (L, "| `") then
@@ -778,9 +822,10 @@ package body Test_Calendar is
                  (Name = "from_name" or else Name = "check_size" or else Name = "range_interrupts" or else Name = "add_fields")
                then
                   Assert (Has (Arith_Source, " " & Lower (Name)), "arithmetic function missing: " & Path);
+               elsif Modul = "arithmetic" then
+                  Assert (Has (Readme, "`" & Lower (Name) & "`"), "README gives no reason for " & Path);
                else
-                  --  Other modules: the page names the module with the reason, as a line "- module `x`: reason".
-                  Assert (Has (Readme, "module `" & Lower (Modul) & "`"), "README does not name module " & Modul);
+                  Assert (Is_Open (Modul), "module not in the open list and not written: " & Modul);
                end if;
             end;
          end if;

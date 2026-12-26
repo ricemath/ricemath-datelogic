@@ -11,38 +11,38 @@ The present time is an argument; when it is left out the system clock is used.
 ## Tests
 
 - The AUnit suite replays at least 300 table rows of `spec/features/` (week-year-starts, week-counts, calendar, calendar-checks, calendar-lengths, epoch, leap-years, nth-weekdays, weekdays, year-day-conversions), read in place. Each result equals the expected result that the Rust crate meets.
-- The coverage test reads `docs/language-surface.md`: a `calendar` function must be in the package; a function of another module needs its module named below with a reason.
+- The coverage test reads `docs/language-surface.md`. It has one list of the open modules. A function of a module in the list is not an error. A function of each other module needs an Ada function or a reason in this file. The test fails when a module of the list is already complete.
 
-## Open modules (continuation task)
+## Open modules
 
-Each module below is not ported in this task part. The reason is the dependency: it needs the Ada types for Context, WordTable, Schedule, Interval, Env, zone data or a parsed value, and these types do not exist in the crate yet. The next task builds them, then ports the modules in the order of the list.
+Each module below needs Ada types (Context, WordTable, Schedule, Interval, Env, zone data, parsed value) that the crate does not have yet.
 
-- module `arithmetic`: `from_name`, `check_size`, `range_interrupts` and `add_fields` are in `src/ricemath_datelogic-arithmetic.ads`. The other functions (`add_interval`, `add_business`, `difference`, `invert_interval`, `invert_business`, `civil`) are open: they need Interval, Schedule and text parsing types that do not exist in the crate yet
-- module `business`: open, needs the shared Ada types of the list above
-- module `business_arith`: open, needs the shared Ada types of the list above
-- module `compare`: open, needs the shared Ada types of the list above
-- module `config`: open, needs the shared Ada types of the list above
-- module `date_set`: open, needs the shared Ada types of the list above
-- module `edge_calendar`: open, needs the shared Ada types of the list above
-- module `encoding`: open, needs the shared Ada types of the list above
-- module `error`: open, needs the shared Ada types of the list above
-- module `events`: open, needs the shared Ada types of the list above
-- module `format`: open, needs the shared Ada types of the list above
-- module `interval`: open, needs the shared Ada types of the list above
-- module `language`: open, needs the shared Ada types of the list above
-- module `lifecycle`: open, needs the shared Ada types of the list above
-- module `navigation`: open, needs the shared Ada types of the list above
-- module `offset_text`: open, needs the shared Ada types of the list above
-- module `one_call`: open, needs the shared Ada types of the list above
-- module `parse`: open, needs the shared Ada types of the list above
-- module `parse_text`: open, needs the shared Ada types of the list above
-- module `partial`: open, needs the shared Ada types of the list above
-- module `pattern`: open, needs the shared Ada types of the list above
-- module `recurrence`: open, needs the shared Ada types of the list above
-- module `serialized`: open, needs the shared Ada types of the list above
-- module `settings`: open, needs the shared Ada types of the list above
-- module `supplied`: open, needs the shared Ada types of the list above
-- module `text_session`: open, needs the shared Ada types of the list above
-- module `value`: open, needs the shared Ada types of the list above
-- module `working`: open, needs the shared Ada types of the list above
-- module `zone_events`: open, needs the shared Ada types of the list above
+- module `arithmetic` (partly): `from_name`, `check_size`, `range_interrupts` and `add_fields` are in `src/ricemath_datelogic-arithmetic.ads`. `add_interval`, `add_business`, `difference`, `invert_interval`, `invert_business` and `civil` need Interval and Schedule types.
+- module `business`: open, needs the Ada types named above
+- module `business_arith`: open, needs the Ada types named above
+- module `compare`: open, needs the Ada types named above
+- module `config`: open, needs the Ada types named above
+- module `date_set`: open, needs the Ada types named above
+- module `edge_calendar`: open, needs the Ada types named above
+- module `encoding`: open, needs the Ada types named above
+- module `error`: open, needs the Ada types named above
+- module `events`: open, needs the Ada types named above
+- module `format`: open, needs the Ada types named above
+- module `interval`: open, needs the Ada types named above
+- module `language`: open, needs the Ada types named above
+- module `lifecycle`: open, needs the Ada types named above
+- module `navigation`: open, needs the Ada types named above
+- module `offset_text`: open, needs the Ada types named above
+- module `one_call`: open, needs the Ada types named above
+- module `parse`: open, needs the Ada types named above
+- module `parse_text`: open, needs the Ada types named above
+- module `partial`: open, needs the Ada types named above
+- module `pattern`: open, needs the Ada types named above
+- module `recurrence`: open, needs the Ada types named above
+- module `serialized`: open, needs the Ada types named above
+- module `settings`: open, needs the Ada types named above
+- module `supplied`: open, needs the Ada types named above
+- module `text_session`: open, needs the Ada types named above
+- module `value`: open, needs the Ada types named above
+- module `working`: open, needs the Ada types named above
+- module `zone_events`: open, needs the Ada types named above
