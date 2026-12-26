@@ -220,7 +220,7 @@ int32_t rm_datelogic_edge_calendar_shown(const rm_datelogic_datetime *value, int
 
 /* `edge_calendar::ordinal_date`: `found` is 0 when there is no such day; `has_fraction` is 1 */
 /* when the day number has a fraction. */
-int32_t rm_datelogic_edge_calendar_ordinal_date(int64_t year, f64 day, rm_datelogic_datetime *out, int32_t *found, int32_t *has_fraction, rm_datelogic_detail *detail);
+int32_t rm_datelogic_edge_calendar_ordinal_date(int64_t year, double day, rm_datelogic_datetime *out, int32_t *found, int32_t *has_fraction, rm_datelogic_detail *detail);
 
 /* `edge_calendar::numbered_day`: `found` is 0 when the number has no date. */
 int32_t rm_datelogic_edge_calendar_numbered_day(int64_t number, rm_datelogic_datetime *out, int32_t *found, rm_datelogic_detail *detail);
@@ -372,7 +372,7 @@ int32_t rm_datelogic_date_set_datevalue_fields_in(const rm_datelogic_datevalue *
 
 /* Makes a calendar handle from a copy of the settings. `now` is the present time, an argument. */
 /* Free it with `rm_datelogic_business_calendar_free`. */
-int32_t rm_datelogic_business_calendar_new(const handles::rm_datelogic_settings *settings, const rm_datelogic_datetime *now, rm_datelogic_business_calendar * *out, rm_datelogic_detail *detail);
+int32_t rm_datelogic_business_calendar_new(const rm_datelogic_settings *settings, const rm_datelogic_datetime *now, rm_datelogic_business_calendar * *out, rm_datelogic_detail *detail);
 
 /* Frees a calendar handle. */
 int32_t rm_datelogic_business_calendar_free(rm_datelogic_business_calendar *handle, rm_datelogic_detail *detail);
