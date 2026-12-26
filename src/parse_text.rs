@@ -707,7 +707,7 @@ impl State<'_> {
         let mut chunks = chunks;
         // `previous` and `following` are the words `last` and `next`, but only when no language
         // table already took them.
-        if self.words == &WordTable::english() && chunks.len() == 2 {
+        if self.is_english() && chunks.len() == 2 {
             if chunks[0].eq_ignore_ascii_case("previous") {
                 "last".clone_into(&mut chunks[0]);
             } else if chunks[0].eq_ignore_ascii_case("following") {
