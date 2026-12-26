@@ -8,7 +8,9 @@ function of this table under the camelCase name of the C name without `rm_datelo
 `rm_datelogic_calendar_days_in_month` is `calendarDaysInMonth`. A row without a C name has its reason in
 the last column or in the section `Rust only`; the package has no other function.
 
-The languages that use the C library are C (`capi/`) and Python (`python/`, the package `pyrmathdatelogic`, with the same names without the prefix `rm_datelogic_`; the tool `tools/gen_python.py` writes the Python functions from the header, and the test `python/tests/test_package.py` reads this page and fails when a function has no Python function or no reason on `python/README.md`).
+The Java package `com.ricemath.datelogic` (folder `java/`) has one static method for each C function of this table, under the camelCase name of the C name without `rm_datelogic_` (the tool `tools/gen_java.py` writes them from the header, and the test program `java/test/com/ricemath/datelogic/CoverageTest.java` reads this page and fails when a function has no Java method or no reason on `java/README.md`).
+
+The languages that use the C library are C (`capi/`), Java (`java/`) and Python (`python/`, the package `pyrmathdatelogic`, with the same names without the prefix `rm_datelogic_`; the tool `tools/gen_python.py` writes the Python functions from the header, and the test `python/tests/test_package.py` reads this page and fails when a function has no Python function or no reason on `python/README.md`).
 
 Text in is a pointer and a length (UTF-8). Text out is a buffer of the caller, its length and the
 necessary length. A date-time is the struct `rm_datelogic_datetime`, a difference is

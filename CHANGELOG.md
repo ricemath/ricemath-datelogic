@@ -9,6 +9,7 @@ API.
 
 ### Added
 
+- Java package `com.ricemath.datelogic` (`java/`, Foreign Function and Memory API over the C library, Java 22 or newer): one static method for each C function, `DateTime` and `Difference` records with `java.time` conversions, `DatelogicException`, scenario replay, coverage test and user page.
 - JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 
 ### Changed
