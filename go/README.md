@@ -11,6 +11,7 @@ is an argument; without `WithNow` the system clock is used.
 - `language`, `offset_text`, `relative_span` and `supplied`: `WordTable` (`NewWordTable`, `MonthOf`, `WeekdayOf`, `Ordinal`), `DateTextFlags`, `TimeTextFlags`; the rest has a reason below.
 - Finished functions of `compare` (`compare_fields`), `arithmetic` (`CalcMode::from_name`) and
   `settings` (all functions: the instant type, settings options, zone names, language tables and `Context`).
+- `config` (all functions). The period of a local time in a clock setting comes from the zone data of the Go standard library (`time/tzdata`), not from the IANA files of `data/`.
 
 ## Modules that are open
 

@@ -26,7 +26,7 @@ func pascal(s string) string {
 // The rows DATELOGIC-GO-PORT-R01 to R10 port them.
 var openModules = map[string]bool{
 	"arithmetic": true, "business": true, "business_arith": true, "compare": true,
-	"config": true, "date_set": true, "events": true, "format": true, "interval": true,
+	"date_set": true, "events": true, "format": true, "interval": true,
 	"lifecycle": true, "navigation": true,
 	"one_call": true, "parse": true, "parse_text": true, "partial": true, "pattern": true,
 	"recurrence": true, "serialized": true,

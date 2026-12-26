@@ -463,7 +463,7 @@ func (c *Config) setAt(name, value string, reader Reader, report *Report, depth 
 				c.remember(key, strings.TrimSpace(value))
 			}
 			c.explicit = append(c.explicit, key)
-		case errors.Is(err, KindSetUnknownOption):
+		case errors.Is(err, &Error{Kind: KindSetUnknownOption}):
 			report.add("unknown-setting")
 		default:
 			report.add("invalid-setting")
