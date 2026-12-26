@@ -609,7 +609,7 @@ impl Interval {
             }
             let negative = match number.sign {
                 Some(sign) => sign,
-                None => previous_negative && seen.is_some_and(|s| s + 1 == index),
+                None => previous_negative && seen.is_some(),
             };
             let (w, f) = if negative {
                 (-number.whole, -number.frac)
