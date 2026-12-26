@@ -207,6 +207,11 @@ impl Error {
     ];
 
     /// The code of the error, `STAGE/REASON`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/error.md#error-code` (definition).
+    /// - Sources: none needed; see the method section.
     #[must_use]
     pub const fn code(self) -> &'static str {
         match self {
@@ -278,6 +283,11 @@ impl Error {
     }
 
     /// The error that has this code, or `None` for an unknown code.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/error.md#error-from_code` (definition).
+    /// - Sources: none needed; see the method section.
     #[must_use]
     pub fn from_code(code: &str) -> Option<Error> {
         Self::ALL.iter().copied().find(|error| error.code() == code)
