@@ -151,6 +151,13 @@ fn resolve(
 ) -> Result<[i64; 3]> {
     let invalid = |_| Error::ParseInvalidDate;
     let [current_year, current_month, current_day] = today;
+    // A one-digit year names the year of the current decade. Another digit is rejected.
+    if parts
+        .year1
+        .is_some_and(|d| d != current_year.rem_euclid(10))
+    {
+        return Err(Error::ParseUnrecognized);
+    }
     let year = if let Some(y) = parts.year4 {
         y
     } else if let Some(two) = parts.year2 {
