@@ -101,6 +101,7 @@ const WORDS: &[(&str, &str)] = &[
 /// Words that only a date or a time reads. `uur` after a clock time is read by the hour word.
 const DATE_WORDS: &[(&str, &str)] = &[
     ("om", "at"),
+    ("tweede", "second"),
     ("'s ochtends", "am"),
     ("'s morgens", "am"),
     ("'s middags", "pm"),
