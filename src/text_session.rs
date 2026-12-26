@@ -538,7 +538,9 @@ impl TextSession {
     pub fn repeat(&self, text: &str, anchor: &str, low: &str, high: &str) -> Option<Vec<String>> {
         let env = self.env();
         let reader = |value: &str| self.fields_of_text(value).ok_or(Error::ParseUnrecognized);
-        let args: Vec<&str> = vec![text, anchor, low, high];
+        // The words of the repetition follow the language of the session.
+        let english = words_of(&self.config).to_english_phrase(text);
+        let args: Vec<&str> = vec![&english, anchor, low, high];
         let listed = Recurrence::from_function_arguments(&args, &env, &reader)
             .and_then(|mut r| r.dates(None, None, false, &env));
         match listed {
