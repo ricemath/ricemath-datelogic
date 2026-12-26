@@ -293,6 +293,8 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 
 These names are for part 2 (handles) and for later work. The header has no function with these names.
 
+- `rm_datelogic_date_set_datevalue_from_utc`
+- `rm_datelogic_date_set_datevalue_in_zone`
 - `rm_datelogic_arithmetic_add_interval`
 - `rm_datelogic_arithmetic_add_business`
 - `rm_datelogic_arithmetic_calcmode_from_name`
