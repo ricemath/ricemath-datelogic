@@ -61,3 +61,11 @@ Calculates: Reads a duration text and gives its shown form and kind, or none.
 ## duration_write
 
 Calculates: Writes a duration text with each pattern; an unreadable text gives empty texts.
+
+## read_bytes
+
+Calculates: Reads a date text given as bytes. With a named encoding it decodes under that encoding; otherwise it tries UTF-8 and then the encodings of the language, and the first reading that gives a date wins. An unknown encoding or invalid bytes give the refusal `unrecognized`.
+
+## repeat
+
+Calculates: Lists the dates of a repetition text between two limits. The limits are read as date texts of the session; the repetition words follow the language. A limit or a repetition that is not read gives none.

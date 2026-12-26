@@ -225,6 +225,11 @@ impl TextSession {
     /// `Encoding`. When it is empty, UTF-8 is tried and then the encodings of the language
     /// (see `encoding::auto_candidates`). A setting of `Language` takes the named encoding away for bytes, though the setting still shows its name; the first reading that gives a date wins. An unknown
     /// encoding or bytes that are not valid in it are refused as `unrecognized`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#read_bytes` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn read_bytes(&self, bytes: &[u8]) -> Read {
         if let Some(named) = self.bytes_encoding.as_deref() {
             return match crate::encoding::decode(named, bytes) {
@@ -416,6 +421,11 @@ impl TextSession {
 
     /// List the dates of a repetition text from `start` to `end` (date texts of this session).
     /// `None` when a limit or the repetition is not read. The words follow the language.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#repeat` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn repeat(&self, text: &str, start: &str, end: &str) -> Option<Vec<String>> {
         use crate::recurrence::{Env, Recurrence, shown as civil_shown};
         let civil = |t: &str| -> Option<[i64; 6]> {
