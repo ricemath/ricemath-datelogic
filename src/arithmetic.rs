@@ -748,13 +748,10 @@ pub fn add_interval_in_zone_preferring(
         let start = wall_of(zone, instant)?;
         let wall = add_fields(start, [f[0], f[1], f[2], f[3], 0, 0, 0], subtract)?;
         // A skipped time moves in the direction of the movement.
-        instant_of_wall_preferring(
-            zone,
-            wall,
-            wall.epoch_seconds() >= start.epoch_seconds(),
-            false,
-            prefer_dst,
-        )?
+        // A repeated time is the first one reached from the start: the daylight reading when
+        // moving forward, the standard reading when moving back.
+        let forward = wall.epoch_seconds() >= start.epoch_seconds();
+        instant_of_wall_preferring(zone, wall, forward, false, prefer_dst && forward)?
     };
     shift_utc(moved, elapsed_seconds(f)?, subtract)
 }
