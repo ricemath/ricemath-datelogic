@@ -113,8 +113,6 @@ pub(super) fn table() -> WordTable {
             letters: ["M", "Di", "Mi", "Do", "Fr", "Sa", "So"],
             ordinal: OrdinalStyle::Period,
             ordinal_dot: true,
-            day_after_tomorrow: "übermorgen",
-            day_before_yesterday: "vorgestern",
             words: WORDS,
             date_words: DATE_WORDS,
             hour_word: "uhr",
