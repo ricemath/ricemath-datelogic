@@ -222,8 +222,14 @@ impl Modifier {
                 Self::Easter => known = Some(7),
                 Self::Weekday(d) if known.is_some_and(|k| k != d) => return true,
                 Self::NotWeekday(d) if known == Some(d) => return true,
-                Self::Forward(n) | Self::Backward(n) | Self::ForwardWork(n)
-                | Self::BackwardWork(n) if n != 0 => known = None,
+                Self::Forward(n)
+                | Self::Backward(n)
+                | Self::ForwardWork(n)
+                | Self::BackwardWork(n)
+                    if n != 0 =>
+                {
+                    known = None
+                }
                 Self::Closest(_) | Self::NearestWork | Self::NextWork | Self::PreviousWork => {
                     known = None;
                 }
@@ -922,7 +928,12 @@ impl Frequency {
             // Hours, minutes and seconds count elapsed time: a skipped hour has no event and
             // a repeated hour has its events twice. The days and months count on the wall.
             let wall_day = base
-                .checked_add(n.checked_mul(days).ok_or(out)?.checked_mul(86_400).ok_or(out)?)
+                .checked_add(
+                    n.checked_mul(days)
+                        .ok_or(out)?
+                        .checked_mul(86_400)
+                        .ok_or(out)?,
+                )
                 .ok_or(out)?;
             let civil = civil_of_seconds(wall_day).ok_or(out)?;
             let wall = wall_day + env.gap_shift(&civil).unwrap_or(0);

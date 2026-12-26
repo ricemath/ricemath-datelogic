@@ -5,26 +5,26 @@ use super::configuration::words_of;
 use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
-use ricemath_datelogic::business::Calendar;
-use ricemath_datelogic::language::WordTable;
-use std::rc::Rc;
 use ricemath_datelogic::arithmetic::{CalcMode, difference, wall_of};
+use ricemath_datelogic::business::Calendar;
 use ricemath_datelogic::config::{Config, Report};
 use ricemath_datelogic::date_set::{Current, DateValue, SetArg, replace};
 use ricemath_datelogic::edge_calendar as edge;
 use ricemath_datelogic::interval::{Interval, Schedule};
+use ricemath_datelogic::language::WordTable;
 use ricemath_datelogic::navigation::{ClockTarget, Direction, navigate};
 use ricemath_datelogic::parse_text::{Options, parse_instant};
-use ricemath_datelogic::settings::Context;
-use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::recurrence::{Civil, Env, Field, Recurrence, shown as civil_shown};
+use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::settings::RepeatRange;
+use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use ricemath_datelogic::zone::context::ZoneContext;
 use ricemath_datelogic::zone::convert::{Failure, convert_zones};
 use ricemath_datelogic::zone::names::Arg;
 use ricemath_datelogic::zone::period::{self, period_at_utc};
 use std::collections::HashMap;
+use std::rc::Rc;
 
 /// The operations of the edge families.
 pub const OPERATIONS: Operations = &[("edge.session", session as Handler)];
@@ -399,12 +399,8 @@ impl State {
             search_limit: self.config.search_limit(),
         };
         if !self.holidays.is_empty() {
-            let calendar = Calendar::new(
-                &self.holidays,
-                context,
-                &WordTable::english(),
-                env.clone(),
-            );
+            let calendar =
+                Calendar::new(&self.holidays, context, &WordTable::english(), env.clone());
             env.holidays = Some(Rc::new(calendar));
         }
         env
@@ -454,9 +450,7 @@ impl State {
                     let new = str_of(action, "value")?;
                     let status = match str_of(action, "part")? {
                         "rule" => recurrence.set_frequency(new, &env),
-                        "adjust" => {
-                            recurrence.set_modifiers(&[new.to_owned()])
-                        }
+                        "adjust" => recurrence.set_modifiers(&[new.to_owned()]),
                         "from" => recurrence.set_field(Field::Lower, reader(new)),
                         "to" => recurrence.set_field(Field::Upper, reader(new)),
                         "anchor" => recurrence.set_field(Field::Anchor, reader(new)),
@@ -762,8 +756,18 @@ fn pairs_of(rows: Option<&Json>) -> Vec<(String, String)> {
 /// Reads a clock text such as `2040-02-28 10:20:30 Etc/UTC`.
 fn read_now(value: &str) -> Option<Civil> {
     let mut parts = value.split_whitespace();
-    let date: Vec<i64> = parts.next()?.split('-').map(str::parse).collect::<Result<_, _>>().ok()?;
-    let clock: Vec<i64> = parts.next()?.split(':').map(str::parse).collect::<Result<_, _>>().ok()?;
+    let date: Vec<i64> = parts
+        .next()?
+        .split('-')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
+    let clock: Vec<i64> = parts
+        .next()?
+        .split(':')
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
     (date.len() == 3 && clock.len() == 3)
         .then(|| [date[0], date[1], date[2], clock[0], clock[1], clock[2]])
 }
