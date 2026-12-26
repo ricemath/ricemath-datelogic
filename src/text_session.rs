@@ -564,34 +564,27 @@ impl TextSession {
         } else {
             phrase_of(&self.config, &own, text, PhraseKind::Date)?
         };
-        let day = |t: &str| {
+        // A limit that is empty is the stored bound: the range of the setting `RepeatRange`.
+        let limit = |t: &str| -> Option<Option<crate::recurrence::Civil>> {
+            if t.is_empty() {
+                return Some(None);
+            }
             let (text, words) = phrase_of(&self.config, &own, t, PhraseKind::Date)?;
-            parse_instant(&text, ctx, &words, &Options::default()).ok()
+            let parsed = parse_instant(&text, ctx, &words, &Options::default()).ok()?;
+            Some(Some(parsed.fields))
         };
-        let now = parse_instant("now", ctx, &WordTable::english(), &Options::default())
-            .ok()?
-            .fields;
-        let low = day(start)?.fields;
-        let high = day(end)?.fields;
+        let low = limit(start)?;
+        let high = limit(end)?;
         let _ = base;
-        let env = Env {
-            rules: WeekRules::default(),
-            now,
-            range: RepeatRange::None,
-            zone: None,
-            work_week: Env::MONDAY_TO_FRIDAY,
-            tomorrow_first: true,
-            holidays: None,
-            search_limit: 100,
-        };
+        let env = self.env();
         let mut recurrence = Recurrence::new();
         recurrence
             .set_frequency_words(&english, &env, &words)
             .ok()?;
         let dates = recurrence
             .dates(
-                Some(low),
-                Some([high[0], high[1], high[2], 23, 59, 59]),
+                low,
+                high.map(|h| [h[0], h[1], h[2], 23, 59, 59]),
                 false,
                 &env,
             )
@@ -614,10 +607,18 @@ impl TextSession {
             }
             _ => [2040, 2, 28, 10, 20, 30],
         };
+        let range = match self.config.get_text("repeatrange").unwrap_or_default().as_str() {
+            "year" => RepeatRange::Year,
+            "month" => RepeatRange::Month,
+            "week" => RepeatRange::Week,
+            "day" => RepeatRange::Day,
+            "all" => RepeatRange::All,
+            _ => RepeatRange::None,
+        };
         Env {
             rules,
             now,
-            range: RepeatRange::None,
+            range,
             zone: ctx.zone().map(str::to_owned),
             work_week: Env::MONDAY_TO_FRIDAY,
             tomorrow_first: ctx.nearest_prefers_later(),
