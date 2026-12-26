@@ -312,3 +312,34 @@ pub fn working_seconds(cal: &Calendar, from: Instant, to: Instant) -> Result<i12
     }
     Ok(total)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::language::WordTable;
+    use crate::recurrence::Env;
+    use crate::settings::{Context, RepeatRange};
+    use crate::week::WeekRules;
+
+    #[test]
+    fn the_search_for_one_working_day_asks_at_most_30_years() {
+        let env = Env {
+            rules: WeekRules::default(),
+            now: [2040, 2, 28, 10, 20, 30],
+            range: RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let list = vec![("1*1-12:0:1-31:0:0:0".to_owned(), "Always".to_owned())];
+        let cal = Calendar::new(&list, &Context::fixed(), &WordTable::english(), env);
+        for step in [1, -1] {
+            let (result, asked) = search_working(&cal, 0, step);
+            assert_eq!(result, Err(Error::SetInvalidArguments));
+            assert!(asked <= NO_WORKING_YEARS * 366, "asked {asked} days");
+            assert!(asked > NO_WORKING_YEARS * 365, "asked {asked} days");
+        }
+    }
+}

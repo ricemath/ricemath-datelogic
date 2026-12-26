@@ -1,7 +1,7 @@
-//! A calendar with no working day is refused after a search of at most 30 years.
+//! A calendar with no working day is refused (the day count is tested in src/business_arith.rs).
 
 use ricemath_datelogic::business::Calendar;
-use ricemath_datelogic::business_arith::{NO_WORKING_YEARS, add_business_in, search_working};
+use ricemath_datelogic::business_arith::add_business_in;
 use ricemath_datelogic::error::Error;
 use ricemath_datelogic::interval::{Interval, ParseOptions, Schedule};
 use ricemath_datelogic::language::WordTable;
@@ -23,18 +23,6 @@ fn all_holidays() -> Calendar {
     };
     let list = vec![("1*1-12:0:1-31:0:0:0".to_owned(), "Always".to_owned())];
     Calendar::new(&list, &Context::fixed(), &WordTable::english(), env)
-}
-
-#[test]
-fn the_search_for_one_working_day_asks_at_most_30_years() {
-    let cal = all_holidays();
-    let day = 0; // 1970-01-01
-    for step in [1, -1] {
-        let (result, asked) = search_working(&cal, day, step);
-        assert_eq!(result, Err(Error::SetInvalidArguments));
-        assert!(asked <= NO_WORKING_YEARS * 366, "asked {asked} days");
-        assert!(asked > NO_WORKING_YEARS * 365, "asked {asked} days");
-    }
 }
 
 #[test]
