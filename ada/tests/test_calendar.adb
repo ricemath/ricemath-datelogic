@@ -618,6 +618,72 @@ package body Test_Calendar is
       end loop;
    end Ordinal_Rows;
 
+   --  The integer that follows "key": in a JSON text; Found is False when the key is missing or not a number.
+   procedure Json_Number (S, Key : String; Value : out Int; Found : out Boolean; Count : out Natural) is
+      Pat : constant String := """" & Key & """:";
+      I   : Natural := 1;
+   begin
+      Value := 0;
+      Found := False;
+      Count := 0;
+      while I + Pat'Length <= S'Last loop
+         if S (I .. I + Pat'Length - 1) = Pat then
+            Count := Count + 1;
+            declare
+               J : constant Positive := I + Pat'Length;
+               K : Positive := J;
+            begin
+               while K <= S'Last and then (S (K) in '0' .. '9' or else S (K) = '-') loop
+                  K := K + 1;
+               end loop;
+               if K > J and then Count = 1 and then (K > S'Last or else S (K) in ',' | '}' | ']') then
+                  Value := Int'Value (S (J .. K - 1));
+                  Found := True;
+               end if;
+            end;
+         end if;
+         I := I + 1;
+      end loop;
+   end Json_Number;
+
+   procedure Weekday_Json_Rows (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      for Path of Split ("weekdays/weekdays.feature,weekdays/gregorian-boundaries.feature,"
+                         & "weekdays/invalid-and-short-years.feature", ',') loop
+         for Line of Rows (Path) loop
+            declare
+               C : constant Cells.Vector := Row_Cells (Line);
+            begin
+               if not Is_Header (C) and then C.Last_Index = 4 then
+                  declare
+                     Req   : constant String := C (3);
+                     Reply : constant String := C (4);
+                     Y, M, D, W : Int;
+                     FY, FM, FD, FW : Boolean;
+                     N1, N2, N3, N4 : Natural;
+                  begin
+                     Json_Number (Req, "year", Y, FY, N1);
+                     Json_Number (Req, "month", M, FM, N2);
+                     Json_Number (Req, "day", D, FD, N3);
+                     Json_Number (Reply, "weekday", W, FW, N4);
+                     if FY and then FM and then FD and then FW and then N1 = 1 and then N4 = 1
+                       and then Ada.Strings.Fixed.Index (Reply, """completed""") > 0
+                     then
+                        declare
+                           R : constant Int_Result := Weekday (Y, M, D);
+                        begin
+                           Assert (R.Status.State = Ok and then R.Value = W, C (1));
+                           Replayed := Replayed + 1;
+                        end;
+                     end if;
+                  end;
+               end if;
+            end;
+         end loop;
+      end loop;
+   end Weekday_Json_Rows;
+
    procedure Replay_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -701,6 +767,7 @@ package body Test_Calendar is
       Register_Routine (T, Function_Rows'Access, "scenarios: function and validation tables");
       Register_Routine (T, Leap_And_Nth_Rows'Access, "scenarios: leap years and nth weekdays");
       Register_Routine (T, Ordinal_Rows'Access, "scenarios: ordinal conversions");
+      Register_Routine (T, Weekday_Json_Rows'Access, "scenarios: weekdays");
       Register_Routine (T, Replay_Count'Access, "scenario count");
       Register_Routine (T, Edge_Cases'Access, "calendar edge cases");
       Register_Routine (T, Invalid_Inputs'Access, "calendar invalid inputs");
