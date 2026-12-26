@@ -943,6 +943,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_combining_mark_composes_with_its_letter_and_odd_input_stays() {
+        assert_eq!(compose_marks("e\u{301}"), "é");
+        assert_eq!(compose_marks("x\u{301}"), "x\u{301}");
+        assert_eq!(compose_marks("\u{301}"), "\u{301}");
+        assert_eq!(compose_marks(""), "");
+        assert_eq!(fold("S\u{327}ubat"), fold("şubat"));
+    }
+
+    #[test]
+    fn a_text_with_english_am_or_pm_is_refused_in_russian_and_turkish() {
+        let words = |t: &str| t.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
+        for name in ["Russian", "Turkish"] {
+            let table = WordTable::selected(name);
+            let out = table.words_to_english(&words("5:06 pm"), Phrase::Date);
+            assert_ne!(out, words("5:06 pm"), "{name}");
+        }
+    }
+
+    #[test]
     fn phrases_become_english_words_and_bad_input_never_panics() {
         let words = |t: &str| t.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
         let polish = WordTable::selected("Polish");
@@ -1282,7 +1301,7 @@ const COMPOSED: [(char, char, char); 239] = [
 ];
 
 /// The text with each letter and following combining mark replaced by the composed letter.
-pub fn compose_marks(text: &str) -> String {
+pub(crate) fn compose_marks(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {

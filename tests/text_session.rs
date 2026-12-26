@@ -72,18 +72,3 @@ fn repeat_lists_the_dates_of_an_english_phrase() {
         ])
     );
 }
-
-#[test]
-fn a_letter_with_a_separate_combining_mark_reads_like_the_composed_letter() {
-    assert_eq!(ricemath_datelogic::language::compose_marks("e\u{301}"), "é");
-    // A mark with no composed letter, and plain text, stay as they are.
-    assert_eq!(
-        ricemath_datelogic::language::compose_marks("x\u{301}"),
-        "x\u{301}"
-    );
-    assert_eq!(ricemath_datelogic::language::compose_marks("abc"), "abc");
-    assert_eq!(
-        ricemath_datelogic::language::compose_marks("\u{301}"),
-        "\u{301}"
-    );
-}
