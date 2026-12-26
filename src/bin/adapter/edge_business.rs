@@ -166,7 +166,7 @@ impl State {
                 value(text("ok"))
             }
             "move" => self.move_date(action),
-            "difference" => self.difference(action),
+            "difference" => self.business_difference(action),
             "step workdays" => self.step(action),
             "nearest workday" => self.nearest(action),
             "working" => match self.working(action) {
@@ -245,7 +245,7 @@ impl State {
         self.store(action_target(action), made)
     }
 
-    fn difference(&mut self, action: &Json) -> Json {
+    fn business_difference(&mut self, action: &Json) -> Json {
         let made = (|| {
             let (zone, from) = self.wall_fields("name", action)?;
             let (zone2, to) = self.wall_fields("other", action)?;

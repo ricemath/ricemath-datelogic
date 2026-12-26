@@ -682,8 +682,23 @@ pub fn wall_of(zone: &str, instant: Instant) -> Result<Instant> {
 /// # Errors
 /// [`Error::CalculateUnusableOperand`] for a skipped time with `strict`; zone errors.
 pub fn instant_of_wall(zone: &str, wall: Instant, later: bool, strict: bool) -> Result<Instant> {
+    instant_of_wall_preferring(zone, wall, later, strict, false)
+}
+
+/// As [`instant_of_wall`], but a time that the zone shows twice is the daylight one when
+/// `prefer_dst` is true (the earlier of the two in the usual change at the end of summer time).
+///
+/// # Errors
+/// As [`instant_of_wall`].
+pub fn instant_of_wall_preferring(
+    zone: &str,
+    wall: Instant,
+    later: bool,
+    strict: bool,
+    prefer_dst: bool,
+) -> Result<Instant> {
     let seconds = wall.epoch_seconds();
-    let utc = if let Some(period) = period_at_wall(zone, seconds, false)? {
+    let utc = if let Some(period) = period_at_wall(zone, seconds, prefer_dst)? {
         seconds - i64::from(period.utoff)
     } else if strict {
         return Err(Error::CalculateUnusableOperand);
@@ -728,6 +743,21 @@ pub fn add_interval_in_zone(
     interval: &Interval,
     subtract: bool,
 ) -> Result<Instant> {
+    add_interval_in_zone_preferring(zone, instant, interval, subtract, false)
+}
+
+/// As [`add_interval_in_zone`]; a result wall-clock time that the zone shows twice is the
+/// daylight one when `prefer_dst` is true.
+///
+/// # Errors
+/// As [`add_interval_in_zone`].
+pub fn add_interval_in_zone_preferring(
+    zone: &str,
+    instant: Instant,
+    interval: &Interval,
+    subtract: bool,
+    prefer_dst: bool,
+) -> Result<Instant> {
     if interval.mode() != Mode::Standard {
         return Err(Error::CalculateUnusableOperand);
     }
@@ -738,12 +768,23 @@ pub fn add_interval_in_zone(
         let start = wall_of(zone, instant)?;
         let wall = add_fields(start, [f[0], f[1], f[2], f[3], 0, 0, 0], subtract)?;
         // A skipped time moves in the direction of the movement.
-        instant_of_wall(
-            zone,
-            wall,
-            wall.epoch_seconds() >= start.epoch_seconds(),
-            false,
-        )?
+        // A repeated time is the first one reached from the start: the daylight reading when
+        // moving forward, the standard reading when moving back.
+        let forward = wall.epoch_seconds() >= start.epoch_seconds();
+        let by_flag =
+            instant_of_wall_preferring(zone, wall, forward, false, prefer_dst && forward)?;
+        if prefer_dst && forward {
+            // The first reading reached is the earlier instant; a zone with a negative saving
+            // (the clock goes back to the "daylight" reading) shows it with the standard flag.
+            let other = instant_of_wall_preferring(zone, wall, forward, false, false)?;
+            if other.epoch_seconds() < by_flag.epoch_seconds() {
+                other
+            } else {
+                by_flag
+            }
+        } else {
+            by_flag
+        }
     };
     shift_utc(moved, elapsed_seconds(f)?, subtract)
 }
@@ -763,8 +804,12 @@ pub fn invert_interval_in_zone(zone: &str, date: Instant, interval: &Interval) -
         early
     } else {
         let wall = wall_of(zone, early)?;
-        let wall = add_fields(wall, [0, 0, f[2], f[3], 0, 0, 0], true)?;
+        // Back in the order weeks, years and months, days; days that were taken away go back
+        // before the months, days that were added after them.
+        let late_days = if f[3] > 0 { f[3] } else { 0 };
+        let wall = add_fields(wall, [0, 0, f[2], f[3] - late_days, 0, 0, 0], true)?;
         let wall = add_fields(wall, [f[0], f[1], 0, 0, 0, 0, 0], true)?;
+        let wall = add_fields(wall, [0, 0, 0, late_days, 0, 0, 0], true)?;
         instant_of_wall(zone, wall, false, true)?
     };
     if add_interval_in_zone(zone, found, interval, false)? == date {
