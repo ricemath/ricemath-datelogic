@@ -19,7 +19,7 @@ use crate::settings::{Clock, Context};
 use crate::zone::data::load_zone;
 use crate::zone::names::{Arg, ZoneNames, parse_offset_text};
 use crate::zone::period::{
-    epoch_from_fields, fields_of, offset_text as offset_text_of, period_at_utc, period_at_wall,
+    epoch_from_fields, fields_of, period_at_utc, period_at_wall,
     periods_at_wall_in,
 };
 
@@ -1865,17 +1865,6 @@ impl State<'_> {
         self.wall_near(wall, forward)
     }
 
-    /// The zones that show the abbreviation near the instant (or wall time) `at`.
-    fn zones_with(&self, abbr: &str, at: i64) -> Vec<String> {
-        let args = [
-            Arg::Text(abbr.to_owned()),
-            Arg::Numbers(fields_of(at).to_vec()),
-        ];
-        match ZoneNames::new().resolve_all(&args) {
-            crate::zone::names::Resolution::Zones(z) => z,
-            crate::zone::names::Resolution::Unrecognized => Vec::new(),
-        }
-    }
 
     fn wall_to_utc(&self, wall: i64, source: &mut Option<Zone>) -> Result<i64> {
         let owned = source.clone();
@@ -1942,7 +1931,6 @@ impl State<'_> {
             }
             Ok(wall)
         };
-        let part_is_abs = matches!(part, Part::Abs(_));
         let utc = match part {
             Part::Abs(utc) => {
                 if time.is_some() {
