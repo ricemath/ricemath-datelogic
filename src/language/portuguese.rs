@@ -18,7 +18,6 @@ static VOCAB: Vocab = Vocab {
         ("amanha", "tomorrow"),
         ("ultima", "last"),
         ("última", "last"),
-        ("ultimo", "last"),
         ("último", "last"),
         ("primeira", "first"),
         ("primeiro", "first"),
