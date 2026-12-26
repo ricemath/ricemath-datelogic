@@ -34,3 +34,5 @@ day of `to` that is a working day, take the part of that day that lies inside th
 inside `[from, to]` (the first day starts at the time of `from`, the last day ends at the time of `to`),
 and add up the parts. Errors: `SetInvalidArguments` when the two instants are more than the day limit
 apart. The function is a definition: a sum of overlaps of two intervals.
+
+The search for ONE working day (`next_working`, and the search for an earlier working day in `invert_business_in`) stops with `SetInvalidArguments` when it finds no working day in `NO_WORKING_YEARS` (30) years in sequence (30 times 366 days). A long walk over many working days keeps the limit of 400000 steps.

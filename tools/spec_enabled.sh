@@ -44,7 +44,11 @@ for task in "$@"; do
     expected=$((expected - 1))
     arguments+=(--deselect "${undecided[$task]}")
   fi
-  spec/run.sh -q --disable-warnings --tb=short "${arguments[@]}" >"$log" 2>&1 || status=$?
+  timeout 600 spec/run.sh -q --disable-warnings --tb=short --durations=5 "${arguments[@]}" >"$log" 2>&1 || status=$?
+  if [ "$status" -eq 124 ]; then
+    tail -n 20 "$log"
+    echo "$task: time limit of 600 seconds passed"
+  fi
   if [ "$status" -eq 127 ]; then
     cat "$log" >&2
     exit 127

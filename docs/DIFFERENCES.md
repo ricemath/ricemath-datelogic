@@ -881,7 +881,7 @@ behaviour come from calendar arithmetic and from these rules, not from an observ
 | "in 3 d": a single unit letter must not be read as a zone | refused | 7 | yes |
 | a numbered weekday that does not exist is refused | refused | 6 | yes |
 | a pattern with no date or time field is refused | refused | 6 | yes |
-| every day is a holiday: refuse, never hang | refused | 6 | yes |
+| every day is a holiday: refuse, never hang (the search for one working day stops after 30 years in sequence without one) | refused | 6 | yes |
 | eight digits that are not a date are refused | refused | 4 | unsure |
 | an impossible fixed time is refused and not stored | refused | 3 | yes |
 | an invalid value in pattern reading is refused | refused | 3 | yes |
