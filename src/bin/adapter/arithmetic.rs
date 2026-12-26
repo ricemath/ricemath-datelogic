@@ -212,7 +212,7 @@ fn parse_options(args: &[Json]) -> Result<ParseOptions, Error> {
     Ok(options)
 }
 
-struct Session {
+pub(super) struct Session {
     schedule: Schedule,
     day_start: i64,
     slots: HashMap<String, Slot>,
@@ -316,7 +316,48 @@ impl Session {
         record
     }
 
-    fn act(&mut self, action: &Json) -> Option<Json> {
+    /// A session with the standard work week and no holidays.
+    pub(super) fn standard() -> Option<Self> {
+        Some(Session {
+            schedule: schedule(None)?,
+            day_start: day_start(None),
+            slots: HashMap::new(),
+            context: business_context(None),
+            holidays: Vec::new(),
+        })
+    }
+
+    /// The value and the zone of a named date, to put back after a refused step.
+    pub(super) fn date_state(&self, name: &str) -> Option<(Option<Instant>, String)> {
+        match self.slots.get(name) {
+            Some(Slot::Date(slot)) => Some((slot.value, slot.zone.clone())),
+            _ => None,
+        }
+    }
+
+    /// Puts back a named date saved by `date_state`.
+    pub(super) fn restore_date(&mut self, name: &str, state: (Option<Instant>, String)) {
+        let slot = DateSlot {
+            value: state.0,
+            error: None,
+            zone: state.1,
+        };
+        self.slots.insert(name.to_owned(), Slot::Date(slot));
+    }
+
+    /// The instant and the zone of a named date.
+    pub(super) fn date_of(&self, name: &str) -> Option<(Instant, String)> {
+        let (value, zone) = self.date_state(name)?;
+        Some((value?, zone))
+    }
+
+    /// The wall-clock fields of a named date in its own zone.
+    pub(super) fn wall_fields(&self, name: &str) -> Option<[i64; 6]> {
+        let (instant, zone) = self.date_of(name)?;
+        Some(wall_of(&zone, instant).ok()?.utc_fields())
+    }
+
+    pub(super) fn act(&mut self, action: &Json) -> Option<Json> {
         let name = action.get("name").and_then(Json::as_text).unwrap_or("");
         let args = action.get("args").and_then(Json::as_list).unwrap_or(&[]);
         match action.get("do").and_then(Json::as_text)? {
