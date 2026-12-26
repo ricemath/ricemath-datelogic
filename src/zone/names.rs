@@ -512,6 +512,22 @@ impl ZoneNames {
         Resolution::Zones(found)
     }
 
+    /// The zones that show `abbr` at the instant `utc`, in the default order. A zone that is
+    /// only a backward link under the name of the abbreviation (`CET`) is not listed.
+    pub fn zones_showing(&self, abbr: &str, utc: i64) -> Vec<String> {
+        let order = self.ranked(&|_, _, _| true);
+        order
+            .into_iter()
+            .filter(|n| !n.eq_ignore_ascii_case(abbr))
+            .filter(|n| {
+                period::period_at_utc(n, utc)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|p| p.abbreviation == abbr)
+            })
+            .collect()
+    }
+
     /// The first zone that matches, or `None` when no zone matches. An unaccepted request is
     /// `Error::ParseUnrecognized`.
     pub fn resolve_first(&self, args: &[Arg]) -> crate::Result<Option<String>> {

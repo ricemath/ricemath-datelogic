@@ -1398,20 +1398,14 @@ impl State<'_> {
                     abbr: Some(abbr),
                 }) = source
                 {
-                    let zones = match ZoneNames::new().resolve_all(&[Arg::Text(abbr.clone())]) {
-                        crate::zone::names::Resolution::Zones(z) => z
-                            .into_iter()
-                            .filter(|n| !n.eq_ignore_ascii_case(abbr))
-                            .collect(),
-                        crate::zone::names::Resolution::Unrecognized => Vec::new(),
-                    };
+                    let names = ZoneNames::new();
+                    let zones = names.zones_showing(abbr, utc);
                     let shows = |zone: &str| {
                         period_at_utc(zone, utc)
                             .ok()
                             .flatten()
                             .is_some_and(|p| p.abbreviation.eq_ignore_ascii_case(abbr))
                     };
-                    eprintln!("DBG {abbr} {zones:?}");
                     let chosen = zones.iter().find(|z| shows(z)).cloned();
                     match chosen {
                         Some(zone) => {
@@ -1420,9 +1414,7 @@ impl State<'_> {
                                 abbr: Some(abbr.clone()),
                             });
                         }
-                        None if zones.is_empty() && !shows(name) => {
-                            return Err(Error::ParseUnknownZone)
-                        }
+                        None if shows(name) => {}
                         None => return Err(Error::ParseInvalidInZone),
                     }
                 }
