@@ -235,3 +235,8 @@ XLL_EXPORT LPXLOPER12 XLL_CALL dl_edge_calendar_week_start_fields(LPXLOPER12 a0,
     LPXLOPER12 v[5] = {a0, a1, a2, a3, a4};
     return xll_run("edge_calendar_week_start_fields", 5, v);
 }
+
+XLL_EXPORT LPXLOPER12 XLL_CALL dl_last_error(void) {
+    LPXLOPER12 v[1] = {NULL};
+    return xll_run("last_error", 0, v);
+}

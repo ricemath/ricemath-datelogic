@@ -47,3 +47,4 @@ UDF(edge_calendar_weekday_number, 1, 1, "name", "Library function edge_calendar_
 UDF(edge_calendar_shown, 2, 2, "value,with_clock", "Library function edge_calendar_shown. Result: text.")
 UDF(edge_calendar_week_text, 4, 4, "first_weekday,rule_kind,rule_n,value", "Library function edge_calendar_week_text. Result: text.")
 UDF(edge_calendar_week_start_fields, 5, 5, "first_weekday,rule_kind,rule_n,year,week", "Library function edge_calendar_week_start_fields. Result: an Excel date number.")
+UDF(last_error, 0, 0, "", "Library function last_error. Result: text.")

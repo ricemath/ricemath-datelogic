@@ -724,6 +724,7 @@ static void f_edge_calendar_week_start_fields(const xv *a, int n, xv *o) {
     xll_set_date(o, &dt_out);
 }
 
+void xll_last_error_run(const xv *a, int n, xv *o);
 const xll_udf xll_table[] = {
     {"arithmetic_calcmode_from_name", f_arithmetic_calcmode_from_name},
     {"arithmetic_civil", f_arithmetic_civil},
@@ -772,5 +773,6 @@ const xll_udf xll_table[] = {
     {"edge_calendar_shown", f_edge_calendar_shown},
     {"edge_calendar_week_text", f_edge_calendar_week_text},
     {"edge_calendar_week_start_fields", f_edge_calendar_week_start_fields},
+    {"last_error", xll_last_error_run},
 };
-const int xll_table_length = 47;
+const int xll_table_length = 48;

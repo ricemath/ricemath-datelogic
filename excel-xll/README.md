@@ -53,6 +53,7 @@ Each name is `DATELOGIC.` and the C name in capital letters, without `rm_datelog
 | `DATELOGIC.EDGE_CALENDAR_SHOWN` (`rm_datelogic_edge_calendar_shown`) | `value` (date), `with_clock` (number) | text |
 | `DATELOGIC.EDGE_CALENDAR_WEEK_TEXT` (`rm_datelogic_edge_calendar_week_text`) | `first_weekday` (number), `rule_kind` (number), `rule_n` (number), `value` (date) | text |
 | `DATELOGIC.EDGE_CALENDAR_WEEK_START_FIELDS` (`rm_datelogic_edge_calendar_week_start_fields`) | `first_weekday` (number), `rule_kind` (number), `rule_n` (number), `year` (number), `week` (number) | date number |
+| `DATELOGIC.LAST_ERROR` (`rm_datelogic_last_error`) | none | text |
 
 ### Functions that the add-in does not have, with the reason
 

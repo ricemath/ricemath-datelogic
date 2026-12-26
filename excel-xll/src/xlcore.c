@@ -104,3 +104,10 @@ void xll_set_date(xv *o, const rm_datelogic_datetime *dt) {
     }
     xll_set_num(o, (double)(day - base) + (dt->hour * 3600.0 + dt->minute * 60.0 + dt->second) / 86400.0);
 }
+
+/* DATELOGIC.LAST_ERROR: the kind and the argument name of the last error. */
+void xll_last_error_run(const xv *a, int n, xv *o) {
+    (void)a;
+    (void)n;
+    xll_set_text(o, last_error, strlen(last_error));
+}

@@ -95,6 +95,7 @@ def build():
             other.setdefault(("shape", reason), []).append(cname)
         else:
             supported[cname[len(PREFIX):]] = (got, decl[cname])
+    supported["last_error"] = (([], "text", []), [])
     return supported, other
 
 
@@ -131,6 +132,9 @@ def gen_c(supported):
     lines = ["/* Written by tools/gen_xll.py; do not edit. */", '#include "xlcore.h"', "#include <string.h>", ""]
     table = []
     for name, ((args, out, names), params) in supported.items():
+        if name == "last_error":
+            table.append(name)
+            continue
         lines.append(f"static const char *const N_{name}[] = {{{', '.join(chr(34) + n + chr(34) for n in names)}}};")
         lines.append(f"static void f_{name}(const xv *a, int n, xv *o) {{")
         decl = []
@@ -167,9 +171,11 @@ def gen_c(supported):
         }[out]
         lines.append(f"    {setter}\n}}\n")
         table.append(name)
+    lines.append("void xll_last_error_run(const xv *a, int n, xv *o);")
     lines.append("const xll_udf xll_table[] = {")
     for name in table:
-        lines.append(f'    {{"{name}", f_{name}}},')
+        fn = "xll_last_error_run" if name == "last_error" else f"f_{name}"
+        lines.append(f'    {{"{name}", {fn}}},')
     lines.append("};")
     lines.append(f"const int xll_table_length = {len(table)};")
     return "\n".join(lines) + "\n"
