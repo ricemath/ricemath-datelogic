@@ -47,9 +47,9 @@ def nident(name):
 
 def native_type(p):
     """The C# type of a C parameter text (with its name)."""
-    t = p.rsplit(" ", 1)[0].replace("const ", "").replace("* *", "**").strip()
-    stars = t.count("*")
-    base = t.replace("*", "").strip()
+    stars = p.count("*")
+    words = p.replace("*", " ").replace("const ", " ").split()
+    base = words[0]
     if base == "rm_datelogic_detail":
         core = "Detail"
     elif base == "rm_datelogic_datetime":
@@ -66,7 +66,7 @@ def native_type(p):
 
 
 def c_base(p):
-    return p.rsplit(" ", 1)[0].replace("const ", "").replace("*", "").strip()
+    return p.replace("*", " ").replace("const ", " ").split()[0]
 
 
 def build_function(fname, raw, spec, params):

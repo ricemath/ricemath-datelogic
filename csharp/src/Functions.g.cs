@@ -11,418 +11,418 @@ internal static unsafe partial class Native
     internal const string Lib = "ricemath_datelogic_capi";
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_is_leap_year")]
-    internal static unsafe partial int rm_datelogic_calendar_is_leap_year(long year, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_is_leap_year(long year, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_days_in_year")]
-    internal static unsafe partial int rm_datelogic_calendar_days_in_year(long year, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_days_in_year(long year, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_days_in_month")]
-    internal static unsafe partial int rm_datelogic_calendar_days_in_month(long year, long month, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_days_in_month(long year, long month, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_day_number")]
-    internal static unsafe partial int rm_datelogic_calendar_day_number(long year, long month, long day, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_day_number(long year, long month, long day, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_date_of_day_number")]
-    internal static unsafe partial int rm_datelogic_calendar_date_of_day_number(long number, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_date_of_day_number(long number, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_days_in_all_months")]
-    internal static unsafe partial int rm_datelogic_calendar_days_in_all_months(long year, uint @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_days_in_all_months(long year, uint* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_expand_short_year")]
-    internal static unsafe partial int rm_datelogic_calendar_expand_short_year(long twoDigits, long currentYear, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_expand_short_year(long twoDigits, long currentYear, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_date_of_ordinal")]
-    internal static unsafe partial int rm_datelogic_calendar_date_of_ordinal(long year, long ordinal, long outMonth, long outDay, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_date_of_ordinal(long year, long ordinal, long* outMonth, long* outDay, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_nth_weekday")]
-    internal static unsafe partial int rm_datelogic_calendar_nth_weekday(long year, long n, long weekdayNumber, long month, int outFound, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_nth_weekday(long year, long n, long weekdayNumber, long month, int* outFound, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_weekday")]
-    internal static unsafe partial int rm_datelogic_calendar_weekday(long year, long month, long day, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_weekday(long year, long month, long day, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_epoch_seconds")]
-    internal static unsafe partial int rm_datelogic_calendar_epoch_seconds(DateTimeNative @value, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_epoch_seconds(DateTimeNative* @value, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_civil_from_epoch")]
-    internal static unsafe partial int rm_datelogic_calendar_civil_from_epoch(long seconds, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_civil_from_epoch(long seconds, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_is_valid_date_time")]
-    internal static unsafe partial int rm_datelogic_calendar_is_valid_date_time(DateTimeNative @value, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_is_valid_date_time(DateTimeNative* @value, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_is_valid_clock")]
-    internal static unsafe partial int rm_datelogic_calendar_is_valid_clock(long hour, long minute, long second, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_is_valid_clock(long hour, long minute, long second, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_calendar_day_of_year")]
-    internal static unsafe partial int rm_datelogic_calendar_day_of_year(long year, long month, long day, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_calendar_day_of_year(long year, long month, long day, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_compare_compare_fields")]
-    internal static unsafe partial int rm_datelogic_compare_compare_fields(long left, nuint leftLength, long right, nuint rightLength, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_compare_compare_fields(long* left, nuint leftLength, long* right, nuint rightLength, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_week_weeks_in_year")]
-    internal static unsafe partial int rm_datelogic_week_weeks_in_year(int firstWeekday, int ruleKind, int ruleN, long year, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_week_weeks_in_year(int firstWeekday, int ruleKind, int ruleN, long year, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_week_week_pair")]
-    internal static unsafe partial int rm_datelogic_week_week_pair(int firstWeekday, int ruleKind, int ruleN, long year, long month, long day, long outWeekYear, long outWeek, Detail detail);
+    internal static unsafe partial int rm_datelogic_week_week_pair(int firstWeekday, int ruleKind, int ruleN, long year, long month, long day, long* outWeekYear, long* outWeek, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_week_week_start")]
-    internal static unsafe partial int rm_datelogic_week_week_start(int firstWeekday, int ruleKind, int ruleN, long weekYear, long week, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_week_week_start(int firstWeekday, int ruleKind, int ruleN, long weekYear, long week, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_arithmetic_add_fields")]
-    internal static unsafe partial int rm_datelogic_arithmetic_add_fields(DateTimeNative @value, DifferenceNative difference, int subtract, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_arithmetic_add_fields(DateTimeNative* @value, DifferenceNative* difference, int subtract, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_instant_parse_shown_utc")]
-    internal static unsafe partial int rm_datelogic_instant_parse_shown_utc(byte text, nuint textLength, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_instant_parse_shown_utc(byte* text, nuint textLength, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_instant_format_shown_utc")]
-    internal static unsafe partial int rm_datelogic_instant_format_shown_utc(DateTimeNative @value, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_instant_format_shown_utc(DateTimeNative* @value, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_context_new")]
-    internal static unsafe partial int rm_datelogic_settings_context_new(nint @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_context_new(nint* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_context_free")]
-    internal static unsafe partial int rm_datelogic_settings_context_free(nint handle, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_context_free(nint handle, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_set_language")]
-    internal static unsafe partial int rm_datelogic_settings_set_language(nint handle, byte text, nuint textLength, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_set_language(nint handle, byte* text, nuint textLength, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_set_date_order")]
-    internal static unsafe partial int rm_datelogic_settings_set_date_order(nint handle, int usOrder, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_set_date_order(nint handle, int usOrder, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_context_add_holiday")]
-    internal static unsafe partial int rm_datelogic_settings_context_add_holiday(nint handle, byte date, nuint dateLength, byte name, nuint nameLength, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_context_add_holiday(nint handle, byte* date, nuint dateLength, byte* name, nuint nameLength, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_set_working_day")]
-    internal static unsafe partial int rm_datelogic_settings_set_working_day(nint handle, int startSeconds, int endSeconds, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_set_working_day(nint handle, int startSeconds, int endSeconds, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_parse_parse_date_text")]
-    internal static unsafe partial int rm_datelogic_parse_parse_date_text(nint handle, byte text, nuint textLength, DateTimeNative today, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_parse_parse_date_text(nint handle, byte* text, nuint textLength, DateTimeNative* today, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_format_render")]
-    internal static unsafe partial int rm_datelogic_format_render(nint handle, DateTimeNative @value, byte pattern, nuint patternLength, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_format_render(nint handle, DateTimeNative* @value, byte* pattern, nuint patternLength, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_working_step")]
-    internal static unsafe partial int rm_datelogic_working_step(nint handle, DateTimeNative @value, long days, int backward, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_working_step(nint handle, DateTimeNative* @value, long days, int backward, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_recurrence_new")]
-    internal static unsafe partial int rm_datelogic_recurrence_recurrence_new(nint @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_recurrence_new(nint* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_recurrence_free")]
-    internal static unsafe partial int rm_datelogic_recurrence_recurrence_free(nint handle, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_recurrence_free(nint handle, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_recurrence_set_frequency")]
-    internal static unsafe partial int rm_datelogic_recurrence_recurrence_set_frequency(nint handle, nint settings, DateTimeNative now, byte text, nuint textLength, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_recurrence_set_frequency(nint handle, nint settings, DateTimeNative* now, byte* text, nuint textLength, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_set_anchor")]
-    internal static unsafe partial int rm_datelogic_recurrence_set_anchor(nint handle, DateTimeNative @value, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_set_anchor(nint handle, DateTimeNative* @value, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_set_lower")]
-    internal static unsafe partial int rm_datelogic_recurrence_set_lower(nint handle, DateTimeNative @value, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_set_lower(nint handle, DateTimeNative* @value, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_set_upper")]
-    internal static unsafe partial int rm_datelogic_recurrence_set_upper(nint handle, DateTimeNative @value, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_set_upper(nint handle, DateTimeNative* @value, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_recurrence_dates")]
-    internal static unsafe partial int rm_datelogic_recurrence_recurrence_dates(nint handle, nint settings, DateTimeNative now, DateTimeNative low, DateTimeNative high, DateTimeNative @out, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_recurrence_dates(nint handle, nint settings, DateTimeNative* now, DateTimeNative* low, DateTimeNative* high, DateTimeNative* @out, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_working_is_working_time")]
-    internal static unsafe partial int rm_datelogic_working_is_working_time(nint handle, DateTimeNative @value, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_working_is_working_time(nint handle, DateTimeNative* @value, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_working_nearest")]
-    internal static unsafe partial int rm_datelogic_working_nearest(nint handle, DateTimeNative @value, int later, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_working_nearest(nint handle, DateTimeNative* @value, int later, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_arith_add_business_in")]
-    internal static unsafe partial int rm_datelogic_business_arith_add_business_in(nint handle, DateTimeNative @value, DifferenceNative difference, int kind, int subtract, long dayStart, long daySeconds, long weekDays, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_arith_add_business_in(nint handle, DateTimeNative* @value, DifferenceNative* difference, int kind, int subtract, long dayStart, long daySeconds, long weekDays, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_arith_invert_business_in")]
-    internal static unsafe partial int rm_datelogic_business_arith_invert_business_in(nint handle, DateTimeNative @value, DifferenceNative difference, int kind, long dayStart, long daySeconds, long weekDays, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_arith_invert_business_in(nint handle, DateTimeNative* @value, DifferenceNative* difference, int kind, long dayStart, long daySeconds, long weekDays, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_edge_calendar_civil_fields")]
-    internal static unsafe partial int rm_datelogic_edge_calendar_civil_fields(byte text, nuint textLength, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_edge_calendar_civil_fields(byte* text, nuint textLength, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_edge_calendar_weekday_name")]
-    internal static unsafe partial int rm_datelogic_edge_calendar_weekday_name(long number, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_edge_calendar_weekday_name(long number, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_edge_calendar_weekday_number")]
-    internal static unsafe partial int rm_datelogic_edge_calendar_weekday_number(byte name, nuint nameLength, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_edge_calendar_weekday_number(byte* name, nuint nameLength, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_edge_calendar_shown")]
-    internal static unsafe partial int rm_datelogic_edge_calendar_shown(DateTimeNative @value, int withClock, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_edge_calendar_shown(DateTimeNative* @value, int withClock, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_edge_calendar_ordinal_date")]
-    internal static unsafe partial int rm_datelogic_edge_calendar_ordinal_date(long year, double day, DateTimeNative @out, int found, int hasFraction, Detail detail);
+    internal static unsafe partial int rm_datelogic_edge_calendar_ordinal_date(long year, double day, DateTimeNative* @out, int* found, int* hasFraction, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_edge_calendar_numbered_day")]
-    internal static unsafe partial int rm_datelogic_edge_calendar_numbered_day(long number, DateTimeNative @out, int found, Detail detail);
+    internal static unsafe partial int rm_datelogic_edge_calendar_numbered_day(long number, DateTimeNative* @out, int* found, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_edge_calendar_numbered_weekday")]
-    internal static unsafe partial int rm_datelogic_edge_calendar_numbered_weekday(long year, long month, long weekday, long occurrence, DateTimeNative @out, int found, Detail detail);
+    internal static unsafe partial int rm_datelogic_edge_calendar_numbered_weekday(long year, long month, long weekday, long occurrence, DateTimeNative* @out, int* found, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_edge_calendar_week_text")]
-    internal static unsafe partial int rm_datelogic_edge_calendar_week_text(int firstWeekday, int ruleKind, int ruleN, DateTimeNative @value, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_edge_calendar_week_text(int firstWeekday, int ruleKind, int ruleN, DateTimeNative* @value, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_edge_calendar_week_start_fields")]
-    internal static unsafe partial int rm_datelogic_edge_calendar_week_start_fields(int firstWeekday, int ruleKind, int ruleN, long year, long week, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_edge_calendar_week_start_fields(int firstWeekday, int ruleKind, int ruleN, long year, long week, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_week_weekonerule_parse")]
-    internal static unsafe partial int rm_datelogic_week_weekonerule_parse(byte text, nuint textLength, int outKind, int outN, Detail detail);
+    internal static unsafe partial int rm_datelogic_week_weekonerule_parse(byte* text, nuint textLength, int* outKind, int* outN, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_week_weekrules_week_year_start_number")]
-    internal static unsafe partial int rm_datelogic_week_weekrules_week_year_start_number(int firstWeekday, int ruleKind, int ruleN, long year, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_week_weekrules_week_year_start_number(int firstWeekday, int ruleKind, int ruleN, long year, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_week_weekrules_week_year_start")]
-    internal static unsafe partial int rm_datelogic_week_weekrules_week_year_start(int firstWeekday, int ruleKind, int ruleN, long year, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_week_weekrules_week_year_start(int firstWeekday, int ruleKind, int ruleN, long year, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_week_weekrules_week_in_calendar_year")]
-    internal static unsafe partial int rm_datelogic_week_weekrules_week_in_calendar_year(int firstWeekday, int ruleKind, int ruleN, long year, long month, long day, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_week_weekrules_week_in_calendar_year(int firstWeekday, int ruleKind, int ruleN, long year, long month, long day, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_arithmetic_add_interval")]
-    internal static unsafe partial int rm_datelogic_arithmetic_add_interval(DateTimeNative @value, DifferenceNative difference, int kind, int subtract, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_arithmetic_add_interval(DateTimeNative* @value, DifferenceNative* difference, int kind, int subtract, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_arithmetic_invert_interval")]
-    internal static unsafe partial int rm_datelogic_arithmetic_invert_interval(DateTimeNative @value, DifferenceNative difference, int kind, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_arithmetic_invert_interval(DateTimeNative* @value, DifferenceNative* difference, int kind, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_arithmetic_add_business")]
-    internal static unsafe partial int rm_datelogic_arithmetic_add_business(DateTimeNative @value, DifferenceNative difference, int kind, int subtract, long dayStart, long daySeconds, long weekDays, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_arithmetic_add_business(DateTimeNative* @value, DifferenceNative* difference, int kind, int subtract, long dayStart, long daySeconds, long weekDays, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_arithmetic_invert_business")]
-    internal static unsafe partial int rm_datelogic_arithmetic_invert_business(DateTimeNative @value, DifferenceNative difference, int kind, long dayStart, long daySeconds, long weekDays, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_arithmetic_invert_business(DateTimeNative* @value, DifferenceNative* difference, int kind, long dayStart, long daySeconds, long weekDays, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_arithmetic_calcmode_from_name")]
-    internal static unsafe partial int rm_datelogic_arithmetic_calcmode_from_name(byte name, nuint nameLength, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_arithmetic_calcmode_from_name(byte* name, nuint nameLength, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_arithmetic_difference")]
-    internal static unsafe partial int rm_datelogic_arithmetic_difference(DateTimeNative @from, DateTimeNative @to, int calcMode, long dayStart, long daySeconds, long weekDays, DifferenceNative @out, int outMode, Detail detail);
+    internal static unsafe partial int rm_datelogic_arithmetic_difference(DateTimeNative* @from, DateTimeNative* @to, int calcMode, long dayStart, long daySeconds, long weekDays, DifferenceNative* @out, int* outMode, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_arithmetic_check_size")]
-    internal static unsafe partial int rm_datelogic_arithmetic_check_size(DifferenceNative difference, int kind, Detail detail);
+    internal static unsafe partial int rm_datelogic_arithmetic_check_size(DifferenceNative* difference, int kind, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_arithmetic_range_interrupts")]
-    internal static unsafe partial int rm_datelogic_arithmetic_range_interrupts(DifferenceNative difference, int kind, int subtract, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_arithmetic_range_interrupts(DifferenceNative* difference, int kind, int subtract, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_arithmetic_civil")]
-    internal static unsafe partial int rm_datelogic_arithmetic_civil(byte @function, nuint functionLength, byte left, nuint leftLength, byte right, nuint rightLength, int subtract, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_arithmetic_civil(byte* @function, nuint functionLength, byte* left, nuint leftLength, byte* right, nuint rightLength, int subtract, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_compare_compare_durations")]
-    internal static unsafe partial int rm_datelogic_compare_compare_durations(DifferenceNative left, DifferenceNative right, int mode, int kind, long daySeconds, long weekDays, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_compare_compare_durations(DifferenceNative* left, DifferenceNative* right, int mode, int kind, long daySeconds, long weekDays, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_compare_compare_texts")]
-    internal static unsafe partial int rm_datelogic_compare_compare_texts(byte left, nuint leftLength, byte right, nuint rightLength, nint settings, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_compare_compare_texts(byte* left, nuint leftLength, byte* right, nuint rightLength, nint settings, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_calc_from_name")]
-    internal static unsafe partial int rm_datelogic_interval_calc_from_name(byte name, nuint nameLength, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_calc_from_name(byte* name, nuint nameLength, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_mode_name")]
-    internal static unsafe partial int rm_datelogic_interval_mode_name(int mode, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_mode_name(int mode, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_kind_name")]
-    internal static unsafe partial int rm_datelogic_interval_kind_name(int kind, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_kind_name(int kind, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_kind_from_name")]
-    internal static unsafe partial int rm_datelogic_interval_kind_from_name(byte name, nuint nameLength, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_kind_from_name(byte* name, nuint nameLength, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_field_text")]
-    internal static unsafe partial int rm_datelogic_interval_interval_field_text(DifferenceNative difference, int mode, int kind, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_field_text(DifferenceNative* difference, int mode, int kind, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_text")]
-    internal static unsafe partial int rm_datelogic_interval_interval_text(DifferenceNative difference, int mode, int kind, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_text(DifferenceNative* difference, int mode, int kind, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_text_carry")]
-    internal static unsafe partial int rm_datelogic_interval_interval_text_carry(DifferenceNative difference, int mode, int kind, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_text_carry(DifferenceNative* difference, int mode, int kind, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_normalized")]
-    internal static unsafe partial int rm_datelogic_interval_interval_normalized(DifferenceNative difference, int mode, int kind, long daySeconds, long weekDays, DifferenceNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_normalized(DifferenceNative* difference, int mode, int kind, long daySeconds, long weekDays, DifferenceNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_length_seconds")]
-    internal static unsafe partial int rm_datelogic_interval_interval_length_seconds(DifferenceNative difference, int mode, int kind, long daySeconds, long weekDays, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_length_seconds(DifferenceNative* difference, int mode, int kind, long daySeconds, long weekDays, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_convert")]
-    internal static unsafe partial int rm_datelogic_interval_interval_convert(DifferenceNative difference, int mode, int kind, int toKind, long daySeconds, long weekDays, DifferenceNative @out, int outKind, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_convert(DifferenceNative* difference, int mode, int kind, int toKind, long daySeconds, long weekDays, DifferenceNative* @out, int* outKind, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_combine")]
-    internal static unsafe partial int rm_datelogic_interval_interval_combine(DifferenceNative left, DifferenceNative right, int mode, int kind, int subtract, int normalize, long daySeconds, long weekDays, DifferenceNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_combine(DifferenceNative* left, DifferenceNative* right, int mode, int kind, int subtract, int normalize, long daySeconds, long weekDays, DifferenceNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_compare")]
-    internal static unsafe partial int rm_datelogic_interval_interval_compare(DifferenceNative left, DifferenceNative right, int mode, int kind, long daySeconds, long weekDays, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_compare(DifferenceNative* left, DifferenceNative* right, int mode, int kind, long daySeconds, long weekDays, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_render")]
-    internal static unsafe partial int rm_datelogic_interval_interval_render(DifferenceNative difference, int mode, int kind, byte pattern, nuint patternLength, long daySeconds, long weekDays, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_render(DifferenceNative* difference, int mode, int kind, byte* pattern, nuint patternLength, long daySeconds, long weekDays, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_render_with")]
-    internal static unsafe partial int rm_datelogic_interval_interval_render_with(DifferenceNative difference, int mode, int kind, byte pattern, nuint patternLength, long daySeconds, long weekDays, int calc, nuint decimals, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_render_with(DifferenceNative* difference, int mode, int kind, byte* pattern, nuint patternLength, long daySeconds, long weekDays, int calc, nuint decimals, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_parse")]
-    internal static unsafe partial int rm_datelogic_interval_interval_parse(byte text, nuint textLength, byte modeWord, nuint modeWordLength, int noNormalize, int kind, long daySeconds, long weekDays, DifferenceNative @out, int outMode, int outKind, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_parse(byte* text, nuint textLength, byte* modeWord, nuint modeWordLength, int noNormalize, int kind, long daySeconds, long weekDays, DifferenceNative* @out, int* outMode, int* outKind, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_interval_interval_parse_words")]
-    internal static unsafe partial int rm_datelogic_interval_interval_parse_words(byte text, nuint textLength, byte modeWord, nuint modeWordLength, int noNormalize, int kind, long daySeconds, long weekDays, nint settings, DifferenceNative @out, int outMode, int outKind, Detail detail);
+    internal static unsafe partial int rm_datelogic_interval_interval_parse_words(byte* text, nuint textLength, byte* modeWord, nuint modeWordLength, int noNormalize, int kind, long daySeconds, long weekDays, nint settings, DifferenceNative* @out, int* outMode, int* outKind, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_from_civil")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_from_civil(byte zone, nuint zoneLength, DateTimeNative fields, int preferDst, nint @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_from_civil(byte* zone, nuint zoneLength, DateTimeNative* fields, int preferDst, nint* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_from_utc")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_from_utc(byte zone, nuint zoneLength, long utc, nint @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_from_utc(byte* zone, nuint zoneLength, long utc, nint* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_in_zone")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_in_zone(nint handle, byte zone, nuint zoneLength, nint @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_in_zone(nint handle, byte* zone, nuint zoneLength, nint* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_with_field")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_with_field(nint handle, byte field, nuint fieldLength, long @value, int hasFlag, long flag, nint @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_with_field(nint handle, byte* field, nuint fieldLength, long @value, int hasFlag, long flag, nint* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_with_field_text")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_with_field_text(nint handle, byte field, nuint fieldLength, long @value, int hasFlag, long flag, nint @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_with_field_text(nint handle, byte* field, nuint fieldLength, long @value, int hasFlag, long flag, nint* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_free")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_free(nint handle, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_free(nint handle, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_zone")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_zone(nint handle, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_zone(nint handle, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_compact")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_compact(nint handle, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_compact(nint handle, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_fields")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_fields(nint handle, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_fields(nint handle, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_utc_fields")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_utc_fields(nint handle, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_utc_fields(nint handle, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_epoch_seconds")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_epoch_seconds(nint handle, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_epoch_seconds(nint handle, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_date_set_datevalue_fields_in")]
-    internal static unsafe partial int rm_datelogic_date_set_datevalue_fields_in(nint handle, byte zone, nuint zoneLength, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_date_set_datevalue_fields_in(nint handle, byte* zone, nuint zoneLength, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_new")]
-    internal static unsafe partial int rm_datelogic_business_calendar_new(nint settings, DateTimeNative now, nint @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_new(nint settings, DateTimeNative* now, nint* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_free")]
-    internal static unsafe partial int rm_datelogic_business_calendar_free(nint handle, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_free(nint handle, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_hours")]
-    internal static unsafe partial int rm_datelogic_business_calendar_hours(nint handle, long start, long end, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_hours(nint handle, long* start, long* end, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_len")]
-    internal static unsafe partial int rm_datelogic_business_calendar_len(nint handle, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_len(nint handle, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_is_empty")]
-    internal static unsafe partial int rm_datelogic_business_calendar_is_empty(nint handle, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_is_empty(nint handle, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_list")]
-    internal static unsafe partial int rm_datelogic_business_calendar_list(nint handle, long year, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_list(nint handle, long year, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_labels_on")]
-    internal static unsafe partial int rm_datelogic_business_calendar_labels_on(nint handle, DateTimeNative @value, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_labels_on(nint handle, DateTimeNative* @value, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_is_working_day")]
-    internal static unsafe partial int rm_datelogic_business_calendar_is_working_day(nint handle, DateTimeNative @value, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_is_working_day(nint handle, DateTimeNative* @value, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_is_working_moment")]
-    internal static unsafe partial int rm_datelogic_business_calendar_is_working_moment(nint handle, DateTimeNative @value, int checkTime, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_is_working_moment(nint handle, DateTimeNative* @value, int checkTime, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_next")]
-    internal static unsafe partial int rm_datelogic_business_calendar_next(nint handle, DateTimeNative @value, uint offset, int checkTime, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_next(nint handle, DateTimeNative* @value, uint offset, int checkTime, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_previous")]
-    internal static unsafe partial int rm_datelogic_business_calendar_previous(nint handle, DateTimeNative @value, uint offset, int checkTime, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_previous(nint handle, DateTimeNative* @value, uint offset, int checkTime, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_business_calendar_nearest")]
-    internal static unsafe partial int rm_datelogic_business_calendar_nearest(nint handle, DateTimeNative @value, int later, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_business_calendar_nearest(nint handle, DateTimeNative* @value, int later, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_error_error_from_code")]
-    internal static unsafe partial int rm_datelogic_error_error_from_code(byte code, nuint codeLength, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_error_error_from_code(byte* code, nuint codeLength, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_encoding_is_known")]
-    internal static unsafe partial int rm_datelogic_encoding_is_known(byte name, nuint nameLength, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_encoding_is_known(byte* name, nuint nameLength, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_encoding_decode")]
-    internal static unsafe partial int rm_datelogic_encoding_decode(byte name, nuint nameLength, byte bytes, nuint bytesLength, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_encoding_decode(byte* name, nuint nameLength, byte* bytes, nuint bytesLength, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_encoding_auto_candidates")]
-    internal static unsafe partial int rm_datelogic_encoding_auto_candidates(byte language, nuint languageLength, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_encoding_auto_candidates(byte* language, nuint languageLength, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_language_wordtable_month_of")]
-    internal static unsafe partial int rm_datelogic_language_wordtable_month_of(byte language, nuint languageLength, byte word, nuint wordLength, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_language_wordtable_month_of(byte* language, nuint languageLength, byte* word, nuint wordLength, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_language_wordtable_weekday_of")]
-    internal static unsafe partial int rm_datelogic_language_wordtable_weekday_of(byte language, nuint languageLength, byte word, nuint wordLength, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_language_wordtable_weekday_of(byte* language, nuint languageLength, byte* word, nuint wordLength, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_language_wordtable_ordinal")]
-    internal static unsafe partial int rm_datelogic_language_wordtable_ordinal(byte language, nuint languageLength, long number, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_language_wordtable_ordinal(byte* language, nuint languageLength, long number, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_language_wordtable_to_english")]
-    internal static unsafe partial int rm_datelogic_language_wordtable_to_english(byte language, nuint languageLength, byte text, nuint textLength, int names, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_language_wordtable_to_english(byte* language, nuint languageLength, byte* text, nuint textLength, int names, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_navigation_weekday_from_text")]
-    internal static unsafe partial int rm_datelogic_navigation_weekday_from_text(byte language, nuint languageLength, byte text, nuint textLength, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_navigation_weekday_from_text(byte* language, nuint languageLength, byte* text, nuint textLength, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_navigation_utc_seconds")]
-    internal static unsafe partial int rm_datelogic_navigation_utc_seconds(byte zone, nuint zoneLength, DateTimeNative local, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_navigation_utc_seconds(byte* zone, nuint zoneLength, DateTimeNative* local, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_supplied_date_text_flags")]
-    internal static unsafe partial int rm_datelogic_supplied_date_text_flags(byte text, nuint textLength, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_supplied_date_text_flags(byte* text, nuint textLength, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_supplied_time_text_flags")]
-    internal static unsafe partial int rm_datelogic_supplied_time_text_flags(byte text, nuint textLength, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_supplied_time_text_flags(byte* text, nuint textLength, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_parse_short_year")]
-    internal static unsafe partial int rm_datelogic_parse_short_year(long twoDigits, int ruleKind, int ruleN, long currentYear, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_parse_short_year(long twoDigits, int ruleKind, int ruleN, long currentYear, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_parse_parse_iso_date")]
-    internal static unsafe partial int rm_datelogic_parse_parse_iso_date(byte text, nuint textLength, DateTimeNative today, int ruleKind, int ruleN, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_parse_parse_iso_date(byte* text, nuint textLength, DateTimeNative* today, int ruleKind, int ruleN, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_parse_text_read_time_text")]
-    internal static unsafe partial int rm_datelogic_parse_text_read_time_text(byte text, nuint textLength, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_parse_text_read_time_text(byte* text, nuint textLength, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_pattern_parse_with_pattern")]
-    internal static unsafe partial int rm_datelogic_pattern_parse_with_pattern(nint handle, byte pattern, nuint patternLength, byte text, nuint textLength, long outUtc, long outOffset, Detail detail);
+    internal static unsafe partial int rm_datelogic_pattern_parse_with_pattern(nint handle, byte* pattern, nuint patternLength, byte* text, nuint textLength, long* outUtc, long* outOffset, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_recurrence_frequency_text")]
-    internal static unsafe partial int rm_datelogic_recurrence_recurrence_frequency_text(nint handle, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_recurrence_frequency_text(nint handle, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_recurrence_describe")]
-    internal static unsafe partial int rm_datelogic_recurrence_recurrence_describe(nint handle, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_recurrence_describe(nint handle, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_recurrence_modifier_text")]
-    internal static unsafe partial int rm_datelogic_recurrence_recurrence_modifier_text(nint handle, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_recurrence_modifier_text(nint handle, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_recurrence_nth")]
-    internal static unsafe partial int rm_datelogic_recurrence_recurrence_nth(nint handle, nint settings, DateTimeNative now, long n, DateTimeNative @out, int found, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_recurrence_nth(nint handle, nint settings, DateTimeNative* now, long n, DateTimeNative* @out, int* found, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_frequency_parse")]
-    internal static unsafe partial int rm_datelogic_recurrence_frequency_parse(byte text, nuint textLength, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_frequency_parse(byte* text, nuint textLength, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_frequency_text")]
-    internal static unsafe partial int rm_datelogic_recurrence_frequency_text(byte text, nuint textLength, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_frequency_text(byte* text, nuint textLength, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_frequency_is_fixed_date")]
-    internal static unsafe partial int rm_datelogic_recurrence_frequency_is_fixed_date(byte text, nuint textLength, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_frequency_is_fixed_date(byte* text, nuint textLength, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_recurrence_shown")]
-    internal static unsafe partial int rm_datelogic_recurrence_shown(DateTimeNative @value, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_recurrence_shown(DateTimeNative* @value, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_context_get")]
-    internal static unsafe partial int rm_datelogic_settings_context_get(nint handle, byte name, nuint nameLength, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_context_get(nint handle, byte* name, nuint nameLength, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_context_first_weekday")]
-    internal static unsafe partial int rm_datelogic_settings_context_first_weekday(nint handle, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_context_first_weekday(nint handle, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_context_us_order")]
-    internal static unsafe partial int rm_datelogic_settings_context_us_order(nint handle, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_context_us_order(nint handle, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_context_all_hours")]
-    internal static unsafe partial int rm_datelogic_settings_context_all_hours(nint handle, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_context_all_hours(nint handle, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_settings_context_nearest_prefers_later")]
-    internal static unsafe partial int rm_datelogic_settings_context_nearest_prefers_later(nint handle, int @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_settings_context_nearest_prefers_later(nint handle, int* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_zone_events_seconds_of")]
-    internal static unsafe partial int rm_datelogic_zone_events_seconds_of(DateTimeNative @value, long @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_zone_events_seconds_of(DateTimeNative* @value, long* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_zone_events_fields_from")]
-    internal static unsafe partial int rm_datelogic_zone_events_fields_from(long seconds, DateTimeNative @out, Detail detail);
+    internal static unsafe partial int rm_datelogic_zone_events_fields_from(long seconds, DateTimeNative* @out, Detail* detail);
 
     [LibraryImport(Lib, EntryPoint = "rm_datelogic_text_session_shown")]
-    internal static unsafe partial int rm_datelogic_text_session_shown(DateTimeNative @value, byte buffer, nuint capacity, nuint needed, Detail detail);
+    internal static unsafe partial int rm_datelogic_text_session_shown(DateTimeNative* @value, byte* buffer, nuint capacity, nuint* needed, Detail* detail);
 }
 
 public readonly record struct CalendarDateOfOrdinalResult(long OutMonth, long OutDay);
