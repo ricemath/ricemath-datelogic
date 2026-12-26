@@ -759,7 +759,7 @@ impl State<'_> {
                 && bytes[at - 1].is_ascii_digit()
                 && bytes.get(at + 1).is_some_and(u8::is_ascii_digit)
             {
-                if let Some(t) = clock_of(&chunk[at + 1..], false) {
+                if let Some(t) = clock_of(&chunk[at + 1..], self.period_sep) {
                     return (chunk[..at].to_owned(), Some(t));
                 }
             }
