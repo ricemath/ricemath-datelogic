@@ -579,6 +579,11 @@ impl State<'_> {
                     return Ok(Some(Zone::Offset(0)));
                 }
             }
+            if i > 0 && chunk == "Z" {
+                // The letter Z after the date is the zone of offset zero (ISO 8601).
+                chunks.remove(i);
+                return Ok(Some(Zone::Offset(0)));
+            }
             if i == 0 || self.is_word(&chunk) {
                 continue;
             }
