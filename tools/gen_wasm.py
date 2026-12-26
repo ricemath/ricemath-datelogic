@@ -52,7 +52,7 @@ def out_name(name):
 
 
 def _out_pointer(c_name, params, i):
-    const, base, depth, name = params[i]
+    _, base, _, name = params[i]
     nxt = params[i + 1] if i + 1 < len(params) else None
     if base == "datetime" and nxt and nxt[3] == "capacity":
         return {"name": "dates", "kind": "o:datetimes"}, 3
@@ -64,7 +64,7 @@ def _out_pointer(c_name, params, i):
 
 
 def _pointer(c_name, params, i):
-    const, base, depth, name = params[i]
+    const, base, _, name = params[i]
     if base in HANDLES:
         return {"name": camel_arg(name), "kind": "handle", "handle": base}, 1
     if base in ("datetime", "difference") and const:
