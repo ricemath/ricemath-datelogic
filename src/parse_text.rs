@@ -1178,21 +1178,21 @@ impl State<'_> {
     }
 
     fn holiday(&self, text: &str) -> Result<Option<Part>> {
-        let lower = text.to_lowercase();
+        // Decision: a holiday name is read as written, with the case of its definition.
         for (date, name) in self.ctx.holidays() {
-            let name = name.trim().to_lowercase();
+            let name = name.trim();
             if name.is_empty() {
                 continue;
             }
-            let year = if lower == name {
+            let year = if text == name {
                 None
-            } else if let Some(y) = lower.strip_suffix(&format!(" {name}")) {
+            } else if let Some(y) = text.strip_suffix(&format!(" {name}")) {
                 if digits(y) && y.len() == 4 {
                     Some(number(y))
                 } else {
                     continue;
                 }
-            } else if let Some(y) = lower.strip_prefix(&format!("{name} ")) {
+            } else if let Some(y) = text.strip_prefix(&format!("{name} ")) {
                 if digits(y) && y.len() == 4 {
                     Some(number(y))
                 } else {
@@ -1201,19 +1201,29 @@ impl State<'_> {
             } else {
                 continue;
             };
-            let found = parse_date_text_with(date, self.today(), self.ctx, self.words, true)?;
-            let mut day = found.date;
-            // A holiday that is defined for one year is not found in another year.
+            // A holiday that is defined for one year is found in that year only.
             let fixed_year = date
                 .split(|c: char| !c.is_ascii_digit())
                 .any(|p| p.len() == 4);
+            if fixed_year && year.is_none() {
+                continue;
+            }
+            let mut today = self.today();
+            if let Some(y) = year {
+                if !(1..=9999).contains(&y) {
+                    return Err(Error::ParseInvalidDate);
+                }
+                today[0] = y;
+            }
+            let found = parse_date_text_with(date, today, self.ctx, self.words, true)?;
+            let mut day = found.date;
             if fixed_year && year.is_some_and(|y| y != day[0]) {
                 continue;
             }
             if let Some(y) = year {
                 day[0] = y;
                 let length = calendar::days_in_month(y, day[1]).map_err(invalid)?;
-                if day[2] > i64::from(length) || !(1..=9999).contains(&y) {
+                if day[2] > i64::from(length) {
                     return Err(Error::ParseInvalidDate);
                 }
             }
