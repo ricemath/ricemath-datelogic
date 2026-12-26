@@ -245,3 +245,4 @@ zone_events::changes
 zone_events::fields_from
 zone_events::load
 zone_events::seconds_of
+language::vocab::WordTable::translate

@@ -59,11 +59,27 @@ pub struct WordTable {
     pub extra: Extra,
 }
 
+/// A switch that does not count in the comparison of two word tables: a table of the default
+/// English equals a table of the named English.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DayPhrases(pub bool);
+
+impl PartialEq for DayPhrases {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for DayPhrases {}
+
 /// The words of a language that are neither months nor weekdays. Sources: Unicode CLDR 49.1.0,
 /// `dateFields.json` (relative days) and `ca-gregorian.json` (day periods); `Mittag` and the
 /// Swedish `kl` come from the scenarios.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Extra {
+    /// The English phrases `day after tomorrow` and `day before yesterday` are read. Set only
+    /// when the language is named in the configuration.
+    pub day_phrases: DayPhrases,
     /// The word for the day before today.
     pub yesterday: &'static str,
     /// The word for today.
@@ -186,6 +202,12 @@ pub enum OrdinalStyle {
 impl OrdinalStyle {
     /// The text of a day ordinal. A number outside 1 to 31 has no word form and gives the
     /// number with a period.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#ordinalstyle-text` (constants).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: constants from the CLDR files of the 16 languages; locator not recorded yet; method section describes the code only
     pub fn text(self, day: i64) -> String {
         const NORWEGIAN: [&str; 31] = [
             "første",
@@ -338,6 +360,12 @@ mod swedish;
 
 impl WordTable {
     /// The English table.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-english` (constants).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: constants from the CLDR files of the 16 languages; locator not recorded yet; method section describes the code only
     pub fn english() -> Self {
         let month = |full, short| Names::new(full, &[short]);
         Self {
@@ -370,6 +398,11 @@ impl WordTable {
 
     /// The table of the selected language. A language that is not available keeps the English
     /// names (decision: the scenario for Hungarian shows this).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-selected` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn selected(name: &str) -> Self {
         Self::for_language(name).unwrap_or_else(Self::english)
     }
@@ -378,6 +411,12 @@ impl WordTable {
     /// letter case. Names come from the Unicode CLDR 49.1.0, `ca-gregorian.json` of the language
     /// (formatting names, wide and abbreviated, without the final period). `None` for another
     /// language.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-for_language` (constants).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: constants from the CLDR files of the 16 languages; locator not recorded yet; method section describes the code only
     pub fn for_language(name: &str) -> Option<Self> {
         let key = name.to_lowercase().replace('-', "_");
         match key.as_str() {
@@ -402,12 +441,22 @@ impl WordTable {
     }
 
     /// The French table (see [`Self::for_language`]).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-french` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn french() -> Self {
         french::table()
     }
 
     /// The English word for a day word of this language (`demain` gives `tomorrow`), or the
     /// word itself.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-relative_day` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn relative_day<'a>(&self, word: &'a str) -> &'a str {
         let e = &self.extra;
         let lower = fold(word);
@@ -452,6 +501,12 @@ impl WordTable {
     /// # Errors
     /// [`crate::Error::ParseUnrecognized`] for an English keyword of the grammar (`tomorrow`):
     /// a word of another language is not a word of this one.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-to_english` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn to_english(&self, text: &str, names: bool) -> crate::Result<String> {
         const MONTHS: [&str; 12] = [
             "january",
@@ -580,6 +635,12 @@ impl WordTable {
     /// The text rewritten with English words, for a language that has phrase words. A language
     /// without them gives the text itself. A language without orders gives the text itself. `None`: the text has an English key word that this
     /// language does not have.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-phrases_to_english` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn phrases_to_english(&self, text: &str) -> Option<String> {
         let e = &self.extra;
         if !e.rewrite {
@@ -712,6 +773,11 @@ impl WordTable {
     }
 
     /// The text with the month and weekday names of this language changed to English names.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-english_names` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn english_names(&self, text: &str) -> String {
         let english = Self::english();
         let words: Vec<&str> = text.split_whitespace().collect();
@@ -758,6 +824,12 @@ impl WordTable {
     /// The words of a phrase in this language as English words, which the parsers read. A
     /// language without a word list keeps the words. Month, weekday and day words stay as they
     /// are; the parsers know them.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-words_to_english` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn words_to_english(&self, tokens: &[String], phrase: Phrase) -> Vec<String> {
         let e = &self.extra;
         if e.words.is_empty() && e.date_words.is_empty() && e.native_words.is_empty() {
@@ -959,6 +1031,11 @@ impl WordTable {
     }
 
     /// A day number (1 to 53) written as this language writes it.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-ordinal` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn ordinal(&self, n: i64) -> String {
         self.extra.ordinal.text(n)
     }
@@ -968,6 +1045,12 @@ impl WordTable {
     /// English ones. A word that this table does not know stays as it is, so that the English
     /// parser rejects the phrase. A phrase with the own word `ago_before` first (German `vor 3
     /// Tagen`) gets the word `ago` at the end.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-to_english_phrase` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn to_english_phrase(&self, phrase: &str) -> String {
         if self.extra.rewrite {
             return self
@@ -1057,6 +1140,11 @@ impl WordTable {
     }
 
     /// The month number (1 to 12) of a word, ignoring letter case, or `None`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-month_of` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn month_of(&self, word: &str) -> Option<i64> {
         let word = word.to_lowercase();
         let index = self.months.iter().position(|names| names.matches(&word))?;
@@ -1064,6 +1152,11 @@ impl WordTable {
     }
 
     /// The ISO weekday number (1 Monday to 7 Sunday) of a word, ignoring letter case, or `None`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/language.md#wordtable-weekday_of` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn weekday_of(&self, word: &str) -> Option<i64> {
         let word = word.to_lowercase();
         let index = self
@@ -1545,6 +1638,11 @@ fn rewrite(tokens: &[String], rules: &[(&str, &str)]) -> Vec<String> {
 ///
 /// # Errors
 /// [`crate::Error::SetInvalidArguments`] for a day outside 1 to 31.
+///
+/// # References
+///
+/// - Method: `docs/methods/language.md#day_ordinal` (definition).
+/// - Sources: none needed; see the method section.
 pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
     if !(1..=31).contains(&day) {
         return Err(crate::Error::SetInvalidArguments);
@@ -1559,6 +1657,11 @@ pub fn day_ordinal(language: &str, day: i64) -> crate::Result<String> {
 /// # Errors
 /// [`crate::Error::SetInvalidArguments`] for a number below 1, and for a number that is not
 /// finite.
+///
+/// # References
+///
+/// - Method: `docs/methods/language.md#day_ordinal_of` (definition).
+/// - Sources: none needed; see the method section.
 pub fn day_ordinal_of(language: &str, value: f64) -> crate::Result<Option<String>> {
     if !value.is_finite() || value < 1.0 {
         return Err(crate::Error::SetInvalidArguments);
@@ -1570,6 +1673,11 @@ pub fn day_ordinal_of(language: &str, value: f64) -> crate::Result<Option<String
 }
 
 /// The English day number with its suffix.
+///
+/// # References
+///
+/// - Method: `docs/methods/language.md#english_ordinal` (definition).
+/// - Sources: none needed; see the method section.
 pub fn english_ordinal(day: i64) -> String {
     let suffix = match (day % 100, day % 10) {
         (11..=13, _) => "th",

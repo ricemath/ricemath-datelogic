@@ -15,6 +15,7 @@ use crate::calendar;
 use crate::error::{Error, Result};
 use crate::language::WordTable;
 use crate::parse::{parse_date_text_with, parse_iso_date, parse_iso_date_with};
+use crate::relative_span::{Kind, Span};
 use crate::settings::{Clock, Context};
 use crate::zone::data::load_zone;
 use crate::zone::names::{Arg, ZoneNames, parse_offset_text};
@@ -131,6 +132,7 @@ struct State<'a> {
     now_utc: i64,
     now_local: [i64; 6],
     period_sep: bool,
+    decimal_comma: bool,
 }
 
 fn digits(s: &str) -> bool {
@@ -423,6 +425,9 @@ fn count_word(w: &str) -> Option<i64> {
     if digits(w) && w.len() <= 12 {
         return Some(number(w));
     }
+    if let Some(n) = crate::relative_span::number_word(w) {
+        return Some(n);
+    }
     [
         "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
     ]
@@ -483,12 +488,38 @@ fn is_business(date: [i64; 3]) -> Result<bool> {
 }
 
 /// An offset that is not a multiple of 15 minutes must be the offset of a type of some zone.
+/// Whether some zone shows `abbr` with exactly the offset `offset` (seconds).
+fn abbreviation_has_offset(abbr: &str, offset: i32) -> bool {
+    crate::zone::data::all_zones()
+        .iter()
+        .any(|z| z.types.iter().any(|t| t.abbr == abbr && t.utoff == offset))
+}
+
 fn offset_exists(offset: i32) -> Result<()> {
     if offset % 900 == 0
         || crate::zone::data::all_zones()
             .iter()
             .any(|z| z.types.iter().any(|t| t.utoff == offset))
     {
+        Ok(())
+    } else {
+        Err(Error::ParseUnknownZone)
+    }
+}
+
+/// An offset that no `Etc/GMT` zone shows (a part of an hour, or beyond -12 to +14 hours) is read
+/// only when some zone has it at that instant.
+fn offset_in_use(offset: i64, utc: i64) -> Result<()> {
+    if offset % 3600 == 0 && (-12 * 3600..=14 * 3600).contains(&offset) {
+        return Ok(());
+    }
+    let in_use = crate::zone::data::all_zones().iter().any(|z| {
+        period_at_utc(&z.name, utc)
+            .ok()
+            .flatten()
+            .is_some_and(|p| i64::from(p.utoff) == offset)
+    });
+    if in_use {
         Ok(())
     } else {
         Err(Error::ParseUnknownZone)
@@ -523,7 +554,11 @@ pub fn parse_instant(
     if ascii && !text.is_ascii() {
         return Err(Error::ParseUnrecognized);
     }
-    let state = state_for(ctx, words, opts)?;
+    let mut state = state_for(ctx, words, opts)?;
+    state.decimal_comma = text
+        .as_bytes()
+        .windows(3)
+        .any(|w| w[0].is_ascii_digit() && w[1] == b',' && w[2].is_ascii_digit());
     // A language with a lexicon is read as English words after the translation.
     // A table without a lexicon (Dutch, German, Finnish) is read natively by the parser.
     let english = if words.extra.lexicon.is_empty() {
@@ -573,6 +608,7 @@ fn state_for<'a>(ctx: &'a Context, words: &'a WordTable, opts: &'a Options) -> R
         now_utc,
         now_local,
         period_sep: ctx.get("periodtimeseparator").is_ok_and(|v| v == "1"),
+        decimal_comma: false,
     })
 }
 
@@ -669,6 +705,43 @@ impl State<'_> {
             .words
             .words_to_english(&chunks, crate::language::Phrase::Date);
         let mut chunks = chunks;
+        // `previous` and `following` are the words `last` and `next`, but only when no language
+        // table already took them.
+        if self.words == &WordTable::english() && chunks.len() == 2 {
+            if chunks[0].eq_ignore_ascii_case("previous") {
+                "last".clone_into(&mut chunks[0]);
+            } else if chunks[0].eq_ignore_ascii_case("following") {
+                "next".clone_into(&mut chunks[0]);
+            }
+        }
+        // `epoch N`: counted seconds from 1970-01-01 00:00:00 UTC, with an optional sign. Decision:
+        // the last instant is the start of 9999-12-31, and the first is the start of year 1.
+        if chunks.len() == 2 && chunks[0].eq_ignore_ascii_case("epoch") && !self.opts.special {
+            let body = chunks[1].trim_start_matches(['+', '-']);
+            let sign_len = chunks[1].len() - body.len();
+            if sign_len <= 1 && digits(body) && body.len() <= 12 {
+                let count = if chunks[1].starts_with('-') {
+                    -number(body)
+                } else {
+                    number(body)
+                };
+                if !(-62_135_596_800..=253_402_214_400).contains(&count) {
+                    return Err(Error::ParseOffsetTooLarge);
+                }
+                return self.compose(Part::Abs(count), None, &None, [true; 5]);
+            }
+        }
+        if !self.opts.duration {
+            let low: Vec<String> = chunks.iter().map(|c| c.to_lowercase()).collect();
+            let low: Vec<&str> = low.iter().map(String::as_str).collect();
+            if let Some(span) = crate::relative_span::read_span(&low) {
+                if self.decimal_comma {
+                    return Err(Error::ParseUnrecognized);
+                }
+                let utc = self.span_instant(&span)?;
+                return self.compose(Part::Abs(utc), None, &None, [true; 5]);
+            }
+        }
         let zone = self.extract_zone(&mut chunks)?;
         if let Some(Zone::Offset(o)) = &zone {
             self.drop_offset_abbreviation(&mut chunks, *o)?;
@@ -761,11 +834,13 @@ impl State<'_> {
                         // An abbreviation that a zone shows is a wrong pair; a bare zone name is
                         // not recognized with an offset.
                         let used = ZoneNames::new().uses_abbreviation(&label);
-                        let asked = [Arg::Text(label), Arg::Text(chunk.clone())];
-                        if matches!(
-                            ZoneNames::new().resolve_all(&asked),
-                            crate::zone::names::Resolution::Zones(found) if found.is_empty()
-                        ) {
+                        let asked = [Arg::Text(label.clone()), Arg::Text(chunk.clone())];
+                        if (used && !abbreviation_has_offset(&label, o))
+                            || matches!(
+                                ZoneNames::new().resolve_all(&asked),
+                                crate::zone::names::Resolution::Zones(found) if found.is_empty()
+                            )
+                        {
                             return Err(if used {
                                 Error::ParseInvalidInZone
                             } else {
@@ -777,6 +852,54 @@ impl State<'_> {
                     return Ok(Some(Zone::Offset(i64::from(o))));
                 }
                 continue;
+            }
+            // `GMT+5`: an offset written after the name GMT.
+            if i > 0
+                && chunk.len() > 4
+                && chunk
+                    .get(..3)
+                    .is_some_and(|p| p.eq_ignore_ascii_case("gmt"))
+                && signed(&chunk[3..])
+            {
+                let tail = &chunk[3..];
+                // One hour digit is allowed here: `GMT+5` is `+05`.
+                let padded = if tail.len() == 2 {
+                    format!("{}0{}", &tail[..1], &tail[1..])
+                } else {
+                    tail.to_owned()
+                };
+                if let Some(o) = parse_offset_text(&padded) {
+                    offset_exists(o)?;
+                    chunks.remove(i);
+                    return Ok(Some(Zone::Offset(i64::from(o))));
+                }
+            }
+            // One letter after a clock is a military zone letter (RFC 822): `A` to `I` are
+            // one to nine hours west, `K` to `M` ten to twelve west, `N` to `Y` one to twelve east.
+            if i > 0
+                && i + 1 == chunks.len()
+                && chunks[i - 1].contains(':')
+                && chunk.len() == 1
+                && chunk.as_bytes()[0].is_ascii_uppercase()
+                && chunk != "J"
+                && chunk != "Z"
+            {
+                let letter = i64::from(chunk.as_bytes()[0] - b'A');
+                let hours = match letter {
+                    0..=8 => -(letter + 1),
+                    10..=12 => -letter,
+                    _ => letter - 12,
+                };
+                chunks.remove(i);
+                return Ok(Some(Zone::Offset(hours * 3600)));
+            }
+            if i > 0 && chunk.eq_ignore_ascii_case("z") && chunks[i - 1].contains(':') {
+                chunks.remove(i);
+                return Ok(Some(Zone::Offset(0)));
+            }
+            if i > 0 && chunk.eq_ignore_ascii_case("ut") {
+                chunks.remove(i);
+                return Ok(Some(Zone::Offset(0)));
             }
             let dash_clock = chunk.len() > 11
                 && chunk.get(..10).is_some_and(is_iso_calendar_date)
@@ -794,7 +917,7 @@ impl State<'_> {
                     }
                 }
                 if chunk.len() > 1
-                    && chunk.ends_with('Z')
+                    && chunk.ends_with(['Z', 'z'])
                     && chunk[..chunk.len() - 1].ends_with(|c: char| c.is_ascii_digit())
                 {
                     chunks[i] = chunk[..chunk.len() - 1].to_owned();
@@ -806,9 +929,24 @@ impl State<'_> {
                 chunks.remove(i);
                 return Ok(Some(Zone::Offset(0)));
             }
-            if i == 0 || self.is_word(&chunk) {
+            let first_abbr = i == 0
+                && chunks.len() > 1
+                && chunk.len() >= 2
+                && chunk.bytes().all(|b| b.is_ascii_uppercase())
+                && chunks[1].starts_with(|c: char| c.is_ascii_digit());
+            if (i == 0 && !first_abbr) || self.is_word(&chunk) {
                 continue;
             }
+            // A zone abbreviation in lower case (`est`, `utc`) is the same abbreviation.
+            let chunk = if chunk.len() <= 5
+                && chunk.len() >= 2
+                && chunk.bytes().all(|b| b.is_ascii_lowercase())
+                && chunks[i - 1].contains(':')
+            {
+                chunk.to_ascii_uppercase()
+            } else {
+                chunk
+            };
             if chunk == "Z" {
                 chunks.remove(i);
                 return Ok(Some(Zone::Offset(0)));
@@ -848,6 +986,9 @@ impl State<'_> {
             }
             if let Some(name) = names.lookup_name(&chunk) {
                 chunks.remove(i);
+                if i > 0 && chunks[i - 1].eq_ignore_ascii_case("in") {
+                    chunks.remove(i - 1);
+                }
                 return Ok(Some(Zone::Named { name, abbr: None }));
             }
             if upper && chunk.bytes().all(|b| b.is_ascii_uppercase()) {
@@ -955,6 +1096,14 @@ impl State<'_> {
                         .filter(|n| digits(n) && n.len() <= 2)
                     {
                         time = Some(apm((number(n), 0, 0), lower.ends_with("pm"))?);
+                    } else if let Some(t) = lower
+                        .strip_suffix("am")
+                        .or_else(|| lower.strip_suffix("pm"))
+                        .filter(|n| n.contains(':'))
+                        .and_then(|n| clock_of(n, false))
+                    {
+                        // `9:15am`: the mark is glued to the clock.
+                        time = Some(apm(t, lower.ends_with("pm"))?);
                     } else if digits(w)
                         && w.len() <= 2
                         && next.is_empty()
@@ -1037,6 +1186,7 @@ impl State<'_> {
             return (chunk[..8].to_owned(), clock_of(&chunk[8..], false));
         }
         if chunk.len() == 16
+            && chunk.is_ascii()
             && chunk.get(..10).is_some_and(digits)
             && chunk.get(10..).is_some_and(|r| r.starts_with(':'))
         {
@@ -1366,10 +1516,12 @@ impl State<'_> {
             return Err(Error::ParseUnrecognized);
         }
         let mut mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
-        // `day after tomorrow`, `day before yesterday`, and `a year ago` / `an hour ago`.
-        if mapped.starts_with(&["day", "after", "tomorrow"]) {
+        // `a year ago` / `an hour ago`.
+        if self.words.extra.day_phrases.0 && mapped.starts_with(&["day", "after", "tomorrow"]) {
             mapped.splice(0..3, ["overmorrow"]);
-        } else if mapped.starts_with(&["day", "before", "yesterday"]) {
+        } else if self.words.extra.day_phrases.0
+            && mapped.starts_with(&["day", "before", "yesterday"])
+        {
             mapped.splice(0..3, ["ereyesterday"]);
         } else if mapped.len() == 3
             && matches!(mapped[0], "a" | "an")
@@ -1657,10 +1809,161 @@ impl State<'_> {
         }
     }
 
+    /// The instant of a span from the clock. Months, years, weeks and days keep the wall time of
+    /// the clock; hours, minutes and seconds count elapsed time. A wall time that the zone skips
+    /// moves on in the direction of the span. Working units count Monday to Friday, 08:00 to
+    /// 17:00.
+    fn span_instant(&self, span: &Span) -> Result<i64> {
+        let too_large = Error::ParseOffsetTooLarge;
+        let (mut months, mut days, mut secs) = (0_i64, 0_i64, 0_i64);
+        let mut ordered: Vec<(i64, Kind)> = Vec::new();
+        for (n, kind) in &span.terms {
+            let n = n.checked_mul(span.direction).ok_or(too_large)?;
+            ordered.push((n, *kind));
+            let (slot, per) = match kind {
+                Kind::Second => (&mut secs, 1),
+                Kind::Minute => (&mut secs, 60),
+                Kind::Hour => (&mut secs, 3600),
+                Kind::Day => (&mut days, 1),
+                Kind::Week => (&mut days, 7),
+                Kind::Month => (&mut months, 1),
+                Kind::Year => (&mut months, 12),
+            };
+            *slot = n
+                .checked_mul(per)
+                .and_then(|v| slot.checked_add(v))
+                .ok_or(too_large)?;
+        }
+        let in_range = |utc: i64| -> Result<i64> {
+            let local = local_of(&self.zone, utc).map_err(|_| too_large)?;
+            if (1..=9999).contains(&local[0]) {
+                Ok(utc)
+            } else {
+                Err(too_large)
+            }
+        };
+        if span.business {
+            return in_range(self.business_instant(&ordered)?);
+        }
+        let mut utc = self.now_utc;
+        if months != 0 || days != 0 {
+            let date = self.shift_days(add_months(self.today(), months)?, days)?;
+            let time = self.now_local[3] * 3600 + self.now_local[4] * 60 + self.now_local[5];
+            let wall =
+                epoch_from_fields(&[date[0], date[1], date[2], 0, 0, 0]).map_err(invalid)? + time;
+            let forward = span.direction > 0;
+            utc = self.wall_near(wall, forward)?;
+        }
+        in_range(utc.checked_add(secs).ok_or(too_large)?)
+    }
+
+    /// The instant of a wall time in the local zone. A repeated wall time keeps the offset of the
+    /// clock when it can. A skipped wall time takes the offset before the gap going forward and
+    /// the offset after it going back.
+    fn wall_near(&self, wall: i64, forward: bool) -> Result<i64> {
+        let data = load_zone(&self.zone).map_err(|_| Error::ParseUnknownZone)?;
+        let found = periods_at_wall_in(&data, wall);
+        if !found.is_empty() {
+            let current = period_at_utc(&self.zone, self.now_utc)
+                .ok()
+                .flatten()
+                .map(|p| p.utoff);
+            let chosen = found
+                .iter()
+                .find(|p| Some(p.utoff) == current)
+                .or(found.first());
+            return chosen
+                .map(|p| wall - i64::from(p.utoff))
+                .ok_or(Error::ParseInvalidInZone);
+        }
+        let probe = if forward {
+            wall - 86_400
+        } else {
+            wall + 86_400
+        };
+        let period = period_at_utc(&self.zone, probe)
+            .map_err(|_| Error::ParseInvalidInZone)?
+            .ok_or(Error::ParseInvalidInZone)?;
+        Ok(wall - i64::from(period.utoff))
+    }
+
+    fn business_instant(&self, terms: &[(i64, Kind)]) -> Result<i64> {
+        const OPEN: i64 = 8 * 3600;
+        const CLOSE: i64 = 17 * 3600;
+        let too_large = Error::ParseOffsetTooLarge;
+        let next = |date: [i64; 3], step: i64| -> Result<[i64; 3]> {
+            let mut d = self.shift_days(date, step)?;
+            while !is_business(d)? {
+                d = self.shift_days(d, step)?;
+            }
+            Ok(d)
+        };
+        let mut date = self.today();
+        let mut time = self.now_local[3] * 3600 + self.now_local[4] * 60 + self.now_local[5];
+        if !is_business(date)? || time >= CLOSE {
+            date = next(date, 1)?;
+            time = OPEN;
+        } else if time < OPEN {
+            time = OPEN;
+        }
+        let mut forward = true;
+        for (n, kind) in terms {
+            forward = *n >= 0;
+            let step = if forward { 1 } else { -1 };
+            let (count, per) = match kind {
+                Kind::Day => (*n, 0),
+                Kind::Week => (n.checked_mul(5).ok_or(too_large)?, 0),
+                Kind::Month | Kind::Year => {
+                    let months = if *kind == Kind::Year {
+                        n.checked_mul(12).ok_or(too_large)?
+                    } else {
+                        *n
+                    };
+                    date = add_months(date, months)?;
+                    continue;
+                }
+                Kind::Hour => (*n, 3600),
+                Kind::Minute => (*n, 60),
+                Kind::Second => (*n, 1),
+            };
+            if per == 0 {
+                if count.abs() > 100_000 {
+                    return Err(too_large);
+                }
+                for _ in 0..count.abs() {
+                    date = next(date, step)?;
+                }
+                continue;
+            }
+            let mut left = count.checked_mul(per).ok_or(too_large)?.abs();
+            if left > 100_000 * 3600 {
+                return Err(too_large);
+            }
+            while left > 0 {
+                let room = if forward { CLOSE - time } else { time - OPEN };
+                if left <= room {
+                    time += step * left;
+                    left = 0;
+                } else {
+                    left -= room;
+                    date = next(date, step)?;
+                    time = if forward { OPEN } else { CLOSE };
+                }
+            }
+        }
+        let wall =
+            epoch_from_fields(&[date[0], date[1], date[2], 0, 0, 0]).map_err(invalid)? + time;
+        self.wall_near(wall, forward)
+    }
+
     fn wall_to_utc(&self, wall: i64, source: &mut Option<Zone>) -> Result<i64> {
         let owned = source.clone();
         let (name, abbr) = match owned.as_ref() {
-            Some(Zone::Offset(o)) => return Ok(wall - o),
+            Some(Zone::Offset(o)) => {
+                let utc = wall - o;
+                offset_in_use(*o, utc)?;
+                return Ok(utc);
+            }
             Some(Zone::Named { name, abbr }) => (name.as_str(), abbr.as_deref()),
             None => (self.zone.as_str(), None),
         };
@@ -1805,7 +2108,7 @@ impl State<'_> {
             zone: self.zone.clone(),
             source_zone,
             utc,
-            source: source.clone(),
+            source,
             supplied,
         })
     }
@@ -1832,6 +2135,142 @@ pub fn read_time_text(text: &str) -> Result<[i64; 3]> {
     };
     let (h, m, s) = valid_time(t)?;
     Ok([h, m, s])
+}
+
+/// Reads a clock text that is put onto a date. `now` is the clock, which fills the fields that
+/// the text leaves out (`-34` is the minute 34 of the hour of the clock).
+///
+/// The result is `None` when the form is not one of the strict clock forms here, so that the
+/// general reader takes the text. Decisions: a form that is only digits needs two, four or six
+/// digits; with a colon the hour has one or two digits and the other fields two; `24` is
+/// accepted only as `24:00:00` and means `00:00:00`; a fraction after the last field counts
+/// parts of that field and is cut to whole seconds; a mark `a` or `p` alone is accepted only
+/// after minutes and does not change the hour; `now` and `12 noon` are no clock text.
+#[must_use]
+pub(crate) fn read_clock_only(text: &str, now: [i64; 6]) -> Option<Result<(i64, i64, i64)>> {
+    let lower = text.to_lowercase();
+    let bad = || Some(Err(Error::ParseUnrecognized));
+    if lower == "now" {
+        return bad();
+    }
+    let words: Vec<&str> = lower.split_whitespace().collect();
+    if words.len() == 2 && digits(words[0]) && matches!(words[1], "noon" | "midnight") {
+        return bad();
+    }
+    // A morning or afternoon mark after the clock.
+    let compact = lower.trim().replace(['\u{a0}', '\u{202f}', '\t'], " ");
+    let split_at = compact.find(|c: char| c.is_ascii_alphabetic());
+    if let Some(i) = split_at.filter(|i| *i > 0) {
+        let clock = compact[..i].trim();
+        let mark = &compact[i..];
+        let clock_like =
+            !clock.is_empty() && clock.bytes().all(|b| b.is_ascii_digit() || b == b':');
+        if !clock_like || !matches!(mark, "am" | "pm" | "a.m." | "p.m." | "a" | "p") {
+            return None;
+        }
+        let pm = match mark {
+            "am" | "a.m." => Some(false),
+            "pm" | "p.m." => Some(true),
+            _ if clock.contains(':') => None,
+            _ => return bad(),
+        };
+        let parts: Vec<&str> = clock.split(':').collect();
+        let fits = (1..=3).contains(&parts.len())
+            && (1..=2).contains(&parts[0].len())
+            && parts[1..].iter().all(|p| p.len() == 2)
+            && parts.iter().all(|p| digits(p));
+        if !fits {
+            return bad();
+        }
+        let n: Vec<i64> = parts.iter().map(|p| number(p)).collect();
+        let (m, sec) = (
+            n.get(1).copied().unwrap_or(0),
+            n.get(2).copied().unwrap_or(0),
+        );
+        if m > 59 || sec > 59 {
+            return bad();
+        }
+        let h = match pm {
+            Some(pm) => match meridiem(n[0], pm) {
+                Ok(h) => h,
+                Err(e) => return Some(Err(e)),
+            },
+            None if (1..=12).contains(&n[0]) => n[0],
+            None => return bad(),
+        };
+        return Some(Ok((h, m, sec)));
+    }
+    let numeric = !lower.is_empty()
+        && lower
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b':' | b'.' | b',' | b'-' | b'+'));
+    if !numeric {
+        return None;
+    }
+    let (body, fraction) = match lower.split_once(['.', ',']) {
+        Some((b, f)) if digits(f) => (b.to_owned(), Some(f.to_owned())),
+        Some(_) => return bad(),
+        None => (lower.clone(), None),
+    };
+    // Hour, minute and second, with the length of the last field in seconds.
+    let mut fields: [Option<i64>; 3] = [None; 3];
+    let unit: i64;
+    if let Some(rest) = body.strip_prefix("--") {
+        if !(digits(rest) && rest.len() == 2) {
+            return bad();
+        }
+        fields = [Some(now[3]), Some(now[4]), Some(number(rest))];
+        unit = 1;
+    } else if let Some(rest) = body.strip_prefix('-') {
+        let packed = rest.replace(':', "");
+        let colon_ok = !rest.contains(':') || rest.split(':').all(|p| p.len() == 2);
+        if !(colon_ok && digits(&packed) && matches!(packed.len(), 2 | 4)) {
+            return bad();
+        }
+        fields = [
+            Some(now[3]),
+            Some(number(&packed[..2])),
+            packed.get(2..4).map(number),
+        ];
+        unit = if packed.len() == 2 { 60 } else { 1 };
+    } else if body.contains(['+', '-']) {
+        return bad();
+    } else if body.contains(':') {
+        let parts: Vec<&str> = body.split(':').collect();
+        let fits = (2..=3).contains(&parts.len())
+            && (1..=2).contains(&parts[0].len())
+            && parts[1..].iter().all(|p| p.len() == 2)
+            && parts.iter().all(|p| digits(p));
+        if !fits {
+            return bad();
+        }
+        for (slot, p) in fields.iter_mut().zip(&parts) {
+            *slot = Some(number(p));
+        }
+        unit = if parts.len() == 2 { 60 } else { 1 };
+    } else if digits(&body) && matches!(body.len(), 2 | 4 | 6) {
+        for (k, slot) in fields.iter_mut().enumerate().take(body.len() / 2) {
+            *slot = Some(number(&body[k * 2..k * 2 + 2]));
+        }
+        unit = match body.len() {
+            2 => 3600,
+            4 => 60,
+            _ => 1,
+        };
+    } else {
+        return bad();
+    }
+    let [h, m, sec] = fields.map(|f| f.unwrap_or(0));
+    let extra = fraction.map_or(0, |f| {
+        let f = f.get(..f.len().min(6)).unwrap_or("0");
+        let scale = 10_i64.pow(u32::try_from(f.len()).unwrap_or(0));
+        number(f) * unit / scale
+    });
+    if m > 59 || sec > 59 || h > 24 || (h == 24 && (m != 0 || sec != 0 || extra != 0)) {
+        return bad();
+    }
+    let total = (h * 3600 + m * 60 + sec + extra) % 86_400;
+    Some(Ok((total / 3600, total % 3600 / 60, total % 60)))
 }
 
 /// Replaces the time of the date in `date_text`. The result is the compact text
