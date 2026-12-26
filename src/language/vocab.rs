@@ -56,8 +56,9 @@ impl WordTable {
             return Some(phrase.to_owned());
         };
         let english = WordTable::english();
-        let tokens: Vec<String> = phrase.split_whitespace().map(str::to_lowercase).collect();
-        let originals: Vec<&str> = phrase.split_whitespace().collect();
+        let composed = compose(phrase);
+        let tokens: Vec<String> = composed.split_whitespace().map(str::to_lowercase).collect();
+        let originals: Vec<&str> = composed.split_whitespace().collect();
         let mut out: Vec<String> = Vec::with_capacity(tokens.len() + 1);
         let mut ago = false;
         let mut hour_mark = false;
@@ -137,10 +138,59 @@ impl WordTable {
     }
 }
 
+/// The text with each letter and the combining mark after it joined into one letter
+/// (`c` and U+0327 give `ç`), as Unicode canonical equivalence says.
+fn compose(text: &str) -> String {
+    const PAIRS: [(char, char, char); 22] = [
+        ('c', '\u{327}', 'ç'),
+        ('C', '\u{327}', 'Ç'),
+        ('a', '\u{301}', 'á'),
+        ('e', '\u{301}', 'é'),
+        ('i', '\u{301}', 'í'),
+        ('o', '\u{301}', 'ó'),
+        ('u', '\u{301}', 'ú'),
+        ('a', '\u{300}', 'à'),
+        ('a', '\u{302}', 'â'),
+        ('e', '\u{302}', 'ê'),
+        ('o', '\u{302}', 'ô'),
+        ('i', '\u{302}', 'î'),
+        ('a', '\u{303}', 'ã'),
+        ('o', '\u{303}', 'õ'),
+        ('a', '\u{306}', 'ă'),
+        ('s', '\u{326}', 'ș'),
+        ('t', '\u{326}', 'ț'),
+        ('s', '\u{327}', 'ş'),
+        ('t', '\u{327}', 'ţ'),
+        ('n', '\u{303}', 'ñ'),
+        ('u', '\u{308}', 'ü'),
+        ('A', '\u{301}', 'Á'),
+    ];
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        let joined = out
+            .chars()
+            .last()
+            .and_then(|last| PAIRS.iter().find(|(b, m, _)| *b == last && *m == c));
+        if let Some((_, _, letter)) = joined {
+            out.pop();
+            out.push(*letter);
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 /// A token with digits as the English parsers read it: an ordinal mark after the digits is
 /// dropped (`1º`) and a letter `h` between two digit groups is a colon (`17h06`).
 fn digits_of(token: &str) -> String {
     let bare = token.trim_end_matches(['º', 'ª', '°']);
+    // `17h` is `17:00`.
+    if let Some(hours) = bare.strip_suffix('h') {
+        if !hours.is_empty() && hours.bytes().all(|b| b.is_ascii_digit()) {
+            return format!("{hours}:00");
+        }
+    }
     let mut parts = bare.splitn(2, 'h');
     if let (Some(hours), Some(minutes)) = (parts.next(), parts.next()) {
         let digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
