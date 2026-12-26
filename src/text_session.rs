@@ -11,6 +11,9 @@ use crate::interval::{Interval, ParseOptions, Schedule};
 use crate::language::{PhraseKind, WordTable};
 use crate::parse_text::{Options, Parsed, Zone, parse_instant};
 use crate::pattern::{Failure, parse_with_pattern};
+use crate::recurrence::{Env, Recurrence};
+use crate::settings::RepeatRange;
+use crate::week::WeekRules;
 use crate::zone::period::{fields_of, period_at_utc};
 
 /// The result of one read verb.
@@ -338,6 +341,57 @@ impl TextSession {
         Some((value.field_text(), value.mode().name()))
     }
 
+    /// The dates of a repeating event between two days, shown as `YYYY-MM-DD hh:mm:ss`. The
+    /// text is a frequency in the selected language. `None` for a text that is not a frequency
+    /// and for a bad day text.
+    pub fn repeat(&self, text: &str, start: &str, end: &str) -> Option<Vec<String>> {
+        let day = |t: &str, last: bool| -> Option<[i64; 6]> {
+            let mut parts = t.trim().split('-');
+            let year: i64 = parts.next()?.parse().ok()?;
+            let month: i64 = parts.next()?.parse().ok()?;
+            let day: i64 = parts.next()?.get(..2)?.parse().ok()?;
+            if parts.next().is_some() || !(1..=9999).contains(&year) {
+                return None;
+            }
+            Some(if last {
+                [year, month, day, 23, 59, 59]
+            } else {
+                [year, month, day, 0, 0, 0]
+            })
+        };
+        let (low, high) = (day(start, false)?, day(end, true)?);
+        let words = words_of(&self.config);
+        let english = if words.extra.vocab.is_some() {
+            words.translate(text, PhraseKind::Date)?
+        } else if words == WordTable::english()
+            || !words.extra.words.is_empty()
+            || !words.extra.date_words.is_empty()
+        {
+            text.to_owned()
+        } else {
+            words.to_english(text, true).ok()?
+        };
+        let table = if words.extra.vocab.is_some() {
+            WordTable::english()
+        } else {
+            words
+        };
+        let env = Env {
+            rules: WeekRules::default(),
+            now: low,
+            range: RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let mut recurrence = Recurrence::new();
+        recurrence.set_frequency_words(&english, &env, &table).ok()?;
+        let dates = recurrence.dates(Some(low), Some(high), false, &env).ok()?;
+        Some(dates.iter().map(shown_civil).collect())
+    }
+
     /// Write a duration with each pattern; empty texts when the duration is not valid.
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
         let schedule = self.schedule();
@@ -351,4 +405,8 @@ impl TextSession {
             })
             .collect()
     }
+}
+
+fn shown_civil(c: &[i64; 6]) -> String {
+    shown(*c)
 }
