@@ -645,6 +645,23 @@ impl WordTable {
             }
         }
         let mut second = rewrite(&first, e.orders);
+        // `5h06 am`: the hour mark before a day period is the colon of the English reading.
+        if !e.hour_mark.is_empty() {
+            for at in 0..second.len().saturating_sub(1) {
+                if matches!(second[at + 1].as_str(), "am" | "pm") {
+                    if let Some((hours, minutes)) = second[at].split_once(e.hour_mark) {
+                        if !hours.is_empty()
+                            && hours.bytes().all(|b| b.is_ascii_digit())
+                            && minutes.bytes().all(|b| b.is_ascii_digit())
+                            && minutes.len() <= 2
+                        {
+                            let minutes = if minutes.is_empty() { "00" } else { minutes };
+                            second[at] = format!("{hours}:{minutes}");
+                        }
+                    }
+                }
+            }
+        }
         // The linking word of a written date (`31 de gener de 2041`) has no meaning.
         let is_day = |t: &str| !t.is_empty() && t.len() <= 2 && t.bytes().all(|b| b.is_ascii_digit());
         let is_year = |t: &str| t.len() == 4 && t.bytes().all(|b| b.is_ascii_digit());
