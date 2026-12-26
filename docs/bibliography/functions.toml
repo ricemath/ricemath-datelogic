@@ -630,81 +630,6 @@ refs = []
 kind = "algorithm"
 method = "docs/methods/language.md#wordtable-translate"
 
-["text_session::shown"]
-kind = "definition"
-method = "docs/methods/text_session.md#shown"
-refs = []
-
-["text_session::TextSession::new"]
-kind = "definition"
-method = "docs/methods/text_session.md#new"
-refs = []
-
-["text_session::TextSession::set"]
-kind = "definition"
-method = "docs/methods/text_session.md#set"
-refs = []
-
-["text_session::TextSession::load"]
-kind = "definition"
-method = "docs/methods/text_session.md#load"
-refs = []
-
-["text_session::TextSession::get"]
-kind = "definition"
-method = "docs/methods/text_session.md#get"
-refs = []
-
-["text_session::TextSession::read"]
-kind = "definition"
-method = "docs/methods/text_session.md#read"
-refs = []
-
-["text_session::TextSession::read_pattern"]
-kind = "definition"
-method = "docs/methods/text_session.md#read_pattern"
-refs = []
-
-["text_session::TextSession::read_onto"]
-kind = "definition"
-method = "docs/methods/text_session.md#read_onto"
-refs = []
-
-["text_session::TextSession::kept_read"]
-kind = "definition"
-method = "docs/methods/text_session.md#kept_read"
-refs = []
-
-["text_session::TextSession::kept_read_pattern"]
-kind = "definition"
-method = "docs/methods/text_session.md#kept_read_pattern"
-refs = []
-
-["text_session::TextSession::kept_read_onto"]
-kind = "definition"
-method = "docs/methods/text_session.md#kept_read_onto"
-refs = []
-
-["text_session::TextSession::kept_value"]
-kind = "definition"
-method = "docs/methods/text_session.md#kept_value"
-refs = []
-
-["text_session::TextSession::write"]
-kind = "definition"
-method = "docs/methods/text_session.md#write"
-refs = []
-
-["text_session::TextSession::duration"]
-kind = "definition"
-method = "docs/methods/text_session.md#duration"
-refs = []
-
-["text_session::TextSession::duration_write"]
-kind = "definition"
-method = "docs/methods/text_session.md#duration_write"
-refs = []
-
 ["date_set::DateValue::from_utc"]
 kind = "definition"
 method = "docs/methods/date_set.md#from_utc"
@@ -1854,4 +1779,19 @@ refs = []
 ["zone::period::periods_at_wall_in"]
 kind = "algorithm"
 method = "docs/methods/zone_period.md#periods_at_wall_in"
+refs = []
+
+["zone::names::ZoneNames::uses_abbreviation"]
+kind = "algorithm"
+method = "docs/methods/zone_names.md#zonenames-uses_abbreviation"
+refs = []
+
+["zone::names::ZoneNames::abbreviation_fits_offset"]
+kind = "algorithm"
+method = "docs/methods/zone_names.md#zonenames-abbreviation_fits_offset"
+refs = []
+
+["zone::names::ZoneNames::zones_showing"]
+kind = "algorithm"
+method = "docs/methods/zone_names.md#zonenames-zones_showing"
 refs = []

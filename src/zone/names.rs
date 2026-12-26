@@ -588,6 +588,11 @@ impl ZoneNames {
     }
 
     /// Whether a zone other than a link of that name shows `abbr` in some period.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-uses_abbreviation` (algorithm).
+    /// - Sources: none needed; see the method section.
     pub fn uses_abbreviation(&self, abbr: &str) -> bool {
         self.zones
             .iter()
@@ -596,6 +601,11 @@ impl ZoneNames {
 
     /// Whether a zone that shows `abbr` in some period also has a period with the offset
     /// `offset` (in seconds), in standard or daylight time.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-abbreviation_fits_offset` (algorithm).
+    /// - Sources: none needed; see the method section.
     pub fn abbreviation_fits_offset(&self, abbr: &str, offset: i64) -> bool {
         self.zones.iter().any(|z| {
             !z.name.eq_ignore_ascii_case(abbr)
@@ -606,6 +616,11 @@ impl ZoneNames {
 
     /// The zones that show `abbr` at the instant `utc`, in the default order. A zone that is
     /// only a backward link under the name of the abbreviation (`CET`) is not listed.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-zones_showing` (algorithm).
+    /// - Sources: none needed; see the method section.
     pub fn zones_showing(&self, abbr: &str, utc: i64) -> Vec<String> {
         let order = self.ranked(&|_, _, _| true);
         order

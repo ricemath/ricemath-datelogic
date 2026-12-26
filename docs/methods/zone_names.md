@@ -49,3 +49,15 @@ Calculates: the zones that fit a list of arguments. Steps: each argument is clas
 ## ZoneNames resolve_first
 
 Calculates: the first zone of `resolve_all`. Steps: `Zones` gives the first or `None`; `Unrecognized` gives `ParseUnrecognized`. Error: `ParseUnrecognized`.
+
+## ZoneNames uses_abbreviation
+
+Calculates: whether a zone other than a link of that name shows the abbreviation in some period. Steps: scan the zones; skip a zone whose name equals the abbreviation (case blind); test each type of the zone for the abbreviation.
+
+## ZoneNames abbreviation_fits_offset
+
+Calculates: whether a zone that shows the abbreviation also has a period with the given offset in seconds. Steps: scan the zones; skip a zone whose name equals the abbreviation; the zone needs one type with the abbreviation and one type with the offset.
+
+## ZoneNames zones_showing
+
+Calculates: the zones that show the abbreviation at a UTC instant. Steps: take all zones in the default order; drop a name equal to the abbreviation; keep a zone whose period at the instant has the abbreviation.
