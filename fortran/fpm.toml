@@ -1,0 +1,14 @@
+name = "ricemath_datelogic"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+description = "Fortran binding of ricemath-datelogic (date logic over its C library)"
+
+[build]
+auto-executables = false
+auto-tests = true
+auto-examples = true
+
+[[example]]
+name = "example"
+source-dir = "example"
+main = "example.f90"
