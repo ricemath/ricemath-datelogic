@@ -1861,10 +1861,42 @@ impl Recurrence {
             .fold(0_i64, |sum, m| sum.saturating_add(m.reach()))
     }
 
+    /// Whether the modifiers refuse every event: a move to a weekday, and then a test that
+    /// needs another weekday, or that excludes this one.
+    fn modifiers_impossible(&self) -> bool {
+        let mut known: Option<i64> = None;
+        for m in &self.modifiers {
+            match *m {
+                Modifier::Weekday(d) => {
+                    if known.is_some_and(|k| k != d) {
+                        return true;
+                    }
+                    known = Some(d);
+                }
+                Modifier::NotWeekday(d) => {
+                    if known == Some(d) {
+                        return true;
+                    }
+                }
+                Modifier::PreviousDay(d)
+                | Modifier::PreviousOrThis(d)
+                | Modifier::NextDay(d)
+                | Modifier::NextOrThis(d)
+                | Modifier::WeekDay(d) => known = Some(d),
+                Modifier::Business | Modifier::NonBusiness => {}
+                _ => known = None,
+            }
+        }
+        false
+    }
+
     /// The state when a lookup can answer: `Ok(None)` for a recurrence without a frequency.
     fn ready(&self) -> Result<Option<(Frequency, Civil)>> {
         if let Some(error) = self.error {
             return Err(error);
+        }
+        if self.modifiers_impossible() {
+            return Err(Error::DatesSearchLimit);
         }
         if let (Some(low), Some(high)) = (self.lower, self.upper) {
             if low > high {
@@ -2018,6 +2050,9 @@ impl Recurrence {
         let Some(frequency) = self.frequency.clone() else {
             return Ok(Vec::new());
         };
+        if self.modifiers_impossible() {
+            return Err(Error::DatesSearchLimit);
+        }
         if frequency.sel[0]
             .0
             .iter()
