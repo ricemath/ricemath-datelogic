@@ -9,7 +9,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "capi" / "src" / "lib.rs"
+SOURCES = [ROOT / "capi" / "src" / "lib.rs", ROOT / "capi" / "src" / "handles.rs"]
 HEADER = ROOT / "capi" / "include" / "ricemath_datelogic.h"
 SCALARS = {"i32": "int32_t", "i64": "int64_t", "u8": "uint8_t", "usize": "size_t", "u32": "uint32_t"}
 
@@ -42,7 +42,7 @@ def comment(docs, indent=""):
 
 
 def build():
-    text = SOURCE.read_text(encoding="utf-8")
+    text = "\n".join(p.read_text(encoding="utf-8") for p in SOURCES)
     lines = text.splitlines()
     out = [
         "/* ricemath_datelogic.h: C API of ricemath-datelogic. Written by tools/gen_capi.py; do not edit. */",
@@ -51,6 +51,10 @@ def build():
         "",
         "#include <stddef.h>",
         "#include <stdint.h>",
+        "",
+        "/* Threads: _new, _free and every setter need exclusive access to the handle. Every other",
+        "   function only reads its handles, so many threads may call them on the same handles at the",
+        "   same time while no thread calls a setter or _free. */",
         "",
         "#ifdef __cplusplus",
         'extern "C" {',
@@ -64,7 +68,9 @@ def build():
     out.append("")
     for i, line in enumerate(lines):
         m = re.match(r"pub struct (\w+) \{", line)
-        if m:
+        if m and "#[repr(C)]" not in lines[i - 1 - len(doc_before(lines, i))] and "repr(C)" not in "".join(lines[max(0, i - 6):i]):
+            out.append(comment(doc_before(lines, i)) + f"typedef struct {m.group(1)} {m.group(1)};\n")
+        elif m:
             out.append(comment(doc_before(lines, i)) + "typedef struct {")
             j = i + 1
             while lines[j].strip() != "}":

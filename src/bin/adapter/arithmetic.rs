@@ -894,6 +894,13 @@ impl Session {
                 {
                     return Some(Json::Object(vec![member("rejected", Json::Bool(true))]));
                 }
+                // No date can be undone out of the range: the operand cannot be used.
+                let moved = match moved {
+                    Err(Error::DatesOutOfRange) if direction == 2 => {
+                        Err(Error::CalculateUnusableOperand)
+                    }
+                    other => other,
+                };
                 self.store_date(name, moved, zone)
             }
             _ => none_record(),
