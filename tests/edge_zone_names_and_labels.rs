@@ -21,7 +21,7 @@ fn an_offset_label_that_contradicts_the_offset_is_refused() {
         &context,
         &words,
     );
-    assert_eq!(bad, Err(Error::ParseUnrecognized));
+    assert_eq!(bad, Err(Error::ParseInvalidInZone));
     let good = compare_texts(
         "2040-01-01 12:00:00 -0500 EST",
         "2040-01-01 17:00:00 Z",
