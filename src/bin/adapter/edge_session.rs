@@ -476,7 +476,8 @@ impl State {
                     let unbounded = from.is_none()
                         && to.is_none()
                         && recurrence.field(Field::Lower).is_none()
-                        && recurrence.field(Field::Upper).is_none();
+                        && recurrence.field(Field::Upper).is_none()
+                        && !recurrence.frequency_text().starts_with('*');
                     if unbounded && env.range == RepeatRange::None {
                         return Ok(value(Json::List(Vec::new())));
                     }
