@@ -244,7 +244,7 @@ impl TextSession {
                 let zone = ctx.zone().unwrap_or("Etc/UTC");
                 match period_at_utc(zone, value.utc) {
                     Ok(Some(p)) => Read::Accepted {
-                        value: shown(fields_of(value.utc + i64::from(p.utoff))),
+                        value: shown(fields_of(value.utc.saturating_add(value.offset))),
                         universal: shown(fields_of(value.utc)),
                         zone: p.abbreviation,
                     },
