@@ -397,6 +397,9 @@ int32_t rm_datelogic_business_calendar_labels_on(const rm_datelogic_business_cal
 /* `Calendar::is_working_day`: writes 1 or 0 for the date part of `value`. */
 int32_t rm_datelogic_business_calendar_is_working_day(const rm_datelogic_business_calendar *handle, const rm_datelogic_datetime *value, int32_t *out, rm_datelogic_detail *detail);
 
+/* `Calendar::is_standard_week`: writes 1 or 0. */
+int32_t rm_datelogic_business_calendar_is_standard_week(const rm_datelogic_business_calendar *handle, int32_t *out, rm_datelogic_detail *detail);
+
 /* `Calendar::is_working_moment`: writes 1 or 0. `check_time` not 0 also checks the hours. */
 int32_t rm_datelogic_business_calendar_is_working_moment(const rm_datelogic_business_calendar *handle, const rm_datelogic_datetime *value, int32_t check_time, int32_t *out, rm_datelogic_detail *detail);
 

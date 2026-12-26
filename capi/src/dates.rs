@@ -396,6 +396,20 @@ pub unsafe extern "C" fn rm_datelogic_business_calendar_is_working_day(
     })
 }
 
+/// `Calendar::is_standard_week`: writes 1 or 0.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_datelogic_business_calendar_is_standard_week(
+    handle: *const rm_datelogic_business_calendar,
+    out: *mut i32,
+    detail: *mut rm_datelogic_detail,
+) -> i32 {
+    run(detail, || {
+        let c = calendar_of(handle)?;
+        *output(out, 1)? = i32::from(c.is_standard_week());
+        Ok(())
+    })
+}
+
 /// `Calendar::is_working_moment`: writes 1 or 0. `check_time` not 0 also checks the hours.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_datelogic_business_calendar_is_working_moment(
