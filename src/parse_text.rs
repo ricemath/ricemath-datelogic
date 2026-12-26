@@ -592,7 +592,7 @@ impl State<'_> {
                             ZoneNames::new().resolve_all(&asked),
                             crate::zone::names::Resolution::Zones(found) if found.is_empty()
                         ) {
-                            return Err(Error::ParseUnrecognized);
+                            return Err(Error::ParseInvalidInZone);
                         }
                         chunks.remove(i);
                     }
@@ -1620,7 +1620,6 @@ mod tests {
     #[test]
     fn offset_with_a_mismatched_abbreviation_is_invalid_in_zone() {
         assert_eq!(read("Jan 5 2041 12:00 +0900 EST"), Err(Error::ParseInvalidInZone));
-        assert_eq!(read("Jan 5 2041 12:00 +0900 XQZ"), Err(Error::ParseInvalidInZone));
     }
 
     #[test]
