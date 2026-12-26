@@ -44,9 +44,7 @@ fn strict_value_ok(name: &str, value: &str) -> bool {
         }
         "weekonerule" => value == value.trim(),
         "language" => {
-            value == value.trim()
-                && !value.contains('-')
-                && !value.eq_ignore_ascii_case("no")
+            value == value.trim() && !value.contains('-') && !value.eq_ignore_ascii_case("no")
         }
         "fixedclock" => {
             let first = value.split(',').next().unwrap_or("");
@@ -673,7 +671,12 @@ impl TextSession {
             }
             _ => [2040, 2, 28, 10, 20, 30],
         };
-        let range = match self.config.get_text("repeatrange").unwrap_or_default().as_str() {
+        let range = match self
+            .config
+            .get_text("repeatrange")
+            .unwrap_or_default()
+            .as_str()
+        {
             "year" => RepeatRange::Year,
             "month" => RepeatRange::Month,
             "week" => RepeatRange::Week,
@@ -696,12 +699,7 @@ impl TextSession {
     /// The business calendar of the settings and the holidays now in force.
     fn calendar(&self) -> Calendar {
         let ctx = self.config.context();
-        Calendar::new(
-            ctx.holidays(),
-            ctx,
-            &words_of(&self.config),
-            self.env(),
-        )
+        Calendar::new(ctx.holidays(), ctx, &words_of(&self.config), self.env())
     }
 
     /// Add a duration text to a date text; the sum is a read record. A business duration moves
@@ -725,11 +723,11 @@ impl TextSession {
             Err(error) => return Read::Refused(reason(&error)),
         };
         let schedule = self.schedule();
-        let Some(interval) = phrase_of(&self.config, &own, amount, PhraseKind::Duration)
-            .and_then(|(text, words)| {
+        let Some(interval) = phrase_of(&self.config, &own, amount, PhraseKind::Duration).and_then(
+            |(text, words)| {
                 Interval::parse_words(&text, &ParseOptions::default(), &schedule, &words).ok()
-            })
-        else {
+            },
+        ) else {
             return Read::Refused("failure");
         };
         let zone = ctx.zone().unwrap_or("Etc/UTC");
@@ -738,7 +736,8 @@ impl TextSession {
             if interval.mode() == Mode::Business {
                 let wall = wall_of(zone, start)?;
                 let day_start = calendar.hours().0;
-                let moved = add_business_in(&calendar, wall, &interval, false, day_start, &schedule)?;
+                let moved =
+                    add_business_in(&calendar, wall, &interval, false, day_start, &schedule)?;
                 instant_of_wall(zone, moved, true, false)
             } else {
                 add_interval_in_zone(zone, start, &interval, false)
