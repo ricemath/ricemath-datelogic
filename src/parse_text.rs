@@ -237,13 +237,32 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
     }
     if period && s.contains('.') {
         let parts: Vec<&str> = s.split('.').collect();
-        if (2..=3).contains(&parts.len())
+        if !((2..=4).contains(&parts.len())
             && digits(parts[0])
             && parts[0].len() <= 2
-            && parts[1..].iter().all(|p| digits(p) && p.len() == 2)
+            && digits(parts[1])
+            && parts[1].len() == 2)
         {
-            let p: Vec<i64> = parts.iter().map(|p| number(p)).collect();
-            return Some((p[0], p[1], p.get(2).copied().unwrap_or(0)));
+            return None;
+        }
+        let (h, m) = (number(parts[0]), number(parts[1]));
+        let Some(third) = parts.get(2).copied() else {
+            return Some((h, m, 0));
+        };
+        if !digits(third) {
+            return None;
+        }
+        // Two digits up to 59 are seconds; a fraction of the seconds (a fourth field) is cut.
+        if third.len() == 2 && number(third) <= 59 {
+            return match parts.get(3) {
+                None => Some((h, m, number(third))),
+                Some(f) if digits(f) && h < 24 => Some((h, m, number(third))),
+                Some(_) => None,
+            };
+        }
+        // Any other third field is the fraction of the minutes, as after a colon.
+        if parts.len() == 3 && (third.len() > 2 || number(third) > 59) {
+            return with_fraction((h, m, 0), third, 60);
         }
         return None;
     }
