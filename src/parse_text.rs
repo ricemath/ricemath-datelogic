@@ -567,7 +567,8 @@ impl State<'_> {
             return Err(Error::ParseUnrecognized);
         }
         // A weekday word in parentheses, as in `(среда)`, is the weekday word.
-        for chunk in &mut chunks {
+        let english_table = self.words == &WordTable::english();
+        for chunk in chunks.iter_mut().filter(|_| !english_table) {
             let inner = chunk.strip_prefix('(').and_then(|c| c.strip_suffix(')'));
             if let Some(word) = inner {
                 if self.weekday_word(word).is_some() {
@@ -628,6 +629,17 @@ impl State<'_> {
         let mut chunks = chunks;
         let zone = self.extract_zone(&mut chunks)?;
         let before_time = chunks.join(" ");
+        // A weekday word beside an ISO date with a clock (`...T13:14:15 Monday`) is refused.
+        if chunks.len() > 1
+            && chunks.iter().any(|c| {
+                let b = c.as_bytes();
+                b.windows(3)
+                    .any(|w| w[0].is_ascii_digit() && w[1] == b'T' && w[2].is_ascii_digit())
+            })
+            && chunks.iter().any(|c| self.weekday_word(c).is_some())
+        {
+            return Err(Error::ParseWeekdayNotAllowed);
+        }
         let (rest, time) = self.extract_time(chunks)?;
         let part = self.date_part(&rest)?;
         let iso = matches!(part, Part::Iso(_));
@@ -677,9 +689,9 @@ impl State<'_> {
                 continue;
             }
             let dash_clock = chunk.len() > 11
-                && is_iso_calendar_date(&chunk[..10])
+                && chunk.get(..10).is_some_and(is_iso_calendar_date)
                 && chunk.as_bytes()[10] == b'-'
-                && chunk[11..].matches(':').count() == 2;
+                && chunk.get(11..).is_some_and(|t| t.matches(':').count() == 2);
             if (chunk.contains(':') || chunk.contains('T')) && !dash_clock {
                 if let Some(at) = chunk.rfind(['+', '-']) {
                     let (head, tail) = chunk.split_at(at);
@@ -867,7 +879,10 @@ impl State<'_> {
                 }
             }
         }
-        if chunk.len() > 11 && is_iso_calendar_date(&chunk[..10]) && chunk.as_bytes()[10] == b'-' {
+        if chunk.len() > 11
+            && chunk.get(..10).is_some_and(is_iso_calendar_date)
+            && chunk.as_bytes()[10] == b'-'
+        {
             let tail = &chunk[11..];
             if tail.matches(':').count() == 2 {
                 if let Some(t) = clock_of(tail, false) {
@@ -875,10 +890,10 @@ impl State<'_> {
                 }
             }
         }
-        if digits(chunk) && matches!(chunk.len(), 10 | 12 | 14) {
+        if chunk.is_ascii() && digits(chunk) && matches!(chunk.len(), 10 | 12 | 14) {
             return (chunk[..8].to_owned(), clock_of(&chunk[8..], false));
         }
-        if chunk.len() == 16 && digits(&chunk[..10]) && chunk[10..].starts_with(':') {
+        if chunk.len() == 16 && chunk.is_ascii() && digits(&chunk[..10]) && chunk[10..].starts_with(':') {
             if let Some(t) = clock_of(&chunk[8..], false) {
                 return (chunk[..8].to_owned(), Some(t));
             }
