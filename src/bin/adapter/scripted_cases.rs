@@ -698,6 +698,14 @@ fn duration_action(
     if value.kind() != Kind::Duration {
         return None;
     }
+    // A duration that failed to read has no fields to set: its reading error stays.
+    if what == "assign"
+        && value
+            .take_error(false)
+            .is_some_and(|e| e.code() == "parse/invalid-duration")
+    {
+        return Some(reply(Json::Int(1)));
+    }
     let text = calc_text(value);
     let mut actions = vec![Json::Object(vec![
         member("do", Json::Text("interval".to_owned())),
