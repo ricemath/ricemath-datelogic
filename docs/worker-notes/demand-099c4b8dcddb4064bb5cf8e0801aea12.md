@@ -14,3 +14,4 @@ All 25 fixed: DL-48 722/722. Added spec-enabled/DL-48.txt, tests in tests/iso_da
 Fixed regressions (bare weekday forward, 'on X' current week, epoch N). Running full gate.
 - 2026-12-26T00:31:17Z launcher: no commit for 60 s; 1061 s elapsed. Files changed so far: CHANGELOG.md, docs/worker-notes/demand-099c4b8dcddb4064bb5cf8e0801aea12.md, src/parse.rs, src/parse_text.rs, tests/iso_dates.rs, tools/spec-enabled/DL-48.txt.
 - 2026-12-26T00:32:17Z launcher: no commit for 60 s; 1121 s elapsed. Files changed so far: CHANGELOG.md, docs/worker-notes/demand-099c4b8dcddb4064bb5cf8e0801aea12.md, src/parse.rs, src/parse_text.rs, tests/iso_dates.rs, tools/spec-enabled/DL-48.txt.
+- 2026-12-26T00:33:18Z launcher: no commit for 60 s; 1181 s elapsed. Files changed so far: CHANGELOG.md, docs/worker-notes/demand-099c4b8dcddb4064bb5cf8e0801aea12.md, src/parse.rs, src/parse_text.rs, tests/iso_dates.rs, tools/spec-enabled/DL-48.txt.
