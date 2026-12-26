@@ -35,11 +35,21 @@ pub struct ZoneData {
 }
 
 /// The IANA release of the data, for example `2026c`.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_data.md#release` (definition).
+/// - Sources: none needed; see the method section.
 pub fn release() -> &'static str {
     field_of("V\t").unwrap_or("")
 }
 
 /// The SHA-256 of the source files of the release, as the generator recorded it.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_data.md#source_checksum` (definition).
+/// - Sources: none needed; see the method section.
 pub fn source_checksum() -> &'static str {
     field_of("S\t").unwrap_or("")
 }
@@ -49,6 +59,11 @@ fn field_of(prefix: &str) -> Option<&'static str> {
 }
 
 /// The target of a link name, or `None` when the name is not a link.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_data.md#link_target` (definition).
+/// - Sources: none needed; see the method section.
 pub fn link_target(name: &str) -> Option<&'static str> {
     if !plain_name(name) {
         return None;
@@ -61,6 +76,11 @@ pub fn link_target(name: &str) -> Option<&'static str> {
 }
 
 /// All zone names and link names in the data, in order of the file.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_data.md#names` (definition).
+/// - Sources: none needed; see the method section.
 pub fn names() -> impl Iterator<Item = &'static str> {
     DATA.lines().filter_map(|l| {
         let rest = l.strip_prefix("Z\t").or_else(|| l.strip_prefix("L\t"))?;
@@ -80,6 +100,12 @@ fn plain_name(name: &str) -> bool {
 ///
 /// A name that is not in the data, empty, too long or with other characters than letters, digits
 /// and `/ _ + -` gives `Error::ParseUnknownZone`. Damaged data gives the same error.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_data.md#load_zone` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: data comes from the IANA tz database through the generator; the database documentation was not read for this entry
 pub fn load_zone(name: &str) -> Result<ZoneData> {
     if !plain_name(name) {
         return Err(Error::ParseUnknownZone);
@@ -146,6 +172,11 @@ fn decode(record: &str) -> Option<ZoneData> {
 impl ZoneData {
     /// The local time type in force at a UTC second. For a time after the last explicit change
     /// the last type is returned; the footer rule is for a later task.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_data.md#zonedata-type_at` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn type_at(&self, utc: i64) -> &ZoneType {
         let n = self.changes.partition_point(|&(t, _)| t <= utc);
         let idx = if n == 0 { 0 } else { self.changes[n - 1].1 };
@@ -155,6 +186,11 @@ impl ZoneData {
 
 /// All canonical zones of the data (not the links), in order of the file. A damaged record is
 /// left out.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_data.md#all_zones` (definition).
+/// - Sources: none needed; see the method section.
 pub fn all_zones() -> Vec<ZoneData> {
     DATA.lines()
         .filter(|l| l.starts_with("Z\t"))

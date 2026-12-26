@@ -1,0 +1,12 @@
+{
+  "name": "@ricemath/datelogic-excel",
+  "version": "0.1.0",
+  "description": "Excel (Office.js) custom functions RICEMATH.DATELOGIC over the WebAssembly package of the datelogic library.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "dist/functions.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "private": true
+}

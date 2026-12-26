@@ -65,6 +65,12 @@ The workspace crate `ricemath-datelogic-wasm` in `wasm/` compiles the C library 
 package `@ricemath/datelogic` in `wasm/js/` carries all its functions to JavaScript and TypeScript
 (Node 22). The user page is [wasm/js/README.md](wasm/js/README.md).
 
+## Excel (Office.js)
+
+The package in `excel/` gives custom functions in the namespace `RICEMATH.DATELOGIC` for Excel, over
+the JavaScript package. A date is an Excel date number. The user page is
+[excel/README.md](excel/README.md).
+
 ## C library
 
 The workspace crate `ricemath-datelogic-capi` in `capi/` is a C library. Its header is
@@ -77,5 +83,5 @@ You can use this library under the MIT licence ([LICENSE-MIT](LICENSE-MIT)) or t
 ([LICENSE-APACHE](LICENSE-APACHE)). You choose.
 
 <!-- bibliography:start -->
-Sources and methods: 215 of 310 public functions are complete in the register; 95 are in the gap list. See [docs/pages/bibliography.md](docs/pages/bibliography.md).
+Sources and methods: 275 of 359 public functions are complete in the register; 84 are in the gap list. See [docs/pages/bibliography.md](docs/pages/bibliography.md).
 <!-- bibliography:end -->

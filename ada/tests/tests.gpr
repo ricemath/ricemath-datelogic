@@ -1,0 +1,11 @@
+with "aunit";
+with "../ricemath_datelogic.gpr";
+project Tests is
+   for Source_Dirs use (".");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Main use ("test_runner.adb");
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwae", "-gnatVa", "-gnato");
+   end Compiler;
+end Tests;
