@@ -662,6 +662,31 @@ impl WordTable {
             out.push(bare.unwrap_or(token).to_owned());
             i += 1;
         }
+        // A unit with no number before `ago` counts one (`год назад`).
+        if out.len() == 2
+            && out[1] == "ago"
+            && matches!(
+                out[0].as_str(),
+                "year" | "month" | "week" | "day" | "hour" | "minute" | "second"
+            )
+        {
+            out.insert(0, "1".to_owned());
+        }
+        // After `at`, a period between two numbers separates hours and minutes.
+        if phrase == Phrase::Date {
+            for i in 1..out.len() {
+                let parts: Vec<&str> = out[i].split('.').collect();
+                if out[i - 1] == "at"
+                    && parts.len() >= 2
+                    && parts.len() <= 3
+                    && parts
+                        .iter()
+                        .all(|p| (1..=2).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit()))
+                {
+                    out[i] = parts.join(":");
+                }
+            }
+        }
         if out.len() > 1 && out[0] == "ago" {
             out.remove(0);
             out.push("ago".to_owned());
@@ -670,7 +695,10 @@ impl WordTable {
             out[0] = "in".to_owned();
         }
         if out.len() > 2
-            && out[0] == "last"
+            && matches!(
+                out[0].as_str(),
+                "last" | "first" | "second" | "third" | "fourth" | "fifth"
+            )
             && self.weekday_of(&out[1]).is_some()
             && (self.month_of(&out[2]).is_some() || matches!(out[2].as_str(), "every" | "each"))
         {
@@ -942,6 +970,8 @@ const FOREIGN: &[&str] = &[
 pub(crate) fn fold(word: &str) -> String {
     word.chars()
         .flat_map(char::to_lowercase)
+        // A separate combining mark reads like the composed letter (canonical equivalence).
+        .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
         .map(|c| match c {
             'à' | 'á' | 'â' | 'ä' | 'ą' => 'a',
             'è' | 'é' | 'ê' | 'ë' | 'ę' => 'e',
@@ -952,6 +982,8 @@ pub(crate) fn fold(word: &str) -> String {
             'ś' | 'ş' => 's',
             'ğ' => 'g',
             'ł' => 'l',
+            'й' => 'и',
+            'ё' => 'е',
             'ż' | 'ź' | 'ž' => 'z',
             'ń' | 'ñ' => 'n',
             '’' => '\'',
