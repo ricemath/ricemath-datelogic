@@ -629,6 +629,14 @@ impl WordTable {
                 // `1:a`, `2:a`, `3:e`: the day number with the Swedish ordinal mark.
                 out.push(n.to_owned());
             } else if after_clock
+                && word.len() <= 2
+                && !word.is_empty()
+                && word.chars().all(|c| c.is_ascii_digit())
+            {
+                // `klokken 12`: an hour with no minutes is the full hour.
+                out.push(format!("{word}:00"));
+            } else if after_clock
+                && self.extra.ordinal != OrdinalStyle::NorwegianWords
                 && word.len() == 5
                 && word.as_bytes().get(2) == Some(&b'.')
                 && word
