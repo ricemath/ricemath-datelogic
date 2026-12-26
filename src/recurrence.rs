@@ -574,7 +574,6 @@ impl Sel {
             }
         }
         items.sort_by_key(order_key);
-        items.dedup();
         Ok(Sel(items))
     }
 
@@ -702,7 +701,7 @@ impl Frequency {
         let in_month = f == 2 || (f <= 1 && !sel[1].is_zero());
         if f <= 2 {
             let max_week = if in_month { 5 } else { 53 };
-            if sel[2].has_span() || !sel[2].within(-max_week, max_week) {
+            if (sel[2].has_span() && !in_month) || !sel[2].within(-max_week, max_week) {
                 return Err(bad);
             }
             if sel[2].is_zero() {
@@ -913,10 +912,25 @@ impl Frequency {
                 .collect();
         }
         let first_weekday = i64::from(env.rules.first_weekday());
-        for w in week.values() {
+        for item in &week.0 {
             for d in day.values() {
                 let wd = if d == 0 { first_weekday } else { d };
-                out.push(nth_in_range(first, first + length - 1, wd, w));
+                match *item {
+                    Item::Value(w) => out.push(nth_in_range(first, first + length - 1, wd, w)),
+                    Item::Span(a, b) if d != 0 => {
+                        // A span of positions counts from the start or the end of the month.
+                        let count = (first + length
+                            - 1
+                            - (first + (wd - weekday_of_day(first)).rem_euclid(7)))
+                        .div_euclid(7)
+                            + 1;
+                        let at = |v: i64| if v > 0 { v } else { count + v + 1 };
+                        for n in at(a).max(1)..=at(b).min(count) {
+                            out.push(nth_in_range(first, first + length - 1, wd, n));
+                        }
+                    }
+                    Item::Span(..) => {}
+                }
             }
         }
         out
@@ -1182,6 +1196,10 @@ impl Frequency {
             if hit.is_some() {
                 return Ok(hit);
             }
+            // Each unit without an answer is one failed attempt.
+            if k + 1 > env.search_limit {
+                return Err(Error::DatesSearchLimit);
+            }
         }
         Ok(None)
     }
@@ -1229,6 +1247,19 @@ impl Frequency {
         if last - first > ENUMERATE_LIMIT {
             return Err(Error::DatesOutOfRange);
         }
+        // A span of days that counts from both ends of the month has no answer when the
+        // period of the anchor has a day on a local time that the zone skips and the listing
+        // has an event.
+        let mixed_span = level == 1
+            && self.sel[3]
+                .0
+                .iter()
+                .any(|i| matches!(*i, Item::Span(a, b) if (a > 0) != (b > 0)))
+            && self
+                .events_of_unit_raw(level, base, env)
+                .iter()
+                .flatten()
+                .any(|c| env.gap_shift(c).is_some());
         let mut out = Vec::new();
         let mut empty_run = 0_i64;
         if env.search_limit < 0 {
@@ -1268,6 +1299,9 @@ impl Frequency {
                         .filter_map(|e| pass(&e)),
                 );
             }
+        }
+        if mixed_span && !out.is_empty() {
+            return Err(Error::DatesSearchLimit);
         }
         Ok(out)
     }

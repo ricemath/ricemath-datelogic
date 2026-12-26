@@ -1121,3 +1121,10 @@ gives `2040-04-28 10:20:30`, the same as `d'aquí a 2 mesos`. By rule 8 (listed 
 
 - The scenario DG2-PAR-004 (`spec/features/reading-more/parsing.feature`) is @undecided by the owner (section 3). `tools/spec_enabled.sh` deselects it for DL-63 and expects 59 scenarios. Input: parse `2041-01-01 -0400 EST`. Answer of the scenario: `2041-01-01 10:04:00`. Answer of the library: `2041-01-01 04:00:00` (the offset alone decides the instant). No rule gives 10:04:00, so the library has no code for it.
 - A label after an offset that a zone shows as an abbreviation, but with a different offset (`+0900 EST`), is `parse/invalid-in-zone`. A bare zone name there (`+0900 MET`) is not recognized (`value/no-value`).
+
+## DL-62 part 3: decisions of the recurrence session
+
+- A rule of an `edge.session` recurrence is in the numeric form; a phrase is refused there (REC-LIM-027, -030, -031).
+- With the range setting `none`, no stored limit and no temporary limit, a rule that is not a fixed date lists nothing (REC-LIM-065).
+- The attempts limit counts each period without an answer in a search for the next event (REC-LIM-049 to -053).
+- A day range that counts from both ends of the month is refused when the period of the anchor has a day on a skipped local time and the list has an event; a list with no event stays empty (REC-LIM-074, -075, SCR-RFL-008).
