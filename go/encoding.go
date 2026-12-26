@@ -101,7 +101,7 @@ func EncodingDecode(name string, data []byte) (string, bool) {
 	n := canonicalEncoding(name)
 	switch n {
 	case "utf-8":
-		if !utf8.Valid(data) || strings.HasPrefix(string(data), "﻿") {
+		if !utf8.Valid(data) || bytes.HasPrefix(data, []byte{0xEF, 0xBB, 0xBF}) {
 			return "", false
 		}
 		return string(data), true
