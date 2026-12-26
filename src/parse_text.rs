@@ -1797,6 +1797,15 @@ impl State<'_> {
         self.wall_near(wall, forward)
     }
 
+    /// The zones that show the abbreviation near the instant (or wall time) `at`.
+    fn zones_with(&self, abbr: &str, at: i64) -> Vec<String> {
+        let args = [Arg::Text(abbr.to_owned()), Arg::Numbers(fields_of(at).to_vec())];
+        match ZoneNames::new().resolve_all(&args) {
+            crate::zone::names::Resolution::Zones(z) => z,
+            crate::zone::names::Resolution::Unrecognized => Vec::new(),
+        }
+    }
+
     fn wall_to_utc(&self, wall: i64, source: &Option<Zone>) -> Result<i64> {
         let (name, abbr) = match source {
             Some(Zone::Offset(o)) => return Ok(wall - o),
@@ -1804,7 +1813,21 @@ impl State<'_> {
             None => (self.zone.as_str(), None),
         };
         let data = load_zone(name).map_err(|_| Error::ParseUnknownZone)?;
-        let found = periods_at_wall_in(&data, wall);
+        let mut found = periods_at_wall_in(&data, wall);
+        if let Some(a) = abbr {
+            // The abbreviation can belong to another zone than the first one of the list.
+            if !found.iter().any(|p| p.abbreviation.eq_ignore_ascii_case(a)) {
+                for z in self.zones_with(a, wall) {
+                    if let Ok(d) = load_zone(&z) {
+                        let other = periods_at_wall_in(&d, wall);
+                        if other.iter().any(|p| p.abbreviation.eq_ignore_ascii_case(a)) {
+                            found = other;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
         let chosen = match abbr {
             Some(a) => found
                 .iter()
@@ -1838,6 +1861,7 @@ impl State<'_> {
             }
             Ok(wall)
         };
+        let part_is_abs = matches!(part, Part::Abs(_));
         let utc = match part {
             Part::Abs(utc) => {
                 if time.is_some() {
@@ -1877,7 +1901,50 @@ impl State<'_> {
             }
             Part::Keep(date) => self.wall_to_utc(at(date, time.unwrap_or(now_time))?, source)?,
         };
-        let source_zone = match source {
+        let mut source = source.clone();
+        // An offset must be one that some zone has at that instant, with the abbreviation that
+        // the text gave after it.
+        if let (Some(Zone::Offset(o)), false) = (&source, matches!(part_is_abs, true)) {
+            let abbr = self.offset_abbr.borrow().clone();
+            if *o != 0 || abbr.is_some() {
+                let offset = i32::try_from(*o).map_err(|_| Error::ParseUnknownZone)?;
+                let wall_fields = fields_of(utc + o);
+                let mut args = vec![
+                    Arg::Text(offset_text_of(offset)),
+                    Arg::Numbers(wall_fields.to_vec()),
+                ];
+                args.extend(abbr.map(Arg::Text));
+                let found = match ZoneNames::new().resolve_all(&args) {
+                    crate::zone::names::Resolution::Zones(z) => !z.is_empty(),
+                    crate::zone::names::Resolution::Unrecognized => false,
+                };
+                if !found {
+                    return Err(Error::ParseUnknownZone);
+                }
+            }
+        }
+        // The zone of an abbreviation is the zone that shows it at that instant.
+        if let Some(Zone::Named {
+            name,
+            abbr: Some(a),
+        }) = &source
+        {
+            let shows = |z: &str| {
+                period_at_utc(z, utc)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|p| p.abbreviation.eq_ignore_ascii_case(a))
+            };
+            if !shows(name) {
+                if let Some(z) = self.zones_with(a, utc).into_iter().find(|z| shows(z)) {
+                    source = Some(Zone::Named {
+                        name: z,
+                        abbr: Some(a.clone()),
+                    });
+                }
+            }
+        }
+        let source_zone = match &source {
             Some(Zone::Named { name, .. }) => Some(name.clone()),
             _ => None,
         };
@@ -1886,7 +1953,7 @@ impl State<'_> {
             zone: self.zone.clone(),
             source_zone,
             utc,
-            source: source.clone(),
+            source,
             supplied,
         })
     }
