@@ -1,11 +1,9 @@
-#!/usr/bin/env python3
 """Generate src/encoding_tables.rs: the upper half (0x80..0xFF) of single-byte code pages.
 
 The tables come from the character set standards (ISO 8859 parts, the Windows and DOS code
 pages, KOI8-R) as published in the mapping tables of the Python standard codec library.
 0xFFFF marks a byte with no character. Run: python3 -I tools/gen_encodings.py > src/encoding_tables.rs
 """
-import codecs
 
 NAMES = [("iso-8859-1", "latin-1"), ("iso-8859-2", "iso8859-2"), ("iso-8859-5", "iso8859-5"),
          ("iso-8859-9", "iso8859-9"), ("iso-8859-15", "iso8859-15"), ("iso-8859-16", "iso8859-16"),
