@@ -2049,7 +2049,7 @@ pub fn read_time_text(text: &str) -> Result<[i64; 3]> {
 /// parts of that field and is cut to whole seconds; a mark `a` or `p` alone is accepted only
 /// after minutes and does not change the hour; `now` and `12 noon` are no clock text.
 #[must_use]
-pub fn read_clock_only(text: &str, now: [i64; 6]) -> Option<Result<(i64, i64, i64)>> {
+pub(crate) fn read_clock_only(text: &str, now: [i64; 6]) -> Option<Result<(i64, i64, i64)>> {
     let lower = text.to_lowercase();
     let bad = || Some(Err(Error::ParseUnrecognized));
     if lower == "now" {
