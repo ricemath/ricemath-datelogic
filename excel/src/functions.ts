@@ -58,7 +58,10 @@ function dateTimeToSerial(value: dl.DateTime, argument: string): number {
 function parseSettings(text: string, argument: string): dl.SettingsOptions {
   const options: dl.SettingsOptions = {};
   const holidays: { date: string; name: string }[] = [];
-  for (const part of text.split(';').map((p) => p.trim()).filter((p) => p !== '')) {
+  for (const part of text
+    .split(';')
+    .map((p) => p.trim())
+    .filter((p) => p !== '')) {
     const at = part.indexOf('=');
     const key = at < 0 ? part : part.slice(0, at).trim();
     const value = at < 0 ? '' : part.slice(at + 1).trim();

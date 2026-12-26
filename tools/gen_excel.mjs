@@ -143,7 +143,24 @@ ${specs.map((s) => `  ${JSON.stringify(s)},`).join('\n')}
 ];
 `;
 
+const WORDS = { number: 'a number', text: 'text', datetime: 'an Excel date number', numbers: 'a range of numbers', settings: 'settings text', dates: 'a column of date numbers' };
+const inputText = (p) => `\`${p.name}\` (${WORDS[p.kind]}${p.optional ? ', can be left out' : ''})`;
+const resultText = (outs) =>
+  outs.length > 1
+    ? `a row: ${outs.map((o) => `\`${o.name}\``).join(', ')}`
+    : { numbers: 'a row of numbers', dates: 'a column of date numbers' }[outs[0].kind] ?? WORDS[outs[0].kind];
+const table = [
+  '| Function | Inputs | Result |',
+  '| --- | --- | --- |',
+  ...specs.map((s) => `| \`${NAMESPACE}.${s.id}\` | ${s.params.map(inputText).join(', ') || 'none'} | ${resultText(s.outs)} |`),
+].join('\n');
+const readmePath = join(ROOT, 'excel', 'README.md');
+const readme = existsSync(readmePath)
+  ? readFileSync(readmePath, 'utf8').replace(/(<!-- functions:start -->\n)[\s\S]*?(<!-- functions:end -->)/, `$1${table}\n$2`)
+  : null;
+
 const files = [
+  ...(readme === null ? [] : [['excel/README.md', readme]]),
   ['excel/src/spec.generated.ts', generatedTs],
   ['excel/functions.json', `${JSON.stringify(functionsJson, null, 2)}\n`],
   ['excel/manifest.xml', manifest],

@@ -5,6 +5,8 @@
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "main": "dist/functions.js",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "private": true
 }
