@@ -514,7 +514,12 @@ impl Interval {
             }
             Self::read_colons(tokens[0], &mut whole, &mut frac)?;
         } else if tokens.len() == 1 && read_number(tokens[0]).is_some_and(|n| n.frac == 0.0) {
-            Self::read_colons(tokens[0], &mut whole, &mut frac)?;
+            if tokens[0].chars().any(|c| c.is_ascii_digit()) {
+                Self::read_colons(tokens[0], &mut whole, &mut frac)?;
+            } else if let Some(n) = read_number(tokens[0]) {
+                // A lone number word counts seconds.
+                whole[6] = if n.sign == Some(true) { -n.whole } else { n.whole };
+            }
         } else {
             Self::read_words(&tokens, &mut whole, &mut frac)?;
         }
@@ -554,7 +559,8 @@ impl Interval {
 
     fn read_colons(token: &str, whole: &mut [i64; 7], frac: &mut [f64; 7]) -> Result<()> {
         let parts: Vec<&str> = token.split(':').collect();
-        if parts.len() > 7 {
+        // Decision: seven fields must all be written; an empty field needs a shorter form.
+        if parts.len() > 7 || (parts.len() == 7 && parts.iter().any(|p| p.is_empty())) {
             return Err(Error::ParseInvalidDuration);
         }
         let mut negative = false;
