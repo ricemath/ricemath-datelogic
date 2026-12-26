@@ -1,2 +1,3 @@
 Start: read AGENTS.md, run tools/spec_enabled.sh DL-63, fix diffs.
 - 2026-12-26T00:35:40Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: CHANGELOG.md, docs/language-surface.md, docs/worker-notes/demand-f63de46b650f42a99e861cfafca9ad7b.md, src/bin/adapter/table.rs, src/bin/adapter/text_session.rs, src/format.rs, src/lib.rs, src/parse_text.rs, src/text_session.rs, tests/text_session.rs, tools/spec-enabled/DL-47.txt.
+Plan: (1) offset+abbr in extract_zone; (2) abbr at epoch picks zone using it at instant (CET->Algiers), mismatch->invalid-in-zone; then change-zone/undo/events cases
