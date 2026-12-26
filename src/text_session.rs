@@ -186,9 +186,8 @@ impl TextSession {
     pub fn read(&self, text: &str, options: &[&str]) -> Read {
         let mut chosen = Options::default();
         for name in options {
-            if !chosen.skip(name) {
-                return Read::Refused("failure");
-            }
+            // A name that is no option switches nothing off.
+            chosen.skip(name);
         }
         let ctx = self.config.context();
         match parse_instant(text, ctx, &words_of(&self.config), &chosen) {
@@ -421,9 +420,11 @@ impl TextSession {
             }
         }
         // The word `and` only joins the parts of a duration (`2 days and 3 hours`).
+        // Only a named language allows it.
+        let named = self.config.language_named();
         let joined: Vec<&str> = text
             .split_whitespace()
-            .filter(|w| !w.eq_ignore_ascii_case("and"))
+            .filter(|w| !(named && w.eq_ignore_ascii_case("and")))
             .collect();
         let value = Interval::parse(
             &words_of(&self.config).to_english_phrase(&joined.join(" ")),

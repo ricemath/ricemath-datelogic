@@ -699,7 +699,8 @@ impl Interval {
             if f == 0.0 {
                 continue;
             }
-            let moved = f * ratio[i];
+            // Rounding to nine places keeps `0.29 hours` at 17 minutes 24 seconds.
+            let moved = (f * ratio[i] * 1e9).round() / 1e9;
             if i == 6 {
                 whole[6] += moved.trunc() as i64;
                 continue;
