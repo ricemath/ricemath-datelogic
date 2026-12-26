@@ -1,0 +1,6 @@
+datelogic: Perl package in perl/ over the C library (FFI::Platypus)
+
+Resolve the merge of tools/gate.sh (keep the Python and WebAssembly steps, add the Perl step and
+the PERL5LIB lines). Add tools/gen_perl.py, tools/check_perl.sh, perl/ with tests and user page.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
