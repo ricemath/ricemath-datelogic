@@ -140,8 +140,6 @@ def declaration(fn, a):
 
 def c_interface(fn):
     """The lines of the bind(C) interface of one C function."""
-    names = [r.replace("*", "") for r in fn.raw]
-    cn = [("c_" + n if n in ("detail",) else n) for n in names]  # noqa: F841
     decls, argnames = [], []
     for i, p in enumerate(fn.params):
         n = fn.raw[i]
@@ -471,7 +469,6 @@ def bad_call(fn):
         elif kind == "handle_in":
             call.append(f"{ {'rm_settings':'hs','rm_recurrence':'hr','rm_datevalue':'hd','rm_business_calendar':'hb'}[handle_of(fn, cname)] }(k)")
         else:
-            decl.append(f"      {declaration(fn, a).replace(', intent(out)', '').replace(', optional', '').replace(', intent(in)', '')[:-len(d)-0].rstrip()}".replace(f":: {d}", f":: {v}") if False else None)
             decl.append(f"      {_out_decl(fn, a, v)}")
             call.append(v)
     decl = [x for x in decl if x]
