@@ -11,6 +11,9 @@ use crate::interval::{Interval, ParseOptions, Schedule};
 use crate::language::WordTable;
 use crate::parse_text::{Options, Parsed, Zone, parse_instant};
 use crate::pattern::{Failure, parse_with_pattern};
+use crate::recurrence::{Env, Recurrence, shown as civil_text};
+use crate::settings::{Clock, RepeatRange};
+use crate::week::{WeekOneRule, WeekRules};
 use crate::zone::period::{fields_of, period_at_utc};
 
 /// The result of one read verb.
@@ -288,6 +291,66 @@ impl TextSession {
                     .map_or(String::new(), |m| render(p, m, ctx, &words))
             })
             .collect()
+    }
+
+    /// The dates of a repeating-event phrase, in the language of the settings, from `low` to
+    /// `high` (`yyyy-mm-dd`). `None` when the phrase or a limit is not valid. No panic.
+    pub fn repeat(&self, text: &str, low: &str, high: &str) -> Option<Vec<String>> {
+        let limit = |t: &str, end: bool| -> Option<[i64; 6]> {
+            let parts: Vec<i64> = t.split('-').map(|p| p.parse().ok()).collect::<Option<_>>()?;
+            let [y, m, d] = <[i64; 3]>::try_from(parts).ok()?;
+            Some(if end { [y, m, d, 23, 59, 59] } else { [y, m, d, 0, 0, 0] })
+        };
+        let env = self.env();
+        let words = words_of(&self.config);
+        let mut recurrence = Recurrence::new();
+        recurrence.set_frequency_words(text, &env, &words).ok()?;
+        let dates = recurrence
+            .dates(Some(limit(low, false)?), Some(limit(high, true)?), false, &env)
+            .ok()?;
+        Some(dates.iter().map(civil_text).collect())
+    }
+
+    /// The recurrence environment of the settings.
+    fn env(&self) -> Env {
+        let ctx = self.config.context();
+        let rule = WeekOneRule::parse(&self.config.get_text("weekonerule").unwrap_or_default())
+            .unwrap_or(WeekOneRule::January(4));
+        let rules = WeekRules::new(i64::from(ctx.first_weekday()), rule).unwrap_or_default();
+        let now = match ctx.clock() {
+            Clock::Fixed(c) | Clock::Running(c) => c.fields.map(i64::from),
+            _ => [2040, 2, 28, 10, 20, 30],
+        };
+        let range = match self
+            .config
+            .get_text("repeatrange")
+            .unwrap_or_default()
+            .as_str()
+        {
+            "year" => RepeatRange::Year,
+            "month" => RepeatRange::Month,
+            "week" => RepeatRange::Week,
+            "day" => RepeatRange::Day,
+            "all" => RepeatRange::All,
+            _ => RepeatRange::None,
+        };
+        let (first, last) = ctx.business_week();
+        let mut work_week = [false; 7];
+        for day in first..=last {
+            if let Some(slot) = work_week.get_mut(usize::from(day).wrapping_sub(1)) {
+                *slot = true;
+            }
+        }
+        Env {
+            rules,
+            now,
+            range,
+            zone: ctx.zone().map(str::to_owned),
+            work_week,
+            tomorrow_first: ctx.nearest_prefers_later(),
+            holidays: None,
+            search_limit: 100,
+        }
     }
 
     /// The business schedule of the settings: the working day and the working days of a week.
