@@ -232,6 +232,14 @@ impl Calendar {
         self.items.is_empty()
     }
 
+    /// Whether the work week is the first days of the week without a gap (Monday to Friday,
+    /// Monday to Saturday): the plain schedule of working days then describes it.
+    pub(crate) fn week_starts_on_monday(&self) -> bool {
+        let week = &self.env.work_week;
+        let days = week.iter().take_while(|d| **d).count();
+        days > 0 && week.iter().skip(days).all(|d| !*d)
+    }
+
     fn weekday_working(&self, date: [i64; 3]) -> bool {
         calendar::weekday(date[0], date[1], date[2])
             .ok()
