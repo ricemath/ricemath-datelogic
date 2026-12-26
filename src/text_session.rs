@@ -560,7 +560,7 @@ impl TextSession {
             .set_frequency_words(&english, &env, &words)
             .ok()?;
         let dates = recurrence.dates(Some(low), Some(high), false, &env).ok()?;
-        Some(dates.iter().map(|d| shown_civil(d)).collect())
+        Some(dates.iter().map(shown_civil).collect())
     }
 
     /// Read a duration: its field text and kind name.

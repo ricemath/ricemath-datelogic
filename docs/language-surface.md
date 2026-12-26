@@ -290,6 +290,7 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `text_session::TextSession::kept_read_onto` | `rm_datelogic_text_session_textsession_kept_read_onto` | `&mut self, text: &str, time: bool` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::kept_value` | `rm_datelogic_text_session_textsession_kept_value` | `&self` | `Option<&str>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::write` | `rm_datelogic_text_session_textsession_write` | `&self, date: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::repeat` | `rm_datelogic_text_session_textsession_repeat` | `&self, text: &str, start: &str, end: &str` | `Option<Vec<String>>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::duration` | `rm_datelogic_text_session_textsession_duration` | `&self, text: &str, options: &[&str]` | `Option<(String, &'static str)>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::duration_write` | `rm_datelogic_text_session_textsession_duration_write` | `&self, text: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `edge_calendar::civil_fields` | `rm_datelogic_edge_calendar_civil_fields` | `text: &str` | `Result<[i64; 6]>` | yes |
