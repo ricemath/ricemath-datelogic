@@ -79,6 +79,19 @@ int32_t rm_datelogic_calendar_day_number(int64_t year, int64_t month, int64_t da
 /* `calendar::date_of_day_number`: writes year, month and day to `out` (a date-time at 00:00:00). */
 int32_t rm_datelogic_calendar_date_of_day_number(int64_t number, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
 
+/* `calendar::days_in_all_months`: writes 12 lengths to `out` (an array of 12 `uint32_t`). */
+int32_t rm_datelogic_calendar_days_in_all_months(int64_t year, uint32_t *out, rm_datelogic_detail *detail);
+
+/* `calendar::expand_short_year`. */
+int32_t rm_datelogic_calendar_expand_short_year(int64_t two_digits, int64_t current_year, int64_t *out, rm_datelogic_detail *detail);
+
+/* `calendar::date_of_ordinal`: writes month and day. */
+int32_t rm_datelogic_calendar_date_of_ordinal(int64_t year, int64_t ordinal, int64_t *out_month, int64_t *out_day, rm_datelogic_detail *detail);
+
+/* `calendar::nth_weekday`: `month` 0 means no month (the whole year). Writes `out_found` 1 and */
+/* the date, or `out_found` 0 when the weekday does not exist. */
+int32_t rm_datelogic_calendar_nth_weekday(int64_t year, int64_t n, int64_t weekday_number, int64_t month, int32_t *out_found, rm_datelogic_datetime *out, rm_datelogic_detail *detail);
+
 /* `calendar::weekday`: 1 (Monday) to 7 (Sunday). */
 int32_t rm_datelogic_calendar_weekday(int64_t year, int64_t month, int64_t day, int64_t *out, rm_datelogic_detail *detail);
 

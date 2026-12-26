@@ -309,7 +309,7 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 
 ## C names that are not built yet
 
-Part 2 built the settings handle, the recurrence handle and eight of the names of the table. PARTIAL: the names below are still open (they need more handle kinds: intervals, calendars, word tables, event sets, items and configuration). The header has no function with these names.
+Part 2 built the settings handle, the recurrence handle and twelve of the names of the table. PARTIAL: the names below are still open (they need more handle kinds: intervals, calendars, word tables, event sets, items and configuration). The header has no function with these names.
 
 - `rm_datelogic_arithmetic_add_interval`
 - `rm_datelogic_arithmetic_add_business`
@@ -333,10 +333,6 @@ Part 2 built the settings handle, the recurrence handle and eight of the names o
 - `rm_datelogic_business_calendar_nearest`
 - `rm_datelogic_business_arith_add_business_in`
 - `rm_datelogic_business_arith_invert_business_in`
-- `rm_datelogic_calendar_days_in_all_months`
-- `rm_datelogic_calendar_expand_short_year`
-- `rm_datelogic_calendar_date_of_ordinal`
-- `rm_datelogic_calendar_nth_weekday`
 - `rm_datelogic_compare_compare_texts`
 - `rm_datelogic_compare_compare_durations`
 - `rm_datelogic_config_read_from_disk`
