@@ -6,14 +6,14 @@ use crate::json::Json;
 use crate::outcome::{Handler, Operations, Outcome};
 use ricemath_datelogic::Error;
 use ricemath_datelogic::arithmetic::{CalcMode, difference, wall_of};
-use ricemath_datelogic::interval::{Interval, Schedule};
-use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::config::{Config, Report};
 use ricemath_datelogic::date_set::{Current, DateValue, SetArg, replace};
 use ricemath_datelogic::edge_calendar as edge;
+use ricemath_datelogic::interval::{Interval, Schedule};
 use ricemath_datelogic::navigation::{ClockTarget, Direction, navigate};
 use ricemath_datelogic::parse_text::{Options, parse_instant};
 use ricemath_datelogic::settings::Context;
+use ricemath_datelogic::value::Instant;
 use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use ricemath_datelogic::zone::context::ZoneContext;
 use ricemath_datelogic::zone::convert::{Failure, convert_zones};
@@ -296,7 +296,8 @@ impl State {
             .get(other)
             .and_then(Option::as_ref)
             .ok_or(Error::ValueNoValue)?;
-        let mode = CalcMode::from_name(str_of(action, "mode")?).ok_or(Error::CalculateUnusableOperand)?;
+        let mode =
+            CalcMode::from_name(str_of(action, "mode")?).ok_or(Error::CalculateUnusableOperand)?;
         let (a, b) = match str_of(action, "how")? {
             "inverse" => (second, first),
             _ => (first, second),
@@ -317,7 +318,9 @@ impl State {
                 *f = -*f;
             }
         }
-        Ok(value(text(&Interval::new(fields, found.mode(), found.kind())?.field_text())))
+        Ok(value(text(
+            &Interval::new(fields, found.mode(), found.kind())?.field_text(),
+        )))
     }
 
     fn show(&self, action: &Json) -> Result<Json, Error> {
@@ -524,7 +527,11 @@ fn zone_name(action: &Json) -> Result<Json, Error> {
                     .as_text()
                     .and_then(ricemath_datelogic::zone::names::parse_offset_text)
                     .is_some_and(|o| o % 900 == 0 && o.abs() <= 14 * 3600);
-            if known_form { Ok(value(Json::Null)) } else { Err(e) }
+            if known_form {
+                Ok(value(Json::Null))
+            } else {
+                Err(e)
+            }
         }
     }
 }

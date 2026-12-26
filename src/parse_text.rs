@@ -1311,7 +1311,10 @@ impl State<'_> {
         let mut found = periods_at_wall_in(&data, wall);
         if let Some(a) = abbr {
             // The zone of an abbreviation is the first zone that uses it at this wall time.
-            let args = [Arg::Text(a.to_owned()), Arg::Numbers(fields_of(wall).to_vec())];
+            let args = [
+                Arg::Text(a.to_owned()),
+                Arg::Numbers(fields_of(wall).to_vec()),
+            ];
             if let Ok(Some(other)) = ZoneNames::new().resolve_first(&args) {
                 if let Ok(d) = load_zone(&other) {
                     data = d;
@@ -1388,7 +1391,9 @@ impl State<'_> {
                 }
                 self.wall_to_utc(epoch_from_fields(&fields).map_err(invalid)?, &mut source)?
             }
-            Part::Iso(date) => self.wall_to_utc(at(date, time.unwrap_or((0, 0, 0)))?, &mut source)?,
+            Part::Iso(date) => {
+                self.wall_to_utc(at(date, time.unwrap_or((0, 0, 0)))?, &mut source)?
+            }
             Part::Date(date, end_of_day) => {
                 let t = time.unwrap_or(if end_of_day {
                     (23, 59, 59)
@@ -1399,7 +1404,9 @@ impl State<'_> {
                 });
                 self.wall_to_utc(at(date, t)?, &mut source)?
             }
-            Part::Keep(date) => self.wall_to_utc(at(date, time.unwrap_or(now_time))?, &mut source)?,
+            Part::Keep(date) => {
+                self.wall_to_utc(at(date, time.unwrap_or(now_time))?, &mut source)?
+            }
         };
         let source_zone = match &source {
             Some(Zone::Named { name, .. }) => Some(name.clone()),
