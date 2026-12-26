@@ -127,6 +127,12 @@ pub struct Extra {
     pub period_hour_word: &'static str,
     /// English `am` and `pm` are not words of the language: a text with them is refused.
     pub refuse_english_ampm: bool,
+    /// The native wording is read (text sessions): the lists below come first.
+    pub native: bool,
+    /// Date words that only the native wording reads.
+    pub native_date_words: &'static [(&'static str, &'static str)],
+    /// Words that only the native wording reads.
+    pub native_words: &'static [(&'static str, &'static str)],
 }
 
 /// The kind of phrase that [`WordTable::to_english`] reads.
@@ -626,15 +632,16 @@ impl WordTable {
     /// are; the parsers know them.
     pub fn words_to_english(&self, tokens: &[String], phrase: Phrase) -> Vec<String> {
         let e = &self.extra;
-        if e.words.is_empty() && e.date_words.is_empty() {
+        if e.words.is_empty() && e.date_words.is_empty() && e.native_words.is_empty() {
             return tokens.to_vec();
         }
         let is_number =
             |t: &str| !t.is_empty() && t.len() <= 3 && t.bytes().all(|b| b.is_ascii_digit());
-        let tables: &[&[(&str, &str)]] = if phrase == Phrase::Date {
-            &[e.date_words, e.words]
-        } else {
-            &[e.words]
+        let tables: &[&[(&str, &str)]] = match (phrase == Phrase::Date, e.native) {
+            (true, true) => &[e.native_date_words, e.date_words, e.native_words, e.words],
+            (true, false) => &[e.date_words, e.words],
+            (false, true) => &[e.native_words, e.words],
+            (false, false) => &[e.words],
         };
         let folded: Vec<String> = tokens.iter().map(|t| fold(t)).collect();
         if e.refuse_english_ampm
@@ -655,7 +662,7 @@ impl WordTable {
                     if end <= tokens.len() && folded[i..end] == parts[..] {
                         // `saat` after a count is a unit; a dropped word only ends a text.
                         let table_is_date =
-                            phrase == Phrase::Date && std::ptr::eq(*table, e.date_words);
+                            phrase == Phrase::Date && (std::ptr::eq(*table, e.date_words) || std::ptr::eq(*table, e.native_date_words));
                         if table_is_date
                             && ((*english == "at" && out.last().is_some_and(|p| is_number(p)))
                                 || (english.is_empty() && end != tokens.len()))
