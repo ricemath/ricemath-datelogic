@@ -20,7 +20,7 @@ use crate::settings::{Clock, Context};
 use crate::zone::data::load_zone;
 use crate::zone::names::{Arg, ZoneNames, parse_offset_text};
 use crate::zone::period::{
-    epoch_from_fields, fields_of, period_at_utc, period_at_wall, periods_at_wall_in,
+    offset_text as offset_text_of, epoch_from_fields, fields_of, period_at_utc, period_at_wall, periods_at_wall_in,
 };
 
 /// The groups of input forms that a request turns off. `true` turns the group off.
@@ -133,6 +133,7 @@ struct State<'a> {
     now_local: [i64; 6],
     period_sep: bool,
     decimal_comma: bool,
+    offset_abbr: std::cell::RefCell<Option<String>>,
 }
 
 fn digits(s: &str) -> bool {
@@ -582,6 +583,7 @@ fn state_for<'a>(ctx: &'a Context, words: &'a WordTable, opts: &'a Options) -> R
         now_local,
         period_sep: ctx.get("periodtimeseparator").is_ok_and(|v| v == "1"),
         decimal_comma: false,
+        offset_abbr: std::cell::RefCell::new(None),
     })
 }
 
@@ -763,9 +765,53 @@ impl State<'_> {
                 if let Some(o) = parse_offset_text(&chunk) {
                     offset_exists(o)?;
                     chunks.remove(i);
+                    // An abbreviation after the offset, in parentheses or not, must be one that a
+                    // zone uses with that offset at that instant.
+                    let next = chunks.get(i).map(|n| n.trim_matches(['(', ')']).to_owned());
+                    if let Some(a) = next.filter(|a| {
+                        (2..=5).contains(&a.len()) && a.bytes().all(|b| b.is_ascii_uppercase())
+                    }) {
+                        chunks.remove(i);
+                        *self.offset_abbr.borrow_mut() = Some(a);
+                    }
                     return Ok(Some(Zone::Offset(i64::from(o))));
                 }
                 continue;
+            }
+            // `GMT+5`: an offset written after the name GMT.
+            if i > 0 && chunk.len() > 4 && chunk[..3].eq_ignore_ascii_case("gmt") && signed(&chunk[3..]) {
+                if let Some(o) = parse_offset_text(&chunk[3..]) {
+                    offset_exists(o)?;
+                    chunks.remove(i);
+                    return Ok(Some(Zone::Offset(i64::from(o))));
+                }
+            }
+            // One letter after a clock is a military zone letter (RFC 822): `A` to `I` are
+            // one to nine hours west, `K` to `M` ten to twelve west, `N` to `Y` one to twelve east.
+            if i > 0
+                && i + 1 == chunks.len()
+                && chunks[i - 1].contains(':')
+                && chunk.len() == 1
+                && chunk.as_bytes()[0].is_ascii_uppercase()
+                && chunk != "J"
+                && chunk != "Z"
+            {
+                let letter = i64::from(chunk.as_bytes()[0] - b'A');
+                let hours = match letter {
+                    0..=8 => -(letter + 1),
+                    10..=12 => -letter,
+                    _ => letter - 12,
+                };
+                chunks.remove(i);
+                return Ok(Some(Zone::Offset(hours * 3600)));
+            }
+            if i > 0 && chunk.eq_ignore_ascii_case("z") && chunks[i - 1].contains(':') {
+                chunks.remove(i);
+                return Ok(Some(Zone::Offset(0)));
+            }
+            if i > 0 && chunk.eq_ignore_ascii_case("ut") {
+                chunks.remove(i);
+                return Ok(Some(Zone::Offset(0)));
             }
             let dash_clock = chunk.len() > 11
                 && chunk.get(..10).is_some_and(is_iso_calendar_date)
@@ -795,9 +841,24 @@ impl State<'_> {
                 chunks.remove(i);
                 return Ok(Some(Zone::Offset(0)));
             }
-            if i == 0 || self.is_word(&chunk) {
+            let first_abbr = i == 0
+                && chunks.len() > 1
+                && chunk.len() >= 2
+                && chunk.bytes().all(|b| b.is_ascii_uppercase())
+                && chunks[1].starts_with(|c: char| c.is_ascii_digit());
+            if (i == 0 && !first_abbr) || self.is_word(&chunk) {
                 continue;
             }
+            // A zone abbreviation in lower case (`est`, `utc`) is the same abbreviation.
+            let chunk = if chunk.len() <= 5
+                && chunk.len() >= 2
+                && chunk.bytes().all(|b| b.is_ascii_lowercase())
+                && chunks[i - 1].contains(':')
+            {
+                chunk.to_ascii_uppercase()
+            } else {
+                chunk
+            };
             let upper = chunk
                 .bytes()
                 .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
@@ -814,6 +875,9 @@ impl State<'_> {
             let names = ZoneNames::new();
             if let Some(name) = names.lookup_name(&chunk) {
                 chunks.remove(i);
+                if i > 0 && chunks[i - 1].eq_ignore_ascii_case("in") {
+                    chunks.remove(i - 1);
+                }
                 return Ok(Some(Zone::Named { name, abbr: None }));
             }
             if upper && chunk.bytes().all(|b| b.is_ascii_uppercase()) {
