@@ -513,10 +513,15 @@ impl Interval {
                 return Err(bad);
             }
             Self::read_colons(tokens[0], &mut whole, &mut frac)?;
-        } else if tokens.len() == 1 && read_number(tokens[0]).is_some_and(|n| n.frac == 0.0) {
+        } else if tokens.len() == 1
+            && read_number(tokens[0]).is_some_and(|n| n.frac == 0.0)
+            && !(ORDINAL_WORDS.contains(&tokens[0]))
+        {
             if tokens[0].chars().any(|c| c.is_ascii_digit()) {
                 Self::read_colons(tokens[0], &mut whole, &mut frac)?;
-            } else if let Some(n) = read_number(tokens[0]) {
+            } else if let Some(n) =
+                read_number(tokens[0]).filter(|_| !ORDINAL_WORDS.contains(&tokens[0]))
+            {
                 // A lone number word counts seconds.
                 whole[6] = if n.sign == Some(true) {
                     -n.whole
