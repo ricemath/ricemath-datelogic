@@ -494,7 +494,7 @@ impl TextSession {
         let ctx = self.config.context();
         let own = words_of(&self.config);
         let (english, words) = if own.extra.vocab.is_none() {
-            (own.to_english_phrase(text), WordTable::english())
+            (text.to_owned(), own.clone())
         } else {
             phrase_of(&self.config, &own, text, PhraseKind::Date)?
         };
