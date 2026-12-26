@@ -235,7 +235,10 @@ fn clock_of(s: &str, period: bool) -> Option<(i64, i64, i64)> {
                 number(tail) * 60 / scale,
             ));
         }
-        let frac_ok = !has_fraction || s.split('.').nth(1).is_some_and(digits);
+        // A bare period after the seconds (`05:06:07.`) has an empty fraction and is accepted.
+        let frac_ok = !has_fraction
+            || s.split('.').nth(1).is_some_and(digits)
+            || (parts.len() == 3 && s.ends_with('.'));
         if !frac_ok || s.matches('.').count() > 1 {
             return None;
         }
