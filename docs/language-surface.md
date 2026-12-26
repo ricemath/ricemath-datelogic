@@ -8,6 +8,8 @@ function of this table under the camelCase name of the C name without `rm_datelo
 `rm_datelogic_calendar_days_in_month` is `calendarDaysInMonth`. A row without a C name has its reason in
 the last column or in the section `Rust only`; the package has no other function.
 
+COBOL (`cobol/`, GnuCOBOL) calls each C function of this table directly with `CALL "rm_datelogic_..."` and needs no wrapper; the copybooks are in `cobol/copy/`, the page `cobol/README.md` lists every function with the number and name of each argument, and the test `tests/cobol_coverage.rs` fails when a function of this table is not on that page or has no rejected-input call in `cobol/tests/t_invalid.cob`.
+
 The languages that use the C library are C (`capi/`) and Python (`python/`, the package `pyrmathdatelogic`, with the same names without the prefix `rm_datelogic_`; the tool `tools/gen_python.py` writes the Python functions from the header, and the test `python/tests/test_package.py` reads this page and fails when a function has no Python function or no reason on `python/README.md`).
 
 Text in is a pointer and a length (UTF-8). Text out is a buffer of the caller, its length and the
