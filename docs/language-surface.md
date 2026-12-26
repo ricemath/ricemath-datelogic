@@ -560,6 +560,11 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_text_session_shown`
 - `rm_datelogic_text_session_textsession_new`
 - `rm_datelogic_text_session_textsession_set`
+- `rm_datelogic_encoding_is_known`
+- `rm_datelogic_encoding_decode`
+- `rm_datelogic_encoding_auto_candidates`
+- `rm_datelogic_text_session_textsession_read_bytes`
+- `rm_datelogic_text_session_textsession_repeat`
 - `rm_datelogic_text_session_textsession_load`
 - `rm_datelogic_text_session_textsession_get`
 - `rm_datelogic_text_session_textsession_read`
