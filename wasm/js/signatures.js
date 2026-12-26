@@ -1353,7 +1353,7 @@ export const signatures = [
   "c": "rm_datelogic_arithmetic_civil",
   "params": [
    {
-    "name": "function",
+    "name": "functionName",
     "kind": "text"
    },
    {

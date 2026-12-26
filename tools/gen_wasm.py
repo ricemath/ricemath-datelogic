@@ -30,7 +30,8 @@ def js_name(c_name):
 
 def camel_arg(name):
     parts = name.split("_")
-    return parts[0] + "".join(p.capitalize() for p in parts[1:])
+    text = parts[0] + "".join(p.capitalize() for p in parts[1:])
+    return text + "Name" if text in ("function", "default", "delete", "new") else text
 
 
 def parse_param(text):

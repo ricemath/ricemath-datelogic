@@ -109,7 +109,7 @@ export function arithmeticCalcmodeFromName(name: string): number;
 export function arithmeticDifference(from: DateTimeInput, to: DateTimeInput, calcMode: number | boolean, dayStart: number | bigint, daySeconds: number | bigint, weekDays: number | bigint): { value: Difference, mode: number };
 export function arithmeticCheckSize(difference: Difference, kind: number | boolean): void;
 export function arithmeticRangeInterrupts(difference: Difference, kind: number | boolean, subtract: number | boolean): number;
-export function arithmeticCivil(function: string, left: string, right: string, subtract: number | boolean): string;
+export function arithmeticCivil(functionName: string, left: string, right: string, subtract: number | boolean): string;
 export function compareCompareDurations(left: Difference, right: Difference, mode: number | boolean, kind: number | boolean, daySeconds: number | bigint, weekDays: number | bigint): number;
 export function compareCompareTexts(left: string, right: string, settings: SettingsHandle): number;
 export function intervalCalcFromName(name: string): number;
