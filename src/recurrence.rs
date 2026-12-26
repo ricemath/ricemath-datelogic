@@ -448,6 +448,11 @@ fn ceil_div(a: i64, b: i64) -> i64 {
 }
 
 /// The shown form `YYYY-MM-DD HH:MM:SS`.
+///
+/// # References
+///
+/// - Method: `docs/methods/recurrence.md#shown` (definition).
+/// - Sources: none needed; see the method section.
 pub fn shown(c: &Civil) -> String {
     format!(
         "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
@@ -616,6 +621,11 @@ impl Frequency {
     ///
     /// # Errors
     /// [`Error::ParseInvalidFrequency`] for a text that is not a frequency.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#frequency-parse` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn parse(text: &str) -> Result<Frequency> {
         let bad = Error::ParseInvalidFrequency;
         let stars = text.matches('*').count();
@@ -728,6 +738,11 @@ impl Frequency {
     }
 
     /// The normalised text.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#frequency-text` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn text(&self) -> String {
         let join = |from: usize, to: usize, sel: bool| -> String {
             let parts: Vec<String> = (from..to)
@@ -749,6 +764,11 @@ impl Frequency {
     }
 
     /// Whether the frequency is a fixed date (no interval).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#frequency-is_fixed_date` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn is_fixed_date(&self) -> bool {
         self.first_fixed == 0
     }
@@ -1447,6 +1467,11 @@ fn year_tail(rest: &[&str], now_year: i64) -> Result<Option<i64>> {
 ///
 /// # Errors
 /// [`Error::ParseInvalidFrequency`] for a phrase that is not one of the forms.
+///
+/// # References
+///
+/// - Method: `docs/methods/recurrence.md#parse_words` (definition).
+/// - Sources: none needed; see the method section.
 pub fn parse_words(text: &str, now_year: i64) -> Result<(Frequency, Option<i64>)> {
     let bad = Error::ParseInvalidFrequency;
     let lower = text.to_lowercase();
@@ -1584,11 +1609,21 @@ pub struct Recurrence {
 
 impl Recurrence {
     /// An empty recurrence.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-new` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn new() -> Self {
         Self::default()
     }
 
     /// The normalised frequency text, or `""`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-frequency_text` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn frequency_text(&self) -> String {
         self.frequency
             .as_ref()
@@ -1596,17 +1631,32 @@ impl Recurrence {
     }
 
     /// The stored error.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-error` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn error(&self) -> Option<Error> {
         self.error
     }
 
     /// Clears the stored error.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-clear_error` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn clear_error(&mut self) {
         self.error = None;
         self.field_error = false;
     }
 
     /// A date field.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-field` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn field(&self, field: Field) -> Option<Civil> {
         match field {
             Field::Anchor => self.anchor,
@@ -1616,6 +1666,11 @@ impl Recurrence {
     }
 
     /// The anchor in use: the anchor, or else the lower bound.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-effective_anchor` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn effective_anchor(&self) -> Option<Civil> {
         self.anchor.or(self.lower)
     }
@@ -1625,6 +1680,11 @@ impl Recurrence {
     ///
     /// # Errors
     /// [`Error::ParseInvalidFrequency`] for a text that is no frequency.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-set_frequency_words` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_frequency_words(
         &mut self,
         text: &str,
@@ -1645,6 +1705,11 @@ impl Recurrence {
     ///
     /// # Errors
     /// [`Error::ParseInvalidFrequency`] for a text that is no frequency.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-set_frequency` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_frequency(&mut self, text: &str, env: &Env) -> Result<()> {
         let numeric = text.contains(':') || text.starts_with('*');
         let parsed = if numeric {
@@ -1685,6 +1750,11 @@ impl Recurrence {
     ///
     /// # Errors
     /// [`Error::ParseInvalidFrequency`] for a text that is no frequency.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-parse` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn parse(&mut self, text: &str, env: &Env) -> Result<()> {
         self.set_frequency(text, env)?;
         self.apply_default_range(env);
@@ -1713,6 +1783,11 @@ impl Recurrence {
     ///
     /// # Errors
     /// The error of the first part that is refused.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-parse_serialized` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn parse_serialized(&mut self, text: &str, env: &Env, read: Reader<'_>) -> Result<()> {
         let parts: Vec<&str> = text.split('*').map(str::trim).collect();
         let numeric = |p: &str| {
@@ -1763,6 +1838,11 @@ impl Recurrence {
     ///
     /// # Errors
     /// The error of the first argument that is refused, also for too many arguments.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-parse_arguments` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn parse_arguments(
         &mut self,
         text: &str,
@@ -1831,6 +1911,11 @@ impl Recurrence {
 
     /// The serialized form: frequency, modifiers, anchor, lower bound and upper bound, with
     /// the dates as `YYYYMMDDHH:MM:SS`. Without a frequency the text is empty.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-describe` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn describe(&self) -> String {
         if self.frequency.is_none() {
             return String::new();
@@ -1858,6 +1943,11 @@ impl Recurrence {
     ///
     /// # Errors
     /// The error of the argument that is refused, also for more than five arguments.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-from_function_arguments` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn from_function_arguments(
         args: &[&str],
         env: &Env,
@@ -1892,6 +1982,11 @@ impl Recurrence {
     ///
     /// # Errors
     /// The error of the value.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-set_field` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_field(&mut self, field: Field, value: Result<Civil>) -> Result<()> {
         match field {
             Field::Lower => self.unmodified[0] = false,
@@ -1924,6 +2019,11 @@ impl Recurrence {
     ///
     /// # Errors
     /// The error of the value.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-set_limit_before_modifiers` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_limit_before_modifiers(&mut self, field: Field, value: Result<Civil>) -> Result<()> {
         let result = self.set_field(field, value);
         match field {
@@ -1935,6 +2035,11 @@ impl Recurrence {
     }
 
     /// The normalised modifiers, in lower case, joined with a comma and a space.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-modifier_text` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn modifier_text(&self) -> String {
         let texts: Vec<String> = self.modifiers.iter().map(|m| m.text()).collect();
         texts.join(", ")
@@ -1952,6 +2057,11 @@ impl Recurrence {
     ///
     /// # Errors
     /// [`Error::ModifiersUnknownModifier`] for a name or a form that is not a modifier.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-set_modifiers` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_modifiers(&mut self, values: &[String]) -> Result<()> {
         self.field_error = false;
         let refuse = |this: &mut Self| {
@@ -2038,6 +2148,11 @@ impl Recurrence {
     /// # Errors
     /// An error when the recurrence cannot answer: a stored error, no anchor and no bounds,
     /// or bounds in reverse order. [`Error::DatesSearchLimit`] for an event past year 9999.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-nth` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn nth(&self, n: i64, env: &Env) -> Result<Option<Civil>> {
         let Some((frequency, anchor)) = self.ready()? else {
             return Ok(None);
@@ -2054,6 +2169,11 @@ impl Recurrence {
     /// # Errors
     /// [`Error::DatesSearchLimit`] when the search does not end; [`Error::DatesOutOfRange`]
     /// when the first event is outside the bounds; other errors as for [`Recurrence::nth`].
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-step` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn step(&mut self, forward: bool, env: &Env) -> Result<Option<Civil>> {
         let Some((frequency, anchor)) = self.ready()? else {
             return Ok(None);
@@ -2144,6 +2264,11 @@ impl Recurrence {
     ///
     /// # Errors
     /// The error of the search, or [`Error::DatesOutOfRange`] when a limit is missing.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/recurrence.md#recurrence-dates` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn dates(
         &mut self,
         low: Option<Civil>,
