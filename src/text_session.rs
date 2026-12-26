@@ -758,8 +758,6 @@ impl TextSession {
             &env,
         ) {
             Ok(dates) => dates,
-            // No limit and no range: there is nothing to list, and nothing is wrong.
-            Err(Error::DatesOutOfRange) if low.is_none() && high.is_none() => Vec::new(),
             Err(_) => return None,
         };
         Some(dates.iter().map(crate::recurrence::shown).collect())
