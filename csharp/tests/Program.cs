@@ -122,7 +122,7 @@ internal static class Program
 
     private static long[]? FirstDate(string text)
     {
-        Match m = Regex.Match(text, @"(?<!\d)(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d):(\d\d))?");
+        Match m = Regex.Match(text, @"(?<![0-9])([0-9]{4})-([0-9]{2})-([0-9]{2})(?: ([0-9]{2}):([0-9]{2}):([0-9]{2}))?");
         return m.Success ? m.Groups.Cast<Group>().Skip(1).Select(g => g.Success ? long.Parse(g.Value) : 0).ToArray() : null;
     }
 
