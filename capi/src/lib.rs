@@ -24,10 +24,12 @@ use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 mod dates;
+mod events;
 mod handles;
 mod parsing;
 mod surface;
 pub use dates::*;
+pub use events::*;
 pub use handles::*;
 pub use parsing::*;
 pub use surface::*;

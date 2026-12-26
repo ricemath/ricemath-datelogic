@@ -9,7 +9,7 @@ use crate::error::Error;
 use crate::format::{Moment, render};
 use crate::interval::{Interval, ParseOptions, Schedule};
 use crate::language::{PhraseKind, WordTable};
-use crate::parse_text::{Options, Parsed, Zone, parse_instant};
+use crate::parse_text::{Options, Parsed, Zone, parse_instant, read_clock_only};
 use crate::pattern::{Failure, parse_with_pattern};
 use crate::recurrence::{Env, Recurrence};
 use crate::settings::RepeatRange;
@@ -75,9 +75,15 @@ fn words_of(config: &Config) -> WordTable {
         "es" => "spanish",
         "nl" => "dutch",
         "sv" => "swedish",
-        other => return WordTable::for_language(other).unwrap_or_else(WordTable::english),
+        other => {
+            let mut table = WordTable::for_language(other).unwrap_or_else(WordTable::english);
+            table.extra.day_phrases = crate::language::DayPhrases(config.language_named());
+            return table;
+        }
     };
-    WordTable::for_language(full).unwrap_or_else(WordTable::english)
+    let mut table = WordTable::for_language(full).unwrap_or_else(WordTable::english);
+    table.extra.day_phrases = crate::language::DayPhrases(config.language_named());
+    table
 }
 
 fn accepted(moment: &Moment) -> Read {
@@ -349,6 +355,23 @@ impl TextSession {
         let Some((text, words)) = phrase_of(&self.config, &own, text, PhraseKind::Date) else {
             return Read::Refused("unrecognized");
         };
+        if time {
+            let now = parse_instant("now", ctx, &words, &options).map(|n| n.fields);
+            if let Some(found) = now.ok().and_then(|n| read_clock_only(&text, n)) {
+                return match found {
+                    Ok((h, m, s)) => {
+                        let combined = Parsed {
+                            fields: [b.fields[0], b.fields[1], b.fields[2], h, m, s],
+                            source_zone: None,
+                            source: None,
+                            ..b.clone()
+                        };
+                        Self::from_parsed(&combined)
+                    }
+                    Err(error) => Read::Refused(reason(&error)),
+                };
+            }
+        }
         let t = match parse_instant(&text, ctx, &words, &options) {
             Ok(t) => t,
             Err(error) => return Read::Refused(reason(&error)),

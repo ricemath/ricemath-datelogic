@@ -9,6 +9,7 @@ API.
 
 ### Changed
 
+- Recurrence limits (DL-62): a rule that is refused shows at once in a session; a list of positions keeps a position that is written twice; a range of weeks counts from both ends of the month; the number of attempts limits a search for the next event; a mixed range of days refuses a period with a skipped local time.
 - Written and ISO date edge cases: `2040w093` and `W09` are read, a week form without a year can pass the end of the year, `52nd Friday in 2041` and `last Monday March 2041` are read, `Sunday week 22` and `Sunday 22nd week in 2041` are read, a weekday name alone is the last such day, a weekday beside an ISO date and clock or in parentheses is refused, and a multibyte dash no longer panics.
 - Zones (DL-59): a rule change on the first instant of a zone line counts as made; zone names rank zones that use an offset or label today first, and `std` or `dst` only orders; an offset with a label that contradicts it is rejected; two readings of a repeated hour compare equal on the clock of the first zone.
 - Mixed scripts: `next week Sunday` gives a date, `-9-W02-3` is rejected, and `following` and `preceding` after an empty listing and a second listing after new modifiers give correct results.
@@ -17,6 +18,8 @@ API.
 ### Added
 
 - DL-61: edge cases of working time, holidays and events (653 scenarios). Working time counts in the work week and hours of the settings, a zero amount stays at the end of a work day, a week of a semi difference is a work week, an event length can be `H:M:S` or `+H:M:S`, names of one state are sorted, and the end of a span can be a state change. `tools/spec-enabled/DL-61.txt` is added.
+- C library `ricemath-datelogic-capi` (`capi/`): header `capi/include/ricemath_datelogic.h`, user page `docs/c-api.md`, a C example program that the gate compiles with `-Wall -Wextra -Werror` and runs, and a test that compares at least 300 scenarios of `spec/features/` through C and through Rust.
+
 - Text sessions (`text_session`): read, write, duration and setting verbs over one configuration, and the format edge cases of zones, selectors and a lone `Z` zone.
 
 - The executable specification (`spec/`): 5496 scenarios and the adapter protocol.

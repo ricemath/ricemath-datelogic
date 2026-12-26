@@ -9,9 +9,9 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCES = [ROOT / "capi" / "src" / "lib.rs", ROOT / "capi" / "src" / "handles.rs", ROOT / "capi" / "src" / "surface.rs", ROOT / "capi" / "src" / "dates.rs", ROOT / "capi" / "src" / "parsing.rs"]
+SOURCES = [ROOT / "capi" / "src" / "lib.rs", ROOT / "capi" / "src" / "handles.rs", ROOT / "capi" / "src" / "surface.rs", ROOT / "capi" / "src" / "dates.rs", ROOT / "capi" / "src" / "parsing.rs", ROOT / "capi" / "src" / "events.rs"]
 HEADER = ROOT / "capi" / "include" / "ricemath_datelogic.h"
-SCALARS = {"i32": "int32_t", "i64": "int64_t", "u8": "uint8_t", "usize": "size_t", "u32": "uint32_t"}
+SCALARS = {"i32": "int32_t", "i64": "int64_t", "u8": "uint8_t", "usize": "size_t", "u32": "uint32_t", "f64": "double"}
 
 
 def ctype(rust):
@@ -20,6 +20,7 @@ def ctype(rust):
     if m:
         inner = ctype(m.group(2))
         return f"{'const ' if m.group(1) == 'const' else ''}{inner} *"
+    rust = rust.rsplit("::", 1)[-1]
     return SCALARS.get(rust, rust)
 
 

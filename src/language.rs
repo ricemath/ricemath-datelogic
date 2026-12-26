@@ -59,11 +59,27 @@ pub struct WordTable {
     pub extra: Extra,
 }
 
+/// A switch that does not count in the comparison of two word tables: a table of the default
+/// English equals a table of the named English.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DayPhrases(pub bool);
+
+impl PartialEq for DayPhrases {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for DayPhrases {}
+
 /// The words of a language that are neither months nor weekdays. Sources: Unicode CLDR 49.1.0,
 /// `dateFields.json` (relative days) and `ca-gregorian.json` (day periods); `Mittag` and the
 /// Swedish `kl` come from the scenarios.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Extra {
+    /// The English phrases `day after tomorrow` and `day before yesterday` are read. Set only
+    /// when the language is named in the configuration.
+    pub day_phrases: DayPhrases,
     /// The word for the day before today.
     pub yesterday: &'static str,
     /// The word for today.

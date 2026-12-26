@@ -431,7 +431,13 @@ impl State {
                     recurrence = Recurrence::new();
                     let rule = str_of(action, "rule")?;
                     // A refusal is kept in the recurrence and shows when it is used.
-                    let _ = recurrence.set_frequency(rule, &env);
+                    // The rules of a session are in the numeric form; a phrase is refused.
+                    let refusal = if rule.contains(':') || rule.starts_with('*') {
+                        recurrence.set_frequency(rule, &env).err()
+                    } else {
+                        let _ = recurrence.set_frequency("", &env);
+                        Some(Error::ParseInvalidFrequency)
+                    };
                     if let Some(adjust) = optional("adjust") {
                         let _ = recurrence.set_modifiers(&[adjust.to_owned()]);
                     }
@@ -450,7 +456,10 @@ impl State {
                             };
                         }
                     }
-                    Ok(value(text(&recurrence.frequency_text())))
+                    match refusal {
+                        Some(e) => Err(e),
+                        None => Ok(value(text(&recurrence.frequency_text()))),
+                    }
                 }
                 "change recurrence" => {
                     let new = str_of(action, "value")?;
@@ -467,7 +476,18 @@ impl State {
                 "occurrences" => {
                     let limit = |key: &str| optional(key).map(reader).transpose();
                     let early = early || matches!(action.get("early"), Some(Json::Int(1)));
-                    let events = recurrence.dates(limit("from")?, limit("to")?, early, &env)?;
+                    let (from, to) = (limit("from")?, limit("to")?);
+                    // With the range setting "none" a recurrence without limits has no period
+                    // to list: the list is empty.
+                    let unbounded = from.is_none()
+                        && to.is_none()
+                        && recurrence.field(Field::Lower).is_none()
+                        && recurrence.field(Field::Upper).is_none()
+                        && !recurrence.frequency_text().starts_with('*');
+                    if unbounded && env.range == RepeatRange::None {
+                        return Ok(value(Json::List(Vec::new())));
+                    }
+                    let events = recurrence.dates(from, to, early, &env)?;
                     Ok(value(Json::List(
                         events.iter().map(|e| text(&civil_shown(e))).collect(),
                     )))
@@ -491,6 +511,27 @@ impl State {
         answer.unwrap_or_else(code)
     }
 
+    /// A change of settings between two answers; the next answer reads the new values.
+    fn configure(&mut self, action: &Json) -> Json {
+        let Some(pairs) = action.get("settings").and_then(Json::as_list) else {
+            return rejected("value/invalid-request");
+        };
+        for pair in pairs {
+            let Some([Json::Text(name), Json::Text(v)]) = pair.as_list() else {
+                return rejected("value/invalid-request");
+            };
+            if !apply_setting(&mut self.config, name, v) {
+                return rejected("value/invalid-request");
+            }
+            match name.as_str() {
+                "prefer later day" => self.prefer_later = v == "yes",
+                "forget holidays" if v == "yes" => self.holidays.clear(),
+                _ => {}
+            }
+        }
+        value(text("yes"))
+    }
+
     fn act(&mut self, action: &Json) -> Json {
         let Ok(what) = str_of(action, "do") else {
             return rejected("do");
@@ -500,6 +541,7 @@ impl State {
             "update" => return self.update(action),
             "seek" => return self.seek(action),
             "change zone" => return self.change_zone(action),
+            "configure" => return self.configure(action),
             "from epoch" => return self.read_epoch(action),
             "recurrence" | "change recurrence" | "occurrences" | "occurrence" | "following"
             | "preceding" => return self.recurrence_action(what, action),

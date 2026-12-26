@@ -74,15 +74,14 @@ def table_c_names(doc):
     return names
 
 
-def open_names(doc):
-    """The C names on the not-built list (lines `- `name`` after its heading)."""
-    names, inside = set(), False
+def duplicate_paths(doc):
+    """Rust paths that are the first column of more than one table row."""
+    seen, twice = set(), set()
     for line in pathlib.Path(doc).read_text(encoding="utf-8").splitlines():
-        if line.startswith("## "):
-            inside = "not built" in line
-        elif inside and (m := re.match(r"- `(rm_datelogic_\w+)`$", line)):
-            names.add(m.group(1))
-    return names
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("|") and cells and cells[0].startswith("`"):
+            (twice if cells[0] in seen else seen).add(cells[0])
+    return sorted(c.strip("`") for c in twice)
 
 
 def main():
@@ -104,10 +103,13 @@ def main():
         print(f"missing in the table: {name}")
     header = pathlib.Path(args.header)
     in_header = set(re.findall(r"\b(rm_datelogic_\w+)\(", header.read_text(encoding="utf-8"))) if header.is_file() else set()
-    absent = sorted(table_c_names(args.doc) - in_header - open_names(args.doc))
+    absent = sorted(table_c_names(args.doc) - in_header)
     for name in absent:
-        print(f"missing in the header and not on the not-built list: {name}")
-    if missing or absent:
+        print(f"missing in the header (a name needs a C function or a Rust only row): {name}")
+    twice = duplicate_paths(args.doc)
+    for name in twice:
+        print(f"in two table rows: {name}")
+    if missing or absent or twice:
         return 1
     print(f"language surface: {len(funcs)} public functions, all in the table")
     return 0
