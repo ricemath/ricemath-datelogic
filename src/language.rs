@@ -103,6 +103,9 @@ pub struct Extra {
     /// up to three words is read as a whole. The value `in|of` stands for a word that means
     /// `in` before a number and `of` before another word. See [`WordTable::to_english`].
     pub lexicon: &'static [(&'static str, &'static str)],
+    /// The ending of the definite form of a weekday name (Swedish `en`: `måndagen`). Empty:
+    /// the language has none.
+    pub definite: &'static str,
     /// `%v` is the shortest start of the weekday name that no other weekday name has.
     pub prefix_letters: bool,
     /// The letter forms of the weekdays, Monday first (`%v`). `None`: use `letters`.
@@ -578,7 +581,12 @@ impl WordTable {
                 }
                 continue;
             }
-            let word = &tokens[i];
+            // A definite form of a weekday (Swedish `måndagen`) is the weekday itself.
+            let stem = (!self.extra.definite.is_empty())
+                .then(|| tokens[i].strip_suffix(self.extra.definite))
+                .flatten()
+                .filter(|stem| self.weekday_of(stem).is_some());
+            let word = &stem.unwrap_or(&tokens[i]).to_owned();
             i += 1;
             if let Some(n) = self.weekday_of(word).filter(|_| names) {
                 out.push(DAYS[usize::try_from(n - 1).unwrap_or(0)].to_owned());
@@ -606,10 +614,20 @@ impl WordTable {
                 OrdinalStyle::SwedishColon => ":e",
                 _ => "\u{0}",
             };
+            let before_month = tokens.get(i).is_some_and(|next| self.month_of(next).is_some());
+            let colon_number = word
+                .strip_suffix(":a")
+                .or_else(|| word.strip_suffix(":e"))
+                .filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
             if after_every
                 && let Some(n) = number_part(ordinal_suffix).and_then(|n| n.parse::<i64>().ok())
             {
                 out.push(OrdinalStyle::English.text(n));
+            } else if let Some(n) = colon_number
+                .filter(|_| before_month && matches!(self.extra.ordinal, OrdinalStyle::SwedishColon))
+            {
+                // Swedish `1:a oktober`: the day number with its ordinal ending.
+                out.push(n.to_owned());
             } else if after_clock
                 && word.len() == 5
                 && word.as_bytes().get(2) == Some(&b'.')
