@@ -175,10 +175,10 @@ def m_text(short, ins, outs):
         f"%{short.upper()}  [{outn}] = {short}({sig})",
         "%   A cell array of texts works element by element. Written by tools/gen_matlab.py.",
     ]
-    last = ins[-1][1] if ins else ""
-    if ins and ins[-1][0] == "D" and last in ("now", "today"):
-        lines.append(f"  if numel(varargin) < {len(ins)}\n    varargin{{{len(ins)}}} = ricemath.datelogic.internal.clock();\n  end")
-    lines.append(f"  [varargout{{1:max(nargout, 1)}}] = ricemath.datelogic.internal.call('{short}', '{kinds}', varargin{{:}});")
+    clock = next((i + 1 for i, (k, n) in enumerate(ins) if k == "D" and n in ("now", "today")), 0)
+    lines.append(
+        f"  [varargout{{1:max(nargout, 1)}}] = ricemath.datelogic.internal.call('{short}', '{kinds}', {clock}, varargin{{:}});"
+    )
     lines.append("end\n")
     return "\n".join(lines)
 
