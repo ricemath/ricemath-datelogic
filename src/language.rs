@@ -123,6 +123,8 @@ pub struct Extra {
     pub hour_word: &'static str,
     /// The own word before a number that makes a time in the past (German `vor`).
     pub ago_before: &'static str,
+    /// Letters that can follow a day number in a date phrase (Dutch `1e oktober`). Empty: none.
+    pub day_suffixes: &'static [&'static str],
 }
 
 /// The kind of phrase that [`WordTable::to_english`] reads.
@@ -765,7 +767,10 @@ impl WordTable {
             let lower = token.to_lowercase();
             if own_day_parts && matches!(lower.as_str(), "am" | "pm") {
                 out.push("?".to_owned());
-            } else if !e.hour_word.is_empty() && lower == e.hour_word {
+            } else if !e.hour_word.is_empty()
+                && lower == e.hour_word
+                && !self.is_length_of_time(&tokens, i)
+            {
                 let clock = out.last().cloned();
                 match clock {
                     Some(c) if c.contains(':') => {}
@@ -788,12 +793,52 @@ impl WordTable {
                     }
                     _ => out.push("?".to_owned()),
                 }
+            } else if !e.clock_prefix.is_empty()
+                && i > 0
+                && tokens[i - 1].to_lowercase() == e.clock_prefix
+                && token
+                    .split_once('.')
+                    .is_some_and(|(h, m)| digits(h) && digits(m) && m.len() == 2)
+            {
+                out.push(token.replacen('.', ":", 1));
+            } else if let Some(day) = self.day_without_suffix(token) {
+                out.push(day);
             } else {
                 out.push(token.clone());
             }
             i += 1;
         }
         out
+    }
+
+    /// A day number with one of the day suffixes of the language (`1e`) as the bare number.
+    fn day_without_suffix(&self, token: &str) -> Option<String> {
+        let lower = token.to_lowercase();
+        let digits_end = lower.bytes().take_while(u8::is_ascii_digit).count();
+        let (number, suffix) = lower.split_at(digits_end);
+        (!number.is_empty()
+            && number.len() <= 2
+            && self.extra.day_suffixes.contains(&suffix))
+        .then(|| number.to_owned())
+    }
+
+    /// The hour word at `index` follows or precedes a word of a length of time (`5 uur geleden`,
+    /// `over 5 uur`): it names hours, not a clock time.
+    fn is_length_of_time(&self, tokens: &[String], index: usize) -> bool {
+        let english_of = |token: &str| {
+            let folded = fold(token);
+            self.extra
+                .words
+                .iter()
+                .find(|(own, _)| fold(own) == folded)
+                .map(|(_, english)| *english)
+        };
+        let before = index
+            .checked_sub(2)
+            .and_then(|i| tokens.get(i))
+            .and_then(|t| english_of(t));
+        let after = tokens.get(index + 1).and_then(|t| english_of(t));
+        matches!(before, Some("in" | "from now")) || matches!(after, Some("ago" | "from now"))
     }
 
     /// A day number (1 to 53) written as this language writes it.
