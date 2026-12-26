@@ -69,9 +69,9 @@ fn act(state: &mut TextSession, items: &[Json]) -> Json {
     let nofiles = |_: &str| Err(ricemath_datelogic::config::FileError::Missing);
     match verb {
         "read" => read_json(state.read(arg(1), &rest(2))),
-        "read-bytes" => match hex_decode(arg(1)).map(String::from_utf8) {
-            Some(Ok(text)) => read_json(state.read(&text, &[])),
-            _ => refused("unrecognized"),
+        "read-bytes" => match hex_decode(arg(1)) {
+            Some(bytes) => read_json(state.read_bytes(&bytes)),
+            None => refused("unrecognized"),
         },
         "read-time" => read_json(state.read_onto(arg(1), arg(2), true)),
         "read-date" => read_json(state.read_onto(arg(1), arg(2), false)),

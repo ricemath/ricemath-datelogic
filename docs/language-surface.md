@@ -293,6 +293,10 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `text_session::TextSession::duration` | `rm_datelogic_text_session_textsession_duration` | `&self, text: &str, options: &[&str]` | `Option<(String, &'static str)>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::duration_write` | `rm_datelogic_text_session_textsession_duration_write` | `&self, text: &str, patterns: &[&str]` | `Vec<String>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `text_session::TextSession::repeat` | `rm_datelogic_text_session_textsession_repeat` | `&self, text: &str, base: &str, start: &str, end: &str` | `Option<Vec<String>>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `encoding::is_known` | `rm_datelogic_encoding_is_known` | `name: &str` | `bool` | no: needs a handle or a table that a sheet cell cannot hold |
+| `encoding::decode` | `rm_datelogic_encoding_decode` | `name: &str, bytes: &[u8]` | `Option<String>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `encoding::auto_candidates` | `rm_datelogic_encoding_auto_candidates` | `language: &str` | `&'static [&'static str]` | no: needs a handle or a table that a sheet cell cannot hold |
+| `text_session::TextSession::read_bytes` | `rm_datelogic_text_session_textsession_read_bytes` | `&self, bytes: &[u8]` | `Read` | no: needs a handle or a table that a sheet cell cannot hold |
 | `edge_calendar::civil_fields` | `rm_datelogic_edge_calendar_civil_fields` | `text: &str` | `Result<[i64; 6]>` | yes |
 | `edge_calendar::weekday_name` | `rm_datelogic_edge_calendar_weekday_name` | `number: i64` | `Result<&'static str>` | yes |
 | `edge_calendar::weekday_number` | `rm_datelogic_edge_calendar_weekday_number` | `name: &str` | `Result<i64>` | yes |
@@ -556,6 +560,11 @@ These names are for part 2 (handles) and for later work. The header has no funct
 - `rm_datelogic_text_session_shown`
 - `rm_datelogic_text_session_textsession_new`
 - `rm_datelogic_text_session_textsession_set`
+- `rm_datelogic_encoding_is_known`
+- `rm_datelogic_encoding_decode`
+- `rm_datelogic_encoding_auto_candidates`
+- `rm_datelogic_text_session_textsession_read_bytes`
+- `rm_datelogic_text_session_textsession_repeat`
 - `rm_datelogic_text_session_textsession_load`
 - `rm_datelogic_text_session_textsession_get`
 - `rm_datelogic_text_session_textsession_read`
