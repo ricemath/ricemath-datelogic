@@ -482,8 +482,8 @@ impl Sel {
             if !signed && (a < 0 || b < 0) {
                 return Err(bad);
             }
-            if slot == 0 && a == 0 && b > 0 {
-                // A year range that starts at zero: the listing reports it.
+            if slot == 0 && ((a == 0 && b > 0) || (b == 0 && a > 0)) {
+                // A year range that starts or ends at zero: the listing reports it.
                 items.push(Item::Span(a, b));
                 continue;
             }
@@ -1094,6 +1094,10 @@ impl Frequency {
         pass: &dyn Fn(&Civil) -> Option<Civil>,
     ) -> Result<Vec<Civil>> {
         if self.impossible() {
+            // A listing of whole unmodified periods has nothing to list; it is no failure.
+            if before_modifiers && env.search_limit > 0 {
+                return Ok(Vec::new());
+            }
             return Err(Error::DatesSearchLimit);
         }
         let inside = |e: &Civil| e >= low && e <= high;
@@ -2015,12 +2019,17 @@ impl Recurrence {
         if frequency.sel[0]
             .0
             .iter()
-            .any(|i| matches!(i, Item::Span(0, _)))
+            .any(|i| matches!(i, Item::Span(0, _) | Item::Span(_, 0)))
         {
             self.error = Some(Error::DatesOutOfRange);
             return Err(Error::DatesOutOfRange);
         }
         if frequency.sel[4..].iter().any(Sel::has_span) {
+            if frequency.first_fixed != 0 {
+                // A period search never finds a period with a reversed clock range.
+                self.error = Some(Error::DatesSearchLimit);
+                return Err(Error::DatesSearchLimit);
+            }
             self.error = Some(Error::DatesReversedRange);
             return Err(Error::DatesReversedRange);
         }

@@ -1,0 +1,50 @@
+# Milestone DATELOGIC-MS-RELEASE-2f8a7236: Release: the next version
+
+- DATELOGIC-MILESTONE-RELEASE-TREE-0-1-0 | Milestone: ricemath-datelogic 0.1.0 passes all 5496 scenarios of its specification | 0cafbd134be9bb71858981b359fb0dfc656e8cb6
+  - DATELOGIC-DL-21-COMPARE | ricemath-datelogic DL-21: Compare dates and durations | 944b18b10032e6b3603dced97043946e8124bff3
+    - DATELOGIC-DL-12-TIMES-ZONES-RELATIVE-TEXT | ricemath-datelogic DL-12: Times, zones, relative and composed text | a5f1f30abe5161347cb1d316f36b608e98d88c37
+      - DATELOGIC-DL-11-ENGLISH-WORDS-NUMERIC-NAMED-DATES | ricemath-datelogic DL-11: English word tables, numeric and named dates | f49080b2be2a3aa42ba59701861d387439e6180e
+        - DATELOGIC-DL-10-DATE-VALUE-AND-ISO-FORMS | ricemath-datelogic DL-10: Date value and ISO forms | 5afdcb3e0fd8bdf809f68d9b50861ffd11f20232
+          - DATELOGIC-DL-06-SETTINGS-STORE | ricemath-datelogic DL-06: Settings store and context | e36647a31d4a180fb80e85db0c1f243df1de5dc9
+            - DATELOGIC-DL-01-STRUCTURE-AND-ADAPTER | ricemath-datelogic DL-01: Structure of the library and the adapter | c0e12dd9fcbc0bebe27a46acdde54fe31e198301
+          - DATELOGIC-DL-08-ZONE-PERIODS | ricemath-datelogic DL-08: Zone periods | 68feb3fe7acddc2deefe29f4b70d03c682bb688b
+            - DATELOGIC-DL-05-CALENDAR-ARITHMETIC | ricemath-datelogic DL-05: Calendar arithmetic on field lists | a777707579d34e56c9492db7e93a46a14bd0c9e5
+              - DATELOGIC-DL-03-ORDINALS-CHECKS-NTH-WEEKDAY | ricemath-datelogic DL-03: Ordinals, checks and the Nth weekday | 8f0ebc431b57c64a6aecbfc3da00caced4ae2cd8
+                - DATELOGIC-DL-02-CIVIL-DATE-CORE | ricemath-datelogic DL-02: Civil date core: leap years, lengths, day numbers, weekdays | cb7bf8e7fecf18f2f98a193d7c1863c64aef4179
+              - DATELOGIC-DL-04-WEEK-RULES | ricemath-datelogic DL-04: Week rules | 347c9b1bb411bd1341dd16d2759882506e58450a
+            - DATELOGIC-DL-07-ZONE-DATA | ricemath-datelogic DL-07: Zone data | a8e14a1af3e01c580a12d3dfb78877026dc6c653
+          - DATELOGIC-DL-09-ZONE-NAMES | ricemath-datelogic DL-09: Zone names | e377a86ca709abb4de72341b7d12a5dc9157395d
+    - DATELOGIC-DL-19-DURATION-GRAMMAR | ricemath-datelogic DL-19: Durations: grammar and normalization | 72e88b61cb7227b379506ad5ad4b8be3ee28a59a
+  - DATELOGIC-DL-24-MOVE-TO-A-WEEKDAY-OR-TIME | ricemath-datelogic DL-24: Move to a weekday or a time | 29c52ace7ba7e0558f21bcd4e9a7ab8806cfe726
+  - DATELOGIC-DL-25-SERIALIZED-VALUES | ricemath-datelogic DL-25: Serialized values | 5fcd93bb1f0742851b6cd8320efaf4e12cb08fcd
+    - DATELOGIC-DL-13-OFFSETS-IN-DATE-TEXT | ricemath-datelogic DL-13: Offsets in date text | 4493c5fd0193e894a9240b994ad383cb740c5c5b
+  - DATELOGIC-DL-31-ZONE-CONVERSIONS | ricemath-datelogic DL-31: Conversions between zones | 180cd4406e588fe2cb3996dae3f57ab9c06bfbc2
+    - DATELOGIC-DL-28-HOLIDAYS | ricemath-datelogic DL-28: Holiday definitions and lists | a895a2af9f9756acfc7a0bc5df3211af85d1b333
+      - DATELOGIC-DL-27-RETRIEVAL-AND-MIXED-RANGES | ricemath-datelogic DL-27: Retrieval and mixed ranges | ff8cf3afe3cc01a5f151dc0e6f262c61d2119f57
+        - DATELOGIC-DL-26-FREQUENCY-GRAMMAR | ricemath-datelogic DL-26: Frequency grammar | 0b76d1b479726e9ce559abef9aa0ff024cc6d0fb
+          - DATELOGIC-DL-23-CALCULATION-MODES-AND-LIMITS | ricemath-datelogic DL-23: Calculation modes and limits | 4d446ab2a675393f6754c392cfe2da1a60605f02
+            - DATELOGIC-DL-22-ADD-SUBTRACT-DIFFERENCE | ricemath-datelogic DL-22: Add, subtract and difference | 90240fad1b571b072ec845c3b997acabbccbc5b4
+              - DATELOGIC-DL-20-RENDER-DURATIONS | ricemath-datelogic DL-20: Render durations | d7a00e7d5b85b4e4c38961c7efa3c33a756bbc0e
+                - DATELOGIC-DL-17-RENDER-DATES | ricemath-datelogic DL-17: Render dates | 8bfaa435311e2573aeb077e9be7da91201ae8c39
+  - DATELOGIC-DL-35-ONE-CALL-ARITHMETIC | ricemath-datelogic DL-35: One-call arithmetic functions | b20d042fa75640a41ea17145f48f536fe4a18522
+    - DATELOGIC-DL-34-BUSINESS-ARITHMETIC-AND-DST | ricemath-datelogic DL-34: Business arithmetic and daylight saving | 2defb479a7edc6c1338138833e0d71649b33b0e3
+      - DATELOGIC-DL-33-BUSINESS-DAYS | ricemath-datelogic DL-33: Business days | 16843d446cbc6134185439e0ba9d4b3ef48155b4
+  - DATELOGIC-DL-39-MIXED-SCRIPTS | ricemath-datelogic DL-39: Mixed scripts | 45262e1069b321414bfc41f047dbbf32fd324871
+    - DATELOGIC-DL-15-STATE-AFTER-A-PARSE | ricemath-datelogic DL-15: State after a parse | a228e956dca2a2976eaa18476ccd530a9b0f50e8
+      - DATELOGIC-DL-14-PARTIAL-PARSING | ricemath-datelogic DL-14: Partial parsing | ff8242773d42e21bda42bbc85f7b7a536d98443f
+    - DATELOGIC-DL-16-CHANGE-PARTS-OF-A-DATE | ricemath-datelogic DL-16: Change parts of a date | e39e12a1a7cdd85f77d13f4bdd34c5a90f294a44
+    - DATELOGIC-DL-18-PARSE-WITH-A-PATTERN | ricemath-datelogic DL-18: Parse with an explicit pattern | 3a78226abc96df2595f8e7b00accd932f91058bb
+    - DATELOGIC-DL-36-EVENTS | ricemath-datelogic DL-36: Events | ea186b13216cd3d3880f18551b2f936d239b2435
+    - DATELOGIC-DL-38-LIFE-CYCLE-OF-VALUES | ricemath-datelogic DL-38: Life cycle of values | 3cee259aff96147318e9e0f67799a31361f8781e
+      - DATELOGIC-DL-37-SETTINGS-THROUGH-PUBLIC-FUNCTIONS | ricemath-datelogic DL-37: Settings through the public functions | 6b8d5bf1672a2fbdecbe8e6ea0fa8566dcb2e0a5
+        - DATELOGIC-DL-30-RECURRENCE-LIFE-CYCLE | ricemath-datelogic DL-30: Recurrence arguments, life cycle and one-call functions | be80ecf5b8faa636c359a0689d8292f5396c056c
+          - DATELOGIC-DL-29-RECURRENCE-MODIFIERS | ricemath-datelogic DL-29: Recurrence modifiers | 1e5bb85b137a70261e928cc4f07be2b054dbb076
+        - DATELOGIC-DL-32-ZONE-SETTINGS-AND-DISCOVERY | ricemath-datelogic DL-32: Zone settings and discovery | 591fcce3aff6d7357de88f737646e0c84fab7d50
+  - DATELOGIC-DL-46-LANGUAGE-NAMES-AND-ALIASES | ricemath-datelogic DL-46: Language names and aliases | 30e605d6276aa12b4fa607090b87f7b26498fa77
+    - DATELOGIC-DL-41-DANISH-NORWEGIAN-SWEDISH | ricemath-datelogic DL-41: Danish, Norwegian, Swedish | a797c649d5780314786bd2c40397aea9eb710ac1
+      - DATELOGIC-DL-40-LANGUAGE-SELECTION-AND-ENGLISH | ricemath-datelogic DL-40: Language selection, encodings and English | e6d86b7d4e81ab9e7a7ffcfb08a60306c53bfdf5
+    - DATELOGIC-DL-42-DUTCH-GERMAN-FINNISH | ricemath-datelogic DL-42: Dutch, German, Finnish | 8ae72e28e32ee8f97b3de31f254fce264e743147
+    - DATELOGIC-DL-43-CATALAN-FRENCH-ITALIAN | ricemath-datelogic DL-43: Catalan, French, Italian | 9591690aea7e4e3cf3527844da5c1262e0c8a025
+    - DATELOGIC-DL-44-PORTUGUESE-ROMANIAN-SPANISH | ricemath-datelogic DL-44: Portuguese, Romanian, Spanish | 90b2e9ebac818776a25b3be817295d8b06beb8c3
+    - DATELOGIC-DL-45-POLISH-RUSSIAN-TURKISH | ricemath-datelogic DL-45: Polish, Russian, Turkish | 1f41444b5e8fe7a7f4afd81ff4ea4fe91adaaf71
+- DATELOGIC-PLATFORM-1-CALL-THE-SHARED-WORKFLOWS | Tests on real Linux, macOS and Windows machines (Intel and ARM) and Python packages for every platform, through the shared workflows | 66085b8d71cea1c525374ae7480c679d62b65546
