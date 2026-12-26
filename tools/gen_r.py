@@ -97,8 +97,8 @@ def buffer_out(o, kind):
     if kind == "text_out":
         return ([f"    size_t cap = 256, needed = 0; uint8_t *{o} = (uint8_t *)R_alloc(cap, 1);"],
                 [o, "cap", "&needed"], (o, "uint8_t", 1), f"rm_out_text({o}, needed)")
-    return ([f"    size_t cap = 256, needed = 0; rm_datelogic_datetime *{o} = "
-             "(rm_datelogic_datetime *)R_alloc(cap, sizeof(rm_datelogic_datetime));"],
+    return ([(f"    size_t cap = 256, needed = 0; rm_datelogic_datetime *{o} = "
+             "(rm_datelogic_datetime *)R_alloc(cap, sizeof(rm_datelogic_datetime));")],
             [o, "cap", "&needed"], (o, "rm_datelogic_datetime", "sizeof(rm_datelogic_datetime)"),
             f"rm_out_dts({o}, needed)")
 
