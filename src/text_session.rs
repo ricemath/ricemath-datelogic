@@ -41,6 +41,11 @@ pub struct TextSession {
 }
 
 /// The shown form of fields: `YYYY-MM-DD hh:mm:ss`.
+///
+/// # References
+///
+/// - Method: `docs/methods/text_session.md#shown` (definition).
+/// - Sources: none needed; see the method section.
 pub fn shown(fields: [i64; 6]) -> String {
     let [y, m, d, h, mi, s] = fields;
     format!("{y:04}-{m:02}-{d:02} {h:02}:{mi:02}:{s:02}")
@@ -168,6 +173,11 @@ impl Default for TextSession {
 
 impl TextSession {
     /// A session over the default configuration with no kept value.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#new` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn new() -> Self {
         Self {
             bytes_encoding: None,
@@ -177,6 +187,11 @@ impl TextSession {
     }
 
     /// Apply one setting. `false` when the setting reports a diagnostic.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#set` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set(
         &mut self,
         name: &str,
@@ -196,6 +211,11 @@ impl TextSession {
     }
 
     /// Apply the lines of a configuration file. `false` when a line gives a diagnostic.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#load` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn load(&mut self, text: &str, files: &dyn Fn(&str) -> Result<String, FileError>) -> bool {
         let mut report = Report::default();
         self.config.load_text(text, files, &mut report);
@@ -203,6 +223,11 @@ impl TextSession {
     }
 
     /// The value of a setting as text.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#get` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn get(&self, name: &str) -> Value {
         self.config
             .get_typed(name)
@@ -210,6 +235,11 @@ impl TextSession {
     }
 
     /// Read a date text.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#read` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn read(&self, text: &str, options: &[&str]) -> Read {
         let mut chosen = Options::default();
         for name in options {
@@ -236,6 +266,11 @@ impl TextSession {
     /// `Encoding`. When it is empty, UTF-8 is tried and then the encodings of the language
     /// (see `encoding::auto_candidates`). A setting of `Language` takes the named encoding away for bytes, though the setting still shows its name; the first reading that gives a date wins. An unknown
     /// encoding or bytes that are not valid in it are refused as `unrecognized`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#read_bytes` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn read_bytes(&self, bytes: &[u8]) -> Read {
         if let Some(named) = self.bytes_encoding.as_deref() {
             return match crate::encoding::decode(named, bytes) {
@@ -273,6 +308,11 @@ impl TextSession {
     }
 
     /// Read a text with a pattern.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#read_pattern` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn read_pattern(&self, pattern: &str, text: &str) -> Read {
         let ctx = self.config.context();
         match parse_with_pattern(pattern, text, ctx, &words_of(&self.config)) {
@@ -297,6 +337,11 @@ impl TextSession {
     }
 
     /// Read a text onto a base: only the time (`time` true) or only the date of the base changes.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#read_onto` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn read_onto(&self, base: &str, text: &str, time: bool) -> Read {
         let ctx = self.config.context();
         let own = words_of(&self.config);
@@ -340,18 +385,33 @@ impl TextSession {
     }
 
     /// Read a text and keep the value when it is accepted.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#kept_read` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn kept_read(&mut self, text: &str, options: &[&str]) -> Read {
         let record = self.read(text, options);
         self.keep(record)
     }
 
     /// Read a text with a pattern and keep the value when it is accepted.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#kept_read_pattern` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn kept_read_pattern(&mut self, pattern: &str, text: &str) -> Read {
         let record = self.read_pattern(pattern, text);
         self.keep(record)
     }
 
     /// Read a time or a date onto the kept value (an unset kept value reads onto the clock).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#kept_read_onto` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn kept_read_onto(&mut self, text: &str, time: bool) -> Read {
         let base = self.kept.clone().unwrap_or_else(|| "now".to_owned());
         let record = self.read_onto(&base, text, time);
@@ -359,11 +419,21 @@ impl TextSession {
     }
 
     /// The kept value, if any.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#kept_value` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn kept_value(&self) -> Option<&str> {
         self.kept.as_deref()
     }
 
     /// Write a date text with each pattern.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#write` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn write(&self, date: &str, patterns: &[&str]) -> Vec<String> {
         let ctx = self.config.context();
         let words = words_of(&self.config);
@@ -439,6 +509,11 @@ impl TextSession {
     }
 
     /// Read a duration: its field text and kind name.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#duration` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
         let mut parse = ParseOptions::default();
         for name in options {
@@ -474,6 +549,11 @@ impl TextSession {
     }
 
     /// Write a duration with each pattern; empty texts when the duration is not valid.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#duration_write` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
         let schedule = self.schedule();
         let value = phrase_of(
@@ -499,6 +579,11 @@ impl TextSession {
     /// the text, a limit or the search is refused.
     ///
     /// Decision: the base of the repetition is the first limit.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/text_session.md#repeat` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
         let own = words_of(&self.config);
         if own.extra.vocab.is_none() {
