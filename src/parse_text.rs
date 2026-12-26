@@ -678,6 +678,23 @@ impl State<'_> {
                 "next".clone_into(&mut chunks[0]);
             }
         }
+        // `epoch N`: counted seconds from 1970-01-01 00:00:00 UTC, with an optional sign. Decision:
+        // the last instant is the start of 9999-12-31, and the first is the start of year 1.
+        if chunks.len() == 2 && chunks[0].eq_ignore_ascii_case("epoch") && !self.opts.special {
+            let body = chunks[1].trim_start_matches(['+', '-']);
+            let sign_len = chunks[1].len() - body.len();
+            if sign_len <= 1 && digits(body) && body.len() <= 12 {
+                let count = if chunks[1].starts_with('-') {
+                    -number(body)
+                } else {
+                    number(body)
+                };
+                if !(-62_135_596_800..=253_402_214_400).contains(&count) {
+                    return Err(Error::ParseOffsetTooLarge);
+                }
+                return self.compose(Part::Abs(count), None, &None, [true; 5]);
+            }
+        }
         if !self.opts.duration {
             let low: Vec<String> = chunks.iter().map(|c| c.to_lowercase()).collect();
             let low: Vec<&str> = low.iter().map(String::as_str).collect();
