@@ -558,6 +558,7 @@ impl WordTable {
             {
                 out.push(OrdinalStyle::English.text(n));
             } else if after_clock
+                && self.extra.ordinal != OrdinalStyle::NorwegianWords
                 && word.len() == 5
                 && word.as_bytes().get(2) == Some(&b'.')
                 && word
