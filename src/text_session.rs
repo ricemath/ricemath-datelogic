@@ -756,6 +756,8 @@ impl TextSession {
             &env,
         ) {
             Ok(dates) => dates,
+            // No limit and a range of `none`: nothing bounds the search, so no date is listed.
+            Err(crate::Error::DatesOutOfRange) if low.is_none() && high.is_none() => Vec::new(),
             Err(_) => return None,
         };
         Some(dates.iter().map(crate::recurrence::shown).collect())
