@@ -751,7 +751,19 @@ pub fn add_interval_in_zone_preferring(
         // A repeated time is the first one reached from the start: the daylight reading when
         // moving forward, the standard reading when moving back.
         let forward = wall.epoch_seconds() >= start.epoch_seconds();
-        instant_of_wall_preferring(zone, wall, forward, false, prefer_dst && forward)?
+        let by_flag = instant_of_wall_preferring(zone, wall, forward, false, prefer_dst && forward)?;
+        if prefer_dst && forward {
+            // The first reading reached is the earlier instant; a zone with a negative saving
+            // (the clock goes back to the "daylight" reading) shows it with the standard flag.
+            let other = instant_of_wall_preferring(zone, wall, forward, false, false)?;
+            if other.epoch_seconds() < by_flag.epoch_seconds() {
+                other
+            } else {
+                by_flag
+            }
+        } else {
+            by_flag
+        }
     };
     shift_utc(moved, elapsed_seconds(f)?, subtract)
 }
