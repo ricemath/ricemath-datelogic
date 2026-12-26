@@ -333,6 +333,30 @@ fn moment_in_text_zone(parsed: &Parsed) -> Option<Moment> {
     })
 }
 
+/// The phrase as the parsers read it, and the word table to read it with. A language with a
+/// phrase vocabulary is translated into English words first; a word that the vocabulary does
+/// not know, or a letter outside ASCII under the encoding ASCII, gives `None`.
+fn phrase_of(
+    config: &Config,
+    words: &WordTable,
+    text: &str,
+    kind: PhraseKind,
+) -> Option<(String, WordTable)> {
+    if words.extra.vocab.is_none() {
+        return Some((text.to_owned(), words.clone()));
+    }
+    let ascii = config
+        .context()
+        .get("encoding")
+        .is_ok_and(|e| e.eq_ignore_ascii_case("ascii"));
+    if ascii && !text.is_ascii() {
+        return None;
+    }
+    words
+        .translate(text, kind)
+        .map(|english| (english, WordTable::english()))
+}
+
 impl Default for TextSession {
     fn default() -> Self {
         Self::new()
@@ -641,5 +665,47 @@ impl TextSession {
                     .map_or(String::new(), |v| v.render(p, &schedule))
             })
             .collect()
+    }
+
+    /// The dates of a repetition text from `start` to `end` (both days included). `None` when
+    /// the text, a limit or the search is refused.
+    ///
+    /// Decision: the base of the repetition is the first limit.
+    pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
+        let ctx = self.config.context();
+        let own = words_of(&self.config);
+        let (english, words) = if own.extra.vocab.is_none() {
+            (own.to_english_phrase(text), WordTable::english())
+        } else {
+            phrase_of(&self.config, &own, text, PhraseKind::Date)?
+        };
+        let day = |t: &str| parse_instant(t, ctx, &own, &Options::default()).ok();
+        let now = day("now")?.fields;
+        let low = day(start)?.fields;
+        let high = day(end)?.fields;
+        let _ = base;
+        let env = Env {
+            rules: WeekRules::default(),
+            now,
+            range: RepeatRange::None,
+            zone: None,
+            work_week: Env::MONDAY_TO_FRIDAY,
+            tomorrow_first: true,
+            holidays: None,
+            search_limit: 100,
+        };
+        let mut recurrence = Recurrence::new();
+        recurrence
+            .set_frequency_words(&english, &env, &words)
+            .ok()?;
+        let dates = recurrence
+            .dates(
+                Some(low),
+                Some([high[0], high[1], high[2], 23, 59, 59]),
+                false,
+                &env,
+            )
+            .ok()?;
+        Some(dates.iter().map(crate::recurrence::shown).collect())
     }
 }

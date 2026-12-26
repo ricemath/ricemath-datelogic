@@ -788,8 +788,8 @@ zone name or a bare abbreviation takes the standard reading.
   shown ones: Portuguese `T`, `Sx`, `Sa` (Tuesday, Friday, Saturday); Romanian `Ma`, `J`, `V`, `S`;
   Spanish `Ma`, `V`, `S`.
 - A phrase is translated word by word into English words; a word that is not in the table of the
-  language rejects the phrase (so `cada día` in Spanish and `último domingo de março` in
-  Portuguese are rejected, as the scenarios say). Numbers up to ten are known as words.
+  language rejects the phrase. Numbers up to ten are known as words. Spanish `cada día` and
+  Portuguese `último domingo de março` are accepted (decision of 2026-12-26, as in DL-54).
 - Portuguese `a` means `in` in a date phrase (`a 3 dias`) and `ago` before a number in a duration
   (`a 5 dias`); `à` means `ago` in both.
 - Romanian `luni` is the unit months after a number and Monday elsewhere.
@@ -1123,3 +1123,8 @@ Words come from the scenarios and from `data/cldr-49.1.0/`. Decisions:
 - A label after an offset (`-0600 EST`) that no zone uses with that offset is rejected.
 - In a session, `compare` and the non-exact differences read both dates on the clock of the first
   zone, so the two readings of a repeated hour are equal and have a semi difference of zero.
+
+## DL-63 decisions
+
+- The scenario DG2-PAR-004 (`spec/features/reading-more/parsing.feature`) is @undecided by the owner (section 3). `tools/spec_enabled.sh` deselects it for DL-63 and expects 59 scenarios. Input: parse `2041-01-01 -0400 EST`. Answer of the scenario: `2041-01-01 10:04:00`. Answer of the library: `2041-01-01 04:00:00` (the offset alone decides the instant). No rule gives 10:04:00, so the library has no code for it.
+- A label after an offset that a zone shows as an abbreviation, but with a different offset (`+0900 EST`), is `parse/invalid-in-zone`. A bare zone name there (`+0900 MET`) is not recognized (`value/no-value`).
