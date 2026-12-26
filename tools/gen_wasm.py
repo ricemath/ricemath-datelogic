@@ -1,4 +1,4 @@
-"""Write wasm/js/signatures.js and wasm/js/index.d.ts from the C header.
+"""Write wasm/js/signatures.js, functions.js and index.d.ts from the C header.
 
 Usage: gen_wasm.py [--check]
 The JavaScript package has no date logic: it calls the functions of the C library in the module
@@ -14,6 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEADER = ROOT / "capi/include/ricemath_datelogic.h"
 OUT_JS = ROOT / "wasm/js/signatures.js"
 OUT_DTS = ROOT / "wasm/js/index.d.ts"
+OUT_FUNCS = ROOT / "wasm/js/functions.js"
 
 SCALARS = {"int64_t": "i64", "int32_t": "i32", "uint32_t": "u32", "size_t": "size", "double": "f64"}
 HANDLES = {"settings", "recurrence", "datevalue", "business_calendar"}
@@ -119,9 +120,10 @@ def ts_declaration(f):
     for p in f["params"]:
         if p["kind"].startswith("o:"):
             continue
-        optional = "?" if p["name"] in ("now", "today") else ""
         type_ = handle_type(p["handle"]) if p["kind"] == "handle" else TS_IN[p["kind"]]
-        args.append(f"{p['name']}{optional}: {type_}")
+        if p["name"] in ("now", "today"):
+            type_ += " | undefined"  # left out: the clock of the system
+        args.append(f"{p['name']}: {type_}")
     outs = [p for p in f["params"] if p["kind"].startswith("o:")]
     if not outs:
         ret = "void"
@@ -190,17 +192,22 @@ def render():
     js = ("// Signatures of the C library. Written by tools/gen_wasm.py; do not edit.\n"
           "export const signatures = " + json.dumps(funcs, indent=1) + ";\n")
     dts = DTS_HEAD + "\n".join(ts_declaration(f) for f in funcs) + "\n"
-    return js, dts
+    funcs_js = ("// One export for each function of the C library. Written by tools/gen_wasm.py; do not edit.\n"
+                "import { bind } from './runtime.js';\n"
+                + "".join(f"export const {f['name']} = bind('{f['name']}');\n" for f in funcs))
+    return js, dts, funcs_js
 
 
 def main():
-    js, dts = render()
+    js, dts, funcs_js = render()
     if "--check" in sys.argv:
-        if OUT_JS.read_text() != js or OUT_DTS.read_text() != dts:
-            sys.exit("wasm/js/signatures.js or index.d.ts is not current: run tools/gen_wasm.py")
+        if (OUT_JS.read_text() != js or OUT_DTS.read_text() != dts
+                or OUT_FUNCS.read_text() != funcs_js):
+            sys.exit("wasm/js/signatures.js, functions.js or index.d.ts is not current: run tools/gen_wasm.py")
         return
     OUT_JS.write_text(js)
     OUT_DTS.write_text(dts)
+    OUT_FUNCS.write_text(funcs_js)
 
 
 if __name__ == "__main__":
