@@ -502,7 +502,6 @@ impl Sel {
             }
         }
         items.sort_by_key(order_key);
-        items.dedup();
         Ok(Sel(items))
     }
 
