@@ -602,7 +602,10 @@ mod length_tests {
         let defs = vec![
             ("2040-06-01 10:00:00 ; 2:00:00".to_owned(), "Zed".to_owned()),
             ("2040-06-01 10:00:00 ; 2 hours".to_owned(), "Abe".to_owned()),
-            ("2040-06-01 12:00:00 ; +1:00:00".to_owned(), "Noon".to_owned()),
+            (
+                "2040-06-01 12:00:00 ; +1:00:00".to_owned(),
+                "Noon".to_owned(),
+            ),
         ];
         let words = WordTable::english();
         let env = crate::recurrence::Env {
