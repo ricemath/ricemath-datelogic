@@ -89,9 +89,6 @@ mod zone_transition_boundaries;
 #[path = "zones_business.rs"]
 mod zones_business;
 
-/// A family whose operations no task has written yet: each request answers `not-implemented`.
-const NOT_WRITTEN: Operations = &[];
-
 /// Every family and its operations.
 pub const FAMILIES: &[(&str, Operations)] = &[
     ("arithmetic", arithmetic::OPERATIONS),
