@@ -148,6 +148,8 @@ necessary length. A date-time is the struct `rm_datelogic_datetime`, a differenc
 | `lifecycle::ValueItem::set_field` | `rm_datelogic_lifecycle_valueitem_set_field` | `&mut self, name: &str, value: i64` | `Result<()>` | yes |
 | `lifecycle::ValueItem::set_date` | `rm_datelogic_lifecycle_valueitem_set_date` | `&mut self, fields: &[i64]` | `Result<()>` | yes |
 | `lifecycle::ValueItem::parse_time` | `rm_datelogic_lifecycle_valueitem_parse_time` | `&mut self, text: &str, keep_end_of_day: bool` | `Result<()>` | yes |
+| `lifecycle::ValueItem::parse_date_only` | `rm_datelogic_lifecycle_valueitem_parse_date_only` | `&mut self, text: &str` | `Result<()>` | no: needs a handle or a table that a sheet cell cannot hold |
+| `lifecycle::ValueItem::change_zone` | `rm_datelogic_lifecycle_valueitem_change_zone` | `&mut self, zone: &str` | `Result<()>` | no: needs a handle or a table that a sheet cell cannot hold |
 | `lifecycle::ValueItem::serialized` | `rm_datelogic_lifecycle_valueitem_serialized` | `&mut self, selector: Option<&str>` | `String` | yes |
 | `lifecycle::ValueItem::fields` | `rm_datelogic_lifecycle_valueitem_fields` | `&mut self, selector: Option<&str>` | `Vec<i64>` | yes |
 | `lifecycle::ValueItem::configure` | `rm_datelogic_lifecycle_valueitem_configure` | `&self, name: &str, value: &str` | `Result<()>` | yes |
