@@ -794,6 +794,29 @@ impl ValueItem {
         }
     }
 
+    /// Shows the value in another zone: the first reading becomes the wall time there.
+    ///
+    /// # Errors
+    /// [`Error::ValueNoValue`] without a value, [`Error::ConvertUnknownZone`] for an unknown
+    /// zone, [`Error::ConvertInvalidInZone`] when the instant has no period in the zone.
+    pub fn change_zone(&mut self, zone: &str) -> Result<()> {
+        use crate::zone::period::{epoch_from_fields, fields_of, period_at_utc};
+        let Body::Date(d) = &mut self.body else {
+            return Err(Error::ValueNoValue);
+        };
+        let readings = d.readings.ok_or(Error::ValueNoValue)?;
+        let name = crate::zone::names::ZoneNames::new()
+            .lookup_name(zone)
+            .ok_or(Error::ConvertUnknownZone)?;
+        let utc = epoch_from_fields(&readings[2]).map_err(|_| Error::ValueNoValue)?;
+        let period = period_at_utc(&name, utc)
+            .map_err(|_| Error::ConvertUnknownZone)?
+            .ok_or(Error::ConvertInvalidInZone)?;
+        let wall = fields_of(utc + i64::from(period.utoff));
+        d.readings = Some([wall, readings[1], readings[2]]);
+        Ok(())
+    }
+
     /// Reads a date with a pattern (see [`crate::pattern::parse_with_pattern`]).
     pub fn parse_pattern(&mut self, pattern: &str, text: &str) -> PatternReply {
         use crate::pattern::{Failure, parse_with_pattern};

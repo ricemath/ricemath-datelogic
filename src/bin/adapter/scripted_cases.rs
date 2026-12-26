@@ -872,6 +872,7 @@ fn act(items: &mut HashMap<String, Item>, defs: &Defs, action: &Json) -> Json {
                         _ => rejected(),
                     }
                 }
+                ("change-zone", Some(t)) => status(value.change_zone(t)),
                 ("parse-format", Some(t)) => {
                     match args
                         .get(1)
