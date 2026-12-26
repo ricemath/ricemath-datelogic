@@ -31,6 +31,8 @@ pub enum Read {
 
 /// One text session.
 pub struct TextSession {
+    /// The encoding for bytes: set by `Encoding`, taken away by every setting of `Language`.
+    bytes_encoding: Option<String>,
     config: Config,
     kept: Option<String>,
 }
@@ -135,6 +137,7 @@ impl TextSession {
     /// A session over the default configuration with no kept value.
     pub fn new() -> Self {
         Self {
+            bytes_encoding: None,
             config: Config::default(),
             kept: None,
         }
@@ -149,7 +152,14 @@ impl TextSession {
     ) -> bool {
         let mut report = Report::default();
         self.config.set(name, value, files, &mut report);
-        report.invalid_line.is_none() && report.diagnostics.is_empty()
+        let ok = report.invalid_line.is_none() && report.diagnostics.is_empty();
+        if ok && name.eq_ignore_ascii_case("language") {
+            self.bytes_encoding = None;
+        } else if ok && name.eq_ignore_ascii_case("encoding") {
+            let first = value.split(',').next().unwrap_or("").trim();
+            self.bytes_encoding = (!first.is_empty()).then(|| first.to_string());
+        }
+        ok
     }
 
     /// Apply the lines of a configuration file. `false` when a line gives a diagnostic.
@@ -183,16 +193,11 @@ impl TextSession {
 
     /// Read date text given as raw bytes. The input encoding is the first part of the setting
     /// `Encoding`. When it is empty, UTF-8 is tried and then the encodings of the language
-    /// (see `encoding::auto_candidates`); the first reading that gives a date wins. An unknown
+    /// (see `encoding::auto_candidates`). A setting of `Language` takes the named encoding away for bytes, though the setting still shows its name; the first reading that gives a date wins. An unknown
     /// encoding or bytes that are not valid in it are refused as `unrecognized`.
     pub fn read_bytes(&self, bytes: &[u8]) -> Read {
-        let setting = match self.get("encoding") {
-            Value::Text(t) => t,
-            _ => String::new(),
-        };
-        let named = setting.split(',').next().unwrap_or("").trim().to_string();
-        if !named.is_empty() {
-            return match crate::encoding::decode(&named, bytes) {
+        if let Some(named) = self.bytes_encoding.as_deref() {
+            return match crate::encoding::decode(named, bytes) {
                 Some(text) => self.read(&text, &[]),
                 None => Read::Refused("unrecognized"),
             };
