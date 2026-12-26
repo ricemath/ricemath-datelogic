@@ -60,6 +60,8 @@ mod rendering;
 mod replace_time;
 #[path = "scripted_cases.rs"]
 mod scripted_cases;
+#[path = "text_session.rs"]
+mod text_session;
 #[path = "value_lifecycle.rs"]
 mod value_lifecycle;
 #[path = "value_serialization.rs"]
@@ -105,12 +107,12 @@ pub const FAMILIES: &[(&str, Operations)] = &[
     ("edge-arithmetic", edge_arith::OPERATIONS),
     ("edge-business", NOT_WRITTEN),
     ("edge-calendar", edge_session::OPERATIONS),
-    ("edge-config", NOT_WRITTEN),
-    ("edge-format", NOT_WRITTEN),
-    ("edge-language", NOT_WRITTEN),
-    ("edge-parsing", NOT_WRITTEN),
+    ("edge-config", text_session::OPERATIONS),
+    ("edge-format", text_session::OPERATIONS),
+    ("edge-language", text_session::OPERATIONS),
+    ("edge-parsing", text_session::OPERATIONS),
     ("edge-recurrence", NOT_WRITTEN),
-    ("edge-zones", NOT_WRITTEN),
+    ("edge-zones", edge_session::OPERATIONS),
     ("epoch", epoch::OPERATIONS),
     ("fixed-offsets", fixed_offsets::OPERATIONS),
     ("input-history", input_history::OPERATIONS),

@@ -1099,3 +1099,13 @@ reply `{"value": "refused"}`, but `Then the request is refused` in other scenari
 - A repeated wall-clock reading reached by adding days is the earlier instant, also in a zone with a negative saving.
 - Finding the start for an interval takes back weeks, then years and months, then days that were added; days that were taken away go back before the months.
 - A semi or approx difference over a skipped reading is counted again without the clock change, so that adding it leads to the second date.
+
+### DL-59: edge cases of zones
+
+- A rule change that falls on the first instant of a zone line is made. Its clock reading uses the
+  offset of the line before, which was running when the line ended.
+- A zone that still uses an offset or label comes first in a list; then `WELL_KNOWN`; then more periods; then name.
+- `std` and `dst` change only the order of the list. `stdonly` and `dstonly` filter.
+- A label after an offset (`-0600 EST`) that no zone uses with that offset is rejected.
+- In a session, `compare` and the non-exact differences read both dates on the clock of the first
+  zone, so the two readings of a repeated hour are equal and have a semi difference of zero.
