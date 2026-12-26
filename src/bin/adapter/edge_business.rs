@@ -226,7 +226,9 @@ impl State {
                         &schedule,
                     )
                 }?;
-                result.utc_fields()
+                // A wall-clock time that the zone skips moves on with the earlier offset.
+                let at = instant_of_wall(&zone, result, true, false)?;
+                wall_of(&zone, at)?.utc_fields()
             } else {
                 let at = instant_of_wall(&zone, wall, true, false)?;
                 let result = if how == "inverse" {

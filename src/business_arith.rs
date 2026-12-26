@@ -6,7 +6,7 @@
 //! working time. The end of a work day and the start of the next one are the same position on
 //! the line of working time.
 
-use crate::arithmetic::{add_business, add_fields};
+use crate::arithmetic::add_fields;
 use crate::business::Calendar;
 use crate::calendar;
 use crate::error::{Error, Result};
@@ -131,7 +131,7 @@ fn move_working(
     date: Instant,
     rest: [i64; 7],
     subtract: bool,
-    day_start: i64,
+    _day_start: i64,
     schedule: &Schedule,
 ) -> Result<Instant> {
     let length = Interval::new(rest, Mode::Business, Kind::Exact)?;
@@ -197,7 +197,9 @@ pub fn invert_business_in(
         return Err(Error::CalculateUnusableOperand);
     }
     let (months, rest) = parts(cal, interval)?;
-    let early = move_working(cal, date, rest, true, day_start, schedule)?;
+    let (pos_day, pos_time) = position(cal, date)?;
+    let from = instant_at(pos_day, pos_time)?;
+    let early = move_working(cal, from, rest, true, day_start, schedule)?;
     let calendar_date = add_fields(early, months, true)?;
     let mut candidates = vec![calendar_date];
     if months != [0; 7] {
