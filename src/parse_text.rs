@@ -1185,7 +1185,7 @@ impl State<'_> {
             let joined = matches!(lower[2].as_str(), "of" | "in");
             let bare_last = lower[0] == "last" && weekday.is_some() && !joined;
             if (first || weekday.is_some()) && (joined || bare_last) {
-                if self.opts.other {
+                if self.opts.other || (weekday.is_some() && self.opts.weekday) {
                     return Err(Error::ParseUnrecognized);
                 }
                 let tail = if joined { &lower[3..] } else { &lower[2..] };
@@ -1254,6 +1254,14 @@ impl State<'_> {
             .first()
             .is_some_and(|(at, _)| *at > 0 && lower[*at - 1] == "on");
         if let Some(wd) = wd {
+            // A weekday with `next`, `last` or a week count is a form of the group `other`.
+            if self.opts.other && !low_ref.is_empty() && low_ref.iter().all(|w| !digits(w) || w.len() < 4) {
+                if matches!(low_ref.first(), Some(&("next" | "last" | "week")))
+                    || low_ref.contains(&"week")
+                {
+                    return Err(Error::ParseUnrecognized);
+                }
+            }
             match low_ref.as_slice() {
                 ["next"] => {
                     return Ok(Part::Date(self.weekday_from(today, wd, true)?, false));
