@@ -1,0 +1,17 @@
+.perlcriticrc
+.perltidyrc
+MANIFEST
+Makefile.PL
+README.md
+lib/Math/RiceMath/Datelogic.pm
+lib/Math/RiceMath/Datelogic/DateTime.pm
+lib/Math/RiceMath/Datelogic/Error.pm
+lib/Math/RiceMath/Datelogic/Functions.pm
+lib/Math/RiceMath/Datelogic/Handle.pm
+lib/Math/RiceMath/Datelogic/Settings.pm
+t/00-values.t
+t/10-replay.t
+t/20-errors.t
+t/30-coverage.t
+t/40-readme.t
+t/lib/Datelogic/Test.pm

@@ -18,7 +18,6 @@ ok( dies { $DT->parse('March') }, 'parse rejects text that is not ISO' );
 is( calendar_epoch_seconds($day), 2214749109, 'epoch seconds of a value' );
 is( calendar_epoch_seconds('2040-03-07T16:05:09Z'), 2214749109, 'ISO text is a valid input' );
 is( calendar_civil_from_epoch(2214749109)->iso, $day->iso, 'a value comes back' );
-is( arithmetic_add_fields( $day, 'x' =~ /y/ ? 0 : { days => 1 }, 0 )->iso, '2040-03-08T16:05:09Z' ) if 0;
 is( arithmetic_add_interval( $day, { days => 1 }, 0, 0 )->iso, '2040-03-08T16:05:09Z', 'add an interval' );
 ok( calendar_is_leap_year(2040) == 1, 'a true value is 1' );
 ok( calendar_is_leap_year(2041) == 0, 'a false value is 0' );
