@@ -475,7 +475,8 @@ impl WordTable {
                 self.to_english_phrase(text)
             });
         }
-        let tokens: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
+        let originals: Vec<&str> = text.split_whitespace().collect();
+        let tokens: Vec<String> = originals.iter().map(|t| t.to_lowercase()).collect();
         let mut out: Vec<String> = Vec::new();
         let mut i = 0;
         while i < tokens.len() {
@@ -513,6 +514,7 @@ impl WordTable {
                 continue;
             }
             let word = &tokens[i];
+            let original = originals[i];
             i += 1;
             if let Some(n) = self.weekday_of(word).filter(|_| names) {
                 out.push(DAYS[usize::try_from(n - 1).unwrap_or(0)].to_owned());
@@ -553,6 +555,8 @@ impl WordTable {
                     .all(|(k, c)| k == 2 || c.is_ascii_digit())
             {
                 out.push(word.replace('.', ":"));
+            } else if word.bytes().any(|b| b.is_ascii_digit()) || original.len() <= 4 {
+                out.push(original.to_owned());
             } else {
                 out.push(word.clone());
             }
