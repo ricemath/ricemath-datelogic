@@ -176,7 +176,10 @@ impl TextSession {
         }
         let ctx = self.config.context();
         match parse_instant(text, ctx, &words_of(&self.config), &chosen) {
-            Ok(parsed) => Self::from_parsed(&parsed),
+            Ok(parsed) => match moment_in_text_zone(&parsed) {
+                Some(m) => accepted(&m),
+                None => Self::from_parsed(&parsed),
+            },
             Err(error) => Read::Refused(reason(&error)),
         }
     }
