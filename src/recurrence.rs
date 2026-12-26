@@ -1085,6 +1085,10 @@ impl Frequency {
         pass: &dyn Fn(&Civil) -> Option<Civil>,
     ) -> Result<Vec<Civil>> {
         if self.impossible() {
+            // A listing of whole unmodified periods has nothing to list; it is no failure.
+            if before_modifiers && env.search_limit > 0 {
+                return Ok(Vec::new());
+            }
             return Err(Error::DatesSearchLimit);
         }
         let inside = |e: &Civil| e >= low && e <= high;
