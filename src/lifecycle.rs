@@ -412,13 +412,16 @@ fn env_of(config: &Shared) -> Env {
         .ok()
         .and_then(|c| c.context().zone().map(str::to_owned));
     let search_limit = config.try_borrow().map_or(100, |c| c.search_limit());
+    let tomorrow_first = config
+        .try_borrow()
+        .map_or(true, |c| c.context().nearest_prefers_later());
     Env {
         rules: WeekRules::default(),
         now: [2040, 2, 28, 10, 20, 30],
         range: RepeatRange::None,
         zone,
         work_week: Env::MONDAY_TO_FRIDAY,
-        tomorrow_first: true,
+        tomorrow_first,
         holidays: None,
         search_limit,
     }
