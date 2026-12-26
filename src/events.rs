@@ -149,6 +149,14 @@ fn clock_length(text: &str) -> Option<i64> {
 /// A length as `+Y:M:W:D:H:M:S` (years and months must be zero).
 fn field_length(text: &str) -> Option<i64> {
     let fields: Vec<&str> = text.trim().strip_prefix('+')?.split(':').collect();
+    // The short form `+H:M:S` counts hours, minutes and seconds.
+    let fields = if fields.len() == 3 {
+        let mut long = vec!["0"; 4];
+        long.extend(fields);
+        long
+    } else {
+        fields
+    };
     if fields.len() != 7 || !fields.iter().all(|f| !f.is_empty() && f.len() < 10) {
         return None;
     }
@@ -226,7 +234,11 @@ fn read_shape(definition: &str, ctx: &Context, words: &WordTable) -> Option<Shap
         Some(text) => match point_of(text, ctx, words) {
             Some(end) if end.year.is_some() == start.year.is_some() => End::Point(end),
             Some(_) => return None,
-            None => End::Length(field_length(text).or_else(|| word_length(text))?),
+            None => End::Length(
+                clock_length(text)
+                    .or_else(|| field_length(text))
+                    .or_else(|| word_length(text))?,
+            ),
         },
     };
     Some(Shape::Dated(start, end))
@@ -406,6 +418,7 @@ impl EventSet {
                     names.push(e.name.clone());
                 }
             }
+            names.sort();
             names
         };
         let mut points: Vec<i64> = Vec::new();
