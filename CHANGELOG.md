@@ -9,6 +9,7 @@ API.
 
 ### Added
 
+- Perl distribution `Math::RiceMath::Datelogic` (`perl/`): `FFI::Platypus` over the C library, error objects, value class `DateTime`, user page `perl/README.md`; the gate runs perlcritic, perltidy, `prove`, 300 scenarios and the example of the page.
 - JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 
 ### Changed

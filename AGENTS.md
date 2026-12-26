@@ -58,6 +58,7 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
 | `tools/gate.sh` | Format, lints, tests, documentation and the scenarios of all finished tasks. It must be green before you finish. |
 | `tools/check_c_api.sh` | Gate step of the C library: it compiles `capi/tests/example.c` with `-Wall -Wextra -Werror`, runs it, and compares the code, the output and the function names with `docs/c-api.md`. |
 | `tools/check_wasm.sh` | Gate step of the JavaScript and TypeScript package in `wasm/`: it builds the module, checks the declarations with `tsc` (strict) and runs the Node tests. After a change of the C header, run `python3 tools/gen_wasm.py`. |
+| `tools/check_perl.sh` | Gate step of the Perl package in `perl/` (`Math::RiceMath::Datelogic`, `FFI::Platypus` over the C library): it runs `perlcritic` and `perltidy` with the files of `perl/`, and `prove` on `perl/t/`. The Perl tools are in `$HOME/perl5`; the gate sets `PERL5LIB` and `PATH` for them. A missing tool or module is an error. `perl/lib/Math/RiceMath/Datelogic/Functions.pm` and the function list of `perl/README.md` are written by `tools/gen_perl.py`; do not edit them by hand. |
 | `tools/spec_enabled.sh DL-24` | The scenarios of one task, finished or not |
 | `cargo build && spec/run.sh` | All scenarios with the adapter of this repository |
 | `spec/run.sh test_calendar.py` | One family |
