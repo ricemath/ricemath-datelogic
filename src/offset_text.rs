@@ -159,10 +159,7 @@ fn with_offset(
             p.abbreviation
         }
         (Some(_), None) => numeric_label(offset),
-        (None, None) if zones_of(names, &[Arg::Text(offset_text(offset))]).is_empty() => {
-            numeric_label(offset)
-        }
-        (None, None) => numeric_label(offset),
+        (None, None) => return Err(Error::ParseUnknownZone),
     };
     Ok(done(fields, utc, offset, label))
 }
