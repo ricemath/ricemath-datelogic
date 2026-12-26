@@ -12,6 +12,14 @@ use crate::language::WordTable;
 use crate::parse_text::{Options, Parsed, Zone, parse_instant};
 use crate::pattern::{Failure, parse_with_pattern};
 use crate::zone::period::{fields_of, period_at_utc};
+use crate::arithmetic::{add_interval_in_zone, instant_of_wall, wall_of};
+use crate::business::Calendar;
+use crate::business_arith::add_business_in;
+use crate::interval::Mode;
+use crate::recurrence::{Env, Recurrence, shown as recurrence_shown};
+use crate::settings::{Clock, RepeatRange};
+use crate::value::Instant;
+use crate::week::{WeekOneRule, WeekRules};
 
 /// The result of one read verb.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -332,5 +340,133 @@ impl TextSession {
                     .map_or(String::new(), |v| v.render(p, &schedule))
             })
             .collect()
+    }
+
+    /// The environment of recurrences and working time under the settings of the session.
+    fn env(&self) -> Env {
+        let ctx = self.config.context();
+        let rule = WeekOneRule::parse(&self.config.get_text("weekonerule").unwrap_or_default())
+            .unwrap_or(WeekOneRule::January(4));
+        let rules = WeekRules::new(i64::from(ctx.first_weekday()), rule).unwrap_or_default();
+        let now = match ctx.clock() {
+            Clock::Fixed(c) | Clock::Running(c) => c.fields.map(i64::from),
+            _ => [2040, 2, 28, 10, 20, 30],
+        };
+        let range = match self.config.get_text("repeatrange").unwrap_or_default().as_str() {
+            "year" => RepeatRange::Year,
+            "month" => RepeatRange::Month,
+            "week" => RepeatRange::Week,
+            "day" => RepeatRange::Day,
+            "all" => RepeatRange::All,
+            _ => RepeatRange::None,
+        };
+        let (first, last) = ctx.business_week();
+        let mut work_week = [false; 7];
+        for day in first..=last {
+            if let Some(slot) = work_week.get_mut(usize::from(day).wrapping_sub(1)) {
+                *slot = true;
+            }
+        }
+        let search_limit = self
+            .config
+            .get_text("repeatsearchlimit")
+            .ok()
+            .and_then(|t| t.trim().parse::<i64>().ok())
+            .unwrap_or(100);
+        Env {
+            rules,
+            now,
+            range,
+            zone: ctx.zone().map(str::to_owned),
+            work_week,
+            tomorrow_first: ctx.nearest_prefers_later(),
+            holidays: None,
+            search_limit,
+        }
+    }
+
+    fn calendar(&self) -> Calendar {
+        let ctx = self.config.context();
+        Calendar::new(ctx.holidays(), ctx, &words_of(&self.config), self.env())
+    }
+
+    /// The fields of a date text under the settings.
+    fn fields_of_text(&self, text: &str) -> Option<[i64; 6]> {
+        let ctx = self.config.context();
+        let parsed = parse_instant(text, ctx, &words_of(&self.config), &Options::default()).ok()?;
+        Some(Moment::from_parsed(&parsed).ok()?.fields)
+    }
+
+    /// Add a duration text to a date text: the sum, shown. A business duration counts in the
+    /// working time of the settings. Decision: a sum that cannot be made is refused as `failure`.
+    pub fn shift(&self, date: &str, amount: &str) -> Read {
+        let ctx = self.config.context();
+        let words = words_of(&self.config);
+        let parsed = match parse_instant(date, ctx, &words, &Options::default()) {
+            Ok(p) => p,
+            Err(error) => return Read::Refused(reason(&error)),
+        };
+        let schedule = self.schedule();
+        let Ok(interval) = Interval::parse(amount, &ParseOptions::default(), &schedule) else {
+            return Read::Refused("failure");
+        };
+        let zone = ctx.zone().unwrap_or("Etc/UTC").to_owned();
+        let moved = Instant::from_epoch_seconds(parsed.utc).and_then(|start| {
+            if interval.mode() == Mode::Business {
+                let (open, _) = ctx.business_day();
+                let day_start = i64::from(open.hour) * 3600
+                    + i64::from(open.minute) * 60
+                    + i64::from(open.second);
+                let wall = wall_of(&zone, start)?;
+                let found = add_business_in(
+                    &self.calendar(),
+                    wall,
+                    &interval,
+                    false,
+                    day_start,
+                    &schedule,
+                )?;
+                instant_of_wall(&zone, found, true, false)
+            } else {
+                add_interval_in_zone(&zone, start, &interval, false)
+            }
+        });
+        match moved {
+            Ok(found) => match period_at_utc(&zone, found.epoch_seconds()) {
+                Ok(Some(p)) => Read::Accepted {
+                    value: shown(fields_of(found.epoch_seconds() + i64::from(p.utoff))),
+                    universal: shown(fields_of(found.epoch_seconds())),
+                    zone: p.abbreviation,
+                },
+                _ => Read::Refused("failure"),
+            },
+            Err(_) => Read::Refused("failure"),
+        }
+    }
+
+    /// The dates of a recurrence text between two limits (empty text: no limit), shown.
+    /// `None` when the recurrence or a limit is refused. A search that leaves the supported
+    /// range gives no dates.
+    pub fn repeat(&self, text: &str, anchor: &str, low: &str, high: &str) -> Option<Vec<String>> {
+        let env = self.env();
+        let reader = |value: &str| {
+            self.fields_of_text(value)
+                .ok_or(Error::ParseUnrecognized)
+        };
+        let args: Vec<&str> = vec![text, anchor, low, high];
+        let listed = Recurrence::from_function_arguments(&args, &env, &reader)
+            .and_then(|mut r| r.dates(None, None, false, &env));
+        match listed {
+            Ok(dates) => Some(dates.iter().map(recurrence_shown).collect()),
+            Err(Error::DatesOutOfRange) => Some(Vec::new()),
+            Err(_) => None,
+        }
+    }
+
+    /// Whether a date text is a working moment (`with_clock`) or a working day.
+    pub fn working(&self, date: &str, with_clock: bool) -> bool {
+        self.fields_of_text(date)
+            .and_then(|f| self.calendar().is_working_moment(f, with_clock).ok())
+            .unwrap_or(false)
     }
 }

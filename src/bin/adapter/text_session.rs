@@ -103,6 +103,18 @@ fn act(state: &mut TextSession, items: &[Json]) -> Json {
             None => object(vec![("accepted", Json::Bool(false))]),
         },
         "duration-write" => texts(state.duration_write(arg(1), &rest(2))),
+        "shift" => read_json(state.shift(arg(1), arg(2))),
+        "repeat" => match state.repeat(arg(1), arg(2), arg(3), arg(4)) {
+            Some(values) => object(vec![
+                ("accepted", Json::Bool(true)),
+                ("values", Json::List(values.into_iter().map(Json::Text).collect())),
+            ]),
+            None => object(vec![("accepted", Json::Bool(false))]),
+        },
+        "working" => object(vec![(
+            "value",
+            Json::Bool(state.working(arg(1), matches!(items.get(2), Some(Json::Int(1))))),
+        )]),
         "set" => object(vec![(
             "accepted",
             Json::Bool(state.set(arg(1), arg(2), &nofiles)),
