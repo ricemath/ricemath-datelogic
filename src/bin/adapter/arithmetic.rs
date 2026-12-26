@@ -24,7 +24,7 @@ use ricemath_datelogic::recurrence::Env;
 use ricemath_datelogic::settings::Context;
 use ricemath_datelogic::settings::RepeatRange;
 use ricemath_datelogic::value::Instant;
-use ricemath_datelogic::zone::names::{Arg, Resolution, ZoneNames};
+use ricemath_datelogic::zone::names::{Arg, Resolution, WELL_KNOWN, ZoneNames};
 use ricemath_datelogic::zone::period::period_at_utc;
 use ricemath_datelogic::week::WeekRules;
 use std::collections::HashMap;
@@ -251,37 +251,35 @@ impl Session {
         if abbr.len() < 2 || !abbr.bytes().all(|b| b.is_ascii_uppercase()) {
             return None;
         }
-        // The first zone of the abbreviation that has summer time, else the first zone.
+        // The well-known zones come first, as the ranking of the zone names says.
         let Resolution::Zones(candidates) =
             ZoneNames::new().resolve_all(&[Arg::Text(abbr.to_owned())])
         else {
             return None;
         };
-        let at = |zone: &str, month: i64| {
-            let seconds = ricemath_datelogic::calendar::epoch_seconds(2040, month, 1, 12, 0, 0).ok()?;
-            period_at_utc(zone, seconds).ok()?.map(|p| p.utoff)
-        };
-        let zone = candidates
-            .iter()
-            .find(|z| at(z, 1) != at(z, 7))
-            .or(candidates.first())?
-            .clone();
         let words = WordTable::english();
-        let parsed = parse_instant(
-            &format!("{rest} {zone}"),
-            &self.context,
-            &words,
-            &Options::default(),
-        )
-        .ok()?;
-        [0, 3600, -3600, 1800, -1800].into_iter().find_map(|delta| {
-            let value = Instant::from_epoch_seconds(parsed.utc + delta).ok()?;
-            let period = period_at_utc(&zone, value.epoch_seconds()).ok()??;
-            let same_wall = wall_of(&zone, value).ok()?.utc_fields() == parsed.fields;
-            (same_wall && period.abbreviation.eq_ignore_ascii_case(abbr)).then(|| DateSlot {
-                value: Some(value),
-                error: None,
-                zone: zone.clone(),
+        let zones = WELL_KNOWN
+            .iter()
+            .map(|z| (*z).to_owned())
+            .chain(candidates)
+            .collect::<Vec<_>>();
+        zones.into_iter().find_map(|zone| {
+            let parsed = parse_instant(
+                &format!("{rest} {zone}"),
+                &self.context,
+                &words,
+                &Options::default(),
+            )
+            .ok()?;
+            [0, 3600, -3600, 1800, -1800].into_iter().find_map(|delta| {
+                let value = Instant::from_epoch_seconds(parsed.utc + delta).ok()?;
+                let period = period_at_utc(&zone, value.epoch_seconds()).ok()??;
+                let same_wall = wall_of(&zone, value).ok()?.utc_fields() == parsed.fields;
+                (same_wall && period.abbreviation.eq_ignore_ascii_case(abbr)).then(|| DateSlot {
+                    value: Some(value),
+                    error: None,
+                    zone: zone.clone(),
+                })
             })
         })
     }
