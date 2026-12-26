@@ -60,6 +60,12 @@ spec/run.sh
 
 The examples fail until the functions are available.
 
+## MATLAB and GNU Octave
+
+The package `ricemath.datelogic` in `matlab/` carries the functions of the C library that take numbers,
+texts and dates to MATLAB and GNU Octave, over one MEX gateway. The user page is
+[matlab/README.md](matlab/README.md).
+
 ## JavaScript and TypeScript
 
 The workspace crate `ricemath-datelogic-wasm` in `wasm/` compiles the C library to WebAssembly. The

@@ -38,6 +38,9 @@ bash tools/check_python.sh
 step "JavaScript and TypeScript package: module, declarations, scenario replay, user page example"
 bash tools/check_wasm.sh
 
+step "MATLAB and GNU Octave package: MEX gateway, scenario replay, coverage, user page example"
+bash tools/check_matlab.sh
+
 step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
 

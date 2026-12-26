@@ -10,6 +10,8 @@ the last column or in the section `Rust only`; the package has no other function
 
 The languages that use the C library are C (`capi/`) and Python (`python/`, the package `pyrmathdatelogic`, with the same names without the prefix `rm_datelogic_`; the tool `tools/gen_python.py` writes the Python functions from the header, and the test `python/tests/test_package.py` reads this page and fails when a function has no Python function or no reason on `python/README.md`).
 
+The MATLAB and GNU Octave package `ricemath.datelogic` (folder `matlab/`) uses the same names without the prefix `rm_datelogic_`, one `.m` file for each function in `matlab/+ricemath/+datelogic/`, over one MEX gateway. The tool `tools/gen_matlab.py` writes the files from the header, and the test `matlab/tests/run_tests.m` reads this page and fails when a function has no `.m` file or no reason on `matlab/README.md`. Functions with a handle or a difference struct have their reason there.
+
 Text in is a pointer and a length (UTF-8). Text out is a buffer of the caller, its length and the
 necessary length. A date-time is the struct `rm_datelogic_datetime`, a difference is
 `rm_datelogic_difference`. The present time is always an argument. `Instant` is the struct

@@ -9,6 +9,7 @@ API.
 
 ### Added
 
+- MATLAB and GNU Octave package `ricemath.datelogic` (`matlab/`, MEX gateway over the C library): the functions with numbers, texts and dates, user page `matlab/README.md`, and Octave tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 - JavaScript and TypeScript package `@ricemath/datelogic` (`wasm/`, WebAssembly over the C library): all functions of the C library, `Date` and ISO conversion, user page `wasm/js/README.md`, and Node tests that replay scenarios of `spec/features/`, check the coverage of `docs/language-surface.md` and run the example of the page.
 
 ### Changed

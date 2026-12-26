@@ -58,6 +58,7 @@ Read this file first, then `spec/PROTOCOL.md`, then your task in `docs/ROWS.md`.
 | `tools/gate.sh` | Format, lints, tests, documentation and the scenarios of all finished tasks. It must be green before you finish. |
 | `tools/check_c_api.sh` | Gate step of the C library: it compiles `capi/tests/example.c` with `-Wall -Wextra -Werror`, runs it, and compares the code, the output and the function names with `docs/c-api.md`. |
 | `tools/check_wasm.sh` | Gate step of the JavaScript and TypeScript package in `wasm/`: it builds the module, checks the declarations with `tsc` (strict) and runs the Node tests. After a change of the C header, run `python3 tools/gen_wasm.py`. |
+| `tools/check_matlab.sh` | Gate step of the MATLAB and GNU Octave package in `matlab/`: it builds the C library and the MEX gateway and runs `matlab/tests/run_tests.m` in GNU Octave (needs `octave-cli` and `mkoctfile`). The files of `matlab/+ricemath/+datelogic/`, `matlab/generated/` and the function lists of `matlab/README.md` are written by `tools/gen_matlab.py`; do not edit them by hand. |
 | `tools/spec_enabled.sh DL-24` | The scenarios of one task, finished or not |
 | `cargo build && spec/run.sh` | All scenarios with the adapter of this repository |
 | `spec/run.sh test_calendar.py` | One family |
