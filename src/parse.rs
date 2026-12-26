@@ -561,7 +561,7 @@ mod tests {
         assert_eq!(day(text("29feb 2040", "", true)), Ok([2040, 2, 29]));
         assert_eq!(day(text("Feb2040", "", true)), Ok([2040, 2, 20]));
         assert_eq!(text("2040Feb", "", true), Err(Error::ParseUnrecognized));
-        assert_eq!(text("40 Feb29", "", true), Err(Error::ParseUnrecognized));
+        assert_eq!(text("40 Feb29", "", true), Err(Error::ParseInvalidDate));
         assert_eq!(
             text("2040/Feb", "last", true),
             Ok(DateText {
