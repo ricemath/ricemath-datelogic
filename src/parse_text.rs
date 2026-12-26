@@ -618,6 +618,29 @@ impl State<'_> {
     }
 
     fn extract_time(&self, chunks: Vec<String>) -> Result<(Vec<String>, Option<Hms>)> {
+        // `in the morning` is `am`; `in the afternoon` is `pm`, after a clock time.
+        let mut joined: Vec<String> = Vec::with_capacity(chunks.len());
+        let mut k = 0;
+        while k < chunks.len() {
+            let three = chunks.get(k..k + 3).map(|w| {
+                [
+                    w[0].to_lowercase(),
+                    w[1].to_lowercase(),
+                    w[2].to_lowercase(),
+                ]
+            });
+            let after_clock = joined.last().is_some_and(|p| p.contains(':'));
+            if let Some([a, b, c]) = three.filter(|_| after_clock) {
+                if a == "in" && b == "the" && matches!(c.as_str(), "morning" | "afternoon") {
+                    joined.push(if c == "morning" { "am" } else { "pm" }.to_string());
+                    k += 3;
+                    continue;
+                }
+            }
+            joined.push(chunks[k].clone());
+            k += 1;
+        }
+        let chunks = joined;
         let mut list: Vec<Tok> = Vec::new();
         for chunk in chunks {
             let (date, time) = self.split_compound(&chunk);
@@ -1028,7 +1051,19 @@ impl State<'_> {
         {
             return Err(Error::ParseUnrecognized);
         }
-        let mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
+        let mut mapped: Vec<&str> = low.iter().map(|w| self.words.relative_day(w)).collect();
+        // `day after tomorrow`, `day before yesterday`, and `a year ago` / `an hour ago`.
+        if mapped.starts_with(&["day", "after", "tomorrow"]) {
+            mapped.splice(0..3, ["overmorrow"]);
+        } else if mapped.starts_with(&["day", "before", "yesterday"]) {
+            mapped.splice(0..3, ["ereyesterday"]);
+        } else if mapped.len() == 3
+            && matches!(mapped[0], "a" | "an")
+            && mapped[2] == "ago"
+            && unit_of(&mapped[1..2]).is_some()
+        {
+            mapped[0] = "1";
+        }
         // A language with its own day words does not accept the English day words.
         // A language with word orders is rewritten before, and rejects English words there.
         if !self.words.extra.tomorrow.is_empty()
