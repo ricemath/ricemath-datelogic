@@ -589,7 +589,14 @@ impl Frequency {
                 interval[6] = 1;
             }
         } else if first_fixed > 0 {
-            let last = interval.iter().rposition(|v| *v != 0).ok_or(bad)?;
+            // An interval of only zeros before the star steps by one of the last interval slot.
+            let last = match interval.iter().rposition(|v| *v != 0) {
+                Some(last) => last,
+                None => {
+                    interval[first_fixed - 1] = 1;
+                    first_fixed - 1
+                }
+            };
             first_fixed = last + 1;
         }
         let mut sel: [Sel; 7] = std::array::from_fn(|_| Sel::zero());
@@ -2074,9 +2081,7 @@ impl Recurrence {
                 if !before_modifiers {
                     events.retain(|e| *e >= low && *e <= high);
                 }
-                if !modifiers.is_empty() {
-                    events.sort();
-                }
+                events.sort();
                 events
             });
         match &result {
