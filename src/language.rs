@@ -723,6 +723,25 @@ impl WordTable {
                 }
             }
         }
+        if phrase == Phrase::Frequency {
+            // `every third day` is `every 3 days`; `last day every month` is `last day of every
+            // month`.
+            const ORDINALS: [&str; 10] = [
+                "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth",
+                "ninth", "tenth",
+            ];
+            if let [every, count, unit] = out.as_mut_slice() {
+                if every == "every" && !unit.ends_with('s') {
+                    if let Some(n) = ORDINALS.iter().position(|o| o == count) {
+                        *count = (n + 1).to_string();
+                        unit.push('s');
+                    }
+                }
+            }
+            if out.len() >= 4 && out[0] == "last" && out[2] == "every" && out[1] == "day" {
+                out.insert(2, "of".to_owned());
+            }
+        }
         if let Some(hour) = afternoon {
             out.push(hour);
             out.push("pm".to_owned());

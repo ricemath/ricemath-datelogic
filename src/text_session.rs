@@ -245,9 +245,12 @@ impl TextSession {
     }
 
     fn from_parsed(parsed: &Parsed) -> Read {
-        match Moment::from_parsed(parsed) {
-            Ok(m) => accepted(&m),
-            Err(error) => Read::Refused(reason(&error)),
+        match moment_in_text_zone(parsed) {
+            Some(m) => accepted(&m),
+            None => match Moment::from_parsed(parsed) {
+                Ok(m) => accepted(&m),
+                Err(error) => Read::Refused(reason(&error)),
+            },
         }
     }
 
