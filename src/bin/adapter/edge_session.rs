@@ -15,6 +15,9 @@ use ricemath_datelogic::week::{WeekOneRule, WeekRules};
 use ricemath_datelogic::zone::period::period_at_utc;
 use std::collections::HashMap;
 
+#[path = "edge_business.rs"]
+mod edge_business;
+
 /// The operations of the edge families.
 pub const OPERATIONS: Operations = &[("edge.session", session as Handler)];
 
@@ -146,6 +149,7 @@ fn clock_target(list: &[Json]) -> Result<ClockTarget, Error> {
 struct State {
     config: Config,
     values: HashMap<String, Option<DateValue>>,
+    intervals: HashMap<String, Result<ricemath_datelogic::interval::Interval, Error>>,
 }
 
 impl State {
@@ -304,6 +308,9 @@ impl State {
             "seek" => return self.seek(action),
             _ => {}
         }
+        if let Some(json) = self.business_action(what, action) {
+            return json;
+        }
         match self.question(what, action) {
             Ok(json) => json,
             Err(e) => code(e),
@@ -401,7 +408,19 @@ fn session(request: &Json) -> Outcome {
     let mut state = State {
         config: Config::new(Context::fixed()),
         values: HashMap::new(),
+        intervals: HashMap::new(),
     };
+    for part in ["holidays", "events"] {
+        for pair in request.get(part).and_then(Json::as_list).unwrap_or(&[]) {
+            if let Some([Json::Text(d), Json::Text(n)]) = pair.as_list() {
+                if part == "holidays" {
+                    state.config.context_mut().add_holiday(d, n);
+                } else {
+                    state.config.context_mut().add_event(d, n);
+                }
+            }
+        }
+    }
     for pair in request
         .get("settings")
         .and_then(Json::as_list)
