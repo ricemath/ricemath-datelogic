@@ -577,11 +577,37 @@ impl WordTable {
                 return Some((*english).to_owned());
             }
         }
-        for token in &mut tokens {
+        // An elided article or preposition (`d'octobre`, `l'any`) is a word of its own.
+        tokens = tokens
+            .into_iter()
+            .flat_map(|token| {
+                let mut chars = token.chars();
+                match (chars.next(), chars.next()) {
+                    (Some('d' | 'l' | 'D' | 'L'), Some('\'' | '’')) if token.chars().count() > 2 => {
+                        let rest: String = token.chars().skip(2).collect();
+                        vec![format!("{}'", &token[..1]), rest]
+                    }
+                    _ => vec![token],
+                }
+            })
+            .collect();
+        // A mark after a day number (`1°`, `1er`) is dropped before a month name or a linking
+        // word; before a weekday it makes a counted weekday and the phrase list reads it.
+        for at in 0..tokens.len() {
+            let next = tokens.get(at + 1).map(String::as_str);
+            let before_month = next.is_some_and(|n| {
+                self.month_of(n).is_some()
+                    || e.phrases
+                        .iter()
+                        .any(|(own, english)| *english == "of" && fold(own) == fold(n))
+            });
+            if !before_month {
+                continue;
+            }
             for mark in e.ordinal_marks {
-                if let Some(number) = token.strip_suffix(mark) {
+                if let Some(number) = tokens[at].strip_suffix(mark) {
                     if !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()) {
-                        *token = number.to_owned();
+                        tokens[at] = number.to_owned();
                         break;
                     }
                 }
@@ -603,6 +629,20 @@ impl WordTable {
             }
         }
         let mut second = rewrite(&first, e.orders);
+        // The linking word of a written date (`31 de gener de 2041`) has no meaning.
+        let is_day = |t: &str| !t.is_empty() && t.len() <= 2 && t.bytes().all(|b| b.is_ascii_digit());
+        let is_year = |t: &str| t.len() == 4 && t.bytes().all(|b| b.is_ascii_digit());
+        let mut at = 1;
+        while at + 1 < second.len() {
+            let link = second[at] == "of"
+                && ((is_day(&second[at - 1]) && self.month_of(&second[at + 1]).is_some())
+                    || (self.month_of(&second[at - 1]).is_some() && is_year(&second[at + 1])));
+            if link {
+                second.remove(at);
+            } else {
+                at += 1;
+            }
+        }
         // `every 3 days` is `every 3rd day` in English.
         if let [every, count, unit] = second.as_mut_slice() {
             let single = unit.strip_suffix('s').map(str::to_owned);
