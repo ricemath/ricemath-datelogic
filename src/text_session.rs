@@ -330,8 +330,11 @@ impl TextSession {
 
     /// Read a time or a date onto the kept value (an unset kept value reads onto the clock).
     pub fn kept_read_onto(&mut self, text: &str, time: bool) -> Read {
-        let base = self.kept.clone().unwrap_or_else(|| "now".to_owned());
-        let record = self.read_onto(&base, text, time);
+        // With no kept value a date is read as it is: the time of day is the usual one.
+        let record = match self.kept.clone() {
+            None if !time => self.read(text, &[]),
+            kept => self.read_onto(&kept.unwrap_or_else(|| "now".to_owned()), text, time),
+        };
         self.keep(record)
     }
 
