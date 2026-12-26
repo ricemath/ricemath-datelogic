@@ -984,6 +984,12 @@ impl Session {
                 .map(|p| p.map_or(0, |p| i64::from(p.utoff)))
         };
         let change = offset(dates.1)? - offset(dates.0)?;
+        // Only a calendar part followed by a clock part that holds the skipped time is mended.
+        let f = value.fields();
+        let clock = f[4] * 3600 + f[5] * 60 + f[6];
+        if f[..4].iter().all(|v| *v == 0) || change <= 0 || clock < change {
+            return Ok(value);
+        }
         let moved = Instant::from_epoch_seconds(walls.1.epoch_seconds() - change)?;
         let mended = difference(walls.0, moved, mode, &self.schedule, self.day_start)?;
         Ok(if leads_back(&mended) { mended } else { value })
