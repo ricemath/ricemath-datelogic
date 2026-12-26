@@ -595,6 +595,25 @@ impl State<'_> {
                 if let Some(o) = parse_offset_text(&chunk) {
                     offset_exists(o)?;
                     chunks.remove(i);
+                    // A label after the offset (`-0500 EST`, `-0500 (EST)`) only repeats it.
+                    let label = chunks
+                        .get(i)
+                        .map(|c| c.trim_matches(|ch| ch == '(' || ch == ')').to_owned())
+                        .filter(|inner| {
+                            (2..=5).contains(&inner.len())
+                                && inner.bytes().all(|b| b.is_ascii_uppercase())
+                        });
+                    if let Some(label) = label {
+                        // A known label that no zone uses with this offset is a conflict.
+                        let asked = [Arg::Text(label), Arg::Text(chunk.clone())];
+                        if matches!(
+                            ZoneNames::new().resolve_all(&asked),
+                            crate::zone::names::Resolution::Zones(found) if found.is_empty()
+                        ) {
+                            return Err(Error::ParseUnrecognized);
+                        }
+                        chunks.remove(i);
+                    }
                     return Ok(Some(Zone::Offset(i64::from(o))));
                 }
                 continue;
@@ -625,6 +644,10 @@ impl State<'_> {
             }
             if i == 0 || self.is_word(&chunk) {
                 continue;
+            }
+            if chunk == "Z" {
+                chunks.remove(i);
+                return Ok(Some(Zone::Offset(0)));
             }
             let upper = chunk
                 .bytes()
@@ -1421,18 +1444,41 @@ impl State<'_> {
         }
     }
 
-    fn wall_to_utc(&self, wall: i64, source: &Option<Zone>) -> Result<i64> {
-        let (name, abbr) = match source {
+    fn wall_to_utc(&self, wall: i64, source: &mut Option<Zone>) -> Result<i64> {
+        let owned = source.clone();
+        let (name, abbr) = match owned.as_ref() {
             Some(Zone::Offset(o)) => return Ok(wall - o),
             Some(Zone::Named { name, abbr }) => (name.as_str(), abbr.as_deref()),
             None => (self.zone.as_str(), None),
         };
-        let data = load_zone(name).map_err(|_| Error::ParseUnknownZone)?;
-        let found = periods_at_wall_in(&data, wall);
+        let mut data = load_zone(name).map_err(|_| Error::ParseUnknownZone)?;
+        let mut found = periods_at_wall_in(&data, wall);
+        if let Some(a) = abbr {
+            // The zone of an abbreviation is the first zone that uses it at this wall time.
+            let args = [
+                Arg::Text(a.to_owned()),
+                Arg::Numbers(fields_of(wall).to_vec()),
+            ];
+            if let Ok(Some(other)) = ZoneNames::new().resolve_first(&args) {
+                if let Ok(d) = load_zone(&other) {
+                    data = d;
+                    found = periods_at_wall_in(&data, wall);
+                    *source = Some(Zone::Named {
+                        name: other,
+                        abbr: Some(a.to_owned()),
+                    });
+                }
+            }
+        }
         let chosen = match abbr {
             Some(a) => found
                 .iter()
                 .find(|p| p.abbreviation.eq_ignore_ascii_case(a)),
+            // A repeated clock read in a named zone takes the standard reading; in the local
+            // zone it takes the daylight reading first.
+            None if matches!(source, Some(Zone::Named { .. })) => {
+                found.iter().find(|p| !p.is_dst).or(found.first())
+            }
             None => found.iter().find(|p| p.is_dst).or(found.first()),
         };
         match chosen {
@@ -1449,6 +1495,7 @@ impl State<'_> {
         source: &Option<Zone>,
         supplied: [bool; 5],
     ) -> Result<Parsed> {
+        let mut source = source.clone();
         let policy_curr = self
             .ctx
             .get("omittedtime")
@@ -1471,7 +1518,7 @@ impl State<'_> {
                 if let Some(Zone::Named {
                     name,
                     abbr: Some(abbr),
-                }) = source
+                }) = &source
                 {
                     let period = period_at_utc(name, utc)
                         .map_err(|_| Error::ParseUnknownZone)?
@@ -1486,9 +1533,11 @@ impl State<'_> {
                 if time.is_some() {
                     return Err(Error::ParseTwoTimes);
                 }
-                self.wall_to_utc(epoch_from_fields(&fields).map_err(invalid)?, source)?
+                self.wall_to_utc(epoch_from_fields(&fields).map_err(invalid)?, &mut source)?
             }
-            Part::Iso(date) => self.wall_to_utc(at(date, time.unwrap_or((0, 0, 0)))?, source)?,
+            Part::Iso(date) => {
+                self.wall_to_utc(at(date, time.unwrap_or((0, 0, 0)))?, &mut source)?
+            }
             Part::Date(date, end_of_day) => {
                 let t = time.unwrap_or(if end_of_day {
                     (23, 59, 59)
@@ -1497,11 +1546,13 @@ impl State<'_> {
                 } else {
                     (0, 0, 0)
                 });
-                self.wall_to_utc(at(date, t)?, source)?
+                self.wall_to_utc(at(date, t)?, &mut source)?
             }
-            Part::Keep(date) => self.wall_to_utc(at(date, time.unwrap_or(now_time))?, source)?,
+            Part::Keep(date) => {
+                self.wall_to_utc(at(date, time.unwrap_or(now_time))?, &mut source)?
+            }
         };
-        let source_zone = match source {
+        let source_zone = match &source {
             Some(Zone::Named { name, .. }) => Some(name.clone()),
             _ => None,
         };
