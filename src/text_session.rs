@@ -147,7 +147,6 @@ fn phrase_of(
     if words.extra.vocab.is_none() {
         return Some((text.to_owned(), words.clone()));
     }
-    eprintln!("DBG phrase_of {text:?}");
     let ascii = config
         .context()
         .get("encoding")
@@ -157,7 +156,7 @@ fn phrase_of(
     }
     words
         .translate(text, kind)
-        .map(|english| { eprintln!("DBG english {english:?}"); (english, WordTable::english()) })
+        .map(|english| (english, WordTable::english()))
 }
 
 impl Default for TextSession {
