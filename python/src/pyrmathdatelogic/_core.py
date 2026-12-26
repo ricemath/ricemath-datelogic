@@ -200,7 +200,7 @@ def call(name: str, args: Sequence[Any], closing: bool = False) -> Any:
                 c_args.append(ctypes.byref(_to_c_difference(next(values), arg_name)))
             elif kind == "handle_in":
                 handle = next(values)
-                if handle._ptr is None and not closing:
+                if getattr(handle, "_ptr", None) is None and not closing:
                     raise _fail("closed", arg_name, "handle-is-closed")
                 c_args.append(handle._ptr)
             elif kind.startswith("num_in"):

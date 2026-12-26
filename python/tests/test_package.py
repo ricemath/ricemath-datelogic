@@ -112,16 +112,36 @@ class Scenarios(unittest.TestCase):
                     self.assertEqual(a["value"], b["value"], (f, mine, theirs))
 
 
-def sample_arguments():
-    """A valid object for each kind of handle, and the Python names of the library functions."""
+def sample_handles():
+    """A valid handle of each class."""
     now = datetime.datetime(2040, 2, 29, 12, 0, 0, tzinfo=datetime.timezone.utc)
     settings = p.Settings()
     return {
-        "settings": settings,
-        "recurrence": p.recurrence_recurrence_new(),
-        "datevalue": p.date_set_datevalue_from_utc("Etc/UTC", 0),
-        "business_calendar": p.business_calendar_new(settings, now=now),
+        "Settings": settings,
+        "Recurrence": p.recurrence_recurrence_new(),
+        "DateValue": p.date_set_datevalue_from_utc("Etc/UTC", 0),
+        "BusinessCalendar": p.business_calendar_new(settings, now=now),
     }
+
+
+def invalid_arguments(function, spec, bad, handles, binding_level):
+    """The positional arguments of one call with the value `bad` in each number."""
+    args = []
+    for kind, name, _ in spec:
+        pname = {"from": "from_", "function": "function_name"}.get(name, name)
+        if kind == "text_in":
+            args.append(5 if binding_level else "zz")
+        elif kind == "ints_in":
+            args.append([bad])
+        elif kind == "dt_in" and name not in ("now", "today"):
+            args.append(p.DateTime(2040, 13, 29))
+        elif kind == "diff_in":
+            args.append(p.Difference(days=bad))
+        elif kind == "handle_in":
+            args.append(handles[function.__annotations__[pname]])
+        elif kind.startswith("num_in"):
+            args.append(bad)
+    return args
 
 
 class Errors(unittest.TestCase):
@@ -129,59 +149,31 @@ class Errors(unittest.TestCase):
         """Given an invalid input, when a function is called, then the caller gets kind and argument."""
         from pyrmathdatelogic._functions import SPECS
 
-        handles = sample_arguments()
-        classes = {"settings": p.Settings, "recurrence": p.Recurrence, "datevalue": p.DateValue,
-                   "business_calendar": p.BusinessCalendar}
-        by_class = {v: handles[k] for k, v in classes.items()}
+        handles = sample_handles()
         now = datetime.datetime(2040, 2, 29, tzinfo=datetime.timezone.utc)
-        for name, (spec, raw) in SPECS.items():
-            if name.endswith("_free") or not any(not k.endswith("_out") for k, _, _ in spec if k != "handle_in"):
-                continue
+        checked = 0
+        for name, (spec, _raw) in SPECS.items():
             function = getattr(p, name)
-            annotations = function.__annotations__
-            tried = []
-            for bad in (-1, 10**6, 2**70):
-                args = []
-                for kind, arg_name, _ in spec:
-                    if kind == "text_in":
-                        args.append("zz")
-                    elif kind == "ints_in":
-                        args.append([bad])
-                    elif kind == "dt_in" and arg_name not in ("now", "today"):
-                        args.append(p.DateTime(2040, 2 if bad == -1 else 13, 29))
-                    elif kind == "diff_in":
-                        args.append(p.Difference(days=bad))
-                    elif kind == "handle_in":
-                        args.append(by_class[eval(annotations[arg_name if arg_name in annotations else "handle"],
-                                                  vars(p))])
-                    elif kind.startswith("num_in"):
-                        args.append(bad)
-                call_args = [a for a, (k, n, _) in zip(args, [s for s in spec if s[0] not in ("dt_in",)
-                                                              or s[1] not in ("now", "today")][: len(args)])]
+            if name.endswith("_free") or not any(k.endswith("_in") or ":" in k and "in" in k for k, _, _ in spec):
+                continue
+            keyword = {k: now for k in ("now", "today") if any(n == k for _, n, _ in spec)}
+            error = None
+            for bad, level in ((-1, False), (10**6, False), (2**70, True)):
                 try:
-                    function(*self._positional(function, spec, args), **{k: now for k in ("now", "today")
-                                                                          if k in function.__kwdefaults__ or {}})
-                except p.DatelogicError as error:
-                    self.assertTrue(error.kind, name)
-                    tried.append(error)
+                    function(*invalid_arguments(function, spec, bad, handles, level), **keyword)
+                except p.DatelogicError as caught:
+                    error = caught
                     break
-                except TypeError:
-                    continue
-            else:
-                # no library error: a value that Python cannot hand to C is an invalid input too
+            if error is None:  # a function with only a handle: the closed handle is the invalid input
+                closed = p.Settings()
+                closed.close()
                 with self.assertRaises(p.DatelogicError, msg=name) as caught:
-                    function(*self._positional(function, spec, [2**70] * 40))
-                tried.append(caught.exception)
-                self.assertTrue(call_args is not None)
-            self.assertTrue(tried[0].kind, name)
+                    function(*[closed for _ in range(1)], **keyword)
+                error = caught.exception
+            self.assertTrue(error.kind, name)
+            checked += 1
+        self.assertGreater(checked, 100)
         self.assertEqual(p.calendar_days_in_year(2040), 366)  # the process goes on
-
-    @staticmethod
-    def _positional(function, spec, args):
-        names = [n for k, n, _ in spec if k not in ("text_out", "dt_out", "diff_out", "num_out", "bool_out",
-                                                    "handle_out", "dt_list_out") and not k.endswith("_out")
-                 and not (k == "dt_in" and n in ("now", "today"))]
-        return args[: len(names)] if len(args) >= len(names) else args
 
     def test_error_has_kind_argument_and_reason(self):
         with self.assertRaises(p.DatelogicError) as caught:
