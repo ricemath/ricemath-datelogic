@@ -13,10 +13,11 @@ import pathlib
 import re
 import sys
 
+from gen_python import error_codes
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEADER = ROOT / "capi" / "include" / "ricemath_datelogic.h"
 SURFACE = ROOT / "docs" / "language-surface.md"
-ERRORS = ROOT / "src" / "error.rs"
 PKG = ROOT / "matlab" / "+ricemath" / "+datelogic"
 TABLE = ROOT / "matlab" / "generated" / "table.inc"
 README = ROOT / "matlab" / "README.md"
@@ -33,6 +34,8 @@ OUTS = {"int64_t *": "L", "int32_t *": "I", "uint32_t *": "U"}
 
 def split(param):
     m = re.match(r"^(.*?)(\w+)$", param.strip())
+    if m is None:
+        raise ValueError(f"bad parameter: {param}")
     return m.group(1).strip(), m.group(2)
 
 
@@ -42,97 +45,86 @@ def prototypes():
         yield m.group(1)[len(PREFIX) :], [split(p) for p in m.group(2).split(",")]
 
 
+PAIRS = {"const uint8_t *": ("t", "tl"), "const int64_t *": ("v", "vl")}
+
+
+def unsupported(short, t, n):
+    for h, word in HANDLES.items():
+        if h in t:
+            return f"takes a {word} handle, an opaque pointer that this package has no MATLAB object for"
+    if "difference" in t:
+        return "takes a difference struct of seven fields, which this package does not convert"
+    return f"has the argument `{n}` of the C type `{t}`, which the gateway does not convert"
+
+
+def one_param(short, t, n, nxt):
+    """(ins, outs, steps, used) for the parameter at the head, or a reason text."""
+    if t in PAIRS and nxt[0] == "size_t":
+        return [(PAIRS[t][0], n)], [], [(PAIRS[t][0], n), (PAIRS[t][1], n)], 2
+    if t == "uint8_t *" and n == "buffer":
+        return [], [("S", n)], [("buf", n), ("cap", n), ("needed", n)], 3
+    if t == "const rm_datelogic_datetime *":
+        return [("D", n)], [], [("D", n)], 1
+    if t == "rm_datelogic_datetime *":
+        if nxt[0] == "size_t":
+            return "gives a list of dates of a size that the caller chooses; the gateway carries one date for each output"
+        return [], [("T", n)], [("T", n)], 1
+    if t in OUTS:
+        kind = "W" if (t == "uint32_t *" and short.endswith("days_in_all_months")) else OUTS[t]
+        return [], [(kind, n)], [(kind, n)], 1
+    if t in SCALARS:
+        return [(SCALARS[t], n)], [], [(SCALARS[t], n)], 1
+    return unsupported(short, t, n)
+
+
 def classify(short, params):
     """(ins, outs, steps) or a reason text. steps: (C expression kind, slot kind) for each C argument."""
     ins, outs, steps = [], [], []
-    i = 0
     params = params[:-1]  # the detail
+    i = 0
     while i < len(params):
         t, n = params[i]
         nxt = params[i + 1] if i + 1 < len(params) else ("", "")
-        if t == "const uint8_t *" and nxt[0] == "size_t":
-            ins.append(("t", n))
-            steps.append(("t", n))
-            steps.append(("tl", n))
-            i += 2
-        elif t == "const int64_t *" and nxt[0] == "size_t":
-            ins.append(("v", n))
-            steps.append(("v", n))
-            steps.append(("vl", n))
-            i += 2
-        elif t == "uint8_t *" and n == "buffer":
-            outs.append(("S", n))
-            steps += [("buf", n), ("cap", n), ("needed", n)]
-            i += 3
-        elif t == "const rm_datelogic_datetime *":
-            ins.append(("D", n))
-            steps.append(("D", n))
-            i += 1
-        elif t == "rm_datelogic_datetime *" and nxt[0] == "size_t":
-            return "gives a list of dates of a size that the caller chooses; the gateway carries one date for each output"
-        elif t == "rm_datelogic_datetime *":
-            outs.append(("T", n))
-            steps.append(("T", n))
-            i += 1
-        elif t in OUTS:
-            kind = "W" if (t == "uint32_t *" and short.endswith("days_in_all_months")) else OUTS[t]
-            outs.append((kind, n))
-            steps.append((kind, n))
-            i += 1
-        elif t in SCALARS:
-            ins.append((SCALARS[t], n))
-            steps.append((SCALARS[t], n))
-            i += 1
-        else:
-            for h, word in HANDLES.items():
-                if h in t:
-                    return f"takes a {word} handle, an opaque pointer that this package has no MATLAB object for"
-            if "difference" in t:
-                return "takes a difference struct of seven fields, which this package does not convert"
-            return f"has the argument `{n}` of the C type `{t}`, which the gateway does not convert"
+        got = one_param(short, t, n, nxt)
+        if isinstance(got, str):
+            return got
+        ins += got[0]
+        outs += got[1]
+        steps += got[2]
+        i += got[3]
     return ins, outs, steps
 
 
-def error_codes():
-    text = ERRORS.read_text(encoding="utf-8")
-    head = text.split("pub enum Error {")[1].split("\n}\n")[0]
-    variants = re.findall(r"^    ([A-Z]\w*),$", head, re.MULTILINE)
-    arms = dict(re.findall(r"Error::(\w+) => \"([a-z/-]+)\"", text))
-    return [arms[v] for v in variants]
+CTYPES = {"l": "", "i": "(int32_t)", "u": "(uint32_t)", "z": "(size_t)"}
+FIXED = {"buf": "a->buf", "cap": "a->cap", "needed": "&a->needed", "W": "a->ou"}
+OUTK = {"L": "o64", "I": "o32", "U": "ou", "T": "dout"}
+SLOTS = {"t": ("tp", "tl"), "v": ("vp", "vl")}
+
+
+def c_arg(kind, nxt, counters):
+    if kind in ("t", "v"):
+        return f"a->{SLOTS[kind][0]}[{nxt(kind)}]"
+    if kind in ("tl", "vl"):
+        return f"a->{SLOTS[kind[0]][1]}[{counters[kind[0]] - 1}]"
+    if kind == "D":
+        return f"&a->di[{nxt('D')}]"
+    if kind in CTYPES:
+        return f"{CTYPES[kind]}a->l[{nxt('l')}]"
+    if kind == "d":
+        return f"a->f[{nxt('d')}]"
+    if kind in FIXED:
+        return FIXED[kind]
+    return f"&a->{OUTK[kind]}[{nxt(kind)}]"
 
 
 def c_call(short, steps):
-    counters, args = {}, []
+    counters = {}
 
     def nxt(kind):
         counters[kind] = counters.get(kind, 0) + 1
         return counters[kind] - 1
 
-    outk = {"L": "o64", "I": "o32", "U": "ou", "T": "dout"}
-    for kind, _ in steps:
-        if kind in ("t", "tl"):
-            k = nxt("t") if kind == "t" else counters["t"] - 1
-            args.append(f"a->tp[{k}]" if kind == "t" else f"a->tl[{k}]")
-        elif kind in ("v", "vl"):
-            k = nxt("v") if kind == "v" else counters["v"] - 1
-            args.append(f"a->vp[{k}]" if kind == "v" else f"a->vl[{k}]")
-        elif kind == "D":
-            args.append(f"&a->di[{nxt('D')}]")
-        elif kind in ("l", "i", "u", "z"):
-            ctype = {"l": "", "i": "(int32_t)", "u": "(uint32_t)", "z": "(size_t)"}[kind]
-            args.append(f"{ctype}a->l[{nxt('l')}]")
-        elif kind == "d":
-            args.append(f"a->f[{nxt('d')}]")
-        elif kind == "buf":
-            args.append("a->buf")
-        elif kind == "cap":
-            args.append("a->cap")
-        elif kind == "needed":
-            args.append("&a->needed")
-        elif kind == "W":
-            args.append("a->ou")
-        else:
-            args.append(f"&a->{outk[kind]}[{nxt(kind)}]")
+    args = [c_arg(kind, nxt, counters) for kind, _ in steps]
     return f"static int32_t call_{short}(Args *a, rm_datelogic_detail *d) {{\n    return {PREFIX}{short}({', '.join(args)}{', ' if args else ''}d);\n}}\n"
 
 
@@ -213,8 +205,7 @@ def readme_lists(supported, open_):
 
 
 def replace_block(text, name, block):
-    pattern = re.compile(rf"<!-- {name}:start -->.*?<!-- {name}:end -->", re.DOTALL)
-    return pattern.sub(lambda _: block, text)
+    return re.compile(rf"<!-- {name}:start -->.*?<!-- {name}:end -->", re.DOTALL).sub(lambda _: block, text)
 
 
 def generate():
@@ -245,4 +236,5 @@ def main():
     sys.exit(bad)
 
 
-main()
+if __name__ == "__main__":
+    main()
