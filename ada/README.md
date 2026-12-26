@@ -7,6 +7,11 @@ The present time is an argument; when it is left out the system clock is used.
 
 - module `calendar`: all 15 functions, in `src/ricemath_datelogic-calendar.ads`.
 
+## Tests
+
+- The AUnit suite replays at least 300 table rows of `spec/features/` (calendar, calendar-checks, calendar-lengths, epoch, leap-years, nth-weekdays, weekdays, year-day-conversions), read in place. Each result equals the expected result that the Rust crate meets.
+- The coverage test reads `docs/language-surface.md`: a `calendar` function must be in the package; a function of another module needs its module named below with a reason.
+
 ## Open modules (continuation task)
 
 Each module below is not ported in this task part. The reason is the dependency: it needs the Ada types for Context, WordTable, Schedule, Interval, Env, zone data or a parsed value, and these types do not exist in the crate yet. The next task builds them, then ports the modules in the order of the list.

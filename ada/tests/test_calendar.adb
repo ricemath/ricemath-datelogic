@@ -667,7 +667,23 @@ package body Test_Calendar is
                      Json_Number (Req, "month", M, FM, N2);
                      Json_Number (Req, "day", D, FD, N3);
                      Json_Number (Reply, "weekday", W, FW, N4);
-                     if FY and then FM and then FD and then FW and then N1 = 1 and then N4 = 1
+                     if Ada.Strings.Fixed.Index (Req, "three named date fields") > 0
+                       and then Ada.Strings.Fixed.Index (Req, ".") = 0
+                       and then Json_Values (Req, Req'First).Length = 3
+                     then
+                        declare
+                           V : constant Cells.Vector := Json_Values (Req, Req'First);
+                           R : constant Int_Result := Weekday (To_Int (V (1)), To_Int (V (2)), To_Int (V (3)));
+                        begin
+                           if Ada.Strings.Fixed.Index (Reply, """rejected""") > 0 then
+                              Assert (R.Status.State = Failed, C (1));
+                              Replayed := Replayed + 1;
+                           elsif FW then
+                              Assert (R.Status.State = Ok and then R.Value = W, C (1));
+                              Replayed := Replayed + 1;
+                           end if;
+                        end;
+                     elsif FY and then FM and then FD and then FW and then N1 = 1 and then N4 = 1
                        and then Ada.Strings.Fixed.Index (Reply, """completed""") > 0
                      then
                         declare
