@@ -1,0 +1,8 @@
+# One table for each work. See docs/bibliography/README.md.
+
+[hinnant2013]
+kind = "web"
+authors = ["Hinnant, Howard"]
+title = "chrono-Compatible Low-Level Date Algorithms (days_from_civil and civil_from_days)"
+year = 2013
+checked = "no"
