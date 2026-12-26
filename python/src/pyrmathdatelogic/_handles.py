@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 from collections.abc import Mapping
 from typing import Any
@@ -34,10 +35,8 @@ class Handle:
         self.close()
 
     def __del__(self) -> None:
-        try:
+        with contextlib.suppress(Exception):  # at the end of the process the library can be gone
             self.close()
-        except Exception:  # at the end of the process the library can be gone
-            pass
 
 
 class Settings(Handle):

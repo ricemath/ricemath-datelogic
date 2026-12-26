@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import dataclasses
 import datetime
@@ -12,7 +13,6 @@ from typing import Any, Union
 
 STATUS_NAMES = {1: "null-pointer", 2: "invalid-utf8", 3: "buffer-too-small", 4: "error", 5: "panic"}
 EXTRA_REASONS = {-1: "pattern-invalid-regex", -2: "pattern-no-match"}
-INT64 = 1 << 63
 
 
 class DatelogicError(Exception):
@@ -122,11 +122,9 @@ def _to_c_datetime(value: Any, name: str) -> _CDateTime:
 
 def _from_c_datetime(c: _CDateTime) -> DateTimeLike:
     if 1 <= c.year <= 9999 and c.zone_index == 0 and abs(c.offset_seconds) < 86400:
-        try:
+        with contextlib.suppress(ValueError):  # for example second 60 or hour 24: Python cannot hold it
             zone = datetime.timezone(datetime.timedelta(seconds=c.offset_seconds))
             return datetime.datetime(c.year, c.month, c.day, c.hour, c.minute, c.second, tzinfo=zone)
-        except ValueError:
-            pass  # for example second 60 or hour 24: Python cannot hold it
     return DateTime(c.year, c.month, c.day, c.hour, c.minute, c.second, c.offset_seconds, c.zone_index)
 
 
@@ -143,13 +141,11 @@ def _to_c_difference(value: Any, name: str) -> _CDifference:
 
 
 def _from_c_difference(c: _CDifference) -> DifferenceLike:
-    if c.years == 0 and c.months == 0:
-        try:
+    if c.years == c.months == 0:
+        with contextlib.suppress(OverflowError):
             return datetime.timedelta(
                 weeks=c.weeks, days=c.days, hours=c.hours, minutes=c.minutes, seconds=c.seconds
             )
-        except OverflowError:
-            pass
     return Difference(c.years, c.months, c.weeks, c.days, c.hours, c.minutes, c.seconds)
 
 
@@ -183,6 +179,100 @@ _CTYPES = {
 }
 
 
+def _num_in(kind: str, value: Any, arg_name: str) -> Any:
+    ctype = kind.split(":")[1]
+    if ctype == "double":
+        return ctypes.c_double(float(value))
+    bits = {"int64_t": 64, "int32_t": 32, "uint32_t": 33, "size_t": 65}[ctype]
+    number = _int(value, arg_name, bits)
+    if ctype in ("uint32_t", "size_t") and number < 0:
+        raise _fail("invalid-argument", arg_name, "out-of-range")
+    return _CTYPES[ctype](number)
+
+
+def _handle_in(handle: Any, arg_name: str, closing: bool) -> Any:
+    if getattr(handle, "_ptr", None) is None and not closing:
+        raise _fail("closed", arg_name, "handle-is-closed")
+    return handle._ptr
+
+
+def _arg_in(kind: str, arg_name: str, value: Any, closing: bool, keep: list[Any]) -> list[Any]:
+    if kind == "text_in":
+        return list(_text(value, arg_name))
+    if kind == "ints_in":
+        numbers = [_int(v, arg_name) for v in value]
+        array = (ctypes.c_int64 * len(numbers))(*numbers)
+        keep.append(array)
+        return [array, len(numbers)]
+    if kind == "dt_in":
+        return [ctypes.byref(_to_c_datetime(value, arg_name))]
+    if kind == "diff_in":
+        return [ctypes.byref(_to_c_difference(value, arg_name))]
+    if kind == "handle_in":
+        return [_handle_in(value, arg_name, closing)]
+    return [_num_in(kind, value, arg_name)]
+
+
+def _cell_out(kind: str) -> Any:
+    if kind == "dt_out":
+        return _CDateTime()
+    if kind == "diff_out":
+        return _CDifference()
+    if kind == "handle_out":
+        return ctypes.c_void_p()
+    return _CTYPES[kind.split(":")[1]]() if kind.startswith("num_out") else ctypes.c_int32()
+
+
+def _arg_out(
+    kind: str, arg_name: str, size: int, needed: Any, outs: list[tuple[str, Any]]
+) -> list[Any]:
+    if kind == "text_out":
+        buffer = ctypes.create_string_buffer(size)
+        outs.append((kind, buffer))
+        return [buffer, ctypes.c_size_t(len(buffer)), ctypes.byref(needed)]
+    if kind == "dt_list_out":
+        array = (_CDateTime * size)()
+        outs.append((kind, array))
+        return [array, ctypes.c_size_t(len(array)), ctypes.byref(needed)]
+    cell = _cell_out(kind)
+    outs.append((kind if kind != "handle_out" else "handle_out:" + arg_name, cell))
+    return [ctypes.byref(cell)]
+
+
+def _result(kind: str, cell: Any, count: int) -> Any:
+    if kind == "text_out":
+        return cell.raw[:count].decode("utf-8")
+    if kind == "dt_list_out":
+        return [_from_c_datetime(cell[i]) for i in range(count)]
+    if kind == "dt_out":
+        return _from_c_datetime(cell)
+    if kind == "diff_out":
+        return _from_c_difference(cell)
+    if kind.startswith("handle_out"):
+        return HANDLE_CLASSES[kind.split(":")[1]]._from_ptr(cell.value)
+    return bool(cell.value) if kind == "bool_out" else cell.value
+
+
+def _attempt(
+    name: str, spec: Any, args: Sequence[Any], closing: bool, capacity: int, needed: Any
+) -> tuple[int, Any, list[tuple[str, Any]]]:
+    values = iter(args)
+    c_args: list[Any] = []
+    outs: list[tuple[str, Any]] = []
+    keep: list[Any] = []
+    size = max(capacity, needed.value, 1)
+    for kind, arg_name, _width in spec:
+        if kind.endswith("_in") or kind.startswith("num_in"):
+            c_args.extend(_arg_in(kind, arg_name, next(values), closing, keep))
+        else:
+            c_args.extend(_arg_out(kind, arg_name, size, needed, outs))
+    detail = _CDetail()
+    c_args.append(ctypes.byref(detail))
+    function = getattr(_lib, "rm_datelogic_" + name)
+    function.restype = ctypes.c_int32
+    return function(*c_args), detail, outs
+
+
 def call(name: str, args: Sequence[Any], closing: bool = False) -> Any:
     """Call the C function `rm_datelogic_<name>` with Python values; give the outputs as Python values."""
     global _ARGS
@@ -192,83 +282,10 @@ def call(name: str, args: Sequence[Any], closing: bool = False) -> Any:
         _ARGS = (SPECS, REASONS)
     spec, raw = _ARGS[0][name]
     needed = ctypes.c_size_t(0)
-    for capacity in (256, 0):
-        values = iter(args)
-        c_args: list[Any] = []
-        outs: list[tuple[str, Any]] = []
-        keep: list[Any] = []
-        for kind, arg_name, _width in spec:
-            if kind == "text_in":
-                c_args.extend(_text(next(values), arg_name))
-            elif kind == "ints_in":
-                numbers = [_int(v, arg_name) for v in next(values)]
-                array = (ctypes.c_int64 * len(numbers))(*numbers)
-                keep.append(array)
-                c_args.extend((array, len(numbers)))
-            elif kind == "dt_in":
-                c_args.append(ctypes.byref(_to_c_datetime(next(values), arg_name)))
-            elif kind == "diff_in":
-                c_args.append(ctypes.byref(_to_c_difference(next(values), arg_name)))
-            elif kind == "handle_in":
-                handle = next(values)
-                if getattr(handle, "_ptr", None) is None and not closing:
-                    raise _fail("closed", arg_name, "handle-is-closed")
-                c_args.append(handle._ptr)
-            elif kind.startswith("num_in"):
-                ctype = kind.split(":")[1]
-                value = next(values)
-                if ctype == "double":
-                    c_args.append(ctypes.c_double(float(value)))
-                else:
-                    bits = {"int64_t": 64, "int32_t": 32, "uint32_t": 33, "size_t": 65}[ctype]
-                    number = _int(value, arg_name, bits)
-                    if ctype in ("uint32_t", "size_t") and number < 0:
-                        raise _fail("invalid-argument", arg_name, "out-of-range")
-                    c_args.append(_CTYPES[ctype](number))
-            elif kind == "text_out":
-                buffer = ctypes.create_string_buffer(max(capacity, needed.value, 1))
-                c_args.extend((buffer, ctypes.c_size_t(len(buffer)), ctypes.byref(needed)))
-                outs.append((kind, buffer))
-            elif kind == "dt_list_out":
-                array = (_CDateTime * max(capacity, needed.value, 1))()
-                c_args.extend((array, ctypes.c_size_t(len(array)), ctypes.byref(needed)))
-                outs.append((kind, array))
-            else:
-                cell: Any
-                if kind in ("dt_out",):
-                    cell = _CDateTime()
-                elif kind == "diff_out":
-                    cell = _CDifference()
-                elif kind == "handle_out":
-                    cell = ctypes.c_void_p()
-                else:
-                    cell = _CTYPES[kind.split(":")[1]]() if kind.startswith("num_out") else ctypes.c_int32()
-                c_args.append(ctypes.byref(cell))
-                outs.append((kind if kind != "handle_out" else "handle_out:" + arg_name, cell))
-        detail = _CDetail()
-        c_args.append(ctypes.byref(detail))
-        function = getattr(_lib, "rm_datelogic_" + name)
-        function.restype = ctypes.c_int32
-        status = function(*c_args)
-        if status == 3 and needed.value:
-            continue
-        break
+    status, detail, outs = _attempt(name, spec, args, closing, 256, needed)
+    if status == 3 and needed.value:
+        status, detail, outs = _attempt(name, spec, args, closing, 0, needed)
     if status != 0:
         raise _error(detail, status, tuple(raw))
-    results: list[Any] = []
-    for kind, cell in outs:
-        if kind == "text_out":
-            results.append(cell.raw[: needed.value].decode("utf-8"))
-        elif kind == "dt_list_out":
-            results.append([_from_c_datetime(cell[i]) for i in range(needed.value)])
-        elif kind == "dt_out":
-            results.append(_from_c_datetime(cell))
-        elif kind == "diff_out":
-            results.append(_from_c_difference(cell))
-        elif kind.startswith("handle_out"):
-            results.append(HANDLE_CLASSES[kind.split(":")[1]]._from_ptr(cell.value))
-        elif kind == "bool_out":
-            results.append(bool(cell.value))
-        else:
-            results.append(cell.value)
+    results = [_result(kind, cell, needed.value) for kind, cell in outs]
     return None if not results else results[0] if len(results) == 1 else tuple(results)
