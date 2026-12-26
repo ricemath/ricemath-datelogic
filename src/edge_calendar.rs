@@ -22,6 +22,12 @@ const WEEKDAYS: [&str; 7] = [
 ///
 /// # Errors
 /// [`Error::ParseUnrecognized`] for text of another form. The fields are not checked.
+///
+/// # References
+///
+/// - Method: `docs/methods/edge_calendar.md#civil_fields` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: text form set by the scenarios; no published source
 pub fn civil_fields(text: &str) -> Result<[i64; 6]> {
     let (date, clock) = match text.split_once(' ') {
         Some((d, c)) => (d, Some(c)),
@@ -62,6 +68,11 @@ pub fn civil_fields(text: &str) -> Result<[i64; 6]> {
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] for a number outside 1 to 7.
+///
+/// # References
+///
+/// - Method: `docs/methods/edge_calendar.md#weekday_name` (definition).
+/// - Sources: none needed; see the method section.
 pub fn weekday_name(number: i64) -> Result<&'static str> {
     number
         .checked_sub(1)
@@ -75,6 +86,11 @@ pub fn weekday_name(number: i64) -> Result<&'static str> {
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] for another word.
+///
+/// # References
+///
+/// - Method: `docs/methods/edge_calendar.md#weekday_number` (definition).
+/// - Sources: none needed; see the method section.
 pub fn weekday_number(name: &str) -> Result<i64> {
     WEEKDAYS
         .iter()
@@ -84,6 +100,11 @@ pub fn weekday_number(name: &str) -> Result<i64> {
 }
 
 /// `YYYY-MM-DD` for a date, or `YYYY-MM-DD hh:mm:ss` with a clock.
+///
+/// # References
+///
+/// - Method: `docs/methods/edge_calendar.md#shown` (definition).
+/// - Sources: none needed; see the method section.
 pub fn shown(fields: [i64; 6], with_clock: bool) -> String {
     let [y, mo, d, h, mi, s] = fields;
     if with_clock {
@@ -98,6 +119,12 @@ pub fn shown(fields: [i64; 6], with_clock: bool) -> String {
 ///
 /// # Errors
 /// [`Error::SetInvalidArguments`] for a number that is not finite.
+///
+/// # References
+///
+/// - Method: `docs/methods/edge_calendar.md#ordinal_date` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: fraction rule for the clock set by the scenarios; no published source
 pub fn ordinal_date(year: i64, day: f64) -> Result<Option<([i64; 6], bool)>> {
     if !day.is_finite() {
         return Err(Error::SetInvalidArguments);
@@ -124,6 +151,11 @@ pub fn ordinal_date(year: i64, day: f64) -> Result<Option<([i64; 6], bool)>> {
 }
 
 /// The date with a day number of the calendar, or `None` outside years 1 to 9999.
+///
+/// # References
+///
+/// - Method: `docs/methods/edge_calendar.md#numbered_day` (definition).
+/// - Sources: none needed; see the method section.
 pub fn numbered_day(number: i64) -> Option<[i64; 6]> {
     let (y, m, d) = calendar::date_of_day_number(number).ok()?;
     (1..=9999).contains(&y).then_some([y, m, d, 0, 0, 0])
@@ -134,6 +166,11 @@ pub fn numbered_day(number: i64) -> Option<[i64; 6]> {
 ///
 /// # Errors
 /// The errors of [`calendar::nth_weekday`].
+///
+/// # References
+///
+/// - Method: `docs/methods/edge_calendar.md#numbered_weekday` (definition).
+/// - Sources: none needed; see the method section.
 pub fn numbered_weekday(
     year: i64,
     month: i64,
@@ -151,6 +188,11 @@ pub fn numbered_weekday(
 ///
 /// # Errors
 /// [`Error::SetInvalidDate`] for a date that does not exist.
+///
+/// # References
+///
+/// - Method: `docs/methods/edge_calendar.md#week_text` (definition).
+/// - Sources: none needed; see the method section.
 pub fn week_text(rules: &WeekRules, fields: [i64; 6]) -> Result<String> {
     let (y, w) = rules.week_pair(fields[0], fields[1], fields[2])?;
     Ok(format!("{y} week {w}"))
@@ -160,6 +202,11 @@ pub fn week_text(rules: &WeekRules, fields: [i64; 6]) -> Result<String> {
 ///
 /// # Errors
 /// The errors of [`WeekRules::week_start`].
+///
+/// # References
+///
+/// - Method: `docs/methods/edge_calendar.md#week_start_fields` (definition).
+/// - Sources: none needed; see the method section.
 pub fn week_start_fields(rules: &WeekRules, year: i64, week: i64) -> Result<[i64; 6]> {
     let (y, m, d) = rules.week_start(year, week)?;
     Ok([y, m, d, 0, 0, 0])

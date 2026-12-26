@@ -190,7 +190,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#new` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-new` (definition).
     /// - Sources: none needed; see the method section.
     pub fn new() -> Self {
         Self {
@@ -204,7 +204,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#set` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-set` (definition).
     /// - Sources: none needed; see the method section.
     pub fn set(
         &mut self,
@@ -228,7 +228,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#load` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-load` (definition).
     /// - Sources: none needed; see the method section.
     pub fn load(&mut self, text: &str, files: &dyn Fn(&str) -> Result<String, FileError>) -> bool {
         let mut report = Report::default();
@@ -240,7 +240,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#get` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-get` (definition).
     /// - Sources: none needed; see the method section.
     pub fn get(&self, name: &str) -> Value {
         self.config
@@ -252,8 +252,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#read` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-read` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn read(&self, text: &str, options: &[&str]) -> Read {
         let mut chosen = Options::default();
         for name in options {
@@ -283,8 +284,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#read_bytes` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-read_bytes` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn read_bytes(&self, bytes: &[u8]) -> Read {
         if let Some(named) = self.bytes_encoding.as_deref() {
             return match crate::encoding::decode(named, bytes) {
@@ -325,8 +327,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#read_pattern` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-read_pattern` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn read_pattern(&self, pattern: &str, text: &str) -> Read {
         let ctx = self.config.context();
         match parse_with_pattern(pattern, text, ctx, &words_of(&self.config)) {
@@ -354,8 +357,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#read_onto` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-read_onto` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn read_onto(&self, base: &str, text: &str, time: bool) -> Read {
         let ctx = self.config.context();
         let own = words_of(&self.config);
@@ -423,7 +427,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#kept_read` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-kept_read` (definition).
     /// - Sources: none needed; see the method section.
     pub fn kept_read(&mut self, text: &str, options: &[&str]) -> Read {
         let record = self.read(text, options);
@@ -434,7 +438,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#kept_read_pattern` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-kept_read_pattern` (definition).
     /// - Sources: none needed; see the method section.
     pub fn kept_read_pattern(&mut self, pattern: &str, text: &str) -> Read {
         let record = self.read_pattern(pattern, text);
@@ -445,7 +449,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#kept_read_onto` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-kept_read_onto` (definition).
     /// - Sources: none needed; see the method section.
     pub fn kept_read_onto(&mut self, text: &str, time: bool) -> Read {
         let base = self.kept.clone().unwrap_or_else(|| "now".to_owned());
@@ -457,7 +461,7 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#kept_value` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-kept_value` (definition).
     /// - Sources: none needed; see the method section.
     pub fn kept_value(&self) -> Option<&str> {
         self.kept.as_deref()
@@ -467,8 +471,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#write` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-write` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn write(&self, date: &str, patterns: &[&str]) -> Vec<String> {
         let ctx = self.config.context();
         let words = words_of(&self.config);
@@ -547,8 +552,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#duration` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-duration` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn duration(&self, text: &str, options: &[&str]) -> Option<(String, &'static str)> {
         let mut parse = ParseOptions::default();
         for name in options {
@@ -587,8 +593,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#duration_write` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-duration_write` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn duration_write(&self, text: &str, patterns: &[&str]) -> Vec<String> {
         let schedule = self.schedule();
         let value = phrase_of(
@@ -617,8 +624,9 @@ impl TextSession {
     ///
     /// # References
     ///
-    /// - Method: `docs/methods/text_session.md#repeat` (definition).
+    /// - Method: `docs/methods/text_session.md#textsession-repeat` (algorithm).
     /// - Sources: none needed; see the method section.
+    /// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
     pub fn repeat(&self, text: &str, base: &str, start: &str, end: &str) -> Option<Vec<String>> {
         let own = words_of(&self.config);
         if own.extra.vocab.is_none() {
