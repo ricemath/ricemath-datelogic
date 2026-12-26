@@ -253,6 +253,17 @@ impl Calendar {
         self.items.is_empty()
     }
 
+    /// Whether the working days of the week are the first days of the week, Monday first, with
+    /// no gap: the week that the closed form of `add_business` counts.
+    pub(crate) fn week_is_leading(&self) -> bool {
+        let days = self.env.work_week.iter().filter(|d| **d).count();
+        self.env
+            .work_week
+            .iter()
+            .enumerate()
+            .all(|(i, d)| *d == (i < days))
+    }
+
     fn weekday_working(&self, date: [i64; 3]) -> bool {
         calendar::weekday(date[0], date[1], date[2])
             .ok()
