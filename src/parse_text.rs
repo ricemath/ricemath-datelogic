@@ -1718,7 +1718,6 @@ impl State<'_> {
         }
     }
 
-<<<<<<< HEAD
     /// The instant of a span from the clock. Months, years, weeks and days keep the wall time of
     /// the clock; hours, minutes and seconds count elapsed time. A wall time that the zone skips
     /// moves on in the direction of the span. Working units count Monday to Friday, 08:00 to
@@ -1866,44 +1865,13 @@ impl State<'_> {
         self.wall_near(wall, forward)
     }
 
-    /// The zones that show the abbreviation near the instant (or wall time) `at`.
-    fn zones_with(&self, abbr: &str, at: i64) -> Vec<String> {
-        let args = [
-            Arg::Text(abbr.to_owned()),
-            Arg::Numbers(fields_of(at).to_vec()),
-        ];
-        match ZoneNames::new().resolve_all(&args) {
-            crate::zone::names::Resolution::Zones(z) => z,
-            crate::zone::names::Resolution::Unrecognized => Vec::new(),
-        }
-    }
-
-    fn wall_to_utc(&self, wall: i64, source: &Option<Zone>) -> Result<i64> {
-        let (name, abbr) = match source {
-=======
     fn wall_to_utc(&self, wall: i64, source: &mut Option<Zone>) -> Result<i64> {
         let owned = source.clone();
         let (name, abbr) = match owned.as_ref() {
->>>>>>> 84d56b83dbb6a6e8a0c6e98b825438c47689202e
             Some(Zone::Offset(o)) => return Ok(wall - o),
             Some(Zone::Named { name, abbr }) => (name.as_str(), abbr.as_deref()),
             None => (self.zone.as_str(), None),
         };
-<<<<<<< HEAD
-        let data = load_zone(name).map_err(|_| Error::ParseUnknownZone)?;
-        let mut found = periods_at_wall_in(&data, wall);
-        if let Some(a) = abbr {
-            // The abbreviation can belong to another zone than the first one of the list.
-            if !found.iter().any(|p| p.abbreviation.eq_ignore_ascii_case(a)) {
-                for z in self.zones_with(a, wall) {
-                    if let Ok(d) = load_zone(&z) {
-                        let other = periods_at_wall_in(&d, wall);
-                        if other.iter().any(|p| p.abbreviation.eq_ignore_ascii_case(a)) {
-                            found = other;
-                            break;
-                        }
-                    }
-=======
         let mut data = load_zone(name).map_err(|_| Error::ParseUnknownZone)?;
         let mut found = periods_at_wall_in(&data, wall);
         if let Some(a) = abbr {
@@ -1920,7 +1888,6 @@ impl State<'_> {
                         name: other,
                         abbr: Some(a.to_owned()),
                     });
->>>>>>> 84d56b83dbb6a6e8a0c6e98b825438c47689202e
                 }
             }
         }
@@ -2007,8 +1974,6 @@ impl State<'_> {
                 self.wall_to_utc(at(date, time.unwrap_or(now_time))?, &mut source)?
             }
         };
-<<<<<<< HEAD
-        let mut source = source.clone();
         // An offset must be one that some zone has at that instant, with the abbreviation that
         // the text gave after it.
         if let (Some(Zone::Offset(o)), false) = (&source, part_is_abs) {
@@ -2030,29 +1995,6 @@ impl State<'_> {
                 }
             }
         }
-        // The zone of an abbreviation is the zone that shows it at that instant.
-        if let Some(Zone::Named {
-            name,
-            abbr: Some(a),
-        }) = &source
-        {
-            let shows = |z: &str| {
-                period_at_utc(z, utc)
-                    .ok()
-                    .flatten()
-                    .is_some_and(|p| p.abbreviation.eq_ignore_ascii_case(a))
-            };
-            if !shows(name) {
-                if let Some(z) = self.zones_with(a, utc).into_iter().find(|z| shows(z)) {
-                    source = Some(Zone::Named {
-                        name: z,
-                        abbr: Some(a.clone()),
-                    });
-                }
-            }
-        }
-=======
->>>>>>> 84d56b83dbb6a6e8a0c6e98b825438c47689202e
         let source_zone = match &source {
             Some(Zone::Named { name, .. }) => Some(name.clone()),
             _ => None,
