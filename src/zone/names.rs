@@ -11,7 +11,7 @@
 //! * An offset text has a sign and is `HH`, `HH:MM`, `HHMM`, `HH:MM:SS` or `HHMMSS`; hours up to
 //!   23. A list of three numbers is the same offset; all non-zero numbers need the same sign.
 //! * Without a preference, the zones of an abbreviation or an offset come in this order: the
-//!   zones of [`WELL_KNOWN`] first, then the zones with more periods of that kind, then by name.
+//!   zones that still use the type today, then the zones of [`WELL_KNOWN`], then the zones with more periods of that kind, then by name.
 //!   An offset without a kind lists standard time before daylight time; with a civil date,
 //!   daylight time comes first.
 //! * An alias in a request decides alone: the other criteria are not checked.
@@ -567,7 +567,7 @@ impl ZoneNames {
 
     /// Zones in the default order for a selector over the periods of every zone.
     fn ranked(&self, select: &dyn Fn(i32, bool, &str) -> bool) -> Vec<String> {
-        let mut list: Vec<(usize, usize, &str)> = Vec::new();
+        let mut list: Vec<(usize, usize, usize, &str)> = Vec::new();
         for z in &self.zones {
             let count = type_sequence(z)
                 .filter(|t| select(t.utoff, t.is_dst, &t.abbr))
@@ -577,11 +577,16 @@ impl ZoneNames {
                     .iter()
                     .position(|w| *w == z.name)
                     .unwrap_or(WELL_KNOWN.len());
-                list.push((well_known, usize::MAX - count, &z.name));
+                // A zone that still uses the type today comes before a zone that only did.
+                let today = type_sequence(z)
+                    .rev()
+                    .take(2)
+                    .any(|t| select(t.utoff, t.is_dst, &t.abbr));
+                list.push((usize::from(!today), well_known, usize::MAX - count, &z.name));
             }
         }
         list.sort();
-        list.into_iter().map(|(_, _, n)| n.to_owned()).collect()
+        list.into_iter().map(|(_, _, _, n)| n.to_owned()).collect()
     }
 
     fn abbreviation_candidates(&self, abbr: &str, kind: Kind) -> Vec<String> {
