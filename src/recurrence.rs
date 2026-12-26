@@ -1469,6 +1469,13 @@ impl Recurrence {
         env: &Env,
         words: &crate::language::WordTable,
     ) -> Result<()> {
+        if words.extra.words.is_empty()
+            && words.extra.date_words.is_empty()
+            && !words.extra.lexicon.is_empty()
+        {
+            let english = words.to_english(text, true).map_err(|_| Error::ParseInvalidFrequency)?;
+            return self.set_frequency(&english, env);
+        }
         let tokens: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
         let english = words.words_to_english(&tokens, crate::language::Phrase::Frequency);
         if english == tokens {
