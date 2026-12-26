@@ -16,6 +16,12 @@ fn all_digits(s: &str) -> bool {
 }
 
 /// Month and day flags of a date text.
+///
+/// # References
+///
+/// - Method: `docs/methods/supplied.md#date_text_flags` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: flag rules set by the scenarios; no published source
 #[must_use]
 pub fn date_text_flags(text: &str) -> [bool; 2] {
     let t = text.trim();
@@ -46,6 +52,12 @@ pub fn date_text_flags(text: &str) -> [bool; 2] {
 }
 
 /// Hour, minute and second flags of a text that has a time of day.
+///
+/// # References
+///
+/// - Method: `docs/methods/supplied.md#time_text_flags` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: flag rules set by the scenarios; no published source
 #[must_use]
 pub fn time_text_flags(text: &str) -> [bool; 3] {
     let chunks: Vec<&str> = text.split_whitespace().collect();
@@ -113,6 +125,12 @@ fn read_number(rest: &mut &str, most: usize) -> Option<i64> {
 /// [`Error::PatternEmpty`] for an empty text, [`Error::PatternUnrecognized`] when the text does not
 /// fit or the pattern has another directive, [`Error::PatternInvalidDate`] for a date that does not
 /// exist, and [`Error::PatternInvalidInZone`] for a time that the local zone skips.
+///
+/// # References
+///
+/// - Method: `docs/methods/supplied.md#parse_pattern` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn parse_pattern(
     pattern: &str,
     text: &str,

@@ -11,7 +11,6 @@ const PHRASES: &[(&str, &str)] = &[
     ("vorige", "last"),
     ("volgende", "next"),
     ("laatste", "last"),
-    ("tweede", "second"),
     ("derde", "third"),
     ("van", "of"),
     ("over", "in"),
@@ -50,6 +49,65 @@ const PHRASES: &[(&str, &str)] = &[
     ("vijftig", "50"),
 ];
 
+/// Words that every phrase reads, in addition to `PHRASES`.
+const WORDS: &[(&str, &str)] = &[
+    ("nu", "now"),
+    ("eerste", "first"),
+    ("afgelopen", "last"),
+    ("vorige", "last"),
+    ("volgende", "next"),
+    ("volgend", "next"),
+    ("laatste", "last"),
+    ("derde", "third"),
+    ("van", "of"),
+    ("over", "in"),
+    ("geleden", "ago"),
+    ("en", ""),
+    ("werkdagen", "business days"),
+    ("werkdag", "business day"),
+    ("dagen", "days"),
+    ("dag", "day"),
+    ("uren", "hours"),
+    ("uur", "hours"),
+    ("weken", "weeks"),
+    ("week", "week"),
+    ("maanden", "months"),
+    ("maand", "month"),
+    ("jaren", "years"),
+    ("jaar", "year"),
+    ("minuten", "minutes"),
+    ("minuut", "minute"),
+    ("seconden", "seconds"),
+    ("seconde", "second"),
+    ("elke", "every"),
+    ("middernacht", "midnight"),
+    ("noen", "noon"),
+    ("een", "1"),
+    ("twee", "2"),
+    ("drie", "3"),
+    ("vier", "4"),
+    ("vijf", "5"),
+    ("zes", "6"),
+    ("zeven", "7"),
+    ("acht", "8"),
+    ("negen", "9"),
+    ("tien", "10"),
+    ("twintig", "20"),
+    ("dertig", "30"),
+    ("veertig", "40"),
+    ("vijftig", "50"),
+];
+
+/// Words that only a date or a time reads. `uur` after a clock time is read by the hour word.
+const DATE_WORDS: &[(&str, &str)] = &[
+    ("om", "at"),
+    ("tweede", "second"),
+    ("'s ochtends", "am"),
+    ("'s morgens", "am"),
+    ("'s middags", "pm"),
+    ("'s avonds", "pm"),
+];
+
 /// The Dutch table.
 pub(super) fn table() -> WordTable {
     let n = |full: &str, short: &[&str]| Names::new(full, short);
@@ -74,7 +132,7 @@ pub(super) fn table() -> WordTable {
             n("woensdag", &["wo"]),
             n("donderdag", &["do"]),
             n("vrijdag", &["vr"]),
-            n("zaterdag", &["za"]),
+            n("zaterdag", &["zat", "za"]),
             n("zondag", &["zon", "zo"]),
         ],
         extra: Extra {
@@ -88,6 +146,12 @@ pub(super) fn table() -> WordTable {
             ordinal: OrdinalStyle::Dutch,
             phrases: PHRASES,
             ago_before: "",
+            day_after_tomorrow: "overmorgen",
+            day_before_yesterday: "eergisteren",
+            words: WORDS,
+            date_words: DATE_WORDS,
+            hour_word: "uur",
+            day_suffixes: &["e", "ste", "de"],
             ..Extra::default()
         },
     }

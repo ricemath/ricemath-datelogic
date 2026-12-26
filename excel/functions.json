@@ -1,0 +1,1679 @@
+{
+  "allowCustomDataForDataTypeAny": false,
+  "functions": [
+    {
+      "id": "CALENDAR_IS_LEAP_YEAR",
+      "name": "CALENDAR_IS_LEAP_YEAR",
+      "description": "Calls calendar::is_leap_year of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_DAYS_IN_YEAR",
+      "name": "CALENDAR_DAYS_IN_YEAR",
+      "description": "Calls calendar::days_in_year of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_DAYS_IN_MONTH",
+      "name": "CALENDAR_DAYS_IN_MONTH",
+      "description": "Calls calendar::days_in_month of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "month",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_DAY_NUMBER",
+      "name": "CALENDAR_DAY_NUMBER",
+      "description": "Calls calendar::day_number of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "month",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "day",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_DATE_OF_DAY_NUMBER",
+      "name": "CALENDAR_DATE_OF_DAY_NUMBER",
+      "description": "Calls calendar::date_of_day_number of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "number",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_DAYS_IN_ALL_MONTHS",
+      "name": "CALENDAR_DAYS_IN_ALL_MONTHS",
+      "description": "Calls calendar::days_in_all_months of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_EXPAND_SHORT_YEAR",
+      "name": "CALENDAR_EXPAND_SHORT_YEAR",
+      "description": "Calls calendar::expand_short_year of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "twoDigits",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "currentYear",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_DATE_OF_ORDINAL",
+      "name": "CALENDAR_DATE_OF_ORDINAL",
+      "description": "Calls calendar::date_of_ordinal of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ordinal",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_NTH_WEEKDAY",
+      "name": "CALENDAR_NTH_WEEKDAY",
+      "description": "Calls calendar::nth_weekday of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "weekdayNumber",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "month",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_WEEKDAY",
+      "name": "CALENDAR_WEEKDAY",
+      "description": "Calls calendar::weekday of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "month",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "day",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_EPOCH_SECONDS",
+      "name": "CALENDAR_EPOCH_SECONDS",
+      "description": "Calls value::Instant::epoch_seconds of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_CIVIL_FROM_EPOCH",
+      "name": "CALENDAR_CIVIL_FROM_EPOCH",
+      "description": "Calls value::Instant::utc_fields of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "seconds",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_IS_VALID_DATE_TIME",
+      "name": "CALENDAR_IS_VALID_DATE_TIME",
+      "description": "Calls calendar::is_valid_date_time of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_IS_VALID_CLOCK",
+      "name": "CALENDAR_IS_VALID_CLOCK",
+      "description": "Calls calendar::is_valid_clock of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "hour",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "minute",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "second",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CALENDAR_DAY_OF_YEAR",
+      "name": "CALENDAR_DAY_OF_YEAR",
+      "description": "Calls calendar::day_of_year of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "month",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "day",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COMPARE_COMPARE_FIELDS",
+      "name": "COMPARE_COMPARE_FIELDS",
+      "description": "Calls compare::compare_fields of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "left",
+          "description": "numbers (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "right",
+          "description": "numbers (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "WEEK_WEEKS_IN_YEAR",
+      "name": "WEEK_WEEKS_IN_YEAR",
+      "description": "Calls week::WeekRules::weeks_in_year of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "firstWeekday",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleKind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleN",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEEK_WEEK_PAIR",
+      "name": "WEEK_WEEK_PAIR",
+      "description": "Calls week::WeekRules::week_pair of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "firstWeekday",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ruleKind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ruleN",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "month",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "day",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEEK_WEEK_START",
+      "name": "WEEK_WEEK_START",
+      "description": "Calls week::WeekRules::week_start of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "firstWeekday",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleKind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleN",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "weekYear",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "week",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INSTANT_PARSE_SHOWN_UTC",
+      "name": "INSTANT_PARSE_SHOWN_UTC",
+      "description": "Calls value::Instant::parse_shown_utc of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INSTANT_FORMAT_SHOWN_UTC",
+      "name": "INSTANT_FORMAT_SHOWN_UTC",
+      "description": "Calls rm_datelogic_instant_format_shown_utc of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PARSE_PARSE_DATE_TEXT",
+      "name": "PARSE_PARSE_DATE_TEXT",
+      "description": "Calls parse::parse_date_text of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "today",
+          "description": "datetime (can be left out)",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FORMAT_RENDER",
+      "name": "FORMAT_RENDER",
+      "description": "Calls format::render of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "pattern",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WORKING_STEP",
+      "name": "WORKING_STEP",
+      "description": "Calls working::step of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "days",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "backward",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WORKING_IS_WORKING_TIME",
+      "name": "WORKING_IS_WORKING_TIME",
+      "description": "Calls working::is_working_time of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WORKING_NEAREST",
+      "name": "WORKING_NEAREST",
+      "description": "Calls working::nearest of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "later",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EDGE_CALENDAR_CIVIL_FIELDS",
+      "name": "EDGE_CALENDAR_CIVIL_FIELDS",
+      "description": "Calls edge_calendar::civil_fields of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EDGE_CALENDAR_WEEKDAY_NAME",
+      "name": "EDGE_CALENDAR_WEEKDAY_NAME",
+      "description": "Calls edge_calendar::weekday_name of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "number",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EDGE_CALENDAR_WEEKDAY_NUMBER",
+      "name": "EDGE_CALENDAR_WEEKDAY_NUMBER",
+      "description": "Calls edge_calendar::weekday_number of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "name",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EDGE_CALENDAR_SHOWN",
+      "name": "EDGE_CALENDAR_SHOWN",
+      "description": "Calls edge_calendar::shown of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "withClock",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EDGE_CALENDAR_ORDINAL_DATE",
+      "name": "EDGE_CALENDAR_ORDINAL_DATE",
+      "description": "Calls edge_calendar::ordinal_date of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "day",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EDGE_CALENDAR_NUMBERED_DAY",
+      "name": "EDGE_CALENDAR_NUMBERED_DAY",
+      "description": "Calls edge_calendar::numbered_day of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "number",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EDGE_CALENDAR_NUMBERED_WEEKDAY",
+      "name": "EDGE_CALENDAR_NUMBERED_WEEKDAY",
+      "description": "Calls edge_calendar::numbered_weekday of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "month",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "weekday",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "occurrence",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EDGE_CALENDAR_WEEK_TEXT",
+      "name": "EDGE_CALENDAR_WEEK_TEXT",
+      "description": "Calls edge_calendar::week_text of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "firstWeekday",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleKind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleN",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EDGE_CALENDAR_WEEK_START_FIELDS",
+      "name": "EDGE_CALENDAR_WEEK_START_FIELDS",
+      "description": "Calls edge_calendar::week_start_fields of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "firstWeekday",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleKind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleN",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "week",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEEK_WEEKONERULE_PARSE",
+      "name": "WEEK_WEEKONERULE_PARSE",
+      "description": "Calls week::WeekOneRule::parse of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEEK_WEEKRULES_WEEK_YEAR_START_NUMBER",
+      "name": "WEEK_WEEKRULES_WEEK_YEAR_START_NUMBER",
+      "description": "Calls week::WeekRules::week_year_start_number of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "firstWeekday",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleKind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleN",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEEK_WEEKRULES_WEEK_YEAR_START",
+      "name": "WEEK_WEEKRULES_WEEK_YEAR_START",
+      "description": "Calls week::WeekRules::week_year_start of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "firstWeekday",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleKind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleN",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEEK_WEEKRULES_WEEK_IN_CALENDAR_YEAR",
+      "name": "WEEK_WEEKRULES_WEEK_IN_CALENDAR_YEAR",
+      "description": "Calls week::WeekRules::week_in_calendar_year of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "firstWeekday",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleKind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleN",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "year",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "month",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "day",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ARITHMETIC_CALCMODE_FROM_NAME",
+      "name": "ARITHMETIC_CALCMODE_FROM_NAME",
+      "description": "Calls arithmetic::CalcMode::from_name of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "name",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ARITHMETIC_CIVIL",
+      "name": "ARITHMETIC_CIVIL",
+      "description": "Calls arithmetic::civil of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "functionName",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "left",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "right",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "subtract",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COMPARE_COMPARE_TEXTS",
+      "name": "COMPARE_COMPARE_TEXTS",
+      "description": "Calls compare::compare_texts of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "left",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "right",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INTERVAL_CALC_FROM_NAME",
+      "name": "INTERVAL_CALC_FROM_NAME",
+      "description": "Calls interval::Calc::from_name of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "name",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INTERVAL_MODE_NAME",
+      "name": "INTERVAL_MODE_NAME",
+      "description": "Calls interval::Mode::name of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "mode",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INTERVAL_KIND_NAME",
+      "name": "INTERVAL_KIND_NAME",
+      "description": "Calls interval::Kind::name of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "kind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INTERVAL_KIND_FROM_NAME",
+      "name": "INTERVAL_KIND_FROM_NAME",
+      "description": "Calls interval::Kind::from_name of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "name",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ERROR_ERROR_FROM_CODE",
+      "name": "ERROR_ERROR_FROM_CODE",
+      "description": "Calls error::Error::from_code of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "code",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ENCODING_IS_KNOWN",
+      "name": "ENCODING_IS_KNOWN",
+      "description": "Calls encoding::is_known of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "name",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ENCODING_DECODE",
+      "name": "ENCODING_DECODE",
+      "description": "Calls encoding::decode of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "name",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "bytes",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ENCODING_AUTO_CANDIDATES",
+      "name": "ENCODING_AUTO_CANDIDATES",
+      "description": "Calls encoding::auto_candidates of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "language",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LANGUAGE_WORDTABLE_MONTH_OF",
+      "name": "LANGUAGE_WORDTABLE_MONTH_OF",
+      "description": "Calls language::WordTable::month_of of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "language",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "word",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LANGUAGE_WORDTABLE_WEEKDAY_OF",
+      "name": "LANGUAGE_WORDTABLE_WEEKDAY_OF",
+      "description": "Calls language::WordTable::weekday_of of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "language",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "word",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LANGUAGE_WORDTABLE_ORDINAL",
+      "name": "LANGUAGE_WORDTABLE_ORDINAL",
+      "description": "Calls language::WordTable::ordinal of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "language",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "number",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LANGUAGE_WORDTABLE_TO_ENGLISH",
+      "name": "LANGUAGE_WORDTABLE_TO_ENGLISH",
+      "description": "Calls language::WordTable::to_english of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "language",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "names",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NAVIGATION_WEEKDAY_FROM_TEXT",
+      "name": "NAVIGATION_WEEKDAY_FROM_TEXT",
+      "description": "Calls navigation::weekday_from_text of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "language",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NAVIGATION_UTC_SECONDS",
+      "name": "NAVIGATION_UTC_SECONDS",
+      "description": "Calls navigation::utc_seconds of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "zone",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "local",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SUPPLIED_DATE_TEXT_FLAGS",
+      "name": "SUPPLIED_DATE_TEXT_FLAGS",
+      "description": "Calls supplied::date_text_flags of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SUPPLIED_TIME_TEXT_FLAGS",
+      "name": "SUPPLIED_TIME_TEXT_FLAGS",
+      "description": "Calls supplied::time_text_flags of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PARSE_SHORT_YEAR",
+      "name": "PARSE_SHORT_YEAR",
+      "description": "Calls parse::short_year of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "twoDigits",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleKind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleN",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "currentYear",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PARSE_PARSE_ISO_DATE",
+      "name": "PARSE_PARSE_ISO_DATE",
+      "description": "Calls parse::parse_iso_date of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleKind",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "ruleN",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "today",
+          "description": "datetime (can be left out)",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PARSE_TEXT_READ_TIME_TEXT",
+      "name": "PARSE_TEXT_READ_TIME_TEXT",
+      "description": "Calls parse_text::read_time_text of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PATTERN_PARSE_WITH_PATTERN",
+      "name": "PATTERN_PARSE_WITH_PATTERN",
+      "description": "Calls pattern::parse_with_pattern of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "pattern",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RECURRENCE_FREQUENCY_TEXT",
+      "name": "RECURRENCE_FREQUENCY_TEXT",
+      "description": "Calls recurrence::Frequency::text of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RECURRENCE_FREQUENCY_IS_FIXED_DATE",
+      "name": "RECURRENCE_FREQUENCY_IS_FIXED_DATE",
+      "description": "Calls recurrence::Frequency::is_fixed_date of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RECURRENCE_SHOWN",
+      "name": "RECURRENCE_SHOWN",
+      "description": "Calls recurrence::shown of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SETTINGS_CONTEXT_GET",
+      "name": "SETTINGS_CONTEXT_GET",
+      "description": "Calls settings::Context::get of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "name",
+          "description": "text (needed)",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SETTINGS_CONTEXT_FIRST_WEEKDAY",
+      "name": "SETTINGS_CONTEXT_FIRST_WEEKDAY",
+      "description": "Calls settings::Context::first_weekday of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SETTINGS_CONTEXT_US_ORDER",
+      "name": "SETTINGS_CONTEXT_US_ORDER",
+      "description": "Calls settings::Context::us_order of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SETTINGS_CONTEXT_ALL_HOURS",
+      "name": "SETTINGS_CONTEXT_ALL_HOURS",
+      "description": "Calls settings::Context::all_hours of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SETTINGS_CONTEXT_NEAREST_PREFERS_LATER",
+      "name": "SETTINGS_CONTEXT_NEAREST_PREFERS_LATER",
+      "description": "Calls settings::Context::nearest_prefers_later of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "settings",
+          "description": "Settings text, for example language=de;order=day-first. Can be left out.",
+          "type": "string",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ZONE_EVENTS_SECONDS_OF",
+      "name": "ZONE_EVENTS_SECONDS_OF",
+      "description": "Calls zone_events::seconds_of of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ZONE_EVENTS_FIELDS_FROM",
+      "name": "ZONE_EVENTS_FIELDS_FROM",
+      "description": "Calls zone_events::fields_from of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "seconds",
+          "description": "number (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TEXT_SESSION_SHOWN",
+      "name": "TEXT_SESSION_SHOWN",
+      "description": "Calls text_session::shown of the library. A date is an Excel date number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "datetime (needed)",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}

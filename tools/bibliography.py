@@ -65,7 +65,14 @@ def scan(text):
 
 
 # Files below src/ in a folder that hold public functions of the register: (path, module label).
-EXTRA_FILES = [("src/language/vocab.rs", "language::vocab")]
+EXTRA_FILES = [
+    ("src/language/vocab.rs", "language::vocab"),
+    ("src/zone/context.rs", "zone::context"),
+    ("src/zone/convert.rs", "zone::convert"),
+    ("src/zone/data.rs", "zone::data"),
+    ("src/zone/names.rs", "zone::names"),
+    ("src/zone/period.rs", "zone::period"),
+]
 
 
 def public_functions(root):
