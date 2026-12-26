@@ -8,7 +8,7 @@ use crate::config::{Config, FileError, Report, Value};
 use crate::error::Error;
 use crate::format::{Moment, render};
 use crate::interval::{Interval, ParseOptions, Schedule};
-use crate::language::WordTable;
+use crate::language::{PhraseKind, WordTable};
 use crate::parse_text::{Options, Parsed, Zone, parse_instant};
 use crate::pattern::{Failure, parse_with_pattern};
 use crate::zone::period::{fields_of, period_at_utc};
@@ -316,7 +316,23 @@ impl TextSession {
                 parse.mode_word = Some((*name).to_owned());
             }
         }
-        let value = Interval::parse(text, &parse, &self.schedule()).ok()?;
+        let words = words_of(&self.config);
+        let english = if words.extra.vocab.is_some() {
+            words.translate(text, PhraseKind::Duration)?
+        } else if words == WordTable::english()
+            || !words.extra.words.is_empty()
+            || !words.extra.date_words.is_empty()
+        {
+            text.to_owned()
+        } else {
+            words.to_english(text, false).ok()?
+        };
+        let table = if words.extra.vocab.is_some() {
+            WordTable::english()
+        } else {
+            words
+        };
+        let value = Interval::parse_words(&english, &parse, &self.schedule(), &table).ok()?;
         Some((value.field_text(), value.kind().name()))
     }
 
