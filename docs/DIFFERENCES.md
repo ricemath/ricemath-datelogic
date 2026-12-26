@@ -1100,3 +1100,8 @@ reply `{"value": "refused"}`, but `Then the request is refused` in other scenari
 - A label after an offset (`-0600 EST`) that no zone uses with that offset is rejected.
 - In a session, `compare` and the non-exact differences read both dates on the clock of the first
   zone, so the two readings of a repeated hour are equal and have a semi difference of zero.
+
+## DL-63 decisions
+
+- The scenario DG2-PAR-004 (`spec/features/reading-more/parsing.feature`) is @undecided by the owner (section 3). `tools/spec_enabled.sh` deselects it for DL-63 and expects 59 scenarios. Input: parse `2041-01-01 -0400 EST`. Answer of the scenario: `2041-01-01 10:04:00`. Answer of the library: `2041-01-01 04:00:00` (the offset alone decides the instant). No rule gives 10:04:00, so the library has no code for it.
+- A label after an offset that a zone shows as an abbreviation, but with a different offset (`+0900 EST`), is `parse/invalid-in-zone`. A bare zone name there (`+0900 MET`) is not recognized (`value/no-value`).

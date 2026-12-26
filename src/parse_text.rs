@@ -1626,7 +1626,10 @@ mod tests {
 
     #[test]
     fn offset_with_a_mismatched_abbreviation_is_invalid_in_zone() {
-        assert_eq!(read("Jan 5 2041 12:00 +0900 EST"), Err(Error::ParseInvalidInZone));
+        assert_eq!(
+            read("Jan 5 2041 12:00 +0900 EST"),
+            Err(Error::ParseInvalidInZone)
+        );
     }
 
     #[test]
