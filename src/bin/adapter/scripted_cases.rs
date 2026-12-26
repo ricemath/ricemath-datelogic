@@ -635,6 +635,10 @@ fn events_action(
     else {
         return rejected();
     };
+    // A listing form that is not known answers one empty list.
+    if args.iter().skip(1).any(|a| a.as_text().is_some_and(|t| t != "dates")) {
+        return reply(Json::List(vec![Json::List(Vec::new())]));
+    }
     let dates = args.iter().any(|a| a.as_text() == Some("dates"));
     let mut members = vec![member("at", Json::Text(at))];
     match args.first() {
