@@ -535,7 +535,7 @@ impl TextSession {
             phrase_of(&self.config, &own, &joined.join(" "), PhraseKind::Duration)?
         };
         let value = Interval::parse_words(&text, &parse, &self.schedule(), &words).ok()?;
-        Some((value.field_text(), value.mode().name()))
+        Some((value.text(), value.mode().name()))
     }
 
     /// Write a duration with each pattern; empty texts when the duration is not valid.
