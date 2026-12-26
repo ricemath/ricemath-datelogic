@@ -12,6 +12,11 @@
 use crate::encoding_tables::TABLES;
 
 /// Whether the library can decode the encoding name (case does not matter).
+///
+/// # References
+///
+/// - Method: `docs/methods/encoding.md#is_known` (definition).
+/// - Sources: none needed; see the method section.
 pub fn is_known(name: &str) -> bool {
     let n = canonical(name);
     matches!(
@@ -72,6 +77,12 @@ fn utf32(bytes: &[u8], big: bool) -> Option<String> {
 
 /// Decode bytes under the named encoding. `None` when the name is unknown or the bytes are
 /// not valid in it.
+///
+/// # References
+///
+/// - Method: `docs/methods/encoding.md#decode` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: decoding rules and the single-byte tables are set by the scenarios; the tables were not checked against a published source here
 pub fn decode(name: &str, bytes: &[u8]) -> Option<String> {
     let n = canonical(name);
     match n.as_str() {
@@ -122,6 +133,11 @@ pub fn decode(name: &str, bytes: &[u8]) -> Option<String> {
 
 /// The encodings that a language tries after UTF-8, in order, when no encoding is named.
 /// The language is a name or a code (case does not matter). Unknown languages try none.
+///
+/// # References
+///
+/// - Method: `docs/methods/encoding.md#auto_candidates` (definition).
+/// - Sources: none needed; see the method section.
 pub fn auto_candidates(language: &str) -> &'static [&'static str] {
     const LATIN1: &[&str] = &["iso-8859-1", "iso-8859-15", "cp1252"];
     match language.trim().to_ascii_lowercase().as_str() {

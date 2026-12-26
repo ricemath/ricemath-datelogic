@@ -62,7 +62,7 @@ pub fn compare_fields(left: &[i64], right: &[i64]) -> Result<i32> {
 ///
 /// - Method: `docs/methods/compare.md#compare_durations` (algorithm).
 /// - Sources: none needed; see the method section.
-/// - Gap: the length comparison is in interval.rs (next part)
+/// - Gap: algorithm set by the scenarios; the length comparison is in interval.rs; no published source
 pub fn compare_durations(left: &Interval, right: &Interval, schedule: &Schedule) -> Result<i32> {
     left.compare(right, schedule)
 }

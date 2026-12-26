@@ -108,6 +108,12 @@ pub enum Resolution {
 
 /// The offset of a text such as `+05:45`, `-0330` or `+00:00:01`, in seconds. `None` when the text
 /// has another form or is out of range.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_names.md#parse_offset_text` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: offset text forms set by the scenarios; no published source
 pub fn parse_offset_text(text: &str) -> Option<i32> {
     let b = text.as_bytes();
     let sign = match b.first()? {
@@ -143,6 +149,11 @@ pub fn parse_offset_text(text: &str) -> Option<i32> {
 }
 
 /// The offset of a list of three numbers (hours, minutes, seconds), in seconds.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_names.md#offset_of_numbers` (definition).
+/// - Sources: none needed; see the method section.
 pub fn offset_of_numbers(n: &[i64]) -> Option<i32> {
     let [h, m, s] = *n else { return None };
     let all = [h, m, s];
@@ -204,6 +215,11 @@ impl Default for ZoneNames {
 
 impl ZoneNames {
     /// A fresh service with the zone data and no aliases and preferences.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-new` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn new() -> Self {
         let zones = data::all_zones();
         let mut by_lower = HashMap::new();
@@ -250,12 +266,22 @@ impl ZoneNames {
     }
 
     /// The zone that a request without a name selects.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-configured_zone` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn configured_zone(&self) -> &str {
         &self.configured
     }
 
     /// Select the zone that a request without a name uses. The name is looked up like any zone
     /// name (alias, zone or link). Returns false, and changes nothing, for an unknown name.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-set_configured_zone` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn set_configured_zone(&mut self, name: &str) -> bool {
         match self.lookup_name(name) {
             Some(zone) if zone != "Z" => {
@@ -274,12 +300,22 @@ impl ZoneNames {
     }
 
     /// True when a preference list exists for the offset (any kind).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-has_offset_preference` (definition).
+    /// - Sources: none needed; see the method section.
     #[must_use]
     pub fn has_offset_preference(&self, offset: i32) -> bool {
         self.offset_prefs.keys().any(|&(o, _)| o == offset)
     }
 
     /// The zone of a name: first an alias, then a zone or link name. `None` when unknown.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-lookup_name` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn lookup_name(&self, text: &str) -> Option<String> {
         let lower = text.to_ascii_lowercase();
         self.aliases
@@ -297,6 +333,12 @@ impl ZoneNames {
     /// Define, replace or remove an alias. The arguments are the alias and the zone; the zone
     /// `reset` removes the alias and the alias `reset` removes all aliases. Returns true when
     /// the request is accepted; a rejected request changes nothing.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-define_alias` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: alias rules set by the scenarios; no published source; method section describes the code only
     pub fn define_alias(&mut self, args: &[Arg]) -> bool {
         let Some(Arg::Text(name)) = args.first() else {
             return false;
@@ -328,6 +370,12 @@ impl ZoneNames {
 
     /// Set the zones that an abbreviation selects, in order. `reset` as the abbreviation clears
     /// all of them; `reset` as the first zone clears the one abbreviation.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-set_abbreviation_preference` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: preference rules set by the scenarios; no published source; method section describes the code only
     pub fn set_abbreviation_preference(&mut self, args: &[Arg]) -> SetOutcome {
         let unknown = || Self::reject(1, "unknown abbreviation", Item::None);
         let Some(Arg::Text(abbr)) = args.first() else {
@@ -370,6 +418,12 @@ impl ZoneNames {
     /// Set the zones that an offset selects, in order. The arguments are the offset, an optional
     /// kind word (`std`, `dst`, `stdonly`, `dstonly`) and the zones. `reset` as the offset clears
     /// all preferences; `reset` after the offset clears the preferences of that offset.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-set_offset_preference` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: preference rules set by the scenarios; no published source; method section describes the code only
     pub fn set_offset_preference(&mut self, args: &[Arg]) -> SetOutcome {
         let invalid = || Self::reject(9, "invalid offset", Item::None);
         if is_reset(args.first()) {
@@ -456,6 +510,12 @@ impl ZoneNames {
     /// The zones that match the criteria, in order. The criteria are in any order: a name, an
     /// abbreviation, an offset, a kind word and a civil date (six numbers); each of them at most
     /// once, except abbreviations. No criteria select the configured zone.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-resolve_all` (algorithm).
+    /// - Sources: none needed; see the method section.
+    /// - Gap: resolution rules set by the scenarios; no published source; method section describes the code only
     pub fn resolve_all(&self, args: &[Arg]) -> Resolution {
         let mut name: Option<(String, bool)> = None;
         let mut abbrs: Vec<String> = Vec::new();
@@ -514,6 +574,11 @@ impl ZoneNames {
 
     /// The first zone that matches, or `None` when no zone matches. An unaccepted request is
     /// `Error::ParseUnrecognized`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/zone_names.md#zonenames-resolve_first` (definition).
+    /// - Sources: none needed; see the method section.
     pub fn resolve_first(&self, args: &[Arg]) -> crate::Result<Option<String>> {
         match self.resolve_all(args) {
             Resolution::Zones(mut z) => Ok(if z.is_empty() {

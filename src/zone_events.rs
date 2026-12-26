@@ -43,6 +43,12 @@ fn length_seconds(text: &str) -> Option<i64> {
 }
 
 /// The events of a list of definitions, in the order of the list.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_events.md#load` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: event text form set by the scenarios; no published source
 pub fn load(definitions: &[(String, String)], ctx: &Context, words: &WordTable) -> Vec<Event> {
     definitions
         .iter()
@@ -78,6 +84,11 @@ pub fn load(definitions: &[(String, String)], ctx: &Context, words: &WordTable) 
 }
 
 /// The events that are active at a local time, in the order of definition.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_events.md#active_at` (definition).
+/// - Sources: none needed; see the method section.
 pub fn active_at(events: &[Event], time: i64) -> Vec<&Event> {
     events
         .iter()
@@ -87,6 +98,12 @@ pub fn active_at(events: &[Event], time: i64) -> Vec<&Event> {
 
 /// The names of the active events at each time where the set changes, from `from` through `to`
 /// (both inclusive). The first entry is at `from`; an empty first set gives no entry.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_events.md#changes` (algorithm).
+/// - Sources: none needed; see the method section.
+/// - Gap: algorithm set by the scenarios; no published source; method section describes the code only
 pub fn changes(events: &[Event], from: i64, to: i64) -> Vec<(i64, Vec<String>)> {
     let mut times: Vec<i64> = vec![from];
     for e in events {
@@ -114,11 +131,21 @@ pub fn changes(events: &[Event], from: i64, to: i64) -> Vec<(i64, Vec<String>)> 
 }
 
 /// The local seconds of a field list; `None` for fields that do not exist.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_events.md#seconds_of` (definition).
+/// - Sources: none needed; see the method section.
 pub fn seconds_of(fields: [i64; 6]) -> Option<i64> {
     epoch_from_fields(&fields).ok()
 }
 
 /// The fields of local seconds.
+///
+/// # References
+///
+/// - Method: `docs/methods/zone_events.md#fields_from` (definition).
+/// - Sources: none needed; see the method section.
 pub fn fields_from(seconds: i64) -> [i64; 6] {
     fields_of(seconds)
 }
